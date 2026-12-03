@@ -1,23 +1,23 @@
 1. √
-解析：经过融合条件判断后，可能存在多种融合结果组合，因此还需要确定节点对的处理顺序，以获得相对较优的融合结果。
+Explanation: After fusion condition judgment, multiple combinations of fusion results may exist, so it is still necessary to determine the processing order of node pairs to achieve a relatively better fusion result.
 
 2. ×
-解析：可融合节点对先比较节省的内存大小，内存大小相同时再比较节点间的临近性。
+Explanation: Fusible node pairs are first compared by the amount of memory saved; when the saved memory is equal, node proximity is compared next.
 
 3. √
-解析：当前贪心算法只考虑局部最优，可能会导致全局并非最优。
+Explanation: The current greedy algorithm only considers local optimality, which may result in a globally suboptimal solution.
 
 4. A
-解析：现阶段采用 score + 贪心的简单融合策略求解算法。
+Explanation: Currently, a simple score + greedy fusion strategy solving algorithm is adopted.
 
 5. B
-解析：两个可融合节点对节省的内存大小相同时，再比较节点间的临近性；topo 序 ID 的差值越小，排序越靠前。
+Explanation: When two fusible node pairs save the same amount of memory, node proximity is compared next; a smaller difference in topological order IDs gives a higher priority in the ranking.
 
 6. C
-解析：第一轮融合后的节点会继续参与后续轮次；默认最多进行 10 轮融合，如果某一轮没有产生新的融合，流程会提前结束。
+Explanation: Nodes fused in the first round continue to participate in subsequent rounds; by default, up to 10 fusion rounds are performed, and if a round produces no new fusions, the process terminates early.
 
-7. A、B
-解析：计算整图融合策略最优解时，算法复杂度可能较高；同时，没有上板实际测试前，难以准确确定融合后的真实性能。
+7. A, B
+Explanation: Computing the globally optimal fusion strategy for the entire graph can incur high algorithmic complexity; moreover, without actual on-device testing, it is difficult to accurately determine the real post-fusion performance.
 
-8. A、B、C
-解析：融合顺序会影响融合过程，并可能影响最终结果；处理原融合节点对时，其中的节点可能已经属于前序处理产生的新融合节点。
+8. A, B, C
+Explanation: The fusion order affects the fusion process and may affect the final result; when processing an original candidate node pair, one or both of its nodes may already belong to a new fused node created in an earlier step.

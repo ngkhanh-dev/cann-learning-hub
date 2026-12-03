@@ -1,14 +1,14 @@
 1. ×
-解析：出现 `[FAIL]` 时应先根据输出的 `action` 修复，检查通过后再继续。
+Explanation: When `[FAIL]` appears, you should first resolve the issue according to the output `action` and proceed only after the check passes.
 
 2. A
-解析：环境检查用于确认训练所需的软件和硬件环境是否准备完成，避免在训练过程中出现环境问题。
+Explanation: The environment check verifies whether the software and hardware environment required for training is ready, preventing environment issues during training.
 
 3. A
-解析：`torchtitan-npu` 用于适配 Ascend NPU，使训练框架能够在 NPU 环境中运行。
+Explanation: `torchtitan-npu` adapts the training framework for Ascend NPUs so that it can run in an NPU environment.
 
 4. A
-解析：AutoFuse 效果主要通过 AF OFF/ON 的训练墙钟时间进行判断，耗时降低表示当前实验中获得性能提升。
+Explanation: AutoFuse effectiveness is primarily evaluated using the training wall-clock time for AF OFF/ON; reduced elapsed time indicates a performance gain in the current experiment.
 
-5. A、B、D
-解析：AF OFF/ON 用于对比 AutoFuse 开启前后的训练性能，训练墙钟是主要判断依据，profiling 主要用于辅助分析性能变化原因。
+5. A, B, D
+Explanation: AF OFF/ON compares training performance before and after enabling AutoFuse. Training wall-clock time is the primary evaluation criterion, while profiling mainly serves to assist in analyzing the causes of performance changes.

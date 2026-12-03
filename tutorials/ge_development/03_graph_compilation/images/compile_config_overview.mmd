@@ -1,12 +1,12 @@
 flowchart LR
-    subgraph offline["离线编译（ATC / Build 接口）"]
+    subgraph offline["Offline Compilation (ATC / Build API)"]
         direction TB
-        A["aclgrphBuildInitialize(global_options)<br/>─ 初始化级：soc_version /<br/>BUFFER_OPTIMIZE /<br/>FUSION_SWITCH_FILE ..."]
-        B["aclgrphBuildModel(g, build_options, model)<br/>─ 编译级：PRECISION_MODE_V2 /<br/>INPUT_SHAPE / OUTPUT_TYPE /<br/>OPTIMIZATION_SWITCH ..."]
+        A["aclgrphBuildInitialize(global_options)<br/>─ Initialization level: soc_version /<br/>BUFFER_OPTIMIZE /<br/>FUSION_SWITCH_FILE ..."]
+        B["aclgrphBuildModel(g, build_options, model)<br/>─ Compilation level: PRECISION_MODE_V2 /<br/>INPUT_SHAPE / OUTPUT_TYPE /<br/>OPTIMIZATION_SWITCH ..."]
         A --> B
     end
-    subgraph online["在线编译（GeSession）"]
+    subgraph online["Online Compilation (GeSession)"]
         direction TB
-        C["GeSession(session_options)<br/>.AddGraph(id, g, graph_options)<br/>─ ge.xxx 形式的 options<br/>（全局/session/graph）"]
+        C["GeSession(session_options)<br/>.AddGraph(id, g, graph_options)<br/>─ ge.xxx-style options<br/>(global / session / graph)"]
     end
     offline ~~~ online

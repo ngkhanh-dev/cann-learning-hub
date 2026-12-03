@@ -1,13 +1,13 @@
 flowchart LR
-    A["model.forward(x, y)<br/>torch.compile 触发"]
+    A["model.forward(x, y)<br/>Triggered by torch.compile"]
     B["TorchDynamo"]
     C["FX Graph<br/>(aten IR)"]
-    D["AscendIR 计算图<br/>aten 算子映射为 GE 算子"]
-    E["GE 编译 + 执行<br/>优化/融合/内存/流/下沉"]
-    F["AI Core/CPU<br/>返回结果"]
+    D["AscendIR Computation Graph<br/>Maps aten operators to GE operators"]
+    E["GE Compilation + Execution<br/>Optimization/Fusion/Memory/Stream/Offloading"]
+    F["AI Core/CPU<br/>Returns results"]
 
     A --> B
-    B --> |字节码分析/图捕获| C
+    B --> |Bytecode analysis/Graph capture| C
     C --> |"NPU backend — TorchAir"| D
-    D --> |"GeSession 在线编译执行"| E
+    D --> |"GeSession online compilation & execution"| E
     E --> F

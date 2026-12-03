@@ -1,40 +1,40 @@
-# TorchAir图模式优化系列教程
+# TorchAir Graph Mode Optimization Tutorial Series
 
-TorchAir（Torch Ascend Intermediate Representation）是昇腾Ascend Extension for PyTorch（torch_npu）的图模式能力扩展库，提供了昇腾设备亲和的torch.compile图模式后端，实现了PyTorch网络在昇腾NPU上的图模式推理加速以及性能优化。
+TorchAir (Torch Ascend Intermediate Representation) is a graph-mode capability extension library for Ascend Extension for PyTorch (`torch_npu`). It provides an Ascend-device-friendly `torch.compile` graph-mode backend, enabling graph-mode inference acceleration and performance optimization for PyTorch networks on Ascend NPUs.
 
-本教程面向对昇腾 NPU 图模式编译加速技术（尤其是基于 `torch.compile` 的 `npugraph_ex` 后端）感兴趣的深度学习与大模型推理开发者。内容涵盖了从 `npugraph_ex` 的基本原理与问题定界，到静态内存复用、高阶多流并行优化、以及实践与问题的定位。
+This tutorial is designed for deep learning and Large Language Model (LLM) inference developers interested in graph-mode compilation acceleration on Ascend NPUs—particularly the `npugraph_ex` backend based on `torch.compile`. It covers everything from the fundamental principles and issue scoping of `npugraph_ex` to static memory reuse, advanced multi-stream parallel optimization, practical deployment, and troubleshooting.
 
 
-教程按章节划分，每个章节均包含以下内容：
-- **Notebooks**：包含详细的章节知识精讲、代码配置实例与交互式操作，可直接在 GitCode 提供的昇腾云端开发环境（CANNLab）中一键启动，也可在本地搭建 Jupyter Lab 运行。
-- **Answer**：包含每章配套章节练习的参考答案。
+The tutorial is organized into chapters, each containing:
+- **Notebooks**: Detailed conceptual explanations, configuration code examples, and interactive hands-on exercises that can be launched with one click in the Ascend cloud development environment (CANNLab) provided by GitCode, or run locally in Jupyter Lab.
+- **Answer**: Reference solutions for each chapter's accompanying exercises.
 
 ---
-## 适用人群
+## Target Audience
 
-- 在华为昇腾 NPU 上进行 PyTorch 模型推理的算法/工程同学
-- 希望了解` npugraph_ex `原理与最佳实践的框架开发同学
-- 遇到` npugraph_ex `性能或正确性问题的定位者
+- Algorithm and engineering practitioners running PyTorch model inference on Huawei Ascend NPUs
+- Framework developers seeking to understand the principles and best practices of `npugraph_ex`
+- Engineers troubleshooting performance or correctness issues with `npugraph_ex`
 
-## 开发前置要求
+## Prerequisites
 
-在开始本教程之前，建议你具备以下基础知识与技能：
-- 熟悉 Python 语言，以及 PyTorch 深度学习框架的基本用法。
-- 了解 `torch.compile` 机制与 FX 计算图（FX Graph）的基本概念。
-- 了解昇腾 NPU 硬件加速与 `torch_npu` 驱动的基本概念。
+Before starting this tutorial, it is recommended that you have the following foundational knowledge and skills:
+- Familiarity with Python and basic usage of the PyTorch deep learning framework.
+- Understanding of the `torch.compile` mechanism and basic concepts of FX computation graphs (FX Graphs).
+- Basic understanding of Ascend NPU hardware acceleration and the `torch_npu` driver.
 
-## 产品支持
+## Supported Products
 
 - Ascend 950PR/Ascend 950DT
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品
-- Atlas A2 训练系列产品/Atlas A2 推理系列产品
+- Atlas A3 Training Series Products / Atlas A3 Inference Series Products
+- Atlas A2 Training Series Products / Atlas A2 Inference Series Products
 
-## TorchAir 版本配套表
+## TorchAir Version Compatibility Matrix
 
-TorchAir暂无独立安装包，该组件属于PyTorch昇腾适配插件Ascend Extension for PyTorch的内置三方库，随着torch_npu软件包统一发布，直接安装torch_npu即可调用TorchAir能力。
-TorchAir 需匹配对应版本的PyTorch、TorchNPU、CANN固件与Python 环境。以下为当前各版本的匹配关系：
+TorchAir does not have a standalone installation package. It is a built-in third-party library within Ascend Extension for PyTorch (`torch_npu`), released together with the `torch_npu` package. Simply installing `torch_npu` gives you access to TorchAir capabilities.
+TorchAir must match the corresponding versions of PyTorch, TorchNPU, CANN firmware, and Python environment. The current compatibility matrix is shown below:
 
-| TorchAir 主仓分支 | TorchNPU版本  | TorchNPU 主仓分支 | PyTorch版本 | CANN版本      | Python版本                                                 |
+| TorchAir Main Branch | TorchNPU Version | TorchNPU Main Branch | PyTorch Version | CANN Version | Python Version                                           |
 | --------------- | ------------ | --------------- | ---------- | ------------ | -------------------------------------------------------- |
 | 26.0.0          | 2.9.0.post2  | v2.9.0-26.0.0   | 2.9.0      | 9.0.0       | Python3.10.x / Python3.11.x / Python3.12.x / Python3.13.x |
 | 26.0.0          | 2.8.0.post4  | v2.8.0-26.0.0   | 2.8.0      | 9.0.0       | Python3.9.x / Python3.10.x / Python3.11.x / Python3.12.x / Python3.13.x |
@@ -55,90 +55,90 @@ TorchAir 需匹配对应版本的PyTorch、TorchNPU、CANN固件与Python 环境
 | 7.0.0           | 2.3.1.post6  | v2.3.1-7.0.0    | 2.3.1      | 8.1.RC1     | Python3.8.x / Python3.9.x / Python3.10.x / Python3.11.x  |
 | 7.0.0           | 2.1.0.post12 | v2.1.0-7.0.0    | 2.1.0      | 8.1.RC1     | Python3.8.x / Python3.9.x / Python3.10.x / Python3.11.x  |
 
-## 软硬件配套说明
+## Hardware & Software Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 支持硬件 | Atlas A2 训练/推理系列产品、Atlas A3 训练/推理系列产品 |
-| CANN 版本 | 9.1.0 及以上 |
+| Supported Hardware | Atlas A2 Training/Inference Series Products, Atlas A3 Training/Inference Series Products |
+| CANN Version | 9.1.0 and above |
 | Python | 3.11 |
-| PyTorch / torch_npu | 2.10.0 及以上 |
+| PyTorch / torch_npu | 2.10.0 and above |
 
-## 在线体验环境
+## Online Experience Environment
 
-本教程支持以下在线体验环境：
+This tutorial supports the following online experience environment:
 
-| 体验环境                            | 镜像模板 / 版本                  | Python 内核      | 说明                                                                                                                                          |
+| Environment                     | Image Template / Version   | Python Kernel  | Description                                                                                                                                          |
 | ------------------------------- | -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| CANNLab 云开发环境                   | cann\_9.0.0\_py3.11-A2-arm | Python 3.11.4  | 参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab%5Fenv%5Fexperience%5Fguide.md)创建CANNLab环境运行notebook。**创建环境后需先将 CANN 包升级至 9.1.0** |
+| CANNLab Cloud Dev Environment   | cann\_9.0.0\_py3.11-A2-arm | Python 3.11.4  | Refer to the [CANNLab Environment Experience Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab%5Fenv%5Fexperience%5Fguide.md) to create a CANNLab environment and run the notebooks. **After creating the environment, upgrade the CANN package to 9.1.0 first.** |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy%5F03%5F0001.html)。
+> **Note:** For offline local experience, you need to install the matching CANN software yourself. Please refer to the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy%5F03%5F0001.html) for details.
 
 ---
 
-## 教程章节导航
+## Tutorial Chapter Navigation
 
-本教程共分为三个部分，循序渐进得讲解` npugraph_ex `图模式相关能力。
-### 第一部分：`npugraph_ex` 背景知识介绍及快速入门篇
+This tutorial is divided into three parts that progressively explain the graph-mode capabilities of `npugraph_ex`.
+### Part 1: `npugraph_ex` Background & Quick Start
 
-#### 第一章节 前置背景
-本小节为前置的理论介绍， 开发者通过对`npugraph_ex` 原理与基础概念、`torch.compile`机制的学习了解，建立底层理论体系，全面理解昇腾专属图模式后端的设计逻辑与核心加速机制。
+#### Chapter 1: Background & Prerequisites
+This chapter provides a theoretical foundation. By learning the principles and core concepts of `npugraph_ex` along with the `torch.compile` mechanism, developers will build an underlying theoretical framework and thoroughly understand the design philosophy and core acceleration mechanisms of this Ascend-dedicated graph-mode backend.
 
-| Notebook             | 状态 |
+| Notebook             | Status |
 |:------------------------| :--- |
-| **1.1 章节介绍**           | ✅ 已发布 |
-| **1.2 torch.compile原理介绍** | ✅ 已发布 |
-| **1.3 NPUGraph原理介绍**     | ✅ 已发布 |
-| **1.4 npugraph_ex基础概念** | ✅ 已发布 |
-| **1.5 章节练习**           | ✅ 已发布 |
+| **1.1 Chapter Introduction**           | ✅ Published |
+| **1.2 torch.compile Principles** | ✅ Published |
+| **1.3 NPUGraph Principles**     | ✅ Published |
+| **1.4 npugraph_ex Basic Concepts** | ✅ Published |
+| **1.5 Chapter Exercises**           | ✅ Published |
 
 
-#### 第二章节 快速上手
-本小节为开发者提供一套完整的实操案例，从零演示如何校验昇腾运行环境、构建测试模型、启用`npugraph_ex`后端进行图编译的全流程，有助于开发者直观感受 `npugraph_ex`捕获（ Capture）和回放（Replay）机制带来的推理加速成效，从而快速掌握TorchAir 图模式的基础使用方法。
+#### Chapter 2: Quick Start
+This chapter provides a complete hands-on walkthrough demonstrating from scratch how to verify the Ascend runtime environment, build a test model, and enable the `npugraph_ex` backend for graph compilation. It helps developers directly observe the inference acceleration achieved by the `npugraph_ex` Capture and Replay mechanism and quickly master basic TorchAir graph-mode usage.
 
-| Notebook    | 状态 |
+| Notebook    | Status |
 |:---------------| :--- |
-| **2.1 章节介绍**   | ✅ 已发布 |
-| **2.2 上手案例** | ✅ 已发布 |
-| **2.3 章节练习**   | ✅ 已发布 |
+| **2.1 Chapter Introduction**   | ✅ Published |
+| **2.2 Hands-on Example** | ✅ Published |
+| **2.3 Chapter Exercises**   | ✅ Published |
 
 ---
 
-### 第二部分 `npugraph_ex` 进阶优化篇
+### Part 2: `npugraph_ex` Advanced Optimization
 
-#### 第三章节 基础功能
-本小节为`npugraph_ex`常用的基础功能介绍，涉及 Host 侧与 Device 侧的异构内存优化、跨硬件流水线调度及算子硬件特化刷新等，帮助开发者了解 npugraph_ex 的内存分配机制与优化策略。
-| Notebook        | 状态   |
+#### Chapter 3: Core Features
+This chapter introduces commonly used core features of `npugraph_ex`, including Host-side and Device-side heterogeneous memory optimization, cross-hardware pipeline scheduling, and hardware-specialized operator refreshing, helping developers understand the memory allocation mechanisms and optimization strategies of `npugraph_ex`.
+| Notebook        | Status   |
 |:------------------|:-------|
-| **3.1 章节介绍**      | ✅ 已发布 |
-| **3.2 基础功能介绍**    | ✅ 已发布 |
-| **3.3 原地算子优化**    | ✅ 已发布 |
-| **3.4 内存复用**     | ✅ 已发布|
-| **3.5 FX pass 优化** | ✅ 已发布|
-| **3.6 章节练习**      | ✅ 已发布 |
+| **3.1 Chapter Introduction**      | ✅ Published |
+| **3.2 Core Features Overview**    | ✅ Published |
+| **3.3 In-place Operator Optimization**    | ✅ Published |
+| **3.4 Memory Reuse**     | ✅ Published |
+| **3.5 FX Pass Optimization** | ✅ Published |
+| **3.6 Chapter Exercises**      | ✅ Published |
 
-#### 第四章节 深度优化
-本章节为`npugraph_ex`高阶功能的介绍，涉及编译产物持久化、芯片底层计算核资源的精细化调配及异构算子的生成与调度策略，针对大模型推理中的高并发、长序列等特殊场景优化效果明显。
-| Notebook                      | 状态 |
+#### Chapter 4: Deep Optimization
+This chapter introduces advanced features of `npugraph_ex`, covering compilation artifact persistence, fine-grained scheduling of low-level chip compute core resources, and heterogeneous operator generation and scheduling strategies. These optimizations deliver significant gains in demanding LLM inference scenarios such as high concurrency and long sequences.
+| Notebook                      | Status |
 |:--------------------------------| :--- |
-| **4.1 章节介绍**                    | ✅ 已发布 |
-| **4.2 模型编译缓存功能**                | ✅ 已发布|
-| **4.3 多流表达功能**                  | ✅ 已发布|
-| **4.4 AI-Core 和 Vector-Core 限核功能** | ✅ 已发布 |
-|**4.5 静态 Kernel 编译功能**            | ✅ 已发布 |
-| **4.6 SuperKernel功能**           | ✅ 已发布 |
-| **4.7 章节练习**                    | ✅ 已发布|
+| **4.1 Chapter Introduction**                    | ✅ Published |
+| **4.2 Model Compilation Caching**                | ✅ Published |
+| **4.3 Multi-Stream Expression**                  | ✅ Published |
+| **4.4 AI-Core and Vector-Core Core Limiting** | ✅ Published |
+| **4.5 Static Kernel Compilation**            | ✅ Published |
+| **4.6 SuperKernel Feature**           | ✅ Published |
+| **4.7 Chapter Exercises**                    | ✅ Published |
 
 
-### 第三部分 `npugraph_ex` 实践与问题定位篇
-#### 第五章节 实践与问题定位
-本章节为`npugraph_ex`常用 DFX功能的介绍，涉及图编译期中间表征（IR）保存、芯片运行时算子数据溢出监测等，针对模型编译失败、精度异常等故障场景定位效果明显。此外，本章还给出 Ascend C 自定义算子 Kernel 直调工程与 AclGraph 图化的实践路径。
-| Notebook             | 状态 |
+### Part 3: `npugraph_ex` Practice & Troubleshooting
+#### Chapter 5: Practice & Troubleshooting
+This chapter introduces common DFX (Design for X) features of `npugraph_ex`, including saving compile-time intermediate representations (IR) and monitoring runtime operator data overflows on-chip—highly effective for diagnosing compilation failures, accuracy anomalies, and similar issues. Additionally, this chapter outlines the practical workflow for Ascend C custom operator kernel direct invocation and AclGraph graphification.
+| Notebook             | Status |
 |:-----------------------| :--- |
-| **5.1 章节介绍**          | ✅ 已发布 |
-| **5.2 图编译Debug信息保存功能** | ✅ 已发布 |
-| **5.3 算子Data-Dump功能**  | ✅ 已发布 |
-| **5.4 多流并发死锁检测功能**     | ✅ 已发布 |
-| **5.5 常见问题的定位方法**      | ✅ 已发布|
-| **5.6 算子入图实践**      | ✅ 已发布|
-| **5.7 章节练习**        | ✅ 已发布 |
+| **5.1 Chapter Introduction**          | ✅ Published |
+| **5.2 Saving Graph Compilation Debug Info** | ✅ Published |
+| **5.3 Operator Data-Dump Feature**  | ✅ Published |
+| **5.4 Multi-Stream Concurrent Deadlock Detection**     | ✅ Published |
+| **5.5 Common Troubleshooting Methods**      | ✅ Published |
+| **5.6 Operator Graph Integration Practice**      | ✅ Published |
+| **5.7 Chapter Exercises**        | ✅ Published |

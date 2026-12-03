@@ -1,13 +1,13 @@
 flowchart TB
-    subgraph A["路线 A：Pattern 匹配（推荐）"]
-        A1["继承 PatternFusionPass / DecomposePass"]
-        A2["重写 Patterns() → MeetRequirements() → Replacement()"]
-        A3["REG_FUSION_PASS / REG_DECOMPOSE_PASS 注册"]
+    subgraph A["Route A: Pattern Matching (Recommended)"]
+        A1["Inherit PatternFusionPass / DecomposePass"]
+        A2["Override Patterns() → MeetRequirements() → Replacement()"]
+        A3["Register via REG_FUSION_PASS / REG_DECOMPOSE_PASS"]
         A1 --> A2 --> A3
     end
-    subgraph B["路线 B：改图接口"]
-        B1["编写 graphStatus CustomPassFunc(graph, ctx)"]
-        B2["手动 FindNodes → CreateNode → AddDataEdge → RemoveNode"]
-        B3["REGISTER_CUSTOM_PASS注册"]
+    subgraph B["Route B: Graph Modification API"]
+        B1["Implement graphStatus CustomPassFunc(graph, ctx)"]
+        B2["Manually call FindNodes → CreateNode → AddDataEdge → RemoveNode"]
+        B3["Register via REGISTER_CUSTOM_PASS"]
         B1 --> B2 --> B3
     end

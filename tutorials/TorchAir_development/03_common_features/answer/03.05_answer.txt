@@ -1,43 +1,43 @@
 ======================================================================
-3.5 FX Pass 优化 章节练习答案
+3.5 FX Pass Optimization — Chapter Practice Answers
 ======================================================================
 
-1. （单选题）FX Pass 在 TorchAir 编译流程中的典型位置是？
-   答案：B
-   解析：FX Pass 在 Dynamo 生成 FX Graph 之后、NPUGraph Capture 之前运行。
+1. (Single-Choice) Where does an FX Pass typically run in the TorchAir compilation pipeline?
+   Answer: B
+   Explanation: An FX Pass runs after Dynamo generates the FX Graph and before NPUGraph Capture.
 
-2. （单选题）关于 `pattern_fusion_pass` 的说法，正确的是？
-   答案：A
-   解析：pattern_fusion_pass 默认值为 True，同时控制内置及用户注册的模式融合规则。
+2. (Single-Choice) Which statement about `pattern_fusion_pass` is correct?
+   Answer: A
+   Explanation: `pattern_fusion_pass` defaults to `True` and controls both built-in and user-registered pattern fusion rules.
 
-3. （单选题）使用 `register_replacement` 时，`search_fn` 的作用是？
-   答案：A
-   解析：search_fn 描述待匹配的原始 FX 子图，replace_fn 描述替换后的实现。
+3. (Single-Choice) When using `register_replacement`, what is the role of `search_fn`?
+   Answer: A
+   Explanation: `search_fn` describes the original FX subgraph to be matched, while `replace_fn` describes the replacement implementation.
 
-4. （单选题）`example_inputs` 在自定义替换规则中的主要用途是？
-   答案：B
-   解析：example_inputs 用于初次 trace，extra_check 可补充 Shape、设备等匹配条件。
+4. (Single-Choice) What is the primary purpose of `example_inputs` in a custom replacement rule?
+   Answer: B
+   Explanation: `example_inputs` is used for initial tracing, while `extra_check` can supply additional matching conditions such as shape and device.
 
-5. （单选题）自定义 `replace_fn` 最基本的正确性要求是？
-   答案：B
-   解析：替换规则首先必须保证数学等价和数值正确，再评估性能收益。
+5. (Single-Choice) What is the most fundamental correctness requirement for a custom `replace_fn`?
+   Answer: B
+   Explanation: A replacement rule must first guarantee mathematical equivalence and numerical correctness before evaluating performance gains.
 
-6. （单选题）验证 FX Pass 是否实际改变了图结构，最直接的方法是？
-   答案：A
-   解析：直接对比优化前后的 FX 图可以确认 Pass 是否改变了图结构。
+6. (Single-Choice) What is the most direct way to verify whether an FX Pass actually modified the graph structure?
+   Answer: A
+   Explanation: Directly comparing the FX graph before and after optimization confirms whether the pass altered the graph structure.
 
-7. （多选题）FX Pass 可以带来哪些能力？
-   答案：ABC
-   解析：应选择 A（不修改原始模型代码即可做图变换）、B（对匹配模式执行算子融合）、C（执行原地化或自定义子图替换）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+7. (Multiple-Choice) What capabilities can an FX Pass provide?
+   Answer: ABC
+   Explanation: Select A (performing graph transformations without modifying the original model code), B (executing operator fusion on matched patterns), and C (performing in-place optimization or custom subgraph replacement). These capabilities align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-8. （多选题）验证一个 FX Pass 是否有效，应包括哪些步骤？
-   答案：ABC
-   解析：应选择 A（对比优化前后的 FX 图）、B（检查融合算子符号、节点数和数据依赖）、C（与 Eager 结果比较数值精度，并用 Profiler 评估性能）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+8. (Multiple-Choice) Which steps should be included when verifying whether an FX Pass is effective?
+   Answer: ABC
+   Explanation: Select A (comparing the FX graph before and after optimization), B (inspecting fused operator symbols, node counts, and data dependencies), and C (verifying numerical accuracy against Eager results and evaluating performance with the Profiler). These steps align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-9. （多选题）`register_replacement` 的组成或校验项包括哪些？
-   答案：ABCD
-   解析：应选择 A（search_fn）、B（replace_fn）、C（example_inputs）、D（extra_check）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+9. (Multiple-Choice) Which components or validation items are part of `register_replacement`?
+   Answer: ABCD
+   Explanation: Select A (`search_fn`), B (`replace_fn`), C (`example_inputs`), and D (`extra_check`). These items align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-10. （多选题）实现自定义 FX Pass 时，正确的原则有哪些？
-   答案：ABC
-   解析：应选择 A（以目标版本支持的融合算子和规则为准）、B（保证替换前后的数据依赖和数值语义正确）、C（自定义融合算子还需要完成自定义算子入图）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+10. (Multiple-Choice) Which principles are correct when implementing a custom FX Pass?
+   Answer: ABC
+   Explanation: Select A (base the implementation on the fused operators and rules supported by the target version), B (ensure data dependencies and numerical semantics remain correct before and after replacement), and C (custom fused operators also require custom operator graph registration). These principles align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.

@@ -1,11 +1,11 @@
 1. B
-解析：GE 路线需要通过 `AUTOFUSE_FLAGS` 开启 AutoFuse 基础功能。
+Explanation: The GE path requires enabling basic AutoFuse functionality via `AUTOFUSE_FLAGS`.
 
 2. ×
-解析：`AUTOFUSE_DFX_FLAGS` 用于调试和定位，不能替代 GE 路线的功能总开关。GE 路线仍需通过 `AUTOFUSE_FLAGS` 开启 AutoFuse。
+Explanation: `AUTOFUSE_DFX_FLAGS` is used for debugging and troubleshooting and cannot replace the master feature switch for the GE path. The GE path still requires enabling AutoFuse via `AUTOFUSE_FLAGS`.
 
 3. √
-解析：应在调用 `torch.compile` 前导入 `inductor_npu_ext`，使扩展先完成注册。
+Explanation: `inductor_npu_ext` should be imported before calling `torch.compile` so that the extension completes registration first.
 
 4. ×
-解析：程序执行无报错只说明计算结果正常，不等于融合已发生。使能只是必要条件，是否融合取决于算子组合、Shape、融合条件和后端支持范围，需通过 Profiling 或 Dump 图中的融合 Kernel 确认。
+Explanation: Error-free program execution only indicates that computation completed normally; it does not mean fusion occurred. Enabling AutoFuse is only a necessary condition—whether fusion actually happens depends on operator combinations, shapes, fusion conditions, and backend support scope, and must be confirmed via fused kernels in Profiling or dump graphs.

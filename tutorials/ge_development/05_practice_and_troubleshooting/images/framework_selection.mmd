@@ -1,10 +1,10 @@
 flowchart TB
-    A["你的模型来自哪里？"]
-    B["PyTorch → 优先 TorchAir<br/>(torch.compile + NPU backend)"]
+    A["Where does your model come from?"]
+    B["PyTorch → Prefer TorchAir<br/>(torch.compile + NPU backend)"]
     C["TensorFlow"]
-    D["仍在框架内训练/在线推理<br/>→ TF Adapter（在线路径）"]
-    E["已导出 .pb，需离线部署<br/>→ Parser + GE Build API 或 ATC CLI（二选一）→ OM → ACL"]
-    F["无框架 / 需精细控制图结构<br/>→ GE 手工构图（op:: / ES 极简 / Parser）"]
+    D["Training / online inference within framework<br/>→ TF Adapter (Online Path)"]
+    E["Exported .pb for offline deployment<br/>→ Parser + GE Build API or ATC CLI (choose one) → OM → ACL"]
+    F["No framework / fine-grained graph control<br/>→ Manual GE Graph Construction (op:: / ES minimal / Parser)"]
 
     A --> B
     A --> C

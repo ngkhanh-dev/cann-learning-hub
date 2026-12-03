@@ -1,82 +1,82 @@
 ======================================================================
-4.7 npugraph_ex 深度优化章节练习答案
+4.7 npugraph_ex Deep Optimization — Chapter Exercise Answers
 ======================================================================
-1. （判断题）cache_compile 可以在 CANN 升级后无条件复用旧缓存。
-   答案：错误 (False)
-   解析：模型编译缓存与 CANN 版本、硬件型号、计算图和相关编译选项有关。CANN 升级后不保证旧缓存兼容，应清理旧缓存并重新生成。
+1. (True/False) `cache_compile` can unconditionally reuse old caches after a CANN upgrade.
+   Answer: False
+   Explanation: Model compilation caches depend on the CANN version, hardware model, computation graph, and related compilation options. Old caches are not guaranteed to be compatible after a CANN upgrade; you should clear the old cache and regenerate it.
 
-2. （判断题）多流使用 Tensor 时，必要时应通过 record_stream 延长其生命周期。
-   答案：正确 (True)
-   解析：当 Tensor 在创建它的 Stream 之外继续被使用时，record_stream 可防止缓存分配器过早回收其底层内存，从而避免异步执行期间出现非法复用。
+2. (True/False) When using a Tensor across multiple streams, `record_stream` should be called when necessary to extend its lifetime.
+   Answer: True
+   Explanation: When a Tensor continues to be used outside the Stream that created it, `record_stream` prevents the caching allocator from prematurely reclaiming its underlying memory, thereby avoiding illegal memory reuse during asynchronous execution.
 
-3. （判断题）limit_core_num 配置的是 Stream 级最大核数，不保证每个算子一定使用该数量。
-   答案：正确 (True)
-   解析：limit_core_num 设置的是指定 Stream 上算子的用核上限。算子实际使用的核数还取决于算子实现、输入规模和硬件资源，可通过 Profiling 中的 Block Num 查看。
+3. (True/False) `limit_core_num` configures the stream-level maximum number of cores and does not guarantee that every operator will use that exact number.
+   Answer: True
+   Explanation: `limit_core_num` sets an upper bound on the core count for operators on the specified Stream. The actual number of cores used by an operator also depends on the operator implementation, input scale, and hardware resources, and can be inspected via `Block Num` in Profiling.
 
-4. （判断题）SuperKernel 可以不依赖静态 Kernel 编译单独开启。
-   答案：错误 (False)
-   解析：SuperKernel 依赖静态 Kernel 编译能力，使用时必须同时设置 static_kernel_compile=True 和 super_kernel_optimize=True。
+4. (True/False) SuperKernel can be enabled independently without relying on static kernel compilation.
+   Answer: False
+   Explanation: SuperKernel relies on static kernel compilation. When using it, both `static_kernel_compile=True` and `super_kernel_optimize=True` must be set simultaneously.
 
-5. （判断题）静态 Kernel 编译产物目录需要运行用户具有读、写和执行权限。
-   答案：正确 (True)
-   解析：静态 Kernel 编译需要在工作目录中创建、读取并执行相关产物，因此运行用户必须具备读、写和执行权限。
+5. (True/False) The static kernel compilation artifact directory requires the running user to have read, write, and execute permissions.
+   Answer: True
+   Explanation: Static kernel compilation needs to create, read, and execute related artifacts in the working directory, so the running user must have read, write, and execute permissions.
 
-6. （单选题）哪个接口用于模型编译缓存？
-   答案：B（npugraph_ex.inference.cache_compile）
-   解析：模型编译缓存通过 torch.npu.npugraph_ex.inference.cache_compile 封装待缓存的推理函数，无需再对该函数调用 torch.compile。
+6. (Single Choice) Which API is used for model compilation caching?
+   Answer: B (`npugraph_ex.inference.cache_compile`)
+   Explanation: Model compilation caching wraps the inference function to be cached via `torch.npu.npugraph_ex.inference.cache_compile`; there is no need to call `torch.compile` on that function again.
 
-7. （单选题）多流之间控制依赖关系的直接机制是？
-   答案：A（Event 的 record/wait）
-   解析：Event.record 用于记录某个 Stream 的执行进度，Event.wait 使目标 Stream 等待该事件完成，从而显式表达跨流依赖关系。
+7. (Single Choice) What is the direct mechanism for controlling dependencies between multiple streams?
+   Answer: A (`Event` `record`/`wait`)
+   Explanation: `Event.record` records the execution progress of a Stream, and `Event.wait` makes the target Stream wait for that event to complete, thereby explicitly expressing cross-stream dependencies.
 
-8. （单选题）查看 AI Core 算子实际核数时重点看哪个字段？
-   答案：B（Block Num）
-   解析：Profiling 数据中的 Block Num 反映算子实际使用的核数。配置 limit_core_num 后，应通过该字段确认控核是否生效。
+8. (Single Choice) Which field should be inspected when checking the actual number of cores used by an AI Core operator?
+   Answer: B (`Block Num`)
+   Explanation: `Block Num` in Profiling data reflects the actual number of cores used by an operator. After configuring `limit_core_num`, check this field to confirm whether core limiting took effect.
 
-9. （单选题）开启 SuperKernel 时必须同时开启什么？
-   答案：B（static_kernel_compile）
-   解析：SuperKernel 的生成和执行依赖静态 Kernel 编译产物，因此必须同时开启 static_kernel_compile。
+9. (Single Choice) What must be enabled simultaneously when enabling SuperKernel?
+   Answer: B (`static_kernel_compile`)
+   Explanation: The generation and execution of SuperKernel depend on static kernel compilation artifacts, so `static_kernel_compile` must be enabled at the same time.
 
-10. （单选题）当 cache_dir 使用相对路径时，缓存文件路径相对于哪里解析？
-    答案：B（work_dir）
-    解析：相对 cache_dir 会基于 cache_compile 的 work_dir 解析；未显式指定时，应结合脚本运行目录确认实际缓存位置。
+10. (Single Choice) When `cache_dir` uses a relative path, relative to what is the cache file path resolved?
+    Answer: B (`work_dir`)
+    Explanation: A relative `cache_dir` is resolved relative to `work_dir` in `cache_compile`; when not explicitly specified, verify the actual cache location based on the script's working directory.
 
-11. （单选题）limit_core_num 的 stream 参数为 None 时，控核作用于？
-    答案：A（当前进入 with 语句块时的 Stream）
-    解析：stream=None 表示使用进入 limit_core_num 上下文时的当前 Stream，而不是对进程中的所有 Stream 全局生效。
+11. (Single Choice) When the `stream` parameter of `limit_core_num` is `None`, which stream does core limiting apply to?
+    Answer: A (the current Stream upon entering the `with` block)
+    Explanation: `stream=None` means using the current Stream at the moment of entering the `limit_core_num` context, rather than applying globally to all Streams in the process.
 
-12. （单选题）设置 disable_static_kernel_compile_cache=True 后，系统将如何处理静态 Kernel？
-    答案：B（每次重新编译）
-    解析：该选项会禁用静态 Kernel 编译缓存，使每次执行都重新编译；它仅在 static_kernel_compile=True 时生效。
+12. (Single Choice) After setting `disable_static_kernel_compile_cache=True`, how does the system handle static kernels?
+    Answer: B (recompiles on every run)
+    Explanation: This option disables the static kernel compilation cache so that every execution recompiles; it only takes effect when `static_kernel_compile=True`.
 
-13. （单选题）使用 super_kernel_scope_begin/end 标定范围后，正确的理解是？
-    答案：B（标定候选范围，实际是否融合仍由系统按依赖关系判断）
-    解析：scope 接口用于标记 SuperKernel 候选范围，并不保证范围内所有算子都能融合；最终结果受算子支持度、数据依赖和编译条件约束。
+13. (Single Choice) After demarcating a scope using `super_kernel_scope_begin`/`end`, what is the correct understanding?
+    Answer: B (it demarcates a candidate scope; whether fusion actually occurs is still determined by the system based on dependencies)
+    Explanation: The scope APIs mark a candidate SuperKernel scope and do not guarantee that all operators within the scope can be fused; the final outcome is constrained by operator support, data dependencies, and compilation conditions.
 
-14. （多选题）哪些情况可能造成模型编译缓存失效或不兼容？
-    答案：ABCD
-    解析：计算图重新编译、CANN 版本变化、生成与加载缓存的脚本不一致都可能使缓存失效。npugraph_ex 不支持随机数生成算子的 aclgraph Capture，RNG 依赖逻辑也不应直接作为可稳定复用的缓存图处理。
+14. (Multiple Choice) Which situations can cause model compilation cache invalidation or incompatibility?
+    Answer: ABCD
+    Explanation: Computation graph recompilation, CANN version changes, and inconsistencies between the scripts used to generate and load the cache can all invalidate the cache. `npugraph_ex` does not support aclgraph Capture of random number generation operators, so RNG-dependent logic should not be directly treated as a stably reusable cached graph either.
 
-15. （多选题）关于多流表达，正确的说法有哪些？
-    答案：ABD
-    解析：多流可用于计算—计算或计算—通信并行；存在数据依赖时必须使用 Event 等机制同步；是否获得收益应结合 Profiler 时间线和端到端耗时判断，增加 Stream 数量并不保证加速。
+15. (Multiple Choice) Which of the following statements about multi-stream expression are correct?
+    Answer: ABD
+    Explanation: Multiple streams can be used for compute-compute or compute-communication parallelism; when data dependencies exist, synchronization mechanisms such as `Event` must be used; whether performance gains are achieved should be evaluated using Profiler timelines and end-to-end latency, as increasing the number of Streams does not guarantee speedup.
 
-16. （多选题）静态 Kernel 缓存命中时，哪些条件通常需要保持一致？
-    答案：ABC
-    解析：缓存匹配通常依赖 CANN 版本、硬件型号、算子 Shape、Format、数据类型以及确定性计算和 SuperKernel 等相关编译选项。Python 注释不会改变计算图，不是缓存匹配条件。
+16. (Multiple Choice) Which conditions typically need to remain consistent for a static kernel cache hit?
+    Answer: ABC
+    Explanation: Cache matching typically depends on the CANN version, hardware model, operator shape, format, data type, and related compilation options such as deterministic computing and SuperKernel. Python comments do not alter the computation graph and are not cache-matching criteria.
 
-17. （多选题）关于限核功能，正确的说法有哪些？
-    答案：ABC
-    解析：限核主要用于 micro batch 等多流并行场景；非 Ascend C 算子暂不支持控核，通信类算子仅支持 AI Vector 控核。并发修改同一 Stream 的控核配置可能产生竞争，不属于无风险用法。
+17. (Multiple Choice) Which of the following statements about the core limiting feature are correct?
+    Answer: ABC
+    Explanation: Core limiting is primarily used in multi-stream parallel scenarios such as micro-batching; non-Ascend C operators do not currently support core limiting, and communication operators only support AI Vector core limiting. Concurrently modifying the core limit configuration of the same Stream can cause race conditions and is not risk-free.
 
-18. （多选题）使用 SuperKernel 进行调试与评估时，正确的做法有哪些？
-    答案：ABC
-    解析：可使用 debug_op_exec_trace 等调试选项辅助定界，并通过 Profiling 确认融合和性能表现，同时与未融合版本做精度对比。调试选项可能引入额外开销，不应长期在生产环境全部开启。
+18. (Multiple Choice) Which of the following are correct practices when debugging and evaluating SuperKernel?
+    Answer: ABC
+    Explanation: Debug options such as `debug_op_exec_trace` can be used to assist issue isolation, Profiling can be used to verify fusion and performance, and numerical accuracy should be compared against the unfused version. Debug options may introduce additional overhead and should not all be left enabled permanently in production environments.
 
-19. （实验题）使用 cache_compile 为 prompt 和 decode 两个固定 Shape 推理场景创建缓存，并比较首次生成与二次命中的耗时。
-    参考思路：将两个场景分别封装为未被其他装饰器修饰的方法，用 cache_compile 创建缓存函数；固定脚本、CANN、硬件和输入条件，分别记录首次生成与重启内核后二次命中的端到端耗时，并保存缓存目录和命中日志作为证据。
-    参考代码：参见 04.07_answer.ipynb 中的“实验 19 代码示例”。
+19. (Lab Exercise) Use `cache_compile` to create caches for two fixed-shape inference scenarios, `prompt` and `decode`, and compare the latency of initial cache generation versus subsequent cache hit.
+    Reference Approach: Encapsulate the two scenarios as separate methods undecorated by other decorators, and create cached functions with `cache_compile`; fix the script, CANN version, hardware, and input conditions, record the end-to-end latency of the initial generation and the second cache-hit run after restarting the kernel, and save the cache directory and hit logs as evidence.
+    Reference Code: See "Lab Exercise 19 Code Example" in `04.07_answer.ipynb`.
 
-20. （实验题）实现两个无数据依赖计算分支的单流基线和多流版本，并评估限核后的收益。
-    参考思路：先建立单流正确性基线，再为两个分支创建独立 Stream，使用 Event 表达依赖并通过 record_stream 管理 Tensor 生命周期；逐项尝试 limit_core_num，通过 Profiler 观察时间线重叠和 Block Num，并在排除编译与预热后比较稳定耗时及 Eager 精度。
-    参考代码：参见 04.07_answer.ipynb 中的“实验 20 代码示例”。
+20. (Lab Exercise) Implement a single-stream baseline and a multi-stream version for two data-independent compute branches, and evaluate the performance gains after applying core limiting.
+    Reference Approach: First establish a single-stream correctness baseline, then create dedicated Streams for the two branches, use `Event` to express dependencies, and manage Tensor lifetimes via `record_stream`; try `limit_core_num` configurations incrementally, inspect timeline overlap and `Block Num` via the Profiler, and compare steady-state latency (excluding compilation and warmup) as well as numerical accuracy against Eager mode.
+    Reference Code: See "Lab Exercise 20 Code Example" in `04.07_answer.ipynb`.

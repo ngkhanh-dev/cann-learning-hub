@@ -408,8 +408,8 @@ if profile_status == "COMPARABLE":
             * 100
         )
 
-print("# AF SFT 对比报告\n")
-print("## 环境摘要\n")
+print("# AF SFT Comparison Report\n")
+print("## Environment Summary\n")
 for label, path in (("model", model_path), ("data", data_path), ("CANN", cann_path)):
     digest = hashlib.sha256(path.encode()).hexdigest()[:16]
     print(f"- {label} ({Path(path).name}): `{digest}`")
@@ -425,83 +425,83 @@ for component, relative in metadata.items():
     dates = set(date_re.findall((Path(cann_path) / relative).read_text(errors="replace")))
     print(f"- CANN {component}: `{dates.pop() if len(dates) == 1 else 'unknown'}`")
 print(f"- devices: `{devices}`")
-print("\n## 运行参数\n")
+print("\n## Run Parameters\n")
 print("- global batch size: `4`")
 print("- sequence length: `1024`")
 print("- training steps: `10`")
 print("- profiling steps: `12`")
 print("- training seed: `42`")
 print("- profiling seed: `43`")
-print("\n## 退出状态\n")
+print("\n## Exit Status\n")
 print(f"- AF OFF training: `{off_train_status}`")
 print(f"- AF ON training: `{on_train_status}`")
 print(f"- AF OFF profiling: `{off_profile_status}`")
 print(f"- AF ON profiling: `{on_profile_status}`")
-print("\n## 结果\n")
-print(f"- 训练结论：**{conclusion}**")
-print(f"- Profiling 状态：**{profile_status}**")
+print("\n## Results\n")
+print(f"- Training conclusion: **{conclusion}**")
+print(f"- Profiling status: **{profile_status}**")
 if training_valid:
-    print(f"- OFF 平均耗时：{off_average:.6g} s")
-    print(f"- ON 平均耗时：{on_average:.6g} s")
-    print(f"- 训练收益：{gain:.6g}%")
+    print(f"- OFF average elapsed time: {off_average:.6g} s")
+    print(f"- ON average elapsed time: {on_average:.6g} s")
+    print(f"- Training gain: {gain:.6g}%")
 else:
-    print("- 训练结论因运行失败、步骤重复/缺失或耗时不是有限正数而不可用。")
-print("\n## 指标说明\n")
-print("训练耗时是 active steps 6-10 的完整 step 墙钟均值，单位 s，越低越好。")
-print("训练收益按 `(OFF - ON) / OFF * 100%` 计算，正值表示 AF ON 更快。")
-print("Profiler 参数 start=6、end=11 对应 active steps 6-10；CSV Step 5-9 逐行映射这些训练步，并按列取均值，阶段单位固定 us。")
-print("Profiling 仅在两侧命令成功且 CSV 字段、聚合 Step 和数值均有效时为 COMPARABLE；它不覆盖训练结论。")
-print("\n## 阶段聚合\n")
+    print("- Training conclusion unavailable due to run failure, duplicate/missing steps, or non-finite/non-positive elapsed time.")
+print("\n## Metric Notes\n")
+print("Training elapsed time is the mean full-step wall-clock time across active steps 6-10, in seconds (lower is better).")
+print("Training gain is computed as `(OFF - ON) / OFF * 100%`, where positive values indicate AF ON is faster.")
+print("Profiler parameters start=6 and end=11 correspond to active steps 6-10; CSV Steps 5-9 map row-by-row to these training steps and are averaged per column, with phase units fixed in us.")
+print("Profiling is marked COMPARABLE only when both commands succeed and CSV columns, aggregated steps, and numeric values are valid; it does not override the training conclusion.")
+print("\n## Phase Aggregation\n")
 for phase in phases:
     if profile_status == "COMPARABLE":
         print(f"- {phase}: OFF {off_profile[phase]:.6g} us, ON {on_profile[phase]:.6g} us")
     else:
-        print(f"- {phase}: 不可比较")
+        print(f"- {phase}: Incomparable")
 
-print("\n## Profiling 收益计算\n")
+print("\n## Profiling Gain Calculation\n")
 if profile_status == "COMPARABLE":
-    print("### Computing 收益\n")
+    print("### Computing Gain\n")
     print(
-        f"- 计算过程：`({off_profile['Computing']:.6g} - {on_profile['Computing']:.6g}) "
+        f"- Formula: `({off_profile['Computing']:.6g} - {on_profile['Computing']:.6g}) "
         f"/ {off_profile['Computing']:.6g} × 100%`"
     )
     if computing_gain is not None:
-        print(f"- 计算结果：**{computing_gain:.6g}%**")
+        print(f"- Result: **{computing_gain:.6g}%**")
     else:
-        print("- 计算结果：不可用")
+        print("- Result: Unavailable")
 
-    print("\n### Stage Total 收益\n")
+    print("\n### Stage Total Gain\n")
     print(
-        f"- 计算过程：`({off_profile['Stage']:.6g} - {on_profile['Stage']:.6g}) "
+        f"- Formula: `({off_profile['Stage']:.6g} - {on_profile['Stage']:.6g}) "
         f"/ {off_profile['Stage']:.6g} × 100%`"
     )
     if stage_total_gain is not None:
-        print(f"- 计算结果：**{stage_total_gain:.6g}%**")
+        print(f"- Result: **{stage_total_gain:.6g}%**")
     else:
-        print("- 计算结果：不可用")
+        print("- Result: Unavailable")
 
-    print("\n### Stage-Computing 收益\n")
+    print("\n### Stage-Computing Gain\n")
     print(
-        f"- OFF Stage-Computing：`{off_profile['Stage']:.6g} - "
+        f"- OFF Stage-Computing: `{off_profile['Stage']:.6g} - "
         f"{off_profile['Computing']:.6g} = {off_stage_minus_computing:.6g} us`"
     )
     print(
-        f"- ON Stage-Computing：`{on_profile['Stage']:.6g} - "
+        f"- ON Stage-Computing: `{on_profile['Stage']:.6g} - "
         f"{on_profile['Computing']:.6g} = {on_stage_minus_computing:.6g} us`"
     )
     if stage_minus_computing_gain is not None:
         print(
-            f"- 计算过程：`({off_stage_minus_computing:.6g} - "
+            f"- Formula: `({off_stage_minus_computing:.6g} - "
             f"{on_stage_minus_computing:.6g}) / "
             f"{off_stage_minus_computing:.6g} × 100%`"
         )
-        print(f"- 计算结果：**{stage_minus_computing_gain:.6g}%**")
+        print(f"- Result: **{stage_minus_computing_gain:.6g}%**")
     else:
-        print("- 计算结果：不可用")
+        print("- Result: Unavailable")
 else:
-    print("Profiling 数据不可比较，无法计算阶段收益。")
+    print("Profiling data is incomparable; phase gains cannot be calculated.")
 
-print("\n这是单轮 Quick 方向性证据，不等价于多轮正式收益；阶段时间不能直接归因于整网收益。")
+print("\nThis is single-run quick directional evidence and is not equivalent to formal multi-run gains; phase timings cannot be directly attributed to end-to-end network gains.")
 sys.exit(0 if training_valid else 1)
 PY
 report_status=$?

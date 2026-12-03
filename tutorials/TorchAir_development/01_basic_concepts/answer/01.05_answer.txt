@@ -1,69 +1,66 @@
 ======================================================================
-1.5 npugraph_ex 基础概念练习答案
+1.5 npugraph_ex Basic Concepts - Exercise Answers
 ======================================================================
-1. （判断题）使用 npugraph_ex 需要在 torch.compile 中指定 backend="npugraph_ex"。
-   答案：正确 (True)
-   解析：文档明确使用 npugraph_ex 必须显式传入 backend="npugraph_ex"
+1. (True/False) Using npugraph_ex requires specifying backend="npugraph_ex" in torch.compile.
+   Answer: True
+   Explanation: The documentation explicitly states that using `npugraph_ex` requires passing `backend="npugraph_ex"`.
 
-2. （判断题）npugraph_ex 仅支持静态 shape 输入，不提供动态维度（dynamic shape）编译配置参数。
-   答案：错误 (False)
-   解析：npugraph_ex 支持配置动态输入维度参数，可编译动态 shape 场景模型。
+2. (True/False) npugraph_ex only supports static shape inputs and does not provide compilation configuration parameters for dynamic dimensions (dynamic shape).
+   Answer: False
+   Explanation: `npugraph_ex` supports configuring dynamic input dimension parameters and can compile models for dynamic-shape scenarios.
 
-3. （判断题）SuperKernel 功能属于 npugraph_ex 的进阶功能。
-   答案：正确 (True)
-   解析：SuperKernel 功能归类在进阶功能列表中。
+3. (True/False) The SuperKernel feature belongs to the advanced features of npugraph_ex.
+   Answer: True
+   Explanation: The SuperKernel feature is categorized under the advanced features list.
 
-4. （单选题） NPUGraph 的核心思想是什么？
-    答案：B
-    解析：NPUGraph 通过一次捕获计算图，后续多次重放使用相同的 kernel 和参数，核心优势在于跳过 CPU 端的多层调度开销。
+4. (Single-Choice) What is the core idea of NPUGraph?
+    Answer: B
+    Explanation: NPUGraph captures a computation graph once and replays it multiple times using the same kernels and parameters. Its core advantage is bypassing multi-layer CPU-side scheduling overhead.
 
-5. （单选题）在 NPUGraph 重放阶段，如何更新输入数据？
-    答案：B
-    解析：重放时使用完全相同的 kernel 和参数，对于指针参数（如输入张量），需在每次重放前将新数据写入原有内存地址，实现数据更新而无需重建图。
+5. (Single-Choice) During the NPUGraph replay phase, how is input data updated?
+    Answer: B
+    Explanation: Replay uses the exact same kernels and parameters. For pointer arguments (such as input tensors), new data must be written into the original memory addresses before each replay, enabling data updates without rebuilding the graph.
 
-6. （单选题）以下哪种场景不适合使用 NPUGraph？
-    答案：C
-    解析：NPUGraph 不适用动态形状输入（每批次尺寸变化），因为捕获后图的参数和内核固定，无法适应不同形状。
+6. (Single-Choice) Which of the following scenarios is NOT suitable for using NPUGraph?
+    Answer: C
+    Explanation: NPUGraph is not suitable for dynamic-shape inputs (where batch size varies per batch), because the graph parameters and kernels are fixed after capture and cannot adapt to different shapes.
 
-7. （单选题）以下三种 NPUGraph 使用方式中，封装程度最高的是？
-    答案：C。
-    解析：`make_graphed_callables` 是高级封装，自动处理 Stream 管理、内存分配等细节，并支持安全子图捕获；`NPUGraph` 类是底层原始类，需手动管理。
+7. (Single-Choice) Among the following three ways of using NPUGraph, which has the highest level of abstraction?
+    Answer: C
+    Explanation: `make_graphed_callables` is a high-level wrapper that automatically handles details such as stream management and memory allocation, and supports safe subgraph capture. The `NPUGraph` class is the low-level primitive class that requires manual management.
 
-8. （单选题）TorchDynamo 利用哪个 CPython 底层接口来获取字节码执行前的控制权？
-    答案:A
-    解析：Dynamo 利用 PEP 523（帧评估钩子）在 CPython 执行每个函数栈帧前设置钩子，从而获取控制权，在原始字节码运行之前对其进行拦截和分析。
+8. (Single-Choice) Which low-level CPython interface does TorchDynamo use to gain control before bytecode execution?
+    Answer: A
+    Explanation: Dynamo uses PEP 523 (Frame Evaluation Hook) to install a hook before CPython executes each function stack frame, gaining control to intercept and analyze the original bytecode before it runs.
 
-9. （单选题）在 FX Graph 中，以下哪种 op 类型表示调用子模块（如 nn.Linear）？
-    答案：C
-    解析：`call_module` 表示调用子模块（如 `nn.Linear`），target 为模块名称（如 `linear`）。`placeholder` 是输入参数，`call_function` 调用自由函数，`get_attr` 从模块中获取属性。
+9. (Single-Choice) In an FX Graph, which op type represents calling a submodule (such as nn.Linear)?
+    Answer: C
+    Explanation: `call_module` represents calling a submodule (such as `nn.Linear`), where target is the module name (such as `linear`). `placeholder` represents an input parameter, `call_function` invokes a free function, and `get_attr` retrieves an attribute from the module.
 
-10.（单选题） AOTAutograd 的核心价值是什么？
-    答案：B
-    解析：AOTAutograd 将反向传播计算提前捕获并编译，将前向图和反向图拆分为独立子图，使后端编译器（如 Inductor）能同时看到前后向计算，进行跨前后向的算子融合优化。
+10. (Single-Choice) What is the core value of AOTAutograd?
+    Answer: B
+    Explanation: AOTAutograd captures and compiles backward-pass computation ahead of time, splitting the forward and backward graphs into separate subgraphs so that backend compilers (such as Inductor) can observe both forward and backward computations simultaneously and perform cross-forward/backward operator fusion optimizations.
 
-11. （单选题）以下关于 torch.compile 三种后端的描述，哪项是正确的？
-    答案：C
-    解析：NPUGraph_EX 后端基于 ACLGraph 调度和 FX 图优化，对大模型推理进行加速。Inductor 支持动态形状但会触发重新编译，NPUGraphs 要求固定形状，优化器通常不入图。
+11. (Single-Choice) Which of the following statements about the three torch.compile backends is correct?
+    Answer: C
+    Explanation: The NPUGraph_EX backend accelerates LLM inference using ACLGraph scheduling and FX graph optimization. Inductor supports dynamic shapes but triggers recompilation, NPUGraphs requires fixed shapes, and optimizers are typically not captured into the graph.
 
-12. （单选题） npugraph_ex 是基于哪个接口实现整图加速？
-    答案：A
-    解析：npugraph_ex 依托 PyTorch 原生 torch.compile 接口实现昇腾整图优化加速。
+12. (Single-Choice) Which interface does npugraph_ex build upon to achieve full-graph acceleration?
+    Answer: A
+    Explanation: `npugraph_ex` relies on PyTorch's native `torch.compile` interface to achieve full-graph optimization and acceleration on Ascend.
 
-13. （单选题） 开启 npugraph_ex 整图捕获优化，fullgraph 参数建议设置为？
-    答案：B
-    解析：使用 npugraph_ex 完整捕获模型计算图时，推荐将 fullgraph 设为 True，保证完整整图编译优化。
+13. (Single-Choice) To enable full-graph capture optimization in npugraph_ex, what value is recommended for the fullgraph parameter?
+    Answer: B
+    Explanation: When using `npugraph_ex` to capture the full model computation graph, it is recommended to set `fullgraph=True` to guarantee complete full-graph compilation and optimization.
 
-14. （单选题） 下列哪一项属于 npugraph_ex 的 DFX 调试功能？
-    答案：B
-    解析：Data-Dump 算子落盘功能归类为 DFX 调试能力，用于调试定位图执行问题。
+14. (Single-Choice) Which of the following belongs to the DFX debugging features of npugraph_ex?
+    Answer: B
+    Explanation: Operator Data-Dump (dumping operator data to disk) is categorized as a DFX debugging capability used to troubleshoot and locate graph execution issues.
 
-15. （多选题） 下面属于 npugraph_ex 基础功能的有？
-    答案：ABD
-    解析：AI-Core 限核属于进阶功能，其余均为基础功能。
+15. (Multiple-Choice) Which of the following belong to the basic features of npugraph_ex?
+    Answer: ABD
+    Explanation: AI-Core core-limiting belongs to the advanced features; the remaining options are all basic features.
 
-16. （多选题） 排查 npugraph_ex 脚本问题时，可用来定位问题的配置 / 方式有？
-    答案：ABC
-    解析：D 选项错误，关闭 dynamic 无法解决全部报错，仅用于关闭动态 Shape。
-
-
-
+16. (Multiple-Choice) When troubleshooting npugraph_ex script issues, which configurations or methods can be used to locate the problem?
+    Answer: ABC
+    Explanation: Option D is incorrect because disabling `dynamic` cannot resolve all errors—it only disables dynamic shape tracing.

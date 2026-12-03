@@ -1,11 +1,11 @@
 flowchart TB
-    subgraph single["单流模式（按图编译入口开启）"]
-        S1["stream0: [算1][算2][算3][算4]...<br/>串行，确定性强，无跨流同步"]
+    subgraph single["Single-Stream Mode (Enabled per Graph Compilation Entry)"]
+        S1["stream0: [Op1][Op2][Op3][Op4]...<br/>Serial, highly deterministic, no cross-stream sync"]
     end
-    subgraph multi["多流模式（默认）"]
-        M1["stream0: [算1]──[算3]─────"]
-        M2["stream1: [算2]──[算4]──<br/>无依赖算子并行，吞吐更高"]
-        M3["跨流处插入 Event/Notify 保证数据一致"]
+    subgraph multi["Multi-Stream Mode (Default)"]
+        M1["stream0: [Op1]──[Op3]─────"]
+        M2["stream1: [Op2]──[Op4]──<br/>Independent operators execute in parallel for higher throughput"]
+        M3["Insert Event/Notify across streams to guarantee data consistency"]
         M1 -.-> M3
         M2 -.-> M3
     end

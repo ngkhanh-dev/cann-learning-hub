@@ -1,13 +1,13 @@
 flowchart TB
-    A["用户输入"]
-    B{"精确命中已编译档位？"}
-    C["执行【分档图】<br/>享受静态优化、下沉"]
-    P{"存在下一档，且业务确认<br/>padding 不改变模型语义？"}
-    E["补齐到下一档 → 执行【分档图】<br/>输出裁剪回真实请求大小"]
-    D["执行【动态 shape 图】<br/>正确处理非预期 shape（渐进降级）"]
+    A["User Input"]
+    B{"Exact hit on a compiled gear?"}
+    C["Execute [Gear Graph]<br/>Benefits from static optimization & sinking"]
+    P{"Next gear exists, and business logic confirms<br/>padding preserves model semantics?"}
+    E["Pad to next gear → Execute [Gear Graph]<br/>Slice output back to actual request size"]
+    D["Execute [Dynamic Shape Graph]<br/>Handle unexpected shape correctly (graceful degradation)"]
 
     A --> B
-    B -->|是| C
-    B -->|否| P
-    P -->|是| E
-    P -->|否| D
+    B -->|Yes| C
+    B -->|No| P
+    P -->|Yes| E
+    P -->|No| D

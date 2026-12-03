@@ -1,36 +1,36 @@
 # Qwen3-1.7B SFT AutoFuse Quickstart
 
-本例在 Linux aarch64 主机的两张 Ascend NPU 上运行 AF OFF/ON 短训练和 profiling，并生成中文
-`report.md`。结果是单轮 Quick 方向性证据，不等价于多轮正式收益。
+This example runs short AF OFF/ON training and profiling on two Ascend NPUs on a Linux aarch64 host and generates
+`report.md`. The results serve as single-run quick directional evidence and are not equivalent to formal multi-run performance gains.
 
-以下命令均在本目录执行，并建议在同一个 Bash 终端中按顺序运行：
+All commands below should be executed in this directory, and it is recommended to run them sequentially in the same Bash terminal:
 
 ```bash
 cd autofuse/examples/af_sft_quickstart
 ```
 
-## 前置条件
+## Prerequisites
 
-- Linux aarch64。
-- Python 3.12。
-- 两张不同且空闲的 Ascend NPU。
-- 至少 30 GiB 空闲磁盘。
-- 完整 CANN，且 Toolkit、AutoFuse、Runtime、HCCL、OPP 构建日期不早于 `20260715`。
+- Linux aarch64.
+- Python 3.12.
+- Two distinct, idle Ascend NPUs.
+- At least 30 GiB of free disk space.
+- Full CANN installation, with Toolkit, AutoFuse, Runtime, HCCL, and OPP build dates no earlier than `20260715`.
 
-驱动、固件和 CANN 由系统管理员预先安装。本例只检查，不安装或修改系统组件。
+Drivers, firmware, and CANN are pre-installed by the system administrator. This example only verifies them and does not install or modify system components.
 
-## 1. 检查环境
+## 1. Check the Environment
 
-将 `CANN_ROOT` 改为目标机器上的实际路径：
+Set `CANN_ROOT` to the actual installation path on the target machine:
 
 ```bash
 export CANN_ROOT=/usr/local/Ascend/ascend-toolkit/latest
 bash check_env.sh --cann-root "$CANN_ROOT" --devices 0,1 --python python3.12
 ```
 
-全部项目必须显示 `[PASS]`。出现 `[FAIL]` 时按输出的 `action` 修复并重试；检查失败时停止，不要继续安装或训练。
+All items must display `[PASS]`. If `[FAIL]` appears, resolve the issue according to the output `action` and retry; stop if any check fails and do not proceed with installation or training.
 
-## 2. 安装 Python 依赖
+## 2. Install Python Dependencies
 
 ```bash
 python3.12 -m venv third_party/venv
@@ -55,9 +55,9 @@ python -m pip install \
   attrs==24.2.0
 ```
 
-不需要安装 `triton-ascend`。不要运行 `pip check`，公共 `torch` 的 CUDA 依赖元数据不适用于本 Ascend 用例。
+There is no need to install `triton-ascend`. Do not run `pip check`, as the CUDA dependency metadata of upstream `torch` does not apply to this Ascend use case.
 
-## 3. 安装源码项目
+## 3. Install Source Projects
 
 ```bash
 mkdir -p third_party/src third_party/wheels
@@ -88,9 +88,9 @@ python -m pip install --no-deps --force-reinstall \
   "${torchtitan_wheels[0]}" "${torchtitan_npu_wheels[0]}" "${inductor_wheels[0]}"
 ```
 
-这里使用普通 wheel 安装，不使用 `pip install -e`。
+Standard wheel installation is used here rather than `pip install -e`.
 
-## 4. 准备模型和数据
+## 4. Prepare the Model and Dataset
 
 ```bash
 mkdir -p assets/hf assets/data/wordle
@@ -112,9 +112,9 @@ cp ../af_sft_benchmark/assets.sha256 ./assets.sha256
 sha256sum --check assets.sha256
 ```
 
-11 个文件必须全部显示 `OK`，否则停止。
+All 11 files must display `OK`; otherwise, stop.
 
-## 5. 检查 Python 和 NPU
+## 5. Verify Python and NPU
 
 ```bash
 export ASCEND_RT_VISIBLE_DEVICES=0,1
@@ -128,9 +128,9 @@ assert count == 2
 PY
 ```
 
-预期打印 `2`。
+Expected output: `2`.
 
-## 6. 运行对比
+## 6. Run the Comparison
 
 ```bash
 export TORCHTITAN_NPU_DIR="$PWD/third_party/torchtitan-npu"
@@ -144,12 +144,12 @@ bash run_compare.sh \
   --output-dir "$PWD/results"
 ```
 
-脚本串行执行四次任务：AF OFF/ON 训练各 `10 steps`，AF OFF/ON profiling 各 `12 steps`。报告使用训练
-`steps 6-10` 的墙钟均值。训练 seed `42`、profiling seed `43`，四次运行使用独立缓存。
+The script sequentially executes four runs: `10 steps` each for AF OFF/ON training, and `12 steps` each for AF OFF/ON profiling. The report uses the mean wall-clock time of training
+`steps 6-10`. Training uses seed `42`, profiling uses seed `43`, and all four runs use independent caches.
 
-## 7. 查看报告
+## 7. View the Report
 
-每次运行会创建独立目录：
+Each run creates a dedicated directory:
 
 ```text
 results/<UTC timestamp>-<pid>-<attempt>/
@@ -162,35 +162,35 @@ results/<UTC timestamp>-<pid>-<attempt>/
 └── report.md
 ```
 
-训练状态：
+Training status:
 
-- `AF_ON_FASTER`：AF ON 平均耗时更低。
-- `NO_GAIN`：AF ON 没有更快。
-- `RUN_FAILED`：训练失败或稳定步骤无效。
+- `AF_ON_FASTER`: AF ON achieved a lower average elapsed time.
+- `NO_GAIN`: AF ON was not faster.
+- `RUN_FAILED`: Training failed or steady-state steps were invalid.
 
-Profiling 状态：
+Profiling status:
 
-- `COMPARABLE`：两侧 profiling 可比较。
-- `UNAVAILABLE`：profiling 失败或结果缺失。
-- `INCOMPARABLE`：结果存在，但不满足配对比较条件。
+- `COMPARABLE`: Profiling results from both sides are comparable.
+- `UNAVAILABLE`: Profiling failed or results are missing.
+- `INCOMPARABLE`: Results exist, but do not satisfy paired comparison requirements.
 
-`COMPARABLE` 要求两侧命令成功，CSV 的 Step 5-9 完整、`Device_id` 一致且数值有效。阶段单位为 `us`：
+`COMPARABLE` requires both commands to succeed, CSV Steps 5-9 to be complete, `Device_id` to match, and all numeric values to be valid. Phase timings are in `us`:
 
-- `Computing`：计算耗时。
-- `Communication(Not Overlapped)`：未被计算覆盖的通信耗时。
-- `Overlapped`：计算与通信重叠耗时，不能与其他阶段简单相加。
-- `Free`：空闲耗时。
-- `Stage`：完整阶段耗时。
+- `Computing`: Computation time.
+- `Communication(Not Overlapped)`: Communication time not overlapped by computation.
+- `Overlapped`: Time where computation and communication overlap; cannot be naively summed with other phases.
+- `Free`: Idle time.
+- `Stage`: Total stage duration.
 
-训练墙钟是性能结论的主证据，耗时越低越好，收益为正值表示 AF ON 更快。Profiling 只解释阶段变化，
-不能替代训练结论。
+Training wall-clock time is the primary evidence for performance conclusions (lower is better; a positive gain indicates AF ON is faster). Profiling only explains phase-level changes
+and cannot replace the training conclusion.
 
-## 常见问题
+## Troubleshooting
 
-### CANN 库版本混用
+### Mixed CANN Library Versions
 
-若 `torch_npu` 报 `undefined symbol`，通常是 `LD_LIBRARY_PATH` 中混入了其他 CANN。打开未加载其他 CANN 的
-新终端，只设置目标 `CANN_ROOT`，再激活 venv 并加载目标 CANN。不要在同一终端依次加载多个 CANN：
+If `torch_npu` reports `undefined symbol`, other CANN versions are usually mixed into `LD_LIBRARY_PATH`. Open a new terminal
+without any other CANN loaded, set only the target `CANN_ROOT`, then activate the venv and source the target CANN. Do not source multiple CANN versions sequentially in the same terminal:
 
 ```bash
 cd autofuse/examples/af_sft_quickstart
@@ -199,9 +199,9 @@ source third_party/venv/bin/activate
 source "$CANN_ROOT/set_env.sh"
 ```
 
-### Hugging Face 无法访问
+### Hugging Face Unreachable
 
-官方站点不可达时，通过镜像重试 Wordle 下载：
+If the official site is unreachable, retry the Wordle dataset download via a mirror:
 
 ```bash
 HF_ENDPOINT=https://hf-mirror.com hf download \
@@ -209,32 +209,32 @@ HF_ENDPOINT=https://hf-mirror.com hf download \
   --local-dir "$WORDLE_STAGING"
 ```
 
-镜像下载后仍必须执行 `sha256sum --check assets.sha256`。
+You must still run `sha256sum --check assets.sha256` after downloading from a mirror.
 
-### 出现 Triton warning
+### Triton Warning
 
-`torchtitan_npu` 可能提示 NPU 使用需要 `triton-ascend`。本 Qwen3-1.7B SFT 配置不使用相关可选算子；两卡
-smoke 和训练通过即可，不需要额外安装该包。
+`torchtitan_npu` may warn that NPU usage requires `triton-ascend`. This Qwen3-1.7B SFT configuration does not use those optional operators; as long as the two-NPU
+smoke check and training pass, you do not need to install this package.
 
-### 资产摘要失败
+### Asset Checksum Failure
 
-摘要失败表示模型或数据与已验证资产不同。不要跳过校验；删除失败文件后重新下载，再执行
-`sha256sum --check assets.sha256`。
+A checksum failure indicates that the model or dataset differs from the verified assets. Do not skip verification; delete the failed files, re-download them, and run
+`sha256sum --check assets.sha256` again.
 
-## 清理和重跑
+## Cleanup and Re-run
 
-只重建 Python 和源码环境，保留模型、数据和报告：
+Rebuild only the Python and source environment while keeping the model, dataset, and reports:
 
 ```bash
 deactivate 2>/dev/null || true
 rm -rf third_party/venv third_party/src third_party/torchtitan-npu third_party/wheels
 ```
 
-彻底从零重跑：
+Clean everything and re-run from scratch:
 
 ```bash
 deactivate 2>/dev/null || true
 rm -rf third_party assets results assets.sha256
 ```
 
-不要删除或修改系统 CANN、驱动和固件。
+Do not delete or modify the system CANN installation, drivers, or firmware.

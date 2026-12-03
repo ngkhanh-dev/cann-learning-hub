@@ -1,27 +1,27 @@
 ======================================================================
-2.2 快速上手 练习答案
+2.2 Quick Start Exercise Answers
 ======================================================================
 
-1. （单选题）基于 npugraph_ex 快速上手相关知识，下列说法错误的是？
+1. (Single Choice) Based on the `npugraph_ex` quick start concepts, which of the following statements is INCORRECT?
 
-    答案：C
+    Answer: C
 
-   解析：npugraph_ex 仅面向在线推理，暂不支持反向流程 Capture 成图，不适用训练场景。A/B/D 均为文档原文约束。
+    Explanation: `npugraph_ex` is designed exclusively for online inference and does not yet support capturing the backward pass into a computation graph, so it is not applicable to training scenarios. Options A, B, and D are all constraints stated directly in the documentation.
 
-2. （单选题）使用 torch.compile 开启 npugraph_ex 图模式，必须指定的 backend 参数是？
+2. (Single Choice) When enabling `npugraph_ex` graph mode via `torch.compile`, which `backend` parameter must be specified?
 
-    答案：C
+    Answer: C
 
-    解析：backend 参数用于选择编译后端，昇腾图捕获专用后端名称固定为 npugraph_ex；inductor 是通用 CPU/GPU 后端，无 npu、ascend 合法后端名。
+    Explanation: The `backend` parameter selects the compilation backend. The dedicated Ascend graph capture backend name is fixed as `npugraph_ex`; `inductor` is a general-purpose CPU/GPU backend, and neither `npu` nor `ascend` is a valid backend name.
 
-3. （单选题）开启 npugraph_ex 整图捕获、禁止图中断，需要配置哪个参数为 True？
+3. (Single Choice) To enable full-graph capture in `npugraph_ex` and prohibit graph breaks, which parameter must be set to `True`?
 
-    答案：B
+    Answer: B
 
-    解析：fullgraph=True 强制完整捕获模型整张计算图，遇到无法追踪代码直接报错，避免图碎片化；dynamic 控制动态维度，disable 关闭编译，mode 为自动调优参数，和整图捕获无关。
+    Explanation: `fullgraph=True` enforces capturing the model's entire computation graph and immediately raises an error upon encountering untraceable code, preventing graph fragmentation. `dynamic` controls dynamic shapes, `disable` disables compilation, and `mode` configures auto-tuning options—none of which relate to full-graph capture.
 
-4. （单选题）关于 npugraph_ex 首次推理与二次推理耗时差异，下列说法正确的是？
+4. (Single Choice) Regarding the latency difference between the first inference and subsequent inferences in `npugraph_ex`, which statement is CORRECT?
 
-    答案：C
+    Answer: C
 
-    解析：第一次推理执行 Capture，收集算子、缓存任务流，存在大量初始化开销；后续推理直接复用缓存任务执行 Replay，无需重复捕获，时延大幅降低
+    Explanation: The first inference executes Capture, which collects operators and caches the task stream, incurring substantial initialization overhead. Subsequent inferences directly reuse the cached tasks via Replay without re-capturing, significantly reducing latency.

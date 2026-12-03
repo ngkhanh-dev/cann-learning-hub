@@ -1,20 +1,20 @@
 1. B
-解析：TensorFlow 图模式经 GE 图编译路线执行，应在图编译前（导入框架和 `npu_bridge` 前）设置 `AUTOFUSE_FLAGS` 开启 AutoFuse。`inductor_npu_ext` 是 Inductor 路线的使能入口，与 GE 路线无关，无需配置。
+Explanation: TensorFlow graph mode executes via the GE graph compilation path, so `AUTOFUSE_FLAGS` must be set to enable AutoFuse prior to graph compilation (before importing the framework and `npu_bridge`). `inductor_npu_ext` is the enablement entry point for the Inductor path and is unrelated to the GE path, so it does not need to be configured.
 
 2. A
-解析：输入形状固定时 `dynamic=False` 走静态 Shape 编译，编译速度更快；`fullgraph=True` 要求完整图捕获，避免图断裂导致融合范围缩小。两者组合是本课程实践采用的配置。
+Explanation: When input shapes are fixed, `dynamic=False` uses static-shape compilation for faster compilation speed, while `fullgraph=True` enforces full-graph capture to avoid graph breaks that narrow the fusion scope. Combining both is the configuration adopted in this course's hands-on practice.
 
 3. B
-解析：`AUTOFUSE_DFX_FLAGS` 的 `--codegen_compile_debug` 用于保留 AutoFuse 融合算子生成过程的调试信息，配合 `--debug_dir` 可指定融合 Dump 图的保存路径。`TORCH_COMPILE_DEBUG` 是 PyTorch 原生调试变量，保存的是 Inductor 通用编译调试产物（`torch_compile_debug` 目录），不会导出 AutoFuse 后端的融合 Dump 图；`ASCEND_DEVICE_ID` 用于设备选择；`TORCHINDUCTOR_FORCE_DISABLE_CACHES` 用于禁用编译缓存。
+Explanation: `--codegen_compile_debug` in `AUTOFUSE_DFX_FLAGS` preserves debugging artifacts from the AutoFuse fused operator generation process, and `--debug_dir` specifies the output directory for fused dump graphs. `TORCH_COMPILE_DEBUG` is a native PyTorch debug variable that saves generic Inductor compilation artifacts (in the `torch_compile_debug` directory) rather than exporting AutoFuse backend fused dump graphs; `ASCEND_DEVICE_ID` selects the target device; `TORCHINDUCTOR_FORCE_DISABLE_CACHES` disables compilation caches.
 
-4. ×
-解析：出现 `autofused_` 或 `autofuse_` 开头的融合 Kernel 只能说明算子发生了融合。只有当融合 Kernel 的稳态执行时间低于基线场景中对应独立算子的执行时间之和时，才能说明取得了性能收益。
+4. False
+Explanation: The appearance of a fused kernel prefixed with `autofused_` or `autofuse_` only proves that operator fusion occurred. Performance gain is achieved only when the steady-state execution time of the fused kernel is lower than the sum of the execution times of the corresponding standalone operators in the baseline scenario.
 
-5. A、B、D
-解析：融合验证应结合 Profiling 中的融合 Kernel、融合前后数值一致性以及 Kernel 数量和执行时间对比综合判断。程序执行无报错只说明流程正常，不能证明融合已发生。
+5. A, B, D
+Explanation: Fusion verification should be evaluated comprehensively by checking fused kernels in profiling data, numerical consistency before and after fusion, and comparisons of kernel counts and execution times. Error-free program execution only indicates a normal run and does not prove that fusion took place.
 
-6. A、B、C
-解析：性能对比应保持输入、数据类型、预热方式、执行步数和 Profiling 采集范围一致，并区分首次编译与稳态执行。随意切换软件版本会引入额外变量。
+6. A, B, C
+Explanation: Performance comparisons should keep inputs, data types, warm-up strategy, execution step count, and profiling collection scope consistent, while distinguishing initial compilation from steady-state execution. Arbitrarily switching software versions introduces confounding variables.
 
-7. A、B、C、D
-解析：完整验证链路包括环境、编译、融合和结果四个层级。只有逐层确认，才能区分配置未生效、未进入目标编译路线、未融合、精度异常和性能无收益。
+7. A, B, C, D
+Explanation: A complete verification pipeline spans four layers: environment, compilation, fusion, and results. Only by confirming each layer in turn can you distinguish among inactive configurations, failure to enter the target compilation path, missed fusion, numerical accuracy anomalies, and lack of performance gain.

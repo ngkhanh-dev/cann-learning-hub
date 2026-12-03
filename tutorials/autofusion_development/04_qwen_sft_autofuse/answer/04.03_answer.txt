@@ -1,8 +1,8 @@
-1. √
-解析：本 Quickstart 以训练稳定步骤的墙钟均值作为性能判断的主要证据。
+1. True
+Explanation: This quickstart uses the mean wall-clock time of steady-state training steps as the primary evidence for evaluating performance.
 
 2. A
-解析：`AF_ON_FASTER` 表示本次对比中 AF ON 的平均训练耗时更低。
+Explanation: `AF_ON_FASTER` indicates that AF ON achieved a lower average training time in this comparison.
 
-3. A、B、C、D
-解析：`run_compare.sh` 会串行执行 AF OFF/ON 训练，以及 AF OFF/ON profiling，共四次任务。
+3. A, B, C, D
+Explanation: `run_compare.sh` executes four tasks sequentially: AF OFF training, AF ON training, AF OFF profiling, and AF ON profiling.

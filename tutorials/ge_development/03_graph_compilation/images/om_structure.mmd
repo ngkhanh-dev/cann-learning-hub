@@ -1,9 +1,9 @@
 flowchart TB
-    H["ModelFileHeader（模型文件头：版本/魔数/分区表）"]
-    A["MODEL_DEF — 模型定义（图结构/算子属性）"]
-    B["MODEL_WEIGHTS — 权重数据（卷积核/BN参数…）"]
-    C["MODEL_TBE_KERNEL — 算子二进制（适配 AI Core）"]
-    D["SO_BINS — 算子 .so 集合（SO in OM 用）"]
-    E["TILING_DATA — 预计算 tiling 参数"]
+    H["ModelFileHeader (Model File Header: Version / Magic Number / Partition Table)"]
+    A["MODEL_DEF — Model Definition (Graph Topology / Operator Attributes)"]
+    B["MODEL_WEIGHTS — Weight Data (Convolution Kernels / BN Parameters…)"]
+    C["MODEL_TBE_KERNEL — Operator Binaries (Targeting AI Core)"]
+    D["SO_BINS — Operator .so Collection (Used by SO in OM)"]
+    E["TILING_DATA — Precomputed Tiling Parameters"]
 
     H --> A --> B --> C --> D --> E

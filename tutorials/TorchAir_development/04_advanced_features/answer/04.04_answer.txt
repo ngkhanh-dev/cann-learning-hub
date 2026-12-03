@@ -1,43 +1,43 @@
 ======================================================================
-4.4 AI Core 和 Vector Core 限核功能 章节练习答案
+4.4 AI Core and Vector Core Limiting Feature — Chapter Exercise Answers
 ======================================================================
 
-1. （单选题）`limit_core_num` 配置的核心语义是什么？
-   答案：B
-   解析：limit_core_num 配置的是 Stream 级最大核数，而不是每个算子固定使用的实际核数。
+1. (Single Choice) What is the core semantics of the `limit_core_num` configuration?
+   Answer: B
+   Explanation: `limit_core_num` configures the stream-level maximum number of cores, rather than a fixed actual core count used by every operator.
 
-2. （单选题）AI Core 算子的实际用核数在 Profiler 的 `kernel_details.csv` 中主要查看哪一列？
-   答案：A
-   解析：AI Core/AI Vector 算子的实际核数查看 Block Num，Mix Core 还需查看 Mix Block Num。
+2. (Single Choice) In the Profiler's `kernel_details.csv`, which column is primarily inspected for the actual number of cores used by an AI Core operator?
+   Answer: A
+   Explanation: For AI Core / AI Vector operators, check `Block Num` for the actual core count; for Mix Core operators, also check `Mix Block Num`.
 
-3. （单选题）`stream=None` 作为 `limit_core_num` 的 stream 参数时，表示什么？
-   答案：B
-   解析：stream=None 表示进入 with 语句块时的当前 Stream。
+3. (Single Choice) What does passing `stream=None` as the `stream` argument to `limit_core_num` represent?
+   Answer: B
+   Explanation: `stream=None` represents the current Stream upon entering the `with` block.
 
-4. （单选题）对通信类算子，当前限核功能支持哪种类型的控核？
-   答案：B
-   解析：通信类算子只支持 AI Vector 控核。
+4. (Single Choice) For communication operators, which type of core limiting is currently supported?
+   Answer: B
+   Explanation: Communication operators only support AI Vector core limiting.
 
-5. （单选题）在 CANN <= 8.5.0 时，同时开启静态 Kernel 与控核功能，通常优先保证什么生效？
-   答案：B
-   解析：在 CANN 8.5.0 及以下版本中，控核优先生效，相关静态 Kernel 会失效。
+5. (Single Choice) When CANN <= 8.5.0 and both static kernel compilation and core limiting are enabled simultaneously, which one typically takes precedence?
+   Answer: B
+   Explanation: In CANN 8.5.0 and earlier versions, core limiting takes precedence and the corresponding static kernels become ineffective.
 
-6. （单选题）不推荐多线程并发设置同一条 Stream 控核数的主要原因是？
-   答案：A
-   解析：多线程并发设置同一 Stream 时，最终控核值无法得到确定性保证。
+6. (Single Choice) What is the main reason why concurrently setting the core limit for the same Stream from multiple threads is not recommended?
+   Answer: A
+   Explanation: When multiple threads concurrently configure the core limit on the same Stream, the final core limit value cannot be deterministically guaranteed.
 
-7. （多选题）关于限核功能的描述，正确的有哪些？
-   答案：ABC
-   解析：应选择 A（配置值是最大值，不保证算子一定用满指定核数）、B（配置值不能超过目标 AI 处理器允许的最大核数）、C（可通过 SoC 配置文件查看 AI Core 与 Vector Core 数量）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+7. (Multiple Choice) Which of the following descriptions about the core limiting feature are correct?
+   Answer: ABC
+   Explanation: Select A (the configured value is an upper bound and does not guarantee that an operator will utilize all specified cores), B (the configured value cannot exceed the maximum number of cores permitted by the target AI processor), and C (the number of AI Cores and Vector Cores can be checked via the SoC configuration file). These practices align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-8. （多选题）限核功能更适合哪些使用方式或场景？
-   答案：ABC
-   解析：应选择 A（micro batch 多流并行场景）、B（为不同 Stream 预留资源，避免单流独占全部计算核）、C（与 Profiler 结合验证实际的核使用情况）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+8. (Multiple Choice) Which usage patterns or scenarios are best suited for the core limiting feature?
+   Answer: ABC
+   Explanation: Select A (micro-batch multi-stream parallel scenarios), B (reserving resources for different Streams to prevent a single Stream from monopolizing all compute cores), and C (combining with the Profiler to verify actual core utilization). These practices align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-9. （多选题）使用 `limit_core_num` 时，正确的做法有哪些？
-   答案：ABC
-   解析：应选择 A（分别设置 `op_aicore_num` 与 `op_vectorcore_num` 的合法值）、B（在目标 Stream 的上下文中配置需要受限的算子）、C（对 Mix Core 算子同时关注 `Block Num` 和 `Mix Block Num`）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+9. (Multiple Choice) Which of the following are correct practices when using `limit_core_num`?
+   Answer: ABC
+   Explanation: Select A (setting valid values separately for `op_aicore_num` and `op_vectorcore_num`), B (configuring the operators to be constrained within the context of the target Stream), and C (monitoring both `Block Num` and `Mix Block Num` for Mix Core operators). These practices align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.
 
-10. （多选题）下列哪些限制或注意事项是正确的？
-   答案：ABC
-   解析：应选择 A（非 Ascend C 算子暂不支持控核）、B（通信类算子仅支持 AI Vector 控核）、C（静态 Kernel 和控核的优先级会受 CANN 版本影响）。这些做法符合本功能的使用约束与验证原则；未选项不能作为正确结论。
+10. (Multiple Choice) Which of the following limitations or caveats are correct?
+   Answer: ABC
+   Explanation: Select A (non-Ascend C operators do not currently support core limiting), B (communication operators only support AI Vector core limiting), and C (the precedence between static kernels and core limiting depends on the CANN version). These practices align with the usage constraints and verification principles of this feature; unselected options cannot be treated as valid conclusions.

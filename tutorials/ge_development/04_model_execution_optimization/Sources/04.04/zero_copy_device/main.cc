@@ -124,7 +124,7 @@ int CompileAndRun() {
     return -1;
   }
 
-  std::cout << "[INFO] 正在在线编译静态 Add 图" << std::endl;
+  std::cout << "[INFO] Compiling static Add graph online" << std::endl;
   if (session.CompileGraph(kGraphId) != ge::SUCCESS) {
     std::cerr << "Session::CompileGraph failed" << std::endl;
     (void)session.RemoveGraph(kGraphId);
@@ -161,7 +161,7 @@ int CompileAndRun() {
 
     std::vector<ge::Tensor> inputs = {input_x, input_y};
     std::vector<ge::Tensor> outputs = {output};
-    std::cout << "[INFO] 正在把预分配的 Device 输入/输出地址交给 GE 异步执行" << std::endl;
+    std::cout << "[INFO] Passing pre-allocated Device input/output addresses to GE for asynchronous execution" << std::endl;
     if (aclrtSetDevice(kDeviceId) != ACL_SUCCESS) {
       std::cerr << "aclrtSetDevice before graph execution failed" << std::endl;
       break;
@@ -195,12 +195,12 @@ int CompileAndRun() {
       break;
     }
 
-    std::cout << "预分配输出地址：" << reserved_output_addr << std::endl;
-    std::cout << "GE 返回输出地址：" << static_cast<const void *>(outputs[0].GetData()) << std::endl;
-    std::cout << "输出：[11, 22, 33, 44, 55, 66]" << std::endl;
-    std::cout << "[INFO] 地址一致仅验证输出目的缓冲区；请用 msprof --runtime-api=on 排除 D2D 回退拷贝"
+    std::cout << "Pre-allocated output address: " << reserved_output_addr << std::endl;
+    std::cout << "GE returned output address: " << static_cast<const void *>(outputs[0].GetData()) << std::endl;
+    std::cout << "Output: [11, 22, 33, 44, 55, 66]" << std::endl;
+    std::cout << "[INFO] Address matching only verifies the destination output buffer; use msprof --runtime-api=on to rule out D2D fallback copies"
               << std::endl;
-    std::cout << "[OK] 调用方预分配的 Device 地址已保留为模型输出缓冲区，NPU 数值校验通过"
+    std::cout << "[OK] Caller pre-allocated Device address retained as model output buffer; NPU numerical validation passed"
               << std::endl;
     result = 0;
   } while (false);

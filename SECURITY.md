@@ -1,54 +1,55 @@
-# 安全声明
+# Security Statement
 
-## 运行用户建议
+## Recommended Execution User
 
-基于安全性角度考虑，不建议使用root等管理员类型账户执行任何命令，遵循权限最小化原则。
+For security reasons, it is not recommended to run any commands using `root` or other administrative accounts. Follow the principle of least privilege.
 
-## 文件权限控制
+## File Permission Control
 
-- 建议用户在主机（包括宿主机）及容器中设置运行系统umask值为0027及以上，保障新增文件夹默认最高权限为750，新增文件默认最高权限为640。
-- 建议用户对个人隐私数据、商业资产、源文件和代码开发过程中保存的各类文件等敏感内容做好权限控制等安全措施。例如涉及本项目安装目录权限管控、输入公共数据文件权限管控，设定的权限建议参考[A-文件（夹）各场景权限管控推荐最大值](#A-文件（夹）各场景权限管控推荐最大值)。
-- 用户安装和使用过程需要做好权限控制，建议参考[A-文件（夹）各场景权限管控推荐最大值](#A-文件（夹）各场景权限管控推荐最大值)文件权限参考进行设置。
+- Users are advised to set the system `umask` to `0027` or stricter on both hosts (including host machines) and containers, ensuring that newly created directories have a maximum default permission of `750` and newly created files have a maximum default permission of `640`.
+- Users are advised to enforce proper access controls and security measures for sensitive assets, including personal private data, commercial assets, source files, and files saved during development. For example, when configuring permissions for this project's installation directory or public input data files, refer to [Appendix A: Recommended Maximum Permissions for Files and Directories](#appendix-a-recommended-maximum-permissions-for-files-and-directories).
+- Users must properly manage permissions during installation and operation; refer to [Appendix A: Recommended Maximum Permissions for Files and Directories](#appendix-a-recommended-maximum-permissions-for-files-and-directories) for recommended file permission settings.
 
-## 构建安全声明
+## Build Security Statement
 
-在源码编译安装本项目时，需要您自行编译，编译过程中会生成一些中间文件，建议您在编译完成后，对中间文件做好权限控制，以保证文件安全。
+When compiling and installing this project from source, intermediate files are generated during the build process. After compilation completes, you are advised to apply appropriate permission controls to these intermediate files to ensure file security.
 
-## 运行安全声明
+## Runtime Security Statement
 
-- 在运行异常时会退出进程并打印报错信息，建议根据报错提示定位具体错误原因。
+- If an exception occurs during runtime, the process will exit and print error messages. Refer to the error output to diagnose the root cause.
 
-## 公网地址声明
-本项目代码中包含的公网地址声明如下所示：
+## Public Network Address Disclosure
+The public network addresses included in this project's codebase are listed below:
 
-|      类型      |                                           开源代码地址                                           |                            文件名                             |             公网IP地址/公网URL地址/域名/邮箱地址/压缩文件地址             |                   用途说明                    |
-| :------------: |:------------------------------------------------------------------------------------------:|:----------------------------------------------------------| :---------------------------------------------------------- |:-----------------------------------------|
-|  依赖  | 不涉及  | cmake/third_party/gtest.cmake | [googletest-1.14.0.tar.gz](https://gitcode.com/cann-src-third-party/googletest/releases/download/v1.14.0/googletest-1.14.0.tar.gz) | 从gitcode下载googletest源码，作用编译依赖 |
+| Type | Open-Source Code URL | File Name | Public IP / Public URL / Domain / Email / Archive URL | Purpose |
+| :---: | :---: | :--- | :--- | :--- |
+| Dependency | N/A | cmake/third_party/gtest.cmake | [googletest-1.14.0.tar.gz](https://gitcode.com/cann-src-third-party/googletest/releases/download/v1.14.0/googletest-1.14.0.tar.gz) | Downloads googletest source code from GitCode as a build dependency |
+
 ---
 
-## 漏洞机制说明
-[漏洞管理](https://gitcode.com/cann/community/blob/master/security/security.md)
+## Vulnerability Reporting Mechanism
+[Vulnerability Management](https://gitcode.com/cann/community/blob/master/security/security.md)
 
-## 附录
+## Appendix
 
-### A-文件（夹）各场景权限管控推荐最大值
+### Appendix A: Recommended Maximum Permissions for Files and Directories
 
-| 类型           | Linux权限参考最大值 |
-| -------------- | ---------------  |
-| 用户主目录                        |   750（rwxr-x---）            |
-| 程序文件(含脚本文件、库文件等)       |   550（r-xr-x---）             |
-| 程序文件目录                      |   550（r-xr-x---）            |
-| 配置文件                          |  640（rw-r-----）             |
-| 配置文件目录                      |   750（rwxr-x---）            |
-| 日志文件(记录完毕或者已经归档)        |  440（r--r-----）             |
-| 日志文件(正在记录)                |    640（rw-r-----）           |
-| 日志文件目录                      |   750（rwxr-x---）            |
-| Debug文件                         |  640（rw-r-----）         |
-| Debug文件目录                     |   750（rwxr-x---）  |
-| 临时文件目录                      |   750（rwxr-x---）   |
-| 维护升级文件目录                  |   770（rwxrwx---）    |
-| 业务数据文件                      |   640（rw-r-----）    |
-| 业务数据文件目录                  |   750（rwxr-x---）      |
-| 密钥组件、私钥、证书、密文文件目录    |  700（rwx—----）      |
-| 密钥组件、私钥、证书、加密密文        | 600（rw-------）      |
-| 加解密接口、加解密脚本            |   500（r-x------）        |
+| Category | Recommended Maximum Linux Permissions |
+| --- | --- |
+| User home directory | 750 (`rwxr-x---`) |
+| Program files (including scripts, libraries, etc.) | 550 (`r-xr-x---`) |
+| Program file directory | 550 (`r-xr-x---`) |
+| Configuration files | 640 (`rw-r-----`) |
+| Configuration file directory | 750 (`rwxr-x---`) |
+| Log files (completed or archived) | 440 (`r--r-----`) |
+| Log files (actively being written) | 640 (`rw-r-----`) |
+| Log file directory | 750 (`rwxr-x---`) |
+| Debug files | 640 (`rw-r-----`) |
+| Debug file directory | 750 (`rwxr-x---`) |
+| Temporary file directory | 750 (`rwxr-x---`) |
+| Maintenance and upgrade file directory | 770 (`rwxrwx---`) |
+| Business data files | 640 (`rw-r-----`) |
+| Business data file directory | 750 (`rwxr-x---`) |
+| Key components, private keys, certificates, and ciphertext directory | 700 (`rwx------`) |
+| Key components, private keys, certificates, and encrypted ciphertext | 600 (`rw-------`) |
+| Encryption/decryption interfaces and scripts | 500 (`r-x------`) |

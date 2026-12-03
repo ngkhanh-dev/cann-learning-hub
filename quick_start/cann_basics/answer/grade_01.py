@@ -36,8 +36,8 @@ def grade(user_globals):
             my_answers[q] = ''
 
     if unanswered:
-        print(f'⚠️ 以下题目尚未作答：{unanswered}')
-        print('请填入答案并运行对应单元格后，再运行批改。')
+        print(f'⚠️ The following questions have not been answered yet: {unanswered}')
+        print('Please fill in your answers, run the corresponding cells, and then run grading again.')
         return
 
     wrong = []
@@ -46,7 +46,7 @@ def grade(user_globals):
             wrong.append(q)
 
     if not wrong:
-        print('🎉 全部正确！')
+        print('🎉 All correct!')
     else:
-        print(f'以下题目答错：{wrong}')
-        print(f'得分：{len(correct) - len(wrong)}/{len(correct)}')
+        print(f'Incorrect answers for the following questions: {wrong}')
+        print(f'Score: {len(correct) - len(wrong)}/{len(correct)}')

@@ -1,148 +1,148 @@
 # cann-learning-hub
 
-> cann-learning-hub 是 CANN（Compute Architecture for Neural Networks）生态的官方开源学习中心仓库，聚焦 NPU 加速计算开发能力培养，汇聚从入门到进阶的全栈学习资源。仓库涵盖 CANN 全栈加速计算的系列示例与最佳实践教程，支持以 Notebook 方式在线 / 离线交互式运行，帮助开发者零门槛上手。我们致力于打造动态、全面的 CANN 知识平台，系统化整理入门指南、高级优化教程、精选算子与模型示例及经过验证的最佳实践方案。通过持续迭代更新，助力开发者快速掌握 CANN 开发技能，高效释放昇腾 NPU 算力，加速 AI 应用的开发与创新。欢迎广大开发者贡献案例、教程、文档及各类学习资源，共建开放共享的 CANN 开发者生态。
+> `cann-learning-hub` is the official open-source learning hub repository for the CANN (Compute Architecture for Neural Networks) ecosystem, dedicated to cultivating NPU-accelerated computing development skills and bringing together full-stack learning resources from beginner to advanced levels. The repository covers a wide range of CANN full-stack accelerated computing examples and best-practice tutorials, supporting both online and offline interactive execution via Jupyter Notebooks so developers can get started with zero friction. We are committed to building a dynamic, comprehensive CANN knowledge platform that systematically organizes quick-start guides, advanced optimization tutorials, curated operator and model examples, and validated best practices. Through continuous iteration and updates, we help developers rapidly master CANN development skills, efficiently unleash Ascend NPU compute power, and accelerate AI application development and innovation. Developers are warmly invited to contribute case studies, tutorials, documentation, and learning resources to co-build an open, shared CANN developer ecosystem.
 
-[![Zread](https://img.shields.io/badge/Zread-Ask_AI-_.svg?style=flat&color=0052D9&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTQuOTYxNTYgMS42MDAxSDIuMjQxNTZDMS44ODgxIDEuNjAwMSAxLjYwMTU2IDEuODg2NjQgMS42MDE1NiAyLjI0MDFWNC45NjAxQzEuNjAxNTYgNS4zMTM1NiAxLjg4ODEgNS42MDAxIDIuMjQxNTYgNS42MDAxSDQuOTYxNTZDNS4zMTUwMiA1LjYwMDEgNS42MDE1NiA1LjMxMzU2IDUuNjAxNTYgNC45NjAxVjIuMjQwMUM1LjYwMTU2IDEuODg2NjQgNS4zMTUwMiAxLjYwMDEgNC45NjE1NiAxLjYwMDFaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00Ljk2MTU2IDEwLjM5OTlIMi4yNDE1NkMxLjg4ODEgMTAuMzk5OSAxLjYwMTU2IDEwLjY4NjQgMS42MDE1NiAxMS4wMzk5VjEzLjc1OTlDMS42MDE1NiAxNC4xMTM0IDEuODg4MSAxNC4zOTk5IDIuMjQxNTYgMTQuMzk5OUg0Ljk2MTU2QzUuMzE1MDIgMTQuMzk5OSA1LjYwMTU2IDE0LjExMzQgNS42MDE1NiAxMy43NTk5VjExLjAzOTlDNS42MDE1NiAxMC42ODY0IDUuMzE1MDIgMTAuMzk5OSA0Ljk2MTU2IDEwLjM5OTlaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik0xMy43NTg0IDEuNjAwMUgxMS4wMzg0QzEwLjY4NSAxLjYwMDEgMTAuMzk4NCAxLjg4NjY0IDEwLjM5ODQgMi4yNDAxVjQuOTYwMUMxMC4zOTg0IDUuMzEzNTYgMTAuNjg1IDUuNjAwMSAxMS4wMzg0IDUuNjAwMUgxMy43NTg0QzE0LjExMTkgNS42MDAxIDE0LjM5ODQgNS4zMTM1NiAxNC4zOTg0IDQuOTYwMVYyLjI0MDFDMTQuMzk4NCAxLjg4NjY0IDE0LjExMTkgMS42MDAxIDEzLjc1ODQgMS42MDAxWiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNNCAxMkwxMiA0TDQgMTJaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00IDEyTDEyIDQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K&logoColor=ffffff)](https://zread.ai/hicann/cann-learning-hub) 点击上方徽章，开启在线智能代码学习与知识问答体验！
-
----
-
-## 🎯 角色导航
-
-> 找到你的角色，直达对应内容 👇
-
-| 角色 | 直达 |
-| :--- | :--- |
-| 🌱 **新手开发者** | [从这里开始](#cann-basics) — CANN 基础第一课，零门槛入门 |
-| 🧠 **大模型开发者** | [大模型训练](#mainline-training) · [大模型推理](#mainline-inference) · [SwanLab 微调案例](#swanlab) |
-| ⚙️ **算子开发工程师** | [算子开发](#mainline-operator) — Ascend C 编程与自定义算子实战 |
-| 📱 **应用开发工程师** | [应用开发（离线推理）](#mainline-appdev) — ATC 编译、ACL 推理与性能调优 |
-| 🧩 **AI 应用开发者** | [AI 应用开发实践](#mainline-ai-appdev) — RAG 知识库问答端到端实践 |
-| 📊 **推荐算法工程师** | [推荐系统](#mainline-recsys) — CTR 排序 + 召回全链路 |
-| 🏫 **高校老师** | [高校教学方案专区](#university)  |
-| 🏆 **竞赛选手** | [赛事备考专区](#competition) — CANNJudge 题库、大赛报名、备赛路径 |
-| 🤝 **社区开发者** |看[技术博客](#技术博客)· [科研案例](#科研案例) 实践， [参与贡献](#参与贡献) — 贡献教程与案例 |
-
-**🚦 三种学习方式**：**Notebook 在线体验**（浏览器零配置直接运行，点课程表「在线体验」链接）；**CANNLab 云端环境**（完整 NPU 云环境，点「open in CANNLab」，[体验指南](./docs/CANNLab_env_experience_guide.md)）；**本地环境运行**（克隆本仓，自备昇腾硬件按课程 README 配置运行）。均以各课程 README 支持的方式为准。
+[![Zread](https://img.shields.io/badge/Zread-Ask_AI-_.svg?style=flat&color=0052D9&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTQuOTYxNTYgMS42MDAxSDIuMjQxNTZDMS44ODgxIDEuNjAwMSAxLjYwMTU2IDEuODg2NjQgMS42MDE1NiAyLjI0MDFWNC45NjAxQzEuNjAxNTYgNS4zMTM1NiAxLjg4ODEgNS42MDAxIDIuMjQxNTYgNS42MDAxSDQuOTYxNTZDNS4zMTUwMiA1LjYwMDEgNS42MDE1NiA1LjMxMzU2IDUuNjAxNTYgNC45NjAxVjIuMjQwMUM1LjYwMTU2IDEuODg2NjQgNS4zMTUwMiAxLjYwMDEgNC45NjE1NiAxLjYwMDFaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00Ljk2MTU2IDEwLjM5OTlIMi4yNDE1NkMxLjg4ODEgMTAuMzk5OSAxLjYwMTU2IDEuMDY4NjQgMS42MDE1NiAxMS4wMzk5VjEzLjc1OTlDMS42MDE1NiAxNC4xMTM0IDEuODg4MSAxNC4zOTk5IDIuMjQxNTYgMTQuMzk5OUg0Ljk2MTU2QzUuMzE1MDIgMTQuMzk5OSA1LjYwMTU2IDE0LjExMzQgNS42MDE1NiAxMy43NTk5VjExLjAzOTlDNS42MDE1NiAxMC42ODY0IDUuMzE1MDIgMTAuMzk5OSA0Ljk2MTU2IDEwLjM5OTlaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik0xMy43NTg0IDEuNjAwMUgxMS4wMzg0QzEwLjY4NSAxLjYwMDEgMTAuMzk4NCAxLjg4NjY0IDEwLjM5ODQgMi4yNDAxVjQuOTYwMUMxMC4zOTg0IDUuMzEzNTYgMTAuNjg1IDUuNjAwMSAxMS4wMzg0IDUuNjAwMUgxMy43NTg0QzE0LjExMTkgNS42MDAxIDE0LjM5ODQgNS4zMTM1NiAxNC4zOTg0IDQuOTYwMVYyLjI0MDFDMTQuMzk4NCAxLjg4NjY0IDE0LjExMTkgMS42MDAxIDEzLjc1ODQgMS42MDAxWiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNNCAxMkwxMiA0TDQgMTJaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00IDEyTDEyIDQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K&logoColor=ffffff)](https://zread.ai/hicann/cann-learning-hub) Click the badge above to launch online AI-assisted code learning and Q&A!
 
 ---
 
-## 📋 前置基础（按需补，不用先全学完）
+## 🎯 Role-Based Navigation
 
-入门阶段，你只需 **Python + NumPy** 就能开始第一课。其他基础可以边学边补，学到卡住时回来查即可。
+> Find your role and jump straight to the relevant content 👇
 
-| 基础 | 什么时候需要 |
+| Role | Quick Links |
 | :--- | :--- |
-| **Python** | 全部课程，第一课就用到 |
-| **NumPy / PyTorch** | 第一课起，张量与矩阵运算 |
-| **C / C++** | 进入算子开发主线时 |
+| 🌱 **Beginner Developer** | [Start Here](#cann-basics) — First lesson on CANN fundamentals, zero-barrier onboarding |
+| 🧠 **LLM Developer** | [LLM Training](#mainline-training) · [LLM Inference](#mainline-inference) · [SwanLab Fine-Tuning Cases](#swanlab) |
+| ⚙️ **Operator Development Engineer** | [Operator Development](#mainline-operator) — Ascend C programming & hands-on custom operator development |
+| 📱 **Application Development Engineer** | [Application Development (Offline Inference)](#mainline-appdev) — ATC compilation, ACL inference & performance tuning |
+| 🧩 **AI Application Developer** | [AI Application Development Practice](#mainline-ai-appdev) — End-to-end RAG knowledge-base Q&A practice |
+| 📊 **Recommender Systems Engineer** | [Recommender Systems](#mainline-recsys) — End-to-end CTR ranking + retrieval pipeline |
+| 🏫 **University Faculty** | [University Curriculum Zone](#university) |
+| 🏆 **Competition Participant** | [Competition Preparation Zone](#competition) — CANNJudge problem bank, competition registration, preparation roadmap |
+| 🤝 **Community Developer** | Explore [Technical Blogs](#technical-blogs) · [Research Cases](#research-cases), and [Contributing](#contributing) — contribute tutorials and case studies |
+
+**🚦 Three Ways to Learn**: **Online Notebook** (zero-setup execution directly in the browser via the "Try Online" links in the course tables); **CANNLab Cloud Environment** (full cloud NPU environment via "open in CANNLab", see the [Experience Guide](./docs/CANNLab_env_experience_guide.md)); **Local Environment** (clone this repository and configure your own Ascend hardware following each course's README). Supported execution modes are subject to each course's README.
+
+---
+
+## 📋 Prerequisites (Learn On Demand — No Need to Master Everything First)
+
+To get started, you only need **Python + NumPy** for the very first lesson. All other prerequisites can be learned on demand whenever you encounter them.
+
+| Prerequisite | When You Need It |
+| :--- | :--- |
+| **Python** | All courses, starting from Lesson 1 |
+| **NumPy / PyTorch** | Starting from Lesson 1, for tensor and matrix operations |
+| **C / C++** | When entering the Operator Development track |
 
 <details>
-<summary><b>查看完整前置基础清单</b>（8 项 + 推荐资源 + 支撑课程）</summary>
+<summary><b>View Full Prerequisites Checklist</b> (8 items + recommended resources + supported courses)</summary>
 
-| 基础 | 需要掌握的内容 | 推荐资源 | 支撑课程 |
+| Prerequisite | What to Master | Recommended Resources | Supported Courses |
 | :--- | :--- | :--- | :--- |
-| **Python** | 变量、函数、类、模块，能读懂并运行脚本 | [廖雪峰 Python 教程](https://liaoxuefeng.com/books/python/introduction/index.html) ｜ B站搜索「黑马程序员 Python」 | 全部课程 |
-| **NumPy / PyTorch** | 会创建张量、做矩阵运算，了解 `Tensor` 基本操作 | [NumPy 官方快速入门](https://numpy.org/doc/stable/user/quickstart.html) ｜ [PyTorch 官方教程](https://pytorch.org/tutorials/) ｜ [李沐《动手学深度学习》](https://zh.d2l.ai/) | 01 人工智能基础、04 NPU 实践、推理/训练/推荐主线 |
-| **C / C++** | 指针、函数、编译链接，能读懂 C++ 源码 | [菜鸟教程 C++](https://www.runoob.com/cplusplus/cpp-tutorial.html) ｜ B站搜索「黑马程序员 C++」 | Ascend C 算子开发主线 |
-| **Linux 基础** | 常用命令、环境变量，能在服务器上运行程序 | [韩顺平《一周学会 Linux》](https://www.bilibili.com/video/BV1Sv411r7vd) ｜ [尚硅谷 Linux 教程](https://www.bilibili.com/video/BV1dW411M7xL) | 全部实践课程 |
-| **数学基础** | 矩阵运算、梯度概念 | [宋浩《线性代数》](https://www.bilibili.com/video/BV1d7wAzsE8V) ｜ 备选：[MIT 18.06 线性代数（英文）](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) | 深度学习、模型训练 |
-| **深度学习概念** | 神经网络、反向传播，知道模型怎么训练和推理 | [吴恩达《深度学习专项》](https://www.bilibili.com/video/BV1FT4y1E74V) ｜ [李沐《动手学深度学习》](https://zh.d2l.ai/) | 01 人工智能基础、推理/训练主线 |
-| **Git** | clone / commit / push / pull，会提交 PR | [廖雪峰 Git 教程](https://liaoxuefeng.com/books/git/introduction/index.html) ｜ [Pro Git 中文版](https://git-scm.com/book/zh/v2) | 全部课程、社区贡献 |
-| **社区贡献** | 了解社区行为准则、CLA 签署、Issue / PR 提交流程 | [CANN 社区贡献指南](https://gitcode.com/cann/community) | 全部课程、社区共建 |
+| **Python** | Variables, functions, classes, modules; able to read and run scripts | [Liao Xuefeng Python Tutorial](https://liaoxuefeng.com/books/python/introduction/index.html) ｜ Search "Dark Horse Programmer Python" on Bilibili | All courses |
+| **NumPy / PyTorch** | Creating tensors, matrix operations, understanding basic `Tensor` operations | [Official NumPy Quickstart](https://numpy.org/doc/stable/user/quickstart.html) ｜ [Official PyTorch Tutorials](https://pytorch.org/tutorials/) ｜ [Dive into Deep Learning (Mu Li)](https://zh.d2l.ai/) | 01 AI Basics, 04 NPU Practice, Inference/Training/RecSys tracks |
+| **C / C++** | Pointers, functions, compilation and linking; able to read C++ source code | [Runoob C++ Tutorial](https://www.runoob.com/cplusplus/cpp-tutorial.html) ｜ Search "Dark Horse Programmer C++" on Bilibili | Ascend C Operator Development track |
+| **Linux Basics** | Common CLI commands, environment variables; able to run programs on servers | [Han Shunping: Learn Linux in One Week](https://www.bilibili.com/video/BV1Sv411r7vd) ｜ [AtGuigu Linux Tutorial](https://www.bilibili.com/video/BV1dW411M7xL) | All hands-on courses |
+| **Mathematics** | Matrix operations, concept of gradients | [Song Hao: Linear Algebra](https://www.bilibili.com/video/BV1d7wAzsE8V) ｜ Alternative: [MIT 18.06 Linear Algebra (English)](https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/) | Deep learning, model training |
+| **Deep Learning Concepts** | Neural networks, backpropagation; understanding how models train and infer | [Andrew Ng: Deep Learning Specialization](https://www.bilibili.com/video/BV1FT4y1E74V) ｜ [Dive into Deep Learning (Mu Li)](https://zh.d2l.ai/) | 01 AI Basics, Inference/Training tracks |
+| **Git** | `clone` / `commit` / `push` / `pull`; submitting PRs | [Liao Xuefeng Git Tutorial](https://liaoxuefeng.com/books/git/introduction/index.html) ｜ [Pro Git (Chinese Edition)](https://git-scm.com/book/zh/v2) | All courses, community contributions |
+| **Community Contribution** | Code of Conduct, CLA signing, Issue / PR submission workflow | [CANN Community Contribution Guide](https://gitcode.com/cann/community) | All courses, community co-building |
 
-> 💡 入门阶段只需 Python + NumPy 即可开始第一课；进入算子开发主线时再补 C/C++，进入大模型主线时再补深度学习与 PyTorch。
+> 💡 At the introductory stage, Python + NumPy is all you need to start Lesson 1; pick up C/C++ when you move into the Operator Development track, and deep learning + PyTorch when you move into the LLM tracks.
 
 </details>
 
 ---
 
 <a id="cann-basics"></a>
-## 🚀 从这里开始
+## 🚀 Start Here
 
-### [CANN 基础（第一课）](./quick_start/cann_basics)
+### [CANN Basics (Lesson 1)](./quick_start/cann_basics)
 
-> 📖 **配套课件**：[CANN 基础](./standard_course/00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx)
+> 📖 **Companion Slides**: [CANN Basics](./standard_course/00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx)
 
-点击「在线体验」，在浏览器中运行你的第一个 Notebook，无需任何环境配置。
+Click "Try Online" to run your first Notebook directly in the browser with zero environment setup.
 
-这是所有学习路径的**公共基础**（阶段一：CANN 基础，约 2 小时），也是后续五条学习主线的共同起点：
+This is the **shared foundation** for all learning paths (Stage 1: CANN Basics, ~2 hours) and the common starting point for the five core tracks below:
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 1 | [人工智能基础](./quick_start/cann_basics/01_ai_basics.ipynb) | AI 发展历程、算子概念（名称/类型/Tensor/shape） | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/01_ai_basics.ipynb) |
-| 2 | [什么是 NPU](./quick_start/cann_basics/02_what_is_npu.ipynb) | 昇腾 NPU 硬件架构：DaVinci 核心、AI Core / Vector / Cube 计算单元 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/02_what_is_npu.ipynb) |
-| 3 | [什么是 CANN](./quick_start/cann_basics/03_what_is_cann.ipynb) | CANN 异构计算架构与软件栈：分层架构、Ascend C、torch_npu 适配 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/03_what_is_cann.ipynb) |
-| 4 | [NPU 实践](./quick_start/cann_basics/04_npu_practice.ipynb) | Hello NPU、张量运算、矩阵乘法性能对比、Batch 运算、图像高斯模糊卷积 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/04_npu_practice.ipynb) |
-| 5 | [MNIST 手写数字识别（可选）](./contrib/tutorials/swanlab_examples/mnist/mnist.ipynb) | 你的第一个模型训练：数据加载 → 模型构建 → 训练 → 评估，配套 SwanLab 可视化 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=contrib/tutorials/swanlab_examples/mnist/mnist.ipynb&repo_name=cann/cann-learning-hub) |
+| 1 | [AI Fundamentals](./quick_start/cann_basics/01_ai_basics.ipynb) | History of AI, operator concepts (name / type / Tensor / shape) | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/01_ai_basics.ipynb) |
+| 2 | [What is an NPU](./quick_start/cann_basics/02_what_is_npu.ipynb) | Ascend NPU hardware architecture: Da Vinci core, AI Core / Vector / Cube units | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/02_what_is_npu.ipynb) |
+| 3 | [What is CANN](./quick_start/cann_basics/03_what_is_cann.ipynb) | CANN heterogeneous computing architecture & software stack: layered architecture, Ascend C, `torch_npu` adaptation | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/03_what_is_cann.ipynb) |
+| 4 | [NPU Practice](./quick_start/cann_basics/04_npu_practice.ipynb) | Hello NPU, tensor operations, matrix multiplication performance comparison, batched operations, Gaussian blur image convolution | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/04_npu_practice.ipynb) |
+| 5 | [MNIST Handwritten Digit Recognition (Optional)](./contrib/tutorials/swanlab_examples/mnist/mnist.ipynb) | Your first model training run: data loading → model construction → training → evaluation, with SwanLab visualization | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=contrib/tutorials/swanlab_examples/mnist/mnist.ipynb&repo_name=cann/cann-learning-hub) |
 
-> 💡 想用完整 NPU 环境做进阶练习？进入 [CANNLab](https://gitcode.com/org/cann/cannlab) 创建云环境（初始 100 小时，积分可兑换时长）。
+> 💡 Want a full NPU environment for advanced exercises? Visit [CANNLab](https://gitcode.com/org/cann/cannlab) to create a cloud environment (100 initial hours; additional hours redeemable with points).
 
 ---
 
-## 🧭 学完基础，选择一条主线
+## 🧭 After the Basics, Choose a Main Track
 
-完成公共基础（阶段一）后，按你关心的场景选一个方向深入。五条主线互不冲突，可以都学，也可以只学一条。
+Once you complete the shared foundation (Stage 1), pick a direction that matches your target scenario. The five tracks are independent—you can follow all of them or focus on just one.
 
-| 主线 | 适合人群 | 总时长 | 核心产出 | 难度 |
+| Track | Target Audience | Est. Duration | Core Outcomes | Difficulty |
 | :--- | :--- | :---: | :--- | :---: |
-| [🏋️ 大模型训练](#mainline-training) | 想做模型训练与微调 | ~16h | SFT/RL 训练与微调能力 | ★★★ |
-| [🧠 大模型推理](#mainline-inference) | 想快速跑通大模型、做推理优化 | ~10h | 端到端推理调优能力 | ★★☆ |
-| [⚙️ 算子开发](#mainline-operator) | 想掌握底层编程、做算子级优化 | ~20h | 自定义算子开发与接入 | ★★★ |
-| [📱 应用开发（离线推理）](#mainline-appdev) | 想做 ACL 离线推理与应用部署 | ~6h | ATC 编译 + ACL 推理 + 调优 | ★★☆ |
-| [📊 推荐系统](#mainline-recsys) | 想做推荐/召回业务落地 | ~8h | CTR 排序 + 召回全链路 | ★★☆ |
+| [🏋️ LLM Training](#mainline-training) | Developers focusing on model training and fine-tuning | ~16h | SFT/RL training & fine-tuning capabilities | ★★★ |
+| [🧠 LLM Inference](#mainline-inference) | Developers wanting to quickly run LLMs and optimize inference | ~10h | End-to-end inference tuning capabilities | ★★☆ |
+| [⚙️ Operator Development](#mainline-operator) | Developers mastering low-level programming and operator-level optimization | ~20h | Custom operator development & integration | ★★★ |
+| [📱 Application Development (Offline Inference)](#mainline-appdev) | Developers building ACL offline inference and deployment apps | ~6h | ATC compilation + ACL inference + tuning | ★★☆ |
+| [📊 Recommender Systems](#mainline-recsys) | Developers deploying recommendation and retrieval pipelines | ~8h | End-to-end CTR ranking + retrieval pipeline | ★★☆ |
 
 ---
 
 <a id="mainline-training"></a>
-### 主线一：🏋️ 大模型训练
+### Track 1: 🏋️ LLM Training
 
-> 从微调实战到 SFT/RL 训练全流程，系统掌握大模型训练与性能优化能力。
+> From hands-on fine-tuning to the full SFT/RL training pipeline, systematically master LLM training and performance optimization.
 
-**阶段一：[CANN 基础](#cann-basics)（公共基础，约 2h）** ✅ 已在此完成 → 直接进入本主线后续阶段
+**Stage 1: [CANN Basics](#cann-basics) (Shared Foundation, ~2h)** ✅ Completed here → Proceed directly to the following stages of this track
 
-**阶段二：微调实战案例（SwanLab 共建）🚧**
+**Stage 2: Hands-On Fine-Tuning Cases (Co-Built with SwanLab) 🚧**
 
-| 序号 | 课程 | 课程内容 | 状态 |
+| No. | Course | Course Content | Status |
 | :---: | :--- | :--- | :---: |
-| 1 | [医学模型微调](./contrib/tutorials/swanlab_examples/qwen3_medical_sft) | Qwen3 医学领域 SFT + SwanLab 可视化 | ✅ 已上线 |
-| 2 | [ms-swift 框架微调](https://docs.swanlab.cn/course/llm_train_course/03-sft/8.other_frameworks/ms-swift.html) | ms-swift 框架微调 + SwanLab 可视化 | 🚧 建设中 |
-| 3 | [Qwen3-smolVLM 多模态微调](https://docs.swanlab.cn/course/llm_train_course/06-multillm/2.qwen3_smolvlm_muxi/) | 多模态拼接微调 + SwanLab 可视化 | 🚧 建设中 |
-| 4 | [CosyVoice 语音微调](https://docs.swanlab.cn/course/llm_train_course/07-audio/1.cosyvoice-sft/) | 语音模型微调 + SwanLab 可视化 | 🚧 建设中 |
+| 1 | [Medical Model Fine-Tuning](./contrib/tutorials/swanlab_examples/qwen3_medical_sft) | Qwen3 medical-domain SFT + SwanLab visualization | ✅ Published |
+| 2 | [Fine-Tuning with ms-swift](https://docs.swanlab.cn/course/llm_train_course/03-sft/8.other_frameworks/ms-swift.html) | Fine-tuning with the ms-swift framework + SwanLab visualization | 🚧 Under Construction |
+| 3 | [Qwen3-smolVLM Multimodal Fine-Tuning](https://docs.swanlab.cn/course/llm_train_course/06-multillm/2.qwen3_smolvlm_muxi/) | Multimodal model stitching fine-tuning + SwanLab visualization | 🚧 Under Construction |
+| 4 | [CosyVoice Speech Fine-Tuning](https://docs.swanlab.cn/course/llm_train_course/07-audio/1.cosyvoice-sft/) | Speech model fine-tuning + SwanLab visualization | 🚧 Under Construction |
 
-> 💡 案例正在从 SwanLab 平台迁移至 `contrib/tutorials/swanlab_examples/`，完成后将在 CANNLab 环境提供在线体验。
+> 💡 These case studies are currently being migrated from the SwanLab platform into `contrib/tutorials/swanlab_examples/` and will be available for online execution in CANNLab once migration is complete.
 
 
 <details>
-<summary><b>阶段三：SFT/RL 初阶课程</b></summary>
+<summary><b>Stage 3: Introductory SFT/RL Courses</b></summary>
 
-> 📖 **配套课件**：[SFT 训练流程](./tutorials/sft_training_pipeline/slides/01_sft_training_pipeline.pptx)，[RL 训练流程](./tutorials/rl_training_pipeline/slides/01_rl_training_pipeline.pptx)
+> 📖 **Companion Slides**: [SFT Training Pipeline](./tutorials/sft_training_pipeline/slides/01_sft_training_pipeline.pptx), [RL Training Pipeline](./tutorials/rl_training_pipeline/slides/01_rl_training_pipeline.pptx)
 
-| 序号 | 课程（实践） | 课程内容 | 运行方式 |
+| No. | Course (Hands-On) | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 5 | [SFT 训练系列（初阶）](./tutorials/sft_training_pipeline) | Wordle 任务与 SFT 原理 / TorchTitan-FSDP 框架与环境配置 / Qwen3-1.7B 基线训练与推理评测 / 融合算子接入与 Profiling 分析 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/sft_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
-| 6 | [RL 训练系列（初阶）](./tutorials/rl_training_pipeline) | verl+vLLM-Ascend 环境与框架概览 / RL+GRPO 核心概念与 KL 稳定性 / Wordle Agent Loop 与奖励函数 / 训练指标监控与崩塌调优 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/rl_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
+| 5 | [SFT Training Series (Introductory)](./tutorials/sft_training_pipeline) | Wordle task & SFT fundamentals / TorchTitan-FSDP framework & environment setup / Qwen3-1.7B baseline training & inference evaluation / Fused operator integration & profiling analysis | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/sft_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
+| 6 | [RL Training Series (Introductory)](./tutorials/rl_training_pipeline) | verl + vLLM-Ascend environment & framework overview / Core RL + GRPO concepts & KL stability / Wordle Agent Loop & reward functions / Training metric monitoring & collapse tuning | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/rl_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
 
 </details>
 
 <details>
-<summary><b>阶段四：SFT/RL 中阶课程</b></summary>
+<summary><b>Stage 4: Intermediate SFT/RL Courses</b></summary>
 
-> 📖 **配套课件**：[SFT 训练流程](./tutorials/sft_training_pipeline/slides/02_sft_training_pipeline.pptx)，[RL 训练流程](./tutorials/rl_training_pipeline/slides/02_rl_training_pipeline.pptx)
+> 📖 **Companion Slides**: [SFT Training Pipeline](./tutorials/sft_training_pipeline/slides/02_sft_training_pipeline.pptx), [RL Training Pipeline](./tutorials/rl_training_pipeline/slides/02_rl_training_pipeline.pptx)
 
-| 序号 | 课程 | 课程内容 | 状态 |
+| No. | Course | Course Content | Status |
 | :---: | :--- | :--- | :---: |
-| 7 | [SFT 训练系列（中阶）](./tutorials/sft_training_pipeline) | Attention 算子优化（SDPA→VarLen）/ Sequence Packing 与 TND 变长注意力 / FSDP·TP·CP 分布式通信与体积分析 / VarLen+CP 协同与 TP2/FSDP2 对比 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/sft_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
-| 8 | [RL 训练系列（中阶）](./tutorials/rl_training_pipeline) | FSDP→TorchTitan-NPU FSDP2 后端切换 / FSDP2·offload·TND 变长注意力核心特性 / Wordle 三步训练实践 / 后端切换总结与排查 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/rl_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
+| 7 | [SFT Training Series (Intermediate)](./tutorials/sft_training_pipeline) | Attention operator optimization (SDPA → VarLen) / Sequence Packing & TND variable-length attention / FSDP · TP · CP distributed communication & volume analysis / VarLen + CP co-optimization & TP2/FSDP2 comparison | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/sft_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
+| 8 | [RL Training Series (Intermediate)](./tutorials/rl_training_pipeline) | Migrating backend from FSDP to TorchTitan-NPU FSDP2 / Core features of FSDP2, offloading, and TND variable-length attention / Wordle three-step training practice / Backend migration summary & troubleshooting | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/rl_training_pipeline/README.md&repo_name=cann/cann-learning-hub) |
 
 </details>
 
 <details>
-<summary><b>阶段五：SFT/RL 高阶课程 🚧</b></summary>
+<summary><b>Stage 5: Advanced SFT/RL Courses 🚧</b></summary>
 
-| 序号 | 课程 | 课程内容 | 状态 |
+| No. | Course | Course Content | Status |
 | :---: | :--- | :--- | :---: |
-| 9 | SFT 训练系列（高阶） | 计算图静态化与 AutoFuse 融合优化，selective AC 显存调优 | 🚧 建设中 |
-| 10 | RL 训练系列（高阶） | 性能基线搭建与瓶颈定位，FSDP2/TP/CP/PP 并行调优 | 🚧 建设中 |
+| 9 | SFT Training Series (Advanced) | Static computation graph lowering & AutoFuse fusion optimization; selective activation checkpointing (AC) memory tuning | 🚧 Under Construction |
+| 10 | RL Training Series (Advanced) | Performance baseline construction & bottleneck localization; FSDP2/TP/CP/PP parallelism tuning | 🚧 Under Construction |
 
 </details>
 
@@ -150,444 +150,445 @@
 ---
 
 <a id="mainline-inference"></a>
-### 主线二：🧠 大模型推理
+### Track 2: 🧠 LLM Inference
 
-> 以 Qwen3 端到端推理案例为主线，理论课件 + 双模型实践双轨并行，自然贯通「跑通推理 → 发现瓶颈 → 融合优化 → 量化与算子 → 图模式调优」。
+> Centered on an end-to-end Qwen3 inference case study, combining theoretical slides with dual-model hands-on practice to naturally progress through "Running Inference → Identifying Bottlenecks → Fusion Optimization → Quantization & Custom Operators → Graph Mode Tuning."
 
-**阶段一：[CANN 基础](#cann-basics)（公共基础，约 2h）** ✅ 已在此完成 → 直接进入本主线后续阶段
+**Stage 1: [CANN Basics](#cann-basics) (Shared Foundation, ~2h)** ✅ Completed here → Proceed directly to the following stages of this track
 
-**阶段二：初阶 — 跑通推理（约 3-4h）**
+**Stage 2: Introductory — Running Inference (~3–4h)**
 
-**目标**：在 NPU 上跑通大模型推理，建立 Baseline 并完成首次 Profiling。
+**Goal**: Run LLM inference on an NPU, establish a performance baseline, and complete your first profiling run.
 
-> 📖 **配套课件**：[大语言模型基础](./tutorials/llm_inference/slides/intermediate/01_llm_fundamentals.pdf) ｜ [CANN 开源推理仓库](./tutorials/llm_inference/slides/intermediate/02_cann_inference_repository_overview.pdf) ｜ [大模型推理优化基础](./tutorials/llm_inference/slides/intermediate/03_llm_inference_optimization_fundamentals.pdf)
+> 📖 **Companion Slides**: [LLM Fundamentals](./tutorials/llm_inference/slides/intermediate/01_llm_fundamentals.pdf) ｜ [CANN Open-Source Inference Repository Overview](./tutorials/llm_inference/slides/intermediate/02_cann_inference_repository_overview.pdf) ｜ [LLM Inference Optimization Fundamentals](./tutorials/llm_inference/slides/intermediate/03_llm_inference_optimization_fundamentals.pdf)
 
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 1 | [章节介绍](./tutorials/llm_inference/qwen3_8b/01_chapter_intro.ipynb) | 全流程概览，知道接下来要做什么 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/01_chapter_intro.ipynb&repo_name=cann/cann-learning-hub) |
-| 2 | [Baseline 推理](./tutorials/llm_inference/qwen3_8b/02_baseline_inference.ipynb) | 跑通 Qwen3-8B BF16 推理，感知大模型推理 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/02_baseline_inference.ipynb&repo_name=cann/cann-learning-hub) |
-| 3 | [Profiling 分析](./tutorials/llm_inference/qwen3_8b/03_profiling_analysis.ipynb) | 对 Baseline 做 Profiling，定位 RMSNorm 等小算子链路瓶颈 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/03_profiling_analysis.ipynb&repo_name=cann/cann-learning-hub) |
+| 1 | [Chapter Introduction](./tutorials/llm_inference/qwen3_8b/01_chapter_intro.ipynb) | End-to-end workflow overview so you know what comes next | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/01_chapter_intro.ipynb&repo_name=cann/cann-learning-hub) |
+| 2 | [Baseline Inference](./tutorials/llm_inference/qwen3_8b/02_baseline_inference.ipynb) | Run Qwen3-8B BF16 inference and gain hands-on intuition for LLM inference | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/02_baseline_inference.ipynb&repo_name=cann/cann-learning-hub) |
+| 3 | [Profiling Analysis](./tutorials/llm_inference/qwen3_8b/03_profiling_analysis.ipynb) | Profile the baseline and locate fine-grained operator chain bottlenecks such as RMSNorm | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/03_profiling_analysis.ipynb&repo_name=cann/cann-learning-hub) |
 
 
 <details>
-<summary><b>阶段三：中阶 — 融合优化与量化（约 4-6h）</b></summary>
+<summary><b>Stage 3: Intermediate — Fusion Optimization & Quantization (~4–6h)</b></summary>
 
-**目标**：走完「融合优化 → 量化 → 自定义算子接入」工程闭环。
+**Goal**: Complete the engineering loop of "Fusion Optimization → Quantization → Custom Operator Integration."
 
-> 📖 **配套课件**：[大模型量化基础](./tutorials/llm_inference/slides/intermediate/04_llm_quantization_fundamentals.pdf) ｜ [Profiling 与性能瓶颈定位](./tutorials/llm_inference/slides/intermediate/05_profiling_and_performance_bottleneck_analysis.pdf)
+> 📖 **Companion Slides**: [LLM Quantization Fundamentals](./tutorials/llm_inference/slides/intermediate/04_llm_quantization_fundamentals.pdf) ｜ [Profiling and Performance Bottleneck Analysis](./tutorials/llm_inference/slides/intermediate/05_profiling_and_performance_bottleneck_analysis.pdf)
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 4 | [Dense RMSNorm NPU 融合优化](./tutorials/llm_inference/qwen3_8b/04_npu_optimization.ipynb) | 切换融合开关，A/B 对比验证算子融合的性能收益 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/04_npu_optimization.ipynb&repo_name=cann/cann-learning-hub) |
-| 5 | [量化 Qwen3-8B 模型](./tutorials/llm_inference/qwen3_8b/05_quantization_qwen3_8b.ipynb) | AMCT 工具导出 W8A8 权重 → 量化推理 → Profiling 定位 `QuantBatchMatmulV3` 瓶颈 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/05_quantization_qwen3_8b.ipynb&repo_name=cann/cann-learning-hub) |
-| 6 | [自定义量化算子开发并接入 Qwen3-8B](./tutorials/llm_inference/qwen3_8b/06_custom_matmul_operator_development_and_integration_with_qwen3_8b.ipynb) | 用 Ascend C 实现 `QmmCustom` → 编译 → 替换瓶颈算子 → 验证收益 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/06_custom_matmul_operator_development_and_integration_with_qwen3_8b.ipynb&repo_name=cann/cann-learning-hub) |
+| 4 | [Dense RMSNorm NPU Fusion Optimization](./tutorials/llm_inference/qwen3_8b/04_npu_optimization.ipynb) | Toggle fusion switches and perform A/B comparisons to verify operator fusion speedups | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/04_npu_optimization.ipynb&repo_name=cann/cann-learning-hub) |
+| 5 | [Quantizing the Qwen3-8B Model](./tutorials/llm_inference/qwen3_8b/05_quantization_qwen3_8b.ipynb) | Export W8A8 weights with AMCT → quantized inference → profile to locate `QuantBatchMatmulV3` bottlenecks | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/05_quantization_qwen3_8b.ipynb&repo_name=cann/cann-learning-hub) |
+| 6 | [Custom Quantized Operator Development & Integration with Qwen3-8B](./tutorials/llm_inference/qwen3_8b/06_custom_matmul_operator_development_and_integration_with_qwen3_8b.ipynb) | Implement `QmmCustom` in Ascend C → compile → replace the bottleneck operator → verify gains | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/06_custom_matmul_operator_development_and_integration_with_qwen3_8b.ipynb&repo_name=cann/cann-learning-hub) |
 
-> 💡 步骤 ⑥ 需要自定义算子开发能力，前置学习 [主线三：Ascend C 算子开发系列](#mainline-operator)。至此完成推理主线核心，已具备端到端 BF16 推理调优与量化算子接入能力。
+> 💡 Step 6 requires custom operator development skills; complete [Track 3: Ascend C Operator Development Series](#mainline-operator) as a prerequisite. Upon finishing this stage, you have completed the core inference track and acquired end-to-end BF16 inference tuning and quantized operator integration capabilities.
 
 </details>
 
 <details>
-<summary><b>阶段四：高阶 — 图模式调优与高级理论（可选）</b></summary>
+<summary><b>Stage 4: Advanced — Graph Mode Tuning & Advanced Theory (Optional)</b></summary>
 
-**目标**：掌握图执行模式调优与权重预取，系统理解大模型推理高级优化技术。
+**Goal**: Master graph execution mode tuning and weight prefetching, and systematically understand advanced LLM inference optimization techniques.
 
-> 📖 **配套课件（高级）**：
-> [01 推理优化基础](./tutorials/llm_inference/slides/advance/01_fundamentals_of_llm_inference_optimization.pptx) ｜ [02 并行策略设计](./tutorials/llm_inference/slides/advance/02_parallel_strategy_design.pptx) ｜ [03 MTP/多流/预取](./tutorials/llm_inference/slides/advance/03_core_inference_optimization_mtp_multi_stream_prefetch.pptx) ｜ [04 量化优化与实践](./tutorials/llm_inference/slides/advance/04_llm_quantization_optimization_and_practice.pptx) ｜ [05 主流框架 CANN 优化](./tutorials/llm_inference/slides/advance/05_cann_optimization_for_mainstream_inference_frameworks.pptx) ｜ [06 多模态生成推理](./tutorials/llm_inference/slides/advance/06_multimodal_generation_inference_optimization.pptx) ｜ [07 模型 Agent 基础](./tutorials/llm_inference/slides/advance/07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx)
+> 📖 **Companion Slides (Advanced)**:
+> [01 Fundamentals of LLM Inference Optimization](./tutorials/llm_inference/slides/advance/01_fundamentals_of_llm_inference_optimization.pptx) ｜ [02 Parallel Strategy Design](./tutorials/llm_inference/slides/advance/02_parallel_strategy_design.pptx) ｜ [03 MTP / Multi-Stream / Prefetch](./tutorials/llm_inference/slides/advance/03_core_inference_optimization_mtp_multi_stream_prefetch.pptx) ｜ [04 Quantization Optimization & Practice](./tutorials/llm_inference/slides/advance/04_llm_quantization_optimization_and_practice.pptx) ｜ [05 CANN Optimization for Mainstream Inference Frameworks](./tutorials/llm_inference/slides/advance/05_cann_optimization_for_mainstream_inference_frameworks.pptx) ｜ [06 Multimodal Generation Inference Optimization](./tutorials/llm_inference/slides/advance/06_multimodal_generation_inference_optimization.pptx) ｜ [07 Model Agent Fundamentals](./tutorials/llm_inference/slides/advance/07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx)
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 7 | [图模式优化：GE Graph vs NPU Graph EX](./tutorials/llm_inference/qwen3_8b/07_npu_graph_optimization.ipynb) | 对比 eager、ge_graph 与 npugraph_ex 三种执行模式，给出图后端选择建议 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/07_npu_graph_optimization.ipynb&repo_name=cann/cann-learning-hub) |
-| 8 | [GE Graph o_proj 权重预取](./tutorials/llm_inference/qwen3_8b/08_ge_o_proj_prefetch.ipynb) | 固定 GE 图模式，对比 o_proj 权重预取关闭/16MiB/32MiB 三组性能收益 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/08_ge_o_proj_prefetch.ipynb&repo_name=cann/cann-learning-hub) |
+| 7 | [Graph Mode Optimization: GE Graph vs. NPU Graph EX](./tutorials/llm_inference/qwen3_8b/07_npu_graph_optimization.ipynb) | Compare `eager`, `ge_graph`, and `npugraph_ex` execution modes and provide graph backend selection guidance | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/07_npu_graph_optimization.ipynb&repo_name=cann/cann-learning-hub) |
+| 8 | [GE Graph `o_proj` Weight Prefetching](./tutorials/llm_inference/qwen3_8b/08_ge_o_proj_prefetch.ipynb) | Under fixed GE graph mode, compare `o_proj` weight prefetch performance across Off / 16 MiB / 32 MiB | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=tutorials/llm_inference/qwen3_8b/08_ge_o_proj_prefetch.ipynb&repo_name=cann/cann-learning-hub) |
 
-> 💡 更多模型与复杂部署优化实践，见 [cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) 完整仓库。
+> 💡 For additional models and complex deployment optimization practices, see the full [cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) repository.
 
 </details>
 
 ---
 
 <a id="mainline-operator"></a>
-### 主线三：⚙️ 算子开发
+### Track 3: ⚙️ Operator Development
 
-> 从「10 分钟体验算子」到系统掌握 Ascend C 编程范式，具备自定义算子开发与工程化能力。
+> Progress from a "10-minute operator quick start" to systematically mastering the Ascend C programming paradigm, building custom operator development and production-engineering capabilities.
 
-**阶段一：[CANN 基础](#cann-basics)（公共基础，约 2h）** ✅ 已在此完成 → 直接进入本主线后续阶段
+**Stage 1: [CANN Basics](#cann-basics) (Shared Foundation, ~2h)** ✅ Completed here → Proceed directly to the following stages of this track
 
-**阶段二：体验算子（约 2h）**
+**Stage 2: First Hands-On Operator Experience (~2h)**
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 1 | [10 分钟体验自定义算子](./quick_start/first_custom_operator/first_custom_operator.ipynb) | 第一个自定义算子开发，感知 Ascend C 编写与编译全流程 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_custom_operator&scanFilePath=quick_start/first_custom_operator/first_custom_operator.ipynb) |
-| 2 | [10 分钟体验算子 API 调用](./quick_start/first_operator_api_call/first_operator_api_call.ipynb) | 第一个算子调用，感知算子调用与价值 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_operator_api_call&scanFilePath=quick_start/first_operator_api_call/first_operator_api_call.ipynb) |
+| 1 | [10-Minute Custom Operator Quick Start](./quick_start/first_custom_operator/first_custom_operator.ipynb) | Build your first custom operator and experience the full Ascend C coding and compilation workflow | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_custom_operator&scanFilePath=quick_start/first_custom_operator/first_custom_operator.ipynb) |
+| 2 | [10-Minute Operator API Call Quick Start](./quick_start/first_operator_api_call/first_operator_api_call.ipynb) | Make your first operator API call and experience its usage and value | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_operator_api_call&scanFilePath=quick_start/first_operator_api_call/first_operator_api_call.ipynb) |
 
 
 <details>
-<summary><b>阶段三：系统学习（约 12h）</b></summary>
+<summary><b>Stage 3: Systematic Learning (~12h)</b></summary>
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 3 | [Ascend C 算子开发系列（Kernel 直调版）](./tutorials/ascendc_operator_development_light) | 算子基础概念、编程范式、Vector/Cube/融合算子开发与调试调优 | [在线体验](./tutorials/ascendc_operator_development_light) |
+| 3 | [Ascend C Operator Development Series (Direct Kernel Launch Edition)](./tutorials/ascendc_operator_development_light) | Core operator concepts, programming paradigms, Vector/Cube/fused operator development, debugging, and tuning | [Try Online](./tutorials/ascendc_operator_development_light) |
 
 </details>
 
 <details>
-<summary><b>阶段四：算子开发实战</b></summary>
+<summary><b>Stage 4: Practical Operator Development</b></summary>
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 4 | [Ascend C 算子开发系列（算子工程版）](./tutorials/ascendc_operator_development) | 工程化开发流程、开源社区贡献规范与玩法 | [在线体验](./tutorials/ascendc_operator_development) |
-| 5 | Vector 算子开发 | Vector 算子开发实战 | 🚧 建设中 |
-| 6 | Conv 算子开发实战 | 卷积算子开发核心概念与实践 | 🚧 建设中 |
-| 7 | [MC2 融合算子实战](./tutorials/MC2_fused_operator_development) | Matmul/Conv/通算融合等典型算子实战 | [在线体验](./tutorials/MC2_fused_operator_development) |
+| 4 | [Ascend C Operator Development Series (Operator Project Edition)](./tutorials/ascendc_operator_development) | Production operator engineering workflow, open-source community contribution standards and workflows | [Try Online](./tutorials/ascendc_operator_development) |
+| 5 | Vector Operator Development | Hands-on Vector operator development | 🚧 Under Construction |
+| 6 | Conv Operator Development Practice | Core concepts and hands-on practice for convolution operator development | 🚧 Under Construction |
+| 7 | [MC2 Fused Operator Practice](./tutorials/MC2_fused_operator_development) | Hands-on practice with Matmul, Conv, and communication-computation fusion (MC2) operators | [Try Online](./tutorials/MC2_fused_operator_development) |
 
-> 💡 **进阶练习**：[CANNJudge 算子题库](https://cannjudge.cn) 在线刷题 → [CANN 大赛专区](https://competition.gitcode.com/competition?type=cann) 参赛验证
+> 💡 **Advanced Practice**: Practice online on the [CANNJudge Operator Problem Bank](https://cannjudge.cn) → Validate your skills in the [CANN Competition Zone](https://competition.gitcode.com/competition?type=cann)
 
 </details>
 
 <details>
-<summary><b>阶段五：算子性能优化（进阶）</b></summary>
+<summary><b>Stage 5: Operator Performance Optimization (Advanced)</b></summary>
 
-**目标**：通过典型算子实践，掌握从性能基线、瓶颈分析到分步优化与精度校验的调优流程。
+**Goal**: Through representative operator case studies, master the tuning workflow from performance baselining and bottleneck analysis to stepwise optimization and accuracy verification.
 
-| 类别 | 序号 | 课程 | 课程内容 | 样例链接 |
+| Category | No. | Course | Course Content | Sample Links |
 | :--- | :---: | :--- | :--- | :--- |
-| Vector 类 | 8 | Vector 算子优化 | 逐元素、归约、归一化与路由算子的 RegBase 改写、融合、多核并行及访存优化 | [GELU](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/gelu_eltwise_regbase_story) / [Softmax](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/softmax_regbase_story) / [RmsNormQuant](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/rms_norm_quant_story) / [KvRmsNormRoPE](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/kv_rms_norm_rope_cache_story) / [MoeInitRouting](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/moe_init_routing_story) |
-| Cube 类 | 9 | 矩阵乘算子优化 | 矩阵乘与分组矩阵乘的 Tiling、数据搬运、尾轮负载均衡及低精度量化 | [MatMul](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/matmul_story) / [Grouped MatMul](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/grouped_matmul_story) |
-| CV 融合类 | 10 | Cube/Vector 融合优化 | 极简 FA 的 CV 核融合优化实践、全量化 FA 实现、注意力残差的模板选择与两阶段流水，以及 KDA 的 Chunkwise 并行 | [FlashAttnLite](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/flash_attn_lite_story) / [FIA](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/full_quant_fused_infer_attention_score_story) / [AttnRes](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/block_attn_res_story) / [Kimi Delta Attention Lite](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/kimi_delta_attn_lite_story) |
-| 通算融合类 | 11 | 通信与计算融合优化 | MoE Token 分发与合并中的通信、计算融合及性能优化 | [MoE Dispatch & Combine](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/moe_dispatch_and_combine_story) |
-| 专题类 | 12 | SIMD VF、SIMT 与 Scalar 优化专题 | SIMD VF 广播、归约与数据变换；SIMT 不规则访存与并行计数；ScalarBound 诊断及标量开销优化 | [SIMD VF](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simd_vf_story) / [VF 数据变换](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/vf_data_transform_story) / [SIMT Scatter](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_scatter_story) / [SIMT Histogram](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_histogram_story) / [Scalar](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/scalar_story) |
+| Vector | 8 | Vector Operator Optimization | RegBase rewriting, fusion, multi-core parallelism, and memory-access optimization for element-wise, reduction, normalization, and routing operators | [GELU](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/gelu_eltwise_regbase_story) / [Softmax](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/softmax_regbase_story) / [RmsNormQuant](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/rms_norm_quant_story) / [KvRmsNormRoPE](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/kv_rms_norm_rope_cache_story) / [MoeInitRouting](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/moe_init_routing_story) |
+| Cube | 9 | MatMul Operator Optimization | Tiling, data movement, tail-round load balancing, and low-precision quantization for MatMul and Grouped MatMul | [MatMul](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/matmul_story) / [Grouped MatMul](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/grouped_matmul_story) |
+| Cube/Vector Fusion | 10 | Cube/Vector Fusion Optimization | Minimal FlashAttention CV-core fusion optimization, fully quantized FlashAttention implementation, Attention Residual template selection & two-stage pipelining, and chunkwise parallelism for KDA | [FlashAttnLite](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/flash_attn_lite_story) / [FIA](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/full_quant_fused_infer_attention_score_story) / [AttnRes](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/block_attn_res_story) / [Kimi Delta Attention Lite](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/kimi_delta_attn_lite_story) |
+| Communication-Computation Fusion | 11 | Communication-Computation Fusion Optimization | Communication-computation fusion and performance optimization for MoE token dispatch and combine | [MoE Dispatch & Combine](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/moe_dispatch_and_combine_story) |
+| Special Topics | 12 | SIMD VF, SIMT & Scalar Optimization | SIMD VF broadcast, reduction, and data transformation; SIMT irregular memory access and parallel histogramming; ScalarBound diagnosis and scalar overhead optimization | [SIMD VF](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simd_vf_story) / [VF Data Transform](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/vf_data_transform_story) / [SIMT Scatter](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_scatter_story) / [SIMT Histogram](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/simt_histogram_story) / [Scalar](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/scalar_story) |
 
-> 💡 **实践入口**：[cann-samples](https://gitcode.com/cann/cann-samples) 是 CANN 算子实战样例与性能调优知识库，提供算子实现、优化讲解及编译运行与精度校验示例，可从上表或[性能优化样例总览](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance)选择学习内容。
+> 💡 **Practice Portal**: [cann-samples](https://gitcode.com/cann/cann-samples) is the CANN operator practice sample and performance tuning knowledge base, providing operator implementations, optimization walkthroughs, build/run scripts, and accuracy verification examples. Select topics from the table above or the [Performance Optimization Samples Overview](https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance).
 >
-> **学习方式**：
+> **How to Study**:
 >
-> 1. 克隆仓库，按仓库首页的环境部署指南配置 CANN 与依赖。
-> 2. 按所选样例 README 在本地编译执行，完成精度校验并记录性能基线。
-> 3. 结合优化文档阅读源码；有分步版本的样例可逐版对比，理解各项优化的作用。
-> 4. 尝试修改 Tiling、数据搬运或流水安排，重新编译、校验精度并对比性能。
+> 1. Clone the repository and configure CANN and dependencies according to the deployment guide on the repository homepage.
+> 2. Build and run the selected sample locally following its README, complete accuracy verification, and record the performance baseline.
+> 3. Read the source code alongside the optimization docs; for samples with stepwise versions, compare each version to understand the impact of every optimization.
+> 4. Experiment with modifying tiling, data movement, or pipeline scheduling, then rebuild, verify accuracy, and compare performance.
 >
-> 适用芯片、CANN 版本和运行命令以对应样例说明为准。
+> Supported chips, CANN versions, and run commands are subject to each sample's documentation.
 
 </details>
 
 ---
 
 <a id="mainline-appdev"></a>
-### 主线四：📱 应用开发（离线推理）
+### Track 4: 📱 Application Development (Offline Inference)
 
-> 以 YOLOv13 目标检测为例，走通 ONNX 导出 → ATC 离线编译 → ACL 推理 → 性能调优全流程，掌握昇腾应用开发核心能力。
+> Using YOLOv13 object detection as an end-to-end example, walk through ONNX export → ATC offline compilation → ACL inference → performance tuning to master core Ascend application development skills.
 
-**阶段一：[CANN 基础](#cann-basics)（公共基础，约 2h）** ✅ 已在此完成 → 直接进入本主线后续阶段
+**Stage 1: [CANN Basics](#cann-basics) (Shared Foundation, ~2h)** ✅ Completed here → Proceed directly to the following stages of this track
 
-**阶段二：YOLOv13 离线推理实战（约 4h）**
+**Stage 2: YOLOv13 Offline Inference Practice (~4h)**
 
-**目标**：在昇腾 NPU 上完成 YOLOv13 端到端离线推理，掌握 ATC 模型编译与 ACL 推理应用开发。
+**Goal**: Complete end-to-end YOLOv13 offline inference on an Ascend NPU and master ATC model compilation and ACL inference application development.
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 1 | [章节介绍](./reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) | 学习目标、流程和目录说明 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb&repo_name=cann/cann-learning-hub) |
-| 2 | [环境准备与模型转换](./reference_practice/yolov13_offline_inference/02_model_prepare.ipynb) | 准备 YOLOv13、导出 ONNX 并使用 ATC 生成 OM | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/02_model_prepare.ipynb&repo_name=cann/cann-learning-hub) |
-| 3 | [ACL 离线推理](./reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb) | 编译并运行 ACL C++ 推理程序 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb&repo_name=cann/cann-learning-hub) |
-| 4 | [结果处理与性能调优](./reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb) | 后处理、可视化和多流参数调优 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb&repo_name=cann/cann-learning-hub) |
-| 5 | [章节练习](./reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb) | 巩固模型转换、推理和调优知识 | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb&repo_name=cann/cann-learning-hub) |
+| 1 | [Chapter Introduction](./reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) | Learning objectives, workflow, and directory layout | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb&repo_name=cann/cann-learning-hub) |
+| 2 | [Environment Setup & Model Conversion](./reference_practice/yolov13_offline_inference/02_model_prepare.ipynb) | Prepare YOLOv13, export to ONNX, and compile an OM model with ATC | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/02_model_prepare.ipynb&repo_name=cann/cann-learning-hub) |
+| 3 | [ACL Offline Inference](./reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb) | Compile and execute the ACL C++ inference program | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb&repo_name=cann/cann-learning-hub) |
+| 4 | [Post-Processing & Performance Tuning](./reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb) | Post-processing, visualization, and multi-stream parameter tuning | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb&repo_name=cann/cann-learning-hub) |
+| 5 | [Chapter Exercises](./reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb) | Consolidate model conversion, inference, and tuning skills | [open in CANNLab](https://gitcode.com/org/cann/cannlab/environment?folder=/mnt/workspace/gitCode/cann/cann-learning-hub&autoverify=1&repo_url=https://gitcode.com/cann/cann-learning-hub.git&file=reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb&repo_name=cann/cann-learning-hub) |
 
 
-> 💡 应用开发系列更多课程（GE/ATC/模型转换全流程）持续建设中。
+> 💡 Additional Application Development courses (full GE/ATC/model conversion workflows) are continuously under development.
 
 ---
 
 <a id="mainline-recsys"></a>
-### 主线五：📊 推荐系统
+### Track 5: 📊 Recommender Systems
 
-> 基于 Torch-RecHub 跑通推荐系统全链路：排序 → 召回 → 多任务 → 工程化 → NPU 推理优化。
+> Build an end-to-end recommender systems pipeline with Torch-RecHub: ranking → retrieval → multi-task learning → production engineering → NPU inference optimization.
 
-**阶段一：[CANN 基础](#cann-basics)（公共基础，约 2h）** ✅ 已在此完成 → 直接进入本主线后续阶段
+**Stage 1: [CANN Basics](#cann-basics) (Shared Foundation, ~2h)** ✅ Completed here → Proceed directly to the following stages of this track
 
-**阶段二：跑通 CTR（约 2h）**
+**Stage 2: Running Your First CTR Model (~2h)**
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 1 | [QuickStart：CTR 预测（DeepFM）](./contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb) | DataFrame → Feature → DeepFM → CTRTrainer → AUC | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb) |
+| 1 | [QuickStart: CTR Prediction (DeepFM)](./contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb) | DataFrame → Feature → DeepFM → CTRTrainer → AUC | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb) |
 
 
 <details>
-<summary><b>阶段三：进阶建模（约 4h）</b></summary>
+<summary><b>Stage 3: Advanced Modeling (~4h)</b></summary>
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 2 | [序列兴趣建模：DIN](./contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb) | 历史行为序列、SequenceFeature 与 DIN attention | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb) |
-| 3 | [匹配/召回：DSSM + Annoy](./contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb) | 双塔召回与向量 Top-K 检索 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb) |
-| 4 | [多任务学习：MMOE](./contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb) | 多目标建模、expert、gate 与 tower | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb) |
+| 2 | [Sequential Interest Modeling: DIN](./contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb) | Historical behavior sequences, `SequenceFeature`, and DIN attention | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb) |
+| 3 | [Matching / Retrieval: DSSM + Annoy](./contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb) | Two-tower retrieval and vector Top-K search | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb) |
+| 4 | [Multi-Task Learning: MMOE](./contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb) | Multi-objective modeling, experts, gates, and towers | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb) |
 
 </details>
 
 <details>
-<summary><b>阶段四：工程化（约 2h）</b></summary>
+<summary><b>Stage 4: Engineering & Deployment (~2h)</b></summary>
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 5 | [实验跟踪：WandB / SwanLab / TensorBoardX](./contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb) | WandB / SwanLab / TensorBoardX 轻量实验跟踪 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb) |
-| 6 | [模型导出与推理验证：ONNX](./contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb) | ONNX 导出、ONNXRuntime 推理验证和量化入口 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb) |
+| 5 | [Experiment Tracking: WandB / SwanLab / TensorBoardX](./contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb) | Lightweight experiment tracking with WandB / SwanLab / TensorBoardX | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb) |
+| 6 | [Model Export & Inference Verification: ONNX](./contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb) | ONNX export, ONNXRuntime inference verification, and quantization entry points | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb) |
 
 </details>
 
 <details>
-<summary><b>阶段五：NPU 推理优化（约 1h）</b></summary>
+<summary><b>Stage 5: NPU Inference Optimization (~1h)</b></summary>
 
-| 序号 | 课程 | 课程内容 | 运行方式 |
+| No. | Course | Course Content | Run Mode |
 | :---: | :--- | :--- | :--- |
-| 7 | [DIN 多进程控核推理](./contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb) | 多进程（spawn Pool）运行 DIN 推理，通过 TorchAir `ge.aicoreNum` 整图控核，含 1000 请求基准与 latency 统计 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb) |
+| 7 | [DIN Multi-Process Core-Controlled Inference](./contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb) | Multi-process (`spawn` Pool) DIN inference with full-graph AI Core control via TorchAir `ge.aicoreNum`, including a 1,000-request benchmark and latency statistics | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/torch-rechub&scanFilePath=contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb) |
 
 </details>
 
 ---
 
-> 💡 **推荐学习路径**：选方向 → 看教程 → CANNJudge 刷题 / CANNLab 实验 → 参赛验证 → PR 到 contrib/
+> 💡 **Recommended Learning Path**: Choose a track → Study the tutorials → Practice on CANNJudge / experiment in CANNLab → Validate in competitions → Submit PRs to `contrib/`
 
 ---
 
-## 📖 完整课程体系（查阅用）
+## 📖 Complete Curriculum Catalog (Reference)
 
-> 以下为课程体系的完整索引，适合有明确学习目标、需要定位具体课程的开发者。初次学习请从上方「从这里开始」入手。
+> Complete index of the curriculum system for developers with specific learning goals who want to locate particular courses directly. First-time learners should start from "Start Here" above.
 
-### 全栈课程体系地图
+### Full-Stack Curriculum Map
 
-按 **技术领域 × 难度等级** 双维度组织（11 个技术领域 × 3 级难度），高手可直接跳过入门内容，精准定位高阶课程。
+Organized along two dimensions: **Technical Domain × Difficulty Level** (11 technical domains × 3 difficulty levels), allowing experienced developers to skip introductory material and jump straight to advanced topics.
 
 <table>
 <tr>
-<th>技术领域</th><th>初级课程</th><th>中级课程</th><th>高级课程</th>
+<th>Technical Domain</th><th>Beginner</th><th>Intermediate</th><th>Advanced</th>
 </tr>
 <tr>
-<td><b>⚙️ 算子开发 · Ascend C</b></td>
-<td colspan="3" align="center"><a href="./tutorials/ascendc_operator_development_light">Ascend C算子开发系列（Kernel 直调版）</a> · <a href="./tutorials/ascendc_operator_development">Ascend C算子开发系列(工程版)</a> · Ascend C算子开发Ascend 950系列 🚧</td>
+<td><b>⚙️ Operator Dev · Ascend C</b></td>
+<td colspan="3" align="center"><a href="./tutorials/ascendc_operator_development_light">Ascend C Operator Development Series (Direct Kernel Launch)</a> · <a href="./tutorials/ascendc_operator_development">Ascend C Operator Development Series (Project Edition)</a> · Ascend C Operator Development Ascend 950 Series 🚧</td>
 </tr>
 <tr>
-<td><b>⚙️ 算子开发 · PyASC</b></td>
-<td><a href="./tutorials/pyasc_operator_development">PyASC 初级（概述/核函数基础）</a></td>
-<td><a href="./tutorials/pyasc_operator_development">PyASC 中级（Vector/Matmul）</a></td>
-<td><a href="./tutorials/pyasc_operator_development">PyASC 高级（融合/调优）</a></td>
+<td><b>⚙️ Operator Dev · PyASC</b></td>
+<td><a href="./tutorials/pyasc_operator_development">PyASC Beginner (Overview / Kernel Basics)</a></td>
+<td><a href="./tutorials/pyasc_operator_development">PyASC Intermediate (Vector / Matmul)</a></td>
+<td><a href="./tutorials/pyasc_operator_development">PyASC Advanced (Fusion / Tuning)</a></td>
 </tr>
 <tr>
-<td><b>⚙️ 算子开发 · PyPTO</b></td>
-<td><a href="./tutorials/pypto_development">PyPTO 初级（概述/基础/实践）</a></td>
-<td colspan="2" align="center"><a href="./tutorials/pypto_development">PyPTO 进阶（中高级算子实践）</a></td>
+<td><b>⚙️ Operator Dev · PyPTO</b></td>
+<td><a href="./tutorials/pypto_development">PyPTO Beginner (Overview / Basics / Practice)</a></td>
+<td colspan="2" align="center"><a href="./tutorials/pypto_development">PyPTO Advanced (Intermediate &amp; Advanced Operator Practice)</a></td>
 </tr>
 <tr>
-<td><b>⚙️ 算子开发实战（Ascend 950）</b></td>
+<td><b>⚙️ Operator Dev Practice (Ascend 950)</b></td>
 <td>Vector 🚧</td>
-<td>Matmul 🚧 · <a href="./tutorials/conv_operator_development">Conv 实战</a></td>
-<td><a href="./tutorials/MC2_fused_operator_development">MC2 融合算子</a> · MoE 🚧 · FA 🚧</td>
+<td>Matmul 🚧 · <a href="./tutorials/conv_operator_development">Conv Practice</a></td>
+<td><a href="./tutorials/MC2_fused_operator_development">MC2 Fused Operators</a> · MoE 🚧 · FA 🚧</td>
 </tr>
 <tr>
-<td><b>🧠 大模型推理</b></td>
-<td><a href="./tutorials/llm_inference/slides/intermediate">大模型推理初级</a> · <a href="./tutorials/llm_inference/qwen3_1.7B">Qwen3_1.7B 实践</a></td>
-<td><a href="./tutorials/llm_inference/slides/intermediate">大模型推理中级</a> · <a href="./tutorials/llm_inference/qwen3_8b">Qwen3-8B 实践</a></td>
-<td><a href="./tutorials/llm_inference/slides/advance">大模型推理高级</a> · <a href="./reference_practice/model_inference_optimization/sana_video">Sana-Video</a> · <a href="./reference_practice/pytorch_online_inference_operator_optimize">PyTorch 算子优化</a></td>
+<td><b>🧠 LLM Inference</b></td>
+<td><a href="./tutorials/llm_inference/slides/intermediate">LLM Inference Beginner</a> · <a href="./tutorials/llm_inference/qwen3_1.7B">Qwen3-1.7B Practice</a></td>
+<td><a href="./tutorials/llm_inference/slides/intermediate">LLM Inference Intermediate</a> · <a href="./tutorials/llm_inference/qwen3_8b">Qwen3-8B Practice</a></td>
+<td><a href="./tutorials/llm_inference/slides/advance">LLM Inference Advanced</a> · <a href="./reference_practice/model_inference_optimization/sana_video">Sana-Video</a> · <a href="./reference_practice/pytorch_online_inference_operator_optimize">PyTorch Operator Optimization</a></td>
 </tr>
 <tr>
-<td><b>🏋️ 大模型训练</b></td>
-<td><a href="./tutorials/sft_training_pipeline">SFT 初阶</a> · <a href="./tutorials/rl_training_pipeline">RL 初阶</a> · <a href="#swanlab">SwanLab 微调</a></td>
-<td colspan="2" align="center"><a href="./tutorials/sft_training_pipeline">SFT 进阶</a> · <a href="./tutorials/rl_training_pipeline">RL 进阶</a></td>
+<td><b>🏋️ LLM Training</b></td>
+<td><a href="./tutorials/sft_training_pipeline">SFT Introductory</a> · <a href="./tutorials/rl_training_pipeline">RL Introductory</a> · <a href="#swanlab">SwanLab Fine-Tuning</a></td>
+<td colspan="2" align="center"><a href="./tutorials/sft_training_pipeline">SFT Advanced</a> · <a href="./tutorials/rl_training_pipeline">RL Advanced</a></td>
 </tr>
 <tr>
-<td><b>📊 推荐系统</b></td>
-<td><a href="./contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb">CTR 预测</a> · <a href="./contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb">DIN</a> · <a href="./contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb">DSSM</a> · <a href="./contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb">MMOE</a> · <a href="./contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb">实验跟踪</a> · <a href="./contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb">模型导出</a></td>
-<td colspan="2" align="center"><a href="./contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb">DIN 多进程控核推理</a></td>
+<td><b>📊 Recommender Systems</b></td>
+<td><a href="./contrib/tutorials/torch-rechub/00_QuickStart_CTR_DeepFM.ipynb">CTR Prediction</a> · <a href="./contrib/tutorials/torch-rechub/01_Ranking_DIN.ipynb">DIN</a> · <a href="./contrib/tutorials/torch-rechub/02_Matching_DSSM.ipynb">DSSM</a> · <a href="./contrib/tutorials/torch-rechub/03_MultiTask_MMOE.ipynb">MMOE</a> · <a href="./contrib/tutorials/torch-rechub/04_Experiment_Tracking_Light.ipynb">Experiment Tracking</a> · <a href="./contrib/tutorials/torch-rechub/05_Model_Export_and_Serving.ipynb">Model Export</a></td>
+<td colspan="2" align="center"><a href="./contrib/tutorials/torch-rechub/10_NPU_DIN_Inference_MultiInstance_CoreControl.ipynb">DIN Multi-Process Core-Controlled Inference</a></td>
 </tr>
 <tr>
-<td><b>🔗 图框架</b></td>
-<td><a href="./tutorials/ge_development">GE 图引擎</a> · <a href="./tutorials/TorchAir_development">TorchAir</a> · <a href="./tutorials/autofusion_development">AutoFusion</a></td>
-<td><a href="./tutorials/ge_development">GE 图编译与优化</a> · <a href="./tutorials/TorchAir_development/README.md">TorchAir 进阶</a> · <a href="./tutorials/autofusion_development/02_autofusion_principles">AutoFusion 融合原理</a></td>
-<td><a href="./tutorials/ge_development/05_practice_and_troubleshooting">GE 实践与问题定位</a> · <a href="./tutorials/TorchAir_development/04_advanced_features">TorchAir 实践</a> · <a href="./tutorials/autofusion_development/03_practice_and_debugging">AutoFusion 实战</a></td>
+<td><b>🔗 Graph Frameworks</b></td>
+<td><a href="./tutorials/ge_development">GE Graph Engine</a> · <a href="./tutorials/TorchAir_development">TorchAir</a> · <a href="./tutorials/autofusion_development">AutoFusion</a></td>
+<td><a href="./tutorials/ge_development">GE Graph Compilation &amp; Optimization</a> · <a href="./tutorials/TorchAir_development/README.md">TorchAir Advanced</a> · <a href="./tutorials/autofusion_development/02_autofusion_principles">AutoFusion Principles</a></td>
+<td><a href="./tutorials/ge_development/05_practice_and_troubleshooting">GE Practice &amp; Troubleshooting</a> · <a href="./tutorials/TorchAir_development/04_advanced_features">TorchAir Practice</a> · <a href="./tutorials/autofusion_development/03_practice_and_debugging">AutoFusion Practice</a></td>
 </tr>
 <tr>
-<td><b>📡 通信</b></td>
-<td><a href="./tutorials/hixl_development">HiXL 单边通信</a> · <a href="./tutorials/hccl_development">集合通信</a></td>
-<td><a href="./tutorials/hixl_development">HiXL 传输优化</a> · <a href="./tutorials/hccl_development">HCCL 算子开发</a></td>
-<td><a href="./tutorials/hccl_development/slides/07_hccl_aiv_engine.pdf">HCCL AIV 引擎算子开发</a> · <a href="./tutorials/hccl_development/slides/08_troubleshooting_hccl_for_ai_clusters.pdf">AI 大集群问题定位</a></td>
+<td><b>📡 Communication</b></td>
+<td><a href="./tutorials/hixl_development">HiXL One-Sided Communication</a> · <a href="./tutorials/hccl_development">Collective Communication</a></td>
+<td><a href="./tutorials/hixl_development">HiXL Transfer Optimization</a> · <a href="./tutorials/hccl_development">HCCL Operator Development</a></td>
+<td><a href="./tutorials/hccl_development/slides/07_hccl_aiv_engine.pdf">HCCL AIV Engine Operator Dev</a> · <a href="./tutorials/hccl_development/slides/08_troubleshooting_hccl_for_ai_clusters.pdf">Large AI Cluster Troubleshooting</a></td>
 </tr>
 <tr>
-<td><b>📱 应用开发</b></td>
-<td colspan="3" align="center"><a href="./reference_practice/yolov13_offline_inference">YOLOv13 离线推理</a></td>
+<td><b>📱 Application Development</b></td>
+<td colspan="3" align="center"><a href="./reference_practice/yolov13_offline_inference">YOLOv13 Offline Inference</a></td>
 </tr>
 <tr>
-<td><a id="mainline-ai-appdev"></a><b>🧩 AI 应用开发</b></td>
-<td><a href="./reference_practice/ai_application_development">AI 应用开发实践</a> · <a href="./reference_practice/ai_application_development/rag_knowledge_base.ipynb">RAG 知识库问答</a><br/><sub>文档处理、向量检索、本地模型服务、来源引用与问答验证</sub></td>
+<td><a id="mainline-ai-appdev"></a><b>🧩 AI Application Development</b></td>
+<td><a href="./reference_practice/ai_application_development">AI Application Development Practice</a> · <a href="./reference_practice/ai_application_development/rag_knowledge_base.ipynb">RAG Knowledge-Base Q&amp;A</a><br/><sub>Document processing, vector retrieval, local model serving, source citation, and Q&amp;A verification</sub></td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td><b>🤖 CANNBot</b></td>
-<td><a href="https://gitcode.com/cann/cannbot-skills">CANNBot技能仓</a> · <a href="./tutorials/CANNBot/README.md"> CANNBot零基础</a></td>
-<td><a href="./tutorials/CANNBot/README.md"> CANNBot中级</a></td>
-<td><a href="./tutorials/CANNBot/README.md"> CANNBot高级</a></td>
+<td><a href="https://gitcode.com/cann/cannbot-skills">CANNBot Skills Repo</a> · <a href="./tutorials/CANNBot/README.md">CANNBot From Scratch</a></td>
+<td><a href="./tutorials/CANNBot/README.md">CANNBot Intermediate</a></td>
+<td><a href="./tutorials/CANNBot/README.md">CANNBot Advanced</a></td>
 </tr>
 </table>
 
 ---
 
 <a id="university"></a>
-## 🏫 高校教学方案专区（供高校开课参考，建设中）
+## 🏫 University Curriculum Zone (For Faculty Reference, Under Construction)
 
-> 以**原子课程为基础积木**（技术栈四层 × 难度三级，135 门），支撑**启航营**、**传统学科课程**、**CANN 新增课程**、**CANN 教材**四大课程形态，覆盖从短期集训到高校学分课、从入门到专家的完整学习路径。详见 [CANN 课程体系总体规划](./standard_course/README.md)。
+> Built on **Atomic Courses as foundational building blocks** (4 stack layers × 3 difficulty levels, 135 courses), supporting four major curricular formats—**Bootcamp**, **Traditional Academic Courses**, **New CANN Credit Courses**, and **CANN Textbooks**—spanning short-term intensive training to university credit courses, from beginner to expert. See the [CANN Curriculum Master Plan](./standard_course/README.md) for details.
 
 <details>
-<summary><b> CANN 课程总览 </b></summary>
+<summary><b>CANN Curriculum Overview</b></summary>
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        原子课程（00）—— 体系基础                            │
-│              135 门积木（技术栈四层 × 难度三级）                            │
-│  ┌────────────┬────────────┬────────────┬────────────────────────────┐  │
-│  │  L1 应用层  │  L2 框架层  │  L3 加速库  │  L4 编程·编译·NPU 架构     │  │
-│  │   (44门)    │   (29门)    │   (13门)    │        (49门)              │  │
-│  └────────────┴────────────┴────────────┴────────────────────────────┘  │
-└───────────────────────────────┬─────────────────────────────────────────┘
-                                 │ 支撑（节选/教学化/拼装/系统化）
-          ┌──────────────────────┼──────────────────────┐
-          │                      │                      │
-┌─────────▼──────────┐ ┌───────▼──────────┐ ┌────────▼───────────┐
-│   启航营（01）       │ │ 传统学科课程（02）  │ │  CANN 新增课程（03）  │
-│   原子课程节选        │ │  原子课程教学化      │ │   原子课程拼装        │
-│ ┌────────────────┐  │ │ ┌────────────────┐ │ │ ┌────────────────┐  │
-│ │ 两天营 ≈14h     │  │ │ │ 计组外挂 6–8h   │ │ │ │ AI计算架构 64h  │  │
-│ │ 两周营 ≈60h     │  │ │ │ 体系结构三幕剧   │ │ │ │ 数据智能 32h    │  │
-│ │ 结业：add_rms_  │  │ │ │ 12 学科清单      │ │ │ │ 加速计算 32-48h │  │
-│ │   norm→双算子   │  │ │ └────────────────┘ │ │ │ 数据科学 24-32h │  │
-│ └────────────────┘  │ └────────────────────┘ │ │ 深度学习 32-48h │  │
-└─────────────────────┘                          │ │ 生成式 AI 32h   │  │
-                                                  │ └────────────────┘  │
-                                                  └─────────────────────┘
-                                 │
-                                 │ 系统化
-                  ┌──────────────▼──────────────┐
-                  │       教材区（04）             │
-                  │     原子课程系统化             │
-                  │ ┌──────────────────────────┐ │
-                  │ │ 教材一：Ascend C 并行程序设计│ │
-                  │ │  （↔课程三/启航营算子部分） │ │
-                  │ ├──────────────────────────┤ │
-                  │ │ 教材二：人工智能芯片与系统   │ │
-                  │ │  （↔体系结构三幕剧/课程一）  │ │
-                  │ └──────────────────────────┘ │
-                  └─────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   Atomic Courses (00) — System Foundation                   │
+│             135 Building Blocks (4 Stack Layers × 3 Difficulty Levels)      │
+│  ┌──────────────┬──────────────┬──────────────┬──────────────────────────┐  │
+│  │ L1 App Layer │ L2 Framework │ L3 Accel Lib │ L4 Prog / Comp / NPU Arch│  │
+│  │ (44 courses) │ (29 courses) │ (13 courses) │       (49 courses)       │  │
+│  └──────────────┴──────────────┴──────────────┴──────────────────────────┘  │
+└──────────────────────────────────┬──────────────────────────────────────────┘
+                                   │ Supports (Selection / Pedagogical Adaptation / Assembly / Systematization)
+          ┌────────────────────────┼────────────────────────┐
+          │                        │                        │
+┌─────────▼──────────┐  ┌──────────▼──────────┐  ┌──────────▼──────────┐
+│   Bootcamp (01)    │  │ Traditional Courses │  │ New CANN Courses(03)│
+│  Selected Atomics  │  │ (02) Adapted Atomics│  │  Assembled Atomics  │
+│ ┌────────────────┐ │  │ ┌─────────────────┐ │  │ ┌─────────────────┐ │
+│ │ 2-Day ≈14h     │ │  │ │ Comp Org 6–8h   │ │  │ │ AI Comp Arch 64h│ │
+│ │ 2-Week ≈60h    │ │  │ │ Comp Arch 3-Act │ │  │ │ Data Intel 32h  │ │
+│ │ Capstone:      │ │  │ │ 12 Disciplines  │ │  │ │ Accel Comp 32-48│ │
+│ │ add_rms_norm → │ │  │ └─────────────────┘ │  │ │ Data Sci 24-32h │ │
+│ │ dual operators │ │  └─────────────────────┘  │ │ Deep Learn 32-48│ │
+│ └────────────────┘ │                           │ │ Gen AI 32h      │ │
+└────────────────────┘                           │ └─────────────────┘ │
+                                                 └─────────────────────┘
+                                   │
+                                   │ Systematization
+                  ┌────────────────▼────────────────┐
+                  │         Textbooks (04)          │
+                  │      Systematized Atomics       │
+                  │ ┌─────────────────────────────┐ │
+                  │ │ Book 1: Ascend C Parallel   │ │
+                  │ │   Programming               │ │
+                  │ │ (↔ Course 3 / Bootcamp Ops) │ │
+                  │ ├─────────────────────────────┤ │
+                  │ │ Book 2: AI Chips & Systems  │ │
+                  │ │ (↔ Comp Arch 3-Act/Course 1)│ │
+                  │ └─────────────────────────────┘ │
+                  └─────────────────────────────────┘
 ```
 </details>
 
-### CANN 课程架构总览
+### CANN Curriculum Architecture Overview
 
-| 分区 | 定位 | 与原子课程关系 | 规模 | 详细大纲 |
+| Section | Positioning | Relation to Atomic Courses | Scale | Detailed Syllabus |
 | :--- | :--- | :--- | :--- | :--- |
-| **00 原子课程** | **基础积木**：技术栈四层 × 难度三级的原子粒度课程 | 体系基础 | 135 门 | [原子课程总纲](./standard_course/00_atomic_courses/README.md) |
-| **01 启航营** | 短期集训：两天/两周两营递进，快速入门与实战 | 原子课程**节选** | 两天营 ≈14h / 两周营 ≈60h | [启航营课程总览](./standard_course/01_bootcamp/README.md) |
-| **02 传统学科课程** | 学科融入：CANN 知识融入大学传统学分课程，换芯不换课 | 原子课程**教学化** | 计组 + 体系结构 + 12 学科 | [传统学科课程目录](./standard_course/02_traditional_courses/README.md) |
-| **03 新增课程** | 高校学分课：六门系统课程 | 原子课程**拼装** | 已排课 2 + 规划 4 | [CANN 新增课程汇总](./standard_course/03_new_courses/README.md) |
-| **04 教材区** | 经典书籍：双教材支撑课程体系 | 原子课程**系统化** | 教材一 + 教材二 | [CANN 教材区概览](./standard_course/04_new_books/README.md) |
+| **00 Atomic Courses** | **Building Blocks**: Atomic-granularity courses across 4 stack layers × 3 difficulty levels | System foundation | 135 courses | [Atomic Courses Master Index](./standard_course/00_atomic_courses/README.md) |
+| **01 Bootcamp** | Short-term intensive training: progressive 2-day / 2-week bootcamps for rapid onboarding and hands-on practice | **Selected** atomic courses | 2-Day ≈14h / 2-Week ≈60h | [Bootcamp Overview](./standard_course/01_bootcamp/README.md) |
+| **02 Traditional Academic Courses** | Disciplinary integration: embedding CANN into traditional university credit courses ("swap the chip, keep the course") | **Pedagogically adapted** atomic courses | Comp Org + Comp Arch + 12 disciplines | [Traditional Courses Directory](./standard_course/02_traditional_courses/README.md) |
+| **03 New Courses** | University credit courses: six systematic courses | **Assembled** atomic courses | 2 scheduled + 4 planned | [New CANN Courses Summary](./standard_course/03_new_courses/README.md) |
+| **04 Textbooks** | Authoritative books: two textbooks supporting the curriculum | **Systematized** atomic courses | Textbook 1 + Textbook 2 | [CANN Textbooks Overview](./standard_course/04_new_books/README.md) |
 
 <details>
-<summary><b>00 原子课程——体系基础（135 门）</b></summary>
+<summary><b>00 Atomic Courses — System Foundation (135 Courses)</b></summary>
 
-> 按技术栈四层（应用层/AI 框架层/加速库/编程编译 NPU 架构）× 难度三级（初级/中级/高级）组织，每门原子课可单独支撑一节课（45–90 分钟），是启航营、传统学科课程、新增课程、教材的共同内容来源。
+> Organized across 4 stack layers (Application Layer / AI Framework Layer / Acceleration Libraries / Programming, Compilation & NPU Architecture) × 3 difficulty levels (Beginner / Intermediate / Advanced). Each atomic course supports a single lecture (45–90 minutes) and serves as the shared content source for bootcamps, traditional courses, new credit courses, and textbooks.
 
-| 技术栈层 | 初级 | 中级 | 高级 | 小计 | 涵盖方向 |
+| Stack Layer | Beginner | Intermediate | Advanced | Subtotal | Coverage Areas |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **L1 应用层** | 8 | 17 | 19 | **44** | 深度学习 / 计算机视觉 / 生成式 AI / 大语言模型 / 科学计算 / 推荐系统 |
-| **L2 框架层** | 7 | 11 | 11 | **29** | 框架基础 / 训练技术 / 推理技术 / 图框架 / 进阶主题 |
-| **L3 加速库** | 3 | 8 | 2 | **13** | Aclnn / GE / 通信库 / C++ 并行算法 / Python 加速库 |
-| **L4 编程·编译·NPU 架构** | 5 | 30 | 14 | **49** | Ascend C / PyPTO / TileLang / PyAsc / CANNBot / NPU 架构 |
-| **合计** | **23** | **66** | **46** | **135** | — |
+| **L1 Application Layer** | 8 | 17 | 19 | **44** | Deep Learning / Computer Vision / Generative AI / LLMs / Scientific Computing / Recommender Systems |
+| **L2 Framework Layer** | 7 | 11 | 11 | **29** | Framework Basics / Training / Inference / Graph Frameworks / Advanced Topics |
+| **L3 Acceleration Libraries** | 3 | 8 | 2 | **13** | Aclnn / GE / Communication Libraries / C++ Parallel Algorithms / Python Acceleration Libraries |
+| **L4 Programming · Compilation · NPU Arch** | 5 | 30 | 14 | **49** | Ascend C / PyPTO / TileLang / PyAsc / CANNBot / NPU Architecture |
+| **Total** | **23** | **66** | **46** | **135** | — |
 
-> 📖 详细大纲：[原子课程总纲](./standard_course/00_atomic_courses/README.md)
+> 📖 Detailed Syllabus: [Atomic Courses Master Index](./standard_course/00_atomic_courses/README.md)
 
 </details>
 
 <details>
-<summary><b>01 启航营——短期集训（两天营 + 两周营）</b></summary>
+<summary><b>01 Bootcamp — Intensive Training (2-Day + 2-Week)</b></summary>
 
-> 面向 CANN 算子开发入门者的集中式训练营，理论与实践 1:1 配对，以真实算子开发为主线，结业即可具备 NPU 算子开发与集成能力。两营递进，结业算子同源。
+> Intensive training camps for beginners in CANN operator development, pairing theory and practice 1:1 around real operator development so graduates can develop and integrate NPU operators. The two camps progress sequentially with a shared capstone operator lineage.
 
-| 维度 | 两天营 | 两周营 |
+| Dimension | 2-Day Bootcamp | 2-Week Bootcamp |
 | :--- | :--- | :--- |
-| **总学时** | 2 天 ≈ 14h（理论 7 + 实践 7） | 10 个工作日 ≈ 60h（理论 20 + 实践 40） |
-| **结业算子** | `add_rms_norm`（矢量单算子） | `add_rms_norm` + `quant_matmul`（双算子）+ PyTorch 集成 |
-| **讲数** | 7 讲 | 13 讲 |
-| **课程大纲** | [两天营大纲](./standard_course/01_bootcamp/syllabus_two_days_bootcamp.md) | [两周营大纲](./standard_course/01_bootcamp/syllabus_two_weeks_bootcamp.md) |
-| **讲义目录** | [two_days_course/](./standard_course/01_bootcamp/two_days_course/) | [two_weeks_course/](./standard_course/01_bootcamp/two_weeks_course/) |
+| **Total Hours** | 2 days ≈ 14h (7h theory + 7h practice) | 10 workdays ≈ 60h (20h theory + 40h practice) |
+| **Capstone Operator** | `add_rms_norm` (single vector operator) | `add_rms_norm` + `quant_matmul` (dual operators) + PyTorch integration |
+| **Lectures** | 7 lectures | 13 lectures |
+| **Syllabus** | [2-Day Bootcamp Syllabus](./standard_course/01_bootcamp/syllabus_two_days_bootcamp.md) | [2-Week Bootcamp Syllabus](./standard_course/01_bootcamp/syllabus_two_weeks_bootcamp.md) |
+| **Lecture Notes** | [two_days_course/](./standard_course/01_bootcamp/two_days_course/) | [two_weeks_course/](./standard_course/01_bootcamp/two_weeks_course/) |
 
 </details>
 
 <details>
 
-<summary><b>02 传统学科课程——换芯不换课</b></summary>
+<summary><b>02 Traditional Academic Courses — "Swap the Chip, Keep the Course"</b></summary>
 
-> CANN/昇腾知识融入大学传统学分课程，核心原则：**换芯不换课**——传统课程大纲主体不动，CANN 以「单元包 / 对照案例 / 实验替换」外挂式融入，教师零改造或低改造即可采用。
+> Integrating CANN/Ascend knowledge into traditional university credit courses under the core principle **"swap the chip, keep the course"**—leaving the main traditional syllabus intact while plugging in CANN via modular units, comparative case studies, or lab replacements so instructors can adopt it with zero or minimal course redesign.
 
-| 传统课程 | 融入模式 | 交付形态 | 文件 |
+| Traditional Course | Integration Mode | Delivery Format | Document |
 | :--- | :--- | :--- | :--- |
-| **计算机组成原理**（本科大二必修） | M2/M5 轻量融入 | 外挂式 6–8 学时 | [computer_organization.md](./standard_course/02_traditional_courses/computer_organization.md) |
-| **计算机体系结构**（本科高年级/研究生） | M2/M5 主讲融入 | "AI 时代的体系结构挑战"三幕剧（3 次主讲课 × 135 分钟） | [computer_architecture.md](./standard_course/02_traditional_courses/computer_architecture.md) |
-| 其他 12 学科 15 门课（并行计算/DL 系统/图像处理/编译/OS/嵌入式/数值/计算科学/数据科学/HPC 等） | M2–M4 | 方向性规划 | [融入计划](./standard_course/02_traditional_courses/traditional_course_integration_plan.md) |
+| **Computer Organization** (Sophomore Core) | M2/M5 Lightweight Integration | Plug-in 6–8 class hours | [computer_organization.md](./standard_course/02_traditional_courses/computer_organization.md) |
+| **Computer Architecture** (Upper-Division / Graduate) | M2/M5 Core Lecture Integration | "Architectural Challenges in the AI Era" 3-Act Series (3 lectures × 135 min) | [computer_architecture.md](./standard_course/02_traditional_courses/computer_architecture.md) |
+| 15 courses across 12 other disciplines (Parallel Computing / DL Systems / Image Processing / Compilers / OS / Embedded / Numerical / Computational Science / Data Science / HPC, etc.) | M2–M4 | Directional Roadmap | [Integration Plan](./standard_course/02_traditional_courses/traditional_course_integration_plan.md) |
 
-> 📖 详细大纲：[传统学科课程目录](./standard_course/02_traditional_courses/README.md)
+> 📖 Detailed Syllabus: [Traditional Courses Directory](./standard_course/02_traditional_courses/README.md)
 
 </details>
 
 <details>
-<summary><b>03 新增课程大纲（六门高校学分课）</b></summary>
+<summary><b>03 New Course Syllabi (Six University Credit Courses)</b></summary>
 
-> 由原子课程拼装而成，覆盖从 AI 计算架构到行业应用的完整学习路径。每门课程单独成文，关注前后章节连续性；除大作业外每章节配双平台练习。
+> Assembled from atomic courses to cover a complete learning path from AI computing architectures to industry applications. Each course is self-contained with careful chapter-to-chapter continuity and dual-platform exercises per chapter in addition to course projects.
 
-| # | 课程 | 学时 | 状态 | 课程大纲 |
+| # | Course | Class Hours | Status | Syllabus |
 | :---: | :--- | :--- | :---: | :--- |
-| 一 | AI 计算与神经网络计算架构实践 | 64（16 周） | ✅ 已排课 | [课程大纲](./standard_course/03_new_courses/ai_computing_and_neural_network_architecture_practice/syllabus.md) |
-| 二 | 昇腾 AI 与复杂系统数据智能 | ≈32（16 周） | ✅ 已排课 | [课程大纲](./standard_course/03_new_courses/ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
-| 三 | 加速计算 | 32–48 | 🆕 规划 | [课程大纲](./standard_course/03_new_courses/accelerated_computing.md) |
-| 四 | 数据科学 | 24–32 | 🆕 规划 | [课程大纲](./standard_course/03_new_courses/data_science.md) |
-| 五 | 深度学习 | 32–48 | 🆕 规划 | [课程大纲](./standard_course/03_new_courses/deep_learning.md) |
-| 六 | 生成式 AI | 32 | 🆕 规划 | [课程大纲](./standard_course/03_new_courses/generative_ai.md) |
+| 1 | AI Computing & Neural Network Architecture Practice | 64 (16 weeks) | ✅ Scheduled | [Syllabus](./standard_course/03_new_courses/ai_computing_and_neural_network_architecture_practice/syllabus.md) |
+| 2 | Ascend AI & Complex-System Data Intelligence | ≈32 (16 weeks) | ✅ Scheduled | [Syllabus](./standard_course/03_new_courses/ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
+| 3 | Accelerated Computing | 32–48 | 🆕 Planned | [Syllabus](./standard_course/03_new_courses/accelerated_computing.md) |
+| 4 | Data Science | 24–32 | 🆕 Planned | [Syllabus](./standard_course/03_new_courses/data_science.md) |
+| 5 | Deep Learning | 32–48 | 🆕 Planned | [Syllabus](./standard_course/03_new_courses/deep_learning.md) |
+| 6 | Generative AI | 32 | 🆕 Planned | [Syllabus](./standard_course/03_new_courses/generative_ai.md) |
 
 </details>
 
 <details>
-<summary><b>04 教材区——双教材支撑</b></summary>
+<summary><b>04 Textbooks — Dual-Textbook Foundation</b></summary>
 
-> 双教材与课程形成「教材↔课程」双载体形态，将原子课程内容按教材体例系统化组织。
+> Two authoritative textbooks paired in a "Textbook ↔ Course" dual-carrier structure, systematically organizing atomic course content in textbook format.
 
-| 教材 | 定位 | 状态 | 对应课程 |
+| Textbook | Positioning | Status | Corresponding Courses |
 | :--- | :--- | :---: | :--- |
-| **《Ascend C 并行程序设计》** | 对标 PMPP——昇腾算子开发权威教材 | ✅ 已完成初稿 | 课程三（加速计算）、启航营算子部分 |
-| **《人工智能芯片与系统》** | 对标 AI Accelerators——NPU 架构与系统教材 | 🆕 规划 | 传统学科体系结构三幕剧、课程一架构部分 |
+| ***Ascend C Parallel Programming*** | Benchmarked against PMPP — authoritative textbook on Ascend operator development | ✅ First Draft Complete | Course 3 (Accelerated Computing), Bootcamp Operator Track |
+| ***AI Chips and Systems*** | Benchmarked against *AI Accelerators* — NPU architecture and systems textbook | 🆕 Planned | Traditional Computer Architecture 3-Act Series, Course 1 Architecture Modules |
 
-> 📖 详细大纲：[教材区概览](./standard_course/04_new_books/README.md)
+> 📖 Detailed Syllabus: [Textbooks Overview](./standard_course/04_new_books/README.md)
 
 </details>
 
 ---
 
 <a id="course-collaboration"></a>
-## 🤝 课程共建专区
+## 🤝 University Co-Built Courses Zone
 
 <details>
-<summary><b>展开查看课程共建专区</b>（13 门高校共建课程）</summary>
+<summary><b>Expand to View Co-Built Courses</b> (13 University Co-Built Courses)</summary>
 
-> 基于 CANN 的计算机系统核心课程系列，由高校教师与 CANN 社区共建。每门课程在本仓 `contrib/tutorials/` 下提供实践 Notebook，配套理论课程可[点击查看](https://mp.weixin.qq.com/mp/appmsgalbum?action=getalbum&__biz=MjM5OTkzMjM1Mw==&scene=2&album_id=4693832807398162433&count=3#wechat_redirect)。
+> A series of core computer-systems courses built on CANN, co-developed by university faculty and the CANN community. Each course provides hands-on Notebooks under `contrib/tutorials/` in this repository; companion theory lectures can be [viewed here](https://mp.weixin.qq.com/mp/appmsgalbum?action=getalbum&__biz=MjM5OTkzMjM1Mw==&scene=2&album_id=4693832807398162433&count=3#wechat_redirect).
 
-| 课程大类 | 贡献学校 | 课程 | 状态 |
+| Course Category | Contributing University | Course | Status |
 | :--- | :--- | :--- | :---: |
-| 计算机组成原理与体系结构 | 华中科技大学 | [计算机组成原理与体系结构](./contrib/tutorials/computer_composition_and_architecture) | ✅ 已发布 |
-| 面向昇腾智算平台的智能计算系统 | 东南大学 | [面向国产智算平台的智能计算系统（Qwen 算子开发）](./contrib/tutorials/qwen_ops) | ✅ 已发布 |
-| 基于昇腾处理器的深度学习实验 | 哈尔滨工业大学（威海） | [基于昇腾处理器的深度学习实验](./contrib/tutorials/ascend_ai_lab) | ✅ 已发布 |
-| 《人工智能安全》项目化实践案例 | 南京信息工程大学 | [《人工智能安全》项目化实践案例](./contrib/tutorials/ai_security_nuist) | ✅ 已发布 |
-| 昇腾 AI 端云协同与多模态综合实验 | 上海交通大学 | [昇腾 AI 端云协同与多模态综合实验](./contrib/tutorials/ascend_multimodal_practice) | ✅ 已发布 |
-| 智能计算系统 | 北京航空航天大学 | [智能计算系统（机器学习系统）](./contrib/tutorials/machine_learning_system) | ✅ 已发布 |
-| 智能计算系统 | 华南理工大学 | [嵌入式智能计算课程](./contrib/tutorials/ai_computing_embedded_system) | ✅ 已发布 |
-| 人工智能开源通识 | 华东师范大学 | [算子开发与应用](./contrib/tutorials/operator_development_and_application) | ✅ 已发布 |
-| 并行计算 | 北京师范大学 | [并行编程原理与实践](./contrib/tutorials/parallel_programming_principles_and_practice) | ✅ 已发布 |
-| 并行计算 | 深圳职业技术大学 | [并行计算：基于鲲鹏与昇腾的实践](./contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend) | ✅ 已迁移 |
-| 编译原理 | 哈尔滨工业大学 | [PyAsc 编译原理课程](./contrib/tutorials/pyasc_compiler_development) | ✅ 已发布 |
-| 数据结构与并行算法 | 中国科学技术大学 | [数据结构与算法设计（计算实践）](./contrib/tutorials/data_structures_compute) | ✅ 已发布 |
-| 数据结构与并行算法 | 北京林业大学 | [高性能计算数据结构课程](./contrib/tutorials/data_structure_for_hpc) | ✅ 已发布 |
+| Computer Organization & Architecture | Huazhong University of Science and Technology (HUST) | [Computer Organization and Architecture](./contrib/tutorials/computer_composition_and_architecture) | ✅ Published |
+| Intelligent Computing Systems on Ascend | Southeast University | [Intelligent Computing Systems on Domestic AI Platforms (Qwen Operator Dev)](./contrib/tutorials/qwen_ops) | ✅ Published |
+| Deep Learning Labs on Ascend Processors | Harbin Institute of Technology, Weihai | [Deep Learning Labs Based on Ascend Processors](./contrib/tutorials/ascend_ai_lab) | ✅ Published |
+| Project-Based Labs for *AI Security* | Nanjing University of Information Science and Technology (NUIST) | [Project-Based Practice Cases for *AI Security*](./contrib/tutorials/ai_security_nuist) | ✅ Published |
+| Ascend AI Edge-Cloud Collaboration & Multimodal Labs | Shanghai Jiao Tong University (SJTU) | [Ascend AI Edge-Cloud Collaboration & Multimodal Comprehensive Labs](./contrib/tutorials/ascend_multimodal_practice) | ✅ Published |
+| Intelligent Computing Systems | Beihang University | [Intelligent Computing Systems (Machine Learning Systems)](./contrib/tutorials/machine_learning_system) | ✅ Published |
+| Intelligent Computing Systems | South China University of Technology (SCUT) | [Embedded Intelligent Computing Course](./contrib/tutorials/ai_computing_embedded_system) | ✅ Published |
+| Open-Source AI General Education | East China Normal University (ECNU) | [Operator Development and Application](./contrib/tutorials/operator_development_and_application) | ✅ Published |
+| Parallel Computing | Beijing Normal University (BNU) | [Parallel Programming Principles and Practice](./contrib/tutorials/parallel_programming_principles_and_practice) | ✅ Published |
+| Parallel Computing | Shenzhen Polytechnic University | [Parallel Computing: Practice on Kunpeng and Ascend](./contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend) | ✅ Migrated |
+| Compiler Principles | Harbin Institute of Technology (HIT) | [PyAsc Compiler Principles Course](./contrib/tutorials/pyasc_compiler_development) | ✅ Published |
+| Data Structures & Parallel Algorithms | University of Science and Technology of China (USTC) | [Data Structures and Algorithm Design (Computing Practice)](./contrib/tutorials/data_structures_compute) | ✅ Published |
+| Data Structures & Parallel Algorithms | Beijing Forestry University | [Data Structures for High-Performance Computing](./contrib/tutorials/data_structure_for_hpc) | ✅ Published |
 
 </details>
 
@@ -595,21 +596,21 @@
 
 <a id="competition"></a>
 <details>
-<summary><b>🏆 赛事备考专区</b></summary>
+<summary><b>🏆 Competition Preparation Zone</b></summary>
 
-> 按赛事分类聚合所有相关内容，直接匹配赛事考点，选手无需从通用课程中自行筛选。
+> Aggregates all competition-relevant materials by event and directly maps to competition exam topics so participants do not need to filter through general courses manually.
 
-| 赛事 | 赛事说明 | 备赛资源 | 赛事权益 |
+| Competition | Description | Preparation Resources | Benefits |
 | :--- | :--- | :--- | :--- |
-| [**CANNJudge 算子题库**](https://cannjudge.cn) | 开放题库，Ascend C 算子编程在线刷题，实时评测；含历届算子赛真题 | [算子开发练习](https://cannjudge.cn) → 在线刷题<br/>[Ascend C 算子开发系列](./tutorials/ascendc_operator_development_light) → 前置课程<br/>[MC2 融合算子实战](./tutorials/MC2_fused_operator_development) → 高阶练习 | 实时评测与排名等 |
-| [**CANN 大赛专区**](https://competition.gitcode.com/competition?type=cann) | 算子天梯赛 / 校园赛等各种大赛 | [大赛报名入口](https://competition.gitcode.com/competition?type=cann) → 报名与赛程<br/>[skills 目录](./skills) → 竞赛提交技能与算子工程生成 | 获奖权益、人才库推荐等 |
+| [**CANNJudge Operator Problem Bank**](https://cannjudge.cn) | Open problem bank for online Ascend C operator programming with real-time judging; includes past competition problems | [Operator Practice](https://cannjudge.cn) → Online practice<br/>[Ascend C Operator Development Series](./tutorials/ascendc_operator_development_light) → Prerequisite course<br/>[MC2 Fused Operator Practice](./tutorials/MC2_fused_operator_development) → Advanced practice | Real-time judging, leaderboards, and more |
+| [**CANN Competition Zone**](https://competition.gitcode.com/competition?type=cann) | Operator Ladder Competitions, Campus Competitions, and other official events | [Competition Registration](https://competition.gitcode.com/competition?type=cann) → Registration & schedules<br/>[skills directory](./skills) → Competition submission skills & operator project scaffolding | Awards, talent pool referrals, and more |
 
-**备赛建议路径：**
-1. **前置学习**：完成阶段一（公共基础）+ 阶段二
-2. **专项练习**：在 [CANNJudge](https://cannjudge.cn) 按考点分类刷题
-3. **高阶提升**：学习 [Ascend C 算子开发系列（算子工程版）](./tutorials/ascendc_operator_development)
-4. **赛前集训**：关注大赛专区公告，参加赛前培训直播
-5. **参赛提交**：使用 [skills/cannjudge-submit](./skills) 快速提交
+**Recommended Preparation Path:**
+1. **Prerequisites**: Complete Stage 1 (Shared Foundation) + Stage 2
+2. **Targeted Practice**: Solve problems by topic on [CANNJudge](https://cannjudge.cn)
+3. **Advanced Mastery**: Study the [Ascend C Operator Development Series (Operator Project Edition)](./tutorials/ascendc_operator_development)
+4. **Pre-Competition Bootcamp**: Follow announcements in the Competition Zone and join pre-competition livestream trainings
+5. **Submission**: Use [skills/cannjudge-submit](./skills) for rapid submission
 
 </details>
 
@@ -617,9 +618,9 @@
 
 <a id="certification"></a>
 <details>
-<summary><b>📜 等级认证学习路径（建设中）</b></summary>
+<summary><b>📜 Certification Learning Path (Under Construction)</b></summary>
 
-> 对应 AI Infra 工程师初/中/高三级认证体系。通识课程 + 场景方向（推理 / 训练 / 推荐 / 应用开发 / 算子 5 选 1），明确"考什么、学什么"。
+> Aligned with the three-tier (Junior / Intermediate / Senior) AI Infra Engineer certification framework: core general courses + 1 specialized scenario track (choose 1 of 5: Inference / Training / RecSys / App Dev / Operators), clearly mapping "what is tested" to "what to study."
 
 </details>
 
@@ -627,211 +628,214 @@
 
 <a id="swanlab"></a>
 <details>
-<summary><b>🤝 SwanLab 共建案例</b></summary>
+<summary><b>🤝 SwanLab Co-Built Case Studies</b></summary>
 
-> 与 [SwanLab](https://swanlab.cn) 合作共建的大模型训练实战案例，正在从 SwanLab 平台迁移至本仓 `contrib/tutorials/swanlab_examples/` 目录下。
+> Hands-on LLM training case studies co-built with [SwanLab](https://swanlab.cn), currently being migrated from the SwanLab platform into `contrib/tutorials/swanlab_examples/` in this repository.
 
-**适合人群**：想在 NPU 上做模型微调的开发者 · 关注训练过程可视化的用户 · 医学/语音/多模态领域开发者
+**Target Audience**: Developers fine-tuning models on NPUs · Users interested in training visualization · Developers in medical, speech, and multimodal domains
 
-**特色**：每个案例均配套 SwanLab 训练可视化（loss/metrics 曲线、实验对比），迁移完成后可在 CANNLab 环境直接运行。
+**Highlights**: Every case study includes SwanLab training visualization (loss/metric curves, experiment comparison) and will be runnable directly in CANNLab once migrated.
 
-| 类别 | 案例 | 简介 | 原始文档 | 状态 |
+| Category | Case Study | Description | Original Docs | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| 深度学习入门 | MNIST 手写数字识别 | NPU 上 CNN 手写数字识别入门 | [查看](./contrib/tutorials/swanlab_examples/mnist) | ✅ 已上线 |
-| 监督微调 | 数学解题模型微调 | Qwen2.5-0.5B LoRA 数学解题微调实战 | [查看](./contrib/tutorials/swanlab_examples/math_solver_qwen2.5_lora) | ✅ 已上线 |
-| 监督微调 | 医学模型微调 | Qwen3 医学领域 SFT 实战 | [查看](./contrib/tutorials/swanlab_examples/qwen3_medical_sft) · [原文](https://docs.swanlab.cn/course/llm_train_course/03-sft/4.qwen3-medical-finetune/) | ✅ 已上线 |
-| 监督微调 | 其他框架微调——ms-swift | 使用 ms-swift 框架进行微调 | [文档](https://docs.swanlab.cn/course/llm_train_course/03-sft/8.other_frameworks/ms-swift.html) | 🚧 建设中 |
-| 多模态 | Qwen3-smolVLM 模型拼接微调 | 多模态模型拼接微调实战 | [文档](https://docs.swanlab.cn/course/llm_train_course/06-multillm/2.qwen3_smolvlm_muxi/) | 🚧 建设中 |
-| 音频 | CosyVoice 微调派蒙语音 | 语音模型微调实战 | [文档](https://docs.swanlab.cn/course/llm_train_course/07-audio/1.cosyvoice-sft/) | 🚧 建设中 |
+| Deep Learning Intro | MNIST Handwritten Digit Recognition | Introductory CNN handwritten digit recognition on NPU | [View](./contrib/tutorials/swanlab_examples/mnist) | ✅ Published |
+| Supervised Fine-Tuning | Math Problem-Solving Model Fine-Tuning | Hands-on Qwen2.5-0.5B LoRA fine-tuning for math reasoning | [View](./contrib/tutorials/swanlab_examples/math_solver_qwen2.5_lora) | ✅ Published |
+| Supervised Fine-Tuning | Medical Model Fine-Tuning | Hands-on Qwen3 medical-domain SFT | [View](./contrib/tutorials/swanlab_examples/qwen3_medical_sft) · [Original](https://docs.swanlab.cn/course/llm_train_course/03-sft/4.qwen3-medical-finetune/) | ✅ Published |
+| Supervised Fine-Tuning | Other Frameworks — ms-swift | Fine-tuning using the ms-swift framework | [Docs](https://docs.swanlab.cn/course/llm_train_course/03-sft/8.other_frameworks/ms-swift.html) | 🚧 Under Construction |
+| Multimodal | Qwen3-smolVLM Model Stitching Fine-Tuning | Hands-on multimodal model stitching fine-tuning | [Docs](https://docs.swanlab.cn/course/llm_train_course/06-multillm/2.qwen3_smolvlm_muxi/) | 🚧 Under Construction |
+| Audio | CosyVoice Fine-Tuning (Paimon Voice) | Hands-on speech model fine-tuning | [Docs](https://docs.swanlab.cn/course/llm_train_course/07-audio/1.cosyvoice-sft/) | 🚧 Under Construction |
 
-> 💡 案例持续迁移中，完成后将在 CANNLab 环境提供在线体验。
+> 💡 Case studies are continuously being migrated and will be available for online execution in CANNLab upon completion.
 
 </details>
 
 ---
 
-## 🔗 配套生态
+## 🔗 Companion Ecosystem
 
-| | 平台 | 说明 |
+| | Platform | Description |
 | :--- | :--- | :--- |
-| 📖 **学** | **cann-learning-hub**（本仓） | 系列教程 + 快速上手 + 参考实践 + 技术博客 |
-| 🏋️ **练** | **[CANNJudge](https://cannjudge.cn)** | 开放题库，Ascend C 算子编程在线刷题，实时评测 |
-| 🔬 **练** | **[CANNLab](https://gitcode.com/org/cann/cannlab)** | 任意 CANN 代码仓一键启动 NPU 环境（初始 100 小时，积分可兑换时长） |
-| 🏆 **赛** | **[CANN 大赛专区](https://competition.gitcode.com/competition?type=cann)** | 官方/社区大赛报名入口 |
+| 📖 **Learn** | **cann-learning-hub** (this repo) | Structured tutorials + quick starts + reference practices + technical blogs |
+| 🏋️ **Practice** | **[CANNJudge](https://cannjudge.cn)** | Open problem bank for online Ascend C operator programming with real-time judging |
+| 🔬 **Experiment** | **[CANNLab](https://gitcode.com/org/cann/cannlab)** | One-click NPU cloud environment for any CANN repository (100 initial hours; redeemable with points) |
+| 🏆 **Compete** | **[CANN Competition Zone](https://competition.gitcode.com/competition?type=cann)** | Official and community competition registration portal |
 
 ---
 
-## 📝 技术博客
+<a id="technical-blogs"></a>
+## 📝 Technical Blogs
 
-> CANN 在实际业务场景中的最新技术实践与成果。大部分为真实客户实践案例，持续更新中。
+> Latest technical practices and achievements of CANN in real-world production scenarios. Most are real customer deployment case studies, continuously updated.
 
-**近期精选：**
+**Recent Highlights:**
 
-| 博客 | 简介 | 时间 |
+| Blog | Summary | Date |
 | :--- | :--- | :---: |
-| [Overlap Scheduling 吞吐优化](./blogs/inference/overlap_scheduling_throughput_optimization) | CPU 与 NPU 执行重叠，TPS 提升约 70% | 2026.3 |
-| [AReaL 全异步 RL 训练](./blogs/training/areal_async_rl_training) | 全异步 RL + Single Controller，解耦式 Agentic RL | 2026.3 |
-| [AICPU 点对点通信算子开发](./blogs/operator/hccl_custom_operator_aicpu_p2p) | 基于 AICPU+TS 实现 HCCL 自定义 Send/Recv 算子 | 2026.2 |
-| [npugraph_ex 第三方框架集成](./blogs/inference/npugraph_ex_third_party_framework_integration) | 图编译与编译缓存能力接入，降低冷启动耗时 | 2026.2 |
+| [Overlap Scheduling Throughput Optimization](./blogs/inference/overlap_scheduling_throughput_optimization) | Overlaps CPU and NPU execution, improving TPS by ~70% | 2026.3 |
+| [AReaL Fully Asynchronous RL Training](./blogs/training/areal_async_rl_training) | Fully asynchronous RL + Single Controller for decoupled Agentic RL | 2026.3 |
+| [AICPU Point-to-Point Communication Operator Development](./blogs/operator/hccl_custom_operator_aicpu_p2p) | Implementing custom HCCL Send/Recv operators using AICPU + TS | 2026.2 |
+| [npugraph_ex Third-Party Framework Integration](./blogs/inference/npugraph_ex_third_party_framework_integration) | Integrating graph compilation and compilation caching to reduce cold-start latency | 2026.2 |
 
 <details>
-<summary><b>查看全部技术博客</b>（算子 27 / 推理 23 / 训练 4，共 54 篇）</summary>
+<summary><b>View All Technical Blogs</b> (Operators: 27 / Inference: 23 / Training: 4 — 54 articles total)</summary>
 
 <table style="table-layout:fixed;width:100%">
-<tr><th width="35%">博客</th><th width="55%">简介</th><th width="10%">时间</th></tr>
-<tr><th colspan="3" align="left">算子</th></tr>
-<tr><td><a href="./blogs/operator/pypto_cannbot_kda_operator_delivery">PyPTO+CANNBot 7 日交付实践：KDA 算子快速实现</a></td><td>PyPTO Tensor API + CANNBot Agent，7 天完成百灵 Ling-3.0-flash KDA 融合算子开发与调优</td><td>2026.8</td></tr>
-<tr><td><a href="./blogs/operator/reg_vector_programming_optimization">Reg 矢量计算编程优化实践</a></td><td>ZERO/ONE 寄存器布局将 BF16 拆为两组 FP32 计算链路，向量粒度与寄存器利用率翻倍</td><td>2026.8</td></tr>
-<tr><td><a href="./blogs/operator/ascend950_aiv_urma_shmem_communication">昇腾950 AIV 直驱 URMA 的 SHMEM 跨 PE 通信实践</a></td><td>AIV 在 Device 侧构造 WQE，借助 URMA 与 SHMEM 完成跨 PE 远端写和通知，减少 Host 往返</td><td>2026.7</td></tr>
-<tr><td><a href="./blogs/operator/multi_vendor_operator_parallel_compilation">多 Vendor 自定义算子并行编译实践</a></td><td>统一调度多个独立 Vendor 子工程，并行完成算子编译、打包和产物隔离</td><td>2026.7</td></tr>
-<tr><td><a href="./blogs/operator/tilelang_xllm_qwen35_operator_adaptation">TileLang 与 xLLM 驱动 Qwen3.5 昇腾算子适配</a></td><td>以 TileLang Python DSL 为开发入口，结合 xLLM 完成 Qwen3.5 算子适配</td><td>2026.7</td></tr>
-<tr><td><a href="./blogs/operator/pypto_agent_qat_operator_development">基于 PyPTO 与 Agent，2 周完成模型 QAT 算子开发与优化</a></td><td>PyPTO 张量 API + Agent 辅助编程，2 周完成 QAT 算子功能开发、三大调优与整网接入</td><td>2026.7</td></tr>
-<tr><td><a href="./blogs/operator/grouped_matmul_mx_optimization">GroupedMatmul MX 量化矩阵乘深度性能优化实践</a></td><td>三种负载均衡、scalar 优化、私有格式搬运、双页表与 3-Buffer 等 GMM MX 优化实践</td><td>2026.6</td></tr>
-<tr><td><a href="./blogs/operator/dsa_operator_open_source_contribution">DSA 算子开源共建之路</a></td><td>围绕 DSA 长序列训练算子 FP32 支持，从需求到反向贡献 ops-transformer 社区</td><td>2026.6</td></tr>
-<tr><td><a href="./blogs/operator/ascend950_rmsnormquant_optimization">Ascend 950 RmsNormQuant 算子分阶段优化</a></td><td>Gamma 预加载、多核并行、寄存器数据流、Double Buffer 与二分累加优化</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/operator/moe_dispatch_combine_optimization">MoE Dispatch 与 Combine 算子优化</a></td><td>跨 Rank 通信去重、本地加权合并、AIV 直驱 RDMA 与多流并行</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/operator/mx_quantized_matmul_optimization">MX 量化矩阵乘性能优化</a></td><td>结合 SWAT、尾轮负载均衡和 UnitFlag 提升流水并行效率</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/operator/scalar_npu_operator_performance_optimization">Scalar 对 NPU 算子性能的影响与优化</a></td><td>从寄存器 Spill、I-Cache、指针解引用等角度分析 ScalarBound 并给出优化方法</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/operator/tilelang_ascend_operator_optimization">TileLang-Ascend 算子性能优化</a></td><td>流水级数、核间同步、数据切分和调试分析方面的优化方法</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/operator/dumptensor_operator_debugging">DumpTensor 定位算子计算异常</a></td><td>利用 DumpTensor 观察 GM、UB、L1 中间数据，逐步定位结果异常</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/operator/hccl_custom_operator_aicpu_p2p">AICPU 点对点通信算子开发</a></td><td>基于 AICPU+TS 实现 HCCL 自定义 Send/Recv 算子</td><td>2026.2</td></tr>
-<tr><td><a href="./blogs/operator/aicpu_tiling_sink">AICPU Tiling 下沉编程</a></td><td>Tiling 计算下沉到 AICPU，减少 Host 与 Device 交互</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/operator/ascendc_rtc_compilation">Ascend C RTC 即时编译</a></td><td>运行时按 shape 即时编译，兼顾性能与迭代灵活性</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/operator/deepxtrace_moe_slow_card_detection">DeepXTrace 快慢卡在线检测</a></td><td>MOE 推理集群轻量级快慢卡诊断，分钟级定位</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/operator/hccl_reducescatter_high_precision_redevelopment">HCCL ReduceScatter 精度优化</a></td><td>开源 ReduceScatter 精度增强改造</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/operator/transformer_experimental_mix_operator">MIX 算子开发贡献</a></td><td>矩阵化重构 RoPE，落地首个开源 MIX 算子</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/operator/cross_entropy_zloss_fusion">CrossEntropyLoss 与 Zloss 融合</a></td><td>损失函数融合，MoE 场景端到端 5.2% 效率提升</td><td>2025.11</td></tr>
-<tr><td><a href="./blogs/operator/kernel_direct_call_programming">算子 Kernel 直调编程</a></td><td>异构混合编程，简化编译部署，降低开发门槛</td><td>2025.11</td></tr>
-<tr><td><a href="./blogs/operator/tilingkey_template_programming">TilingKey 模板化编程</a></td><td>统一多场景算子管理，减少 icache miss</td><td>2025.11</td></tr>
-<tr><td><a href="./blogs/operator/ascend_c_mmad_selection_guide">Ascend C 矩阵乘接口选型指南</a></td><td>矩阵乘 API 接口对比与选型建议</td><td>2025.10</td></tr>
-<tr><td><a href="./blogs/operator/ms_sanitizer">msSanitizer 异常检测工具</a></td><td>单算子异常检测，定位内存访问、数据竞争与同步问题</td><td>2025.10</td></tr>
-<tr><td><a href="./blogs/operator/nddma_introduction">NDDMA 多维数据搬运</a></td><td>多维 DMA 搬运与 Padding、Transpose、Broadcast、Slice 变换</td><td>2025.10</td></tr>
-<tr><td><a href="./blogs/operator/regbase_vec_add">Regbase 编程范式</a></td><td>从向量加法理解寄存器级编程与底层性能优化</td><td>2025.10</td></tr>
-<tr><th colspan="3" align="left">推理</th></tr>
-<tr><td><a href="./blogs/inference/aot_superkernel_graph_execution">AOT SuperKernel 图执行优化</a></td><td>融合任务并减少启动、调度等待和算子间流水开销</td><td>2026.7</td></tr>
-<tr><td><a href="./blogs/inference/longcat_flash_lite_inference_optimization">LongCat-Flash-Lite 昇腾推理优化</a></td><td>N-gram Embedding 与 EAGLE3 投机解码，结合 SuperKernel 提升推理效率</td><td>2026.6</td></tr>
-<tr><td><a href="./blogs/inference/spark_model_cluster_throughput_optimization">星火大模型昇腾集群吞吐优化</a></td><td>CANN DSA 算子将长上下文 Attention 动态稀疏化，128K 场景约 4.5 倍 Decode 提升</td><td>2026.6</td></tr>
-<tr><td><a href="./blogs/inference/tensorflow_autofuse_recommendation_fusion">TensorFlow 与 AutoFuse 推荐模型融合</a></td><td>打通 TensorFlow 到 Ascend IR 与 AutoFuse 自动融合链路</td><td>2026.5</td></tr>
-<tr><td><a href="./blogs/inference/autofuse_torchinductor_deepseek_fusion">AutoFuse 与 TorchInductor 的 DeepSeek 融合</a></td><td>扩展 TorchInductor NPU Codegen，将 Loop IR 转 Ascend IR 接入 AutoFuse</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/inference/deepseek_v4_npu_inference_optimization">NPU DeepSeek-V4 推理优化</a></td><td>稀疏 Attention 与 mHC 结构，结合融合算子、上下文并行、量化与多流并行</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/inference/deepseek_v4_supernode_support">DeepSeek V4 昇腾超节点支持</a></td><td>昇腾950 与 A3 超节点适配，含融合 Kernel、多流并行、量化与自动融合</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/inference/sals_long_sequence_inference">SALS 长序列推理优化</a></td><td>稀疏 Token 选择、SFAA 计算、离散访存、Preload 流水和 AICPU Tiling 优化</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/inference/xllm_inference_performance_optimization">xLLM 大模型推理性能优化</a></td><td>图融合、多流并行、投机推理和动态负载均衡优化 Qwen/DeepSeek/ChatGLM</td><td>2026.4</td></tr>
-<tr><td><a href="./blogs/inference/hixl_nixl_ascend_backend">HIXL 快速适配 NIXL 昇腾后端</a></td><td>基于 NIXL 插件架构将 HIXL 点对点通信映射为昇腾后端</td><td>2026.3</td></tr>
-<tr><td><a href="./blogs/inference/overlap_scheduling_throughput_optimization">Overlap Scheduling 吞吐优化</a></td><td>CPU 与 NPU 执行重叠，TPS 提升约 70%</td><td>2026.3</td></tr>
-<tr><td><a href="./blogs/inference/hixl_fabricmem_kv_cache_transfer">HIXL FabricMem 高性能 KV Cache 传输</a></td><td>超节点 DRAM 统一编址与 HCCS/SDMA 单边传输，提供高带宽 FabricMem 通道</td><td>2026.2</td></tr>
-<tr><td><a href="./blogs/inference/npugraph_ex_third_party_framework_integration">npugraph_ex 第三方框架集成</a></td><td>图编译与编译缓存能力接入，降低冷启动耗时</td><td>2026.2</td></tr>
-<tr><td><a href="./blogs/inference/deepseek_r1_superpod_inference_optimization">DeepSeek-R1 SuperPoD 推理优化</a></td><td>全栈协同，TTFT<2s、TPOT<50ms，608 QPM</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/hixl_mooncake_vllm_kv_cache_pooling">HIXL、Mooncake 与 vLLM KV Cache 池化</a></td><td>KV Cache 池化 + D2D/H2H 传输，降低 TTFT</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/hixl_rl_tail_latency_optimization">HIXL RL 长尾时延优化</a></td><td>PD 分离与高效传输，缓解千卡集群长尾</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/longcat_flash_superpod_inference_optimization">LongCat-Flash SuperPod 推理优化</a></td><td>多流并发 + 控核 + SuperKernel，TPOT 10ms</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/npugraph_ex_aclgraph_graph_mode">npugraph_ex 图模式优化</a></td><td>aclGraph 图捕获与重放，减少 Host 下发</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/torch_npu_ipc">torch_npu IPC 特性</a></td><td>跨进程共享设备内存，节省显存</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/torchair_fx_pass_multi_stream">TorchAir 自定义 FX Pass</a></td><td>多流并行自动图变换，减少适配代码</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/inference/sglang_mooncake_hixl_pd_separation_d2d">SGLang、Mooncake 与 HIXL PD 分离</a></td><td>加速 PD 分离 D2D 特性落地</td><td>2025.11</td></tr>
-<tr><td><a href="./blogs/inference/superkernel_inference_acceleration">SuperKernel 技术综述</a></td><td>整网编译为大算子，性能再提升 10%-20%</td><td>2025.11</td></tr>
-<tr><td><a href="./blogs/inference/vllm_ascend_inference_optimization">vLLM-Ascend 推理优化</a></td><td>PagedAttention + 昇腾适配，提升吞吐</td><td>2025.11</td></tr>
-<tr><th colspan="3" align="left">训练</th></tr>
-<tr><td><a href="./blogs/training/token_spark_rl_optimization">基于昇腾集群的词元星火 RL 优化实践</a></td><td>MoE 专家负载均衡、P/D 两阶段采样、统一 KVStore 与 Decode 动态调度，推理加速 30%</td><td>2026.9</td></tr>
-<tr><td><a href="./blogs/training/areal_async_rl_training">AReaL 全异步 RL 训练</a></td><td>全异步 RL + Single Controller，解耦式 Agentic RL</td><td>2026.3</td></tr>
-<tr><td><a href="./blogs/training/flashrecovery_training_fault_recovery">FlashRecovery 训练故障恢复</a></td><td>降低检查点 I/O 与回滚重算损失</td><td>2025.12</td></tr>
-<tr><td><a href="./blogs/training/sam_speculative_decoding_rl_training">SAM 投机解码 RL 训练</a></td><td>无辅助模型 SAM 投机解码，超 35% 长尾加速</td><td>2025.12</td></tr>
+<tr><th width="35%">Blog</th><th width="55%">Summary</th><th width="10%">Date</th></tr>
+<tr><th colspan="3" align="left">Operators</th></tr>
+<tr><td><a href="./blogs/operator/pypto_cannbot_kda_operator_delivery">7-Day Delivery with PyPTO + CANNBot: Rapid KDA Operator Implementation</a></td><td>Using PyPTO Tensor API + CANNBot Agent to develop and tune the Ling-3.0-flash KDA fused operator in 7 days</td><td>2026.8</td></tr>
+<tr><td><a href="./blogs/operator/reg_vector_programming_optimization">Register-Level Vector Computing Programming Optimization</a></td><td>Splitting BF16 into two FP32 compute pipelines via ZERO/ONE register layout, doubling vector granularity and register utilization</td><td>2026.8</td></tr>
+<tr><td><a href="./blogs/operator/ascend950_aiv_urma_shmem_communication">Ascend 950 AIV-Driven URMA SHMEM Cross-PE Communication</a></td><td>Constructing WQEs on the Device side via AIV and performing cross-PE remote writes and notifications over URMA and SHMEM to reduce Host round trips</td><td>2026.7</td></tr>
+<tr><td><a href="./blogs/operator/multi_vendor_operator_parallel_compilation">Parallel Compilation of Multi-Vendor Custom Operators</a></td><td>Unified orchestration of multiple independent Vendor subprojects for parallel operator compilation, packaging, and artifact isolation</td><td>2026.7</td></tr>
+<tr><td><a href="./blogs/operator/tilelang_xllm_qwen35_operator_adaptation">Adapting Qwen3.5 Operators to Ascend with TileLang and xLLM</a></td><td>Using the TileLang Python DSL as the development entry point together with xLLM for Qwen3.5 operator adaptation</td><td>2026.7</td></tr>
+<tr><td><a href="./blogs/operator/pypto_agent_qat_operator_development">2-Week QAT Operator Development &amp; Optimization via PyPTO and Agent</a></td><td>PyPTO Tensor API + Agent-assisted programming to complete QAT operator implementation, three major optimizations, and full-model integration in 2 weeks</td><td>2026.7</td></tr>
+<tr><td><a href="./blogs/operator/grouped_matmul_mx_optimization">Deep Performance Optimization of GroupedMatmul MX Quantized MatMul</a></td><td>GMM MX optimization techniques including three load-balancing schemes, scalar optimization, private-format data movement, dual page tables, and 3-Buffer pipelining</td><td>2026.6</td></tr>
+<tr><td><a href="./blogs/operator/dsa_operator_open_source_contribution">Open-Source Co-Building of the DSA Operator</a></td><td>Adding FP32 support for the DSA long-sequence training operator, from requirements analysis to upstream contribution to `ops-transformer`</td><td>2026.6</td></tr>
+<tr><td><a href="./blogs/operator/ascend950_rmsnormquant_optimization">Staged Optimization of RmsNormQuant on Ascend 950</a></td><td>Gamma preloading, multi-core parallelism, register dataflow, double buffering, and binary-tree reduction</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/operator/moe_dispatch_combine_optimization">MoE Dispatch and Combine Operator Optimization</a></td><td>Cross-rank communication deduplication, local weighted combining, AIV-driven RDMA, and multi-stream parallelism</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/operator/mx_quantized_matmul_optimization">MX Quantized MatMul Performance Optimization</a></td><td>Combining SWAT, tail-round load balancing, and UnitFlag to improve pipeline parallelism efficiency</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/operator/scalar_npu_operator_performance_optimization">Impact and Optimization of Scalar Operations on NPU Operator Performance</a></td><td>Analyzing ScalarBound bottlenecks from register spills, I-Cache misses, and pointer dereferencing, with practical optimization methods</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/operator/tilelang_ascend_operator_optimization">TileLang-Ascend Operator Performance Optimization</a></td><td>Optimization techniques for pipeline depth, inter-core synchronization, data tiling, and debugging/profiling</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/operator/dumptensor_operator_debugging">Debugging Operator Computation Anomalies with DumpTensor</a></td><td>Inspecting intermediate data across GM, UB, and L1 via DumpTensor to systematically pinpoint numerical anomalies</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/operator/hccl_custom_operator_aicpu_p2p">AICPU Point-to-Point Communication Operator Development</a></td><td>Implementing custom HCCL Send/Recv operators using AICPU + TS</td><td>2026.2</td></tr>
+<tr><td><a href="./blogs/operator/aicpu_tiling_sink">AICPU Tiling Offloading Programming</a></td><td>Offloading tiling computation to AICPU to reduce Host-Device interaction overhead</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/operator/ascendc_rtc_compilation">Ascend C RTC Just-in-Time Compilation</a></td><td>Runtime shape-specialized JIT compilation balancing peak performance and iteration flexibility</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/operator/deepxtrace_moe_slow_card_detection">DeepXTrace Online Straggler Detection for MoE Clusters</a></td><td>Lightweight straggler diagnosis for MoE inference clusters with minute-level localization</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/operator/hccl_reducescatter_high_precision_redevelopment">HCCL ReduceScatter Precision Optimization</a></td><td>Precision-enhanced re-engineering of the open-source ReduceScatter operator</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/operator/transformer_experimental_mix_operator">MIX Operator Development &amp; Contribution</a></td><td>Matrix-based refactoring of RoPE, delivering the first open-source MIX operator</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/operator/cross_entropy_zloss_fusion">CrossEntropyLoss and Zloss Fusion</a></td><td>Loss function fusion achieving 5.2% end-to-end efficiency gains in MoE scenarios</td><td>2025.11</td></tr>
+<tr><td><a href="./blogs/operator/kernel_direct_call_programming">Direct Kernel Launch Programming</a></td><td>Heterogeneous mixed programming to simplify build/deployment and lower the development barrier</td><td>2025.11</td></tr>
+<tr><td><a href="./blogs/operator/tilingkey_template_programming">TilingKey Template Programming</a></td><td>Unified multi-scenario operator management while reducing I-Cache misses</td><td>2025.11</td></tr>
+<tr><td><a href="./blogs/operator/ascend_c_mmad_selection_guide">Ascend C MatMul API Selection Guide</a></td><td>Comparison and selection recommendations for MatMul APIs</td><td>2025.10</td></tr>
+<tr><td><a href="./blogs/operator/ms_sanitizer">msSanitizer Anomaly Detection Tool</a></td><td>Single-operator anomaly detection for memory access errors, data races, and synchronization bugs</td><td>2025.10</td></tr>
+<tr><td><a href="./blogs/operator/nddma_introduction">NDDMA Multi-Dimensional Data Movement</a></td><td>Multi-dimensional DMA transfers with Padding, Transpose, Broadcast, and Slice transformations</td><td>2025.10</td></tr>
+<tr><td><a href="./blogs/operator/regbase_vec_add">RegBase Programming Paradigm</a></td><td>Understanding register-level programming and low-level performance optimization through vector addition</td><td>2025.10</td></tr>
+<tr><th colspan="3" align="left">Inference</th></tr>
+<tr><td><a href="./blogs/inference/aot_superkernel_graph_execution">AOT SuperKernel Graph Execution Optimization</a></td><td>Fusing tasks to reduce launch overhead, scheduling wait times, and inter-operator pipeline overhead</td><td>2026.7</td></tr>
+<tr><td><a href="./blogs/inference/longcat_flash_lite_inference_optimization">LongCat-Flash-Lite Inference Optimization on Ascend</a></td><td>N-gram Embedding and EAGLE3 speculative decoding combined with SuperKernel to boost inference efficiency</td><td>2026.6</td></tr>
+<tr><td><a href="./blogs/inference/spark_model_cluster_throughput_optimization">Spark LLM Throughput Optimization on Ascend Clusters</a></td><td>Dynamic sparsification of long-context Attention via CANN DSA operators, achieving ~4.5× Decode speedup at 128K context</td><td>2026.6</td></tr>
+<tr><td><a href="./blogs/inference/tensorflow_autofuse_recommendation_fusion">TensorFlow &amp; AutoFuse Fusion for Recommender Models</a></td><td>Bridging TensorFlow to Ascend IR and the AutoFuse automatic fusion pipeline</td><td>2026.5</td></tr>
+<tr><td><a href="./blogs/inference/autofuse_torchinductor_deepseek_fusion">DeepSeek Fusion with AutoFuse and TorchInductor</a></td><td>Extending TorchInductor NPU Codegen to lower Loop IR to Ascend IR for AutoFuse integration</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/inference/deepseek_v4_npu_inference_optimization">DeepSeek-V4 Inference Optimization on NPU</a></td><td>Sparse Attention and mHC architecture combined with fused operators, context parallelism, quantization, and multi-stream parallelism</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/inference/deepseek_v4_supernode_support">DeepSeek V4 Support on Ascend SuperNodes</a></td><td>Ascend 950 and A3 SuperNode adaptation featuring fused kernels, multi-stream parallelism, quantization, and automatic fusion</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/inference/sals_long_sequence_inference">SALS Long-Sequence Inference Optimization</a></td><td>Sparse token selection, SFAA computation, gather/scatter memory access, Preload pipelining, and AICPU Tiling optimization</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/inference/xllm_inference_performance_optimization">xLLM Inference Performance Optimization</a></td><td>Optimizing Qwen, DeepSeek, and ChatGLM with graph fusion, multi-stream parallelism, speculative decoding, and dynamic load balancing</td><td>2026.4</td></tr>
+<tr><td><a href="./blogs/inference/hixl_nixl_ascend_backend">Rapid Adaptation of HIXL as the NIXL Ascend Backend</a></td><td>Mapping HIXL point-to-point communication as an Ascend backend via the NIXL plugin architecture</td><td>2026.3</td></tr>
+<tr><td><a href="./blogs/inference/overlap_scheduling_throughput_optimization">Overlap Scheduling Throughput Optimization</a></td><td>Overlaps CPU and NPU execution, improving TPS by ~70%</td><td>2026.3</td></tr>
+<tr><td><a href="./blogs/inference/hixl_fabricmem_kv_cache_transfer">High-Performance KV Cache Transfer with HIXL FabricMem</a></td><td>Unified SuperNode DRAM addressing and HCCS/SDMA one-sided transfers providing high-bandwidth FabricMem channels</td><td>2026.2</td></tr>
+<tr><td><a href="./blogs/inference/npugraph_ex_third_party_framework_integration">npugraph_ex Third-Party Framework Integration</a></td><td>Integrating graph compilation and compilation caching to reduce cold-start latency</td><td>2026.2</td></tr>
+<tr><td><a href="./blogs/inference/deepseek_r1_superpod_inference_optimization">DeepSeek-R1 SuperPoD Inference Optimization</a></td><td>Full-stack co-optimization achieving TTFT &lt; 2s, TPOT &lt; 50ms, and 608 QPM</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/hixl_mooncake_vllm_kv_cache_pooling">KV Cache Pooling with HIXL, Mooncake, and vLLM</a></td><td>KV Cache pooling + D2D/H2H transfers to reduce TTFT</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/hixl_rl_tail_latency_optimization">HIXL Tail-Latency Optimization for RL</a></td><td>Prefill/Decode disaggregation and high-efficiency transfers to mitigate tail latency in 1,000-NPU clusters</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/longcat_flash_superpod_inference_optimization">LongCat-Flash SuperPod Inference Optimization</a></td><td>Multi-stream concurrency + core control + SuperKernel achieving 10ms TPOT</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/npugraph_ex_aclgraph_graph_mode">npugraph_ex Graph Mode Optimization</a></td><td>aclGraph capture and replay to minimize Host dispatch overhead</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/torch_npu_ipc">torch_npu IPC Feature</a></td><td>Cross-process device memory sharing to save HBM capacity</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/torchair_fx_pass_multi_stream">Custom TorchAir FX Passes</a></td><td>Automatic graph transformations for multi-stream parallelism, reducing adaptation boilerplate</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/inference/sglang_mooncake_hixl_pd_separation_d2d">PD Disaggregation with SGLang, Mooncake, and HIXL</a></td><td>Accelerating deployment of Prefill/Decode disaggregated D2D transfers</td><td>2025.11</td></tr>
+<tr><td><a href="./blogs/inference/superkernel_inference_acceleration">SuperKernel Technical Overview</a></td><td>Compiling the full network into a single fused super-operator for an additional 10%–20% speedup</td><td>2025.11</td></tr>
+<tr><td><a href="./blogs/inference/vllm_ascend_inference_optimization">vLLM-Ascend Inference Optimization</a></td><td>PagedAttention + Ascend adaptation to boost serving throughput</td><td>2025.11</td></tr>
+<tr><th colspan="3" align="left">Training</th></tr>
+<tr><td><a href="./blogs/training/token_spark_rl_optimization">Token Spark RL Optimization on Ascend Clusters</a></td><td>MoE expert load balancing, two-stage P/D rollout, unified KVStore, and dynamic Decode scheduling achieving 30% inference speedup</td><td>2026.9</td></tr>
+<tr><td><a href="./blogs/training/areal_async_rl_training">AReaL Fully Asynchronous RL Training</a></td><td>Fully asynchronous RL + Single Controller for decoupled Agentic RL</td><td>2026.3</td></tr>
+<tr><td><a href="./blogs/training/flashrecovery_training_fault_recovery">FlashRecovery Training Fault Recovery</a></td><td>Reducing checkpoint I/O and rollback recomputation overhead</td><td>2025.12</td></tr>
+<tr><td><a href="./blogs/training/sam_speculative_decoding_rl_training">SAM Speculative Decoding for RL Training</a></td><td>Draft-model-free SAM speculative decoding delivering over 35% tail-latency speedup</td><td>2025.12</td></tr>
 </table>
 
 </details>
 
 ---
 
-## 🔬 科研案例
+<a id="research-cases"></a>
+## 🔬 Research Cases
 
-> 高校教师贡献的科研实践案例，聚焦昇腾 CANN 在真实科研场景中的落地，促进高校科研经验与开源生态的交流共享。案例持续征集中，欢迎高校教师投稿。
+> Research case studies contributed by university faculty, focusing on real-world academic applications of Ascend CANN to foster exchange between university research and the open-source ecosystem. Submissions are continuously open—university faculty are warmly invited to contribute.
 
-| 案例名称 | 作者 / 单位 | 案例介绍 | 发布时间 |
+| Case Title | Author / Institution | Summary | Published |
 | :--- | :--- | :--- | :---: |
-| _（待贡献）_ | — | — | — |
+| _(Open for contributions)_ | — | — | — |
 
-> 💡 投稿方式、案例模板与署名要求见 [contrib/blogs/research_cases](./contrib/blogs/research_cases)。
+> 💡 For submission guidelines, templates, and authorship requirements, see [contrib/blogs/research_cases](./contrib/blogs/research_cases).
 
 ---
 
-## 🤝 参与贡献
+<a id="contributing"></a>
+## 🤝 Contributing
 
-欢迎贡献教程、文档与案例！请阅读 [贡献指南](CONTRIBUTING.md)，并前往 [cann/community](https://gitcode.com/cann/community) 了解社区行为准则与 CLA 签署流程。
+We welcome contributions of tutorials, documentation, and case studies! Please read the [Contributing Guide](CONTRIBUTING.md) and visit [cann/community](https://gitcode.com/cann/community) to review the Code of Conduct and CLA signing process.
 
-| 渠道 | 入口 |
+| Channel | Link |
 | :--- | :--- |
-| 提问 / 反馈 Bug | [Issues](https://gitcode.com/cann/cann-learning-hub/issues) |
-| 交流讨论 | [Discussions](https://gitcode.com/cann/cann-learning-hub/discussions) |
-| 技术专栏 | [Wiki](https://gitcode.com/cann/cann-learning-hub/wiki) |
+| Questions / Bug Reports | [Issues](https://gitcode.com/cann/cann-learning-hub/issues) |
+| Community Discussions | [Discussions](https://gitcode.com/cann/cann-learning-hub/discussions) |
+| Technical Columns | [Wiki](https://gitcode.com/cann/cann-learning-hub/wiki) |
 
 ---
 
 ## 🔥 Latest News
 
-- **[2026/09]** 新增[大模型 RL 训练系列教程](./tutorials/rl_training_pipeline)，使用 verl + GRPO 完成 Qwen3-1.7B Wordle 强化学习训练
-- **[2026/09]** 新增[面向高性能计算的数据结构](./contrib/tutorials/data_structure_for_hpc)课程
-- **[2026/08]** 新增 [PyPTO](./tutorials/pypto_development)、[PyASC](./tutorials/pyasc_operator_development)、[CANNBot](./tutorials/CANNBot/README.md)、[TorchAir](./tutorials/TorchAir_development)、[GE](./tutorials/ge_development)、[AutoFusion](./tutorials/autofusion_development)、[HCCL](./tutorials/hccl_development) 系列教程
-- **[2026/08]** 新增[大模型训练系列课程](./tutorials/sft_training_pipeline)（SFT 初阶）
-- **[2026/07]** 新增 [Ascend C 算子开发（Kernel 直调版）](./tutorials/ascendc_operator_development_light)、[大模型推理系列](./tutorials/llm_inference)、[Conv 算子实战](./tutorials/conv_operator_development)
-- **[2026/06]** 在线体验适配 CANN 9.0.0
-- **[2026/03]** cann-learning-hub 首次上线
+- **[2026/09]** Added the [LLM RL Training Series](./tutorials/rl_training_pipeline), training Qwen3-1.7B on Wordle with reinforcement learning using `verl` + GRPO
+- **[2026/09]** Added the [Data Structures for High-Performance Computing](./contrib/tutorials/data_structure_for_hpc) course
+- **[2026/08]** Added tutorial series for [PyPTO](./tutorials/pypto_development), [PyASC](./tutorials/pyasc_operator_development), [CANNBot](./tutorials/CANNBot/README.md), [TorchAir](./tutorials/TorchAir_development), [GE](./tutorials/ge_development), [AutoFusion](./tutorials/autofusion_development), and [HCCL](./tutorials/hccl_development)
+- **[2026/08]** Added the [LLM Training Series](./tutorials/sft_training_pipeline) (Introductory SFT)
+- **[2026/07]** Added [Ascend C Operator Development (Direct Kernel Launch Edition)](./tutorials/ascendc_operator_development_light), [LLM Inference Series](./tutorials/llm_inference), and [Conv Operator Practice](./tutorials/conv_operator_development)
+- **[2026/06]** Online interactive experience upgraded to CANN 9.0.0
+- **[2026/03]** Initial launch of `cann-learning-hub`
 
 ---
 
-## 📄 版本与信息
+## 📄 Version & Info
 
-**已验证版本配套**
+**Verified Version Compatibility**
 
-| CANN 版本 | 验证日期 |
+| CANN Version | Verification Date |
 | :--- | :---: |
 | 9.0.0 | 2026.06.30 |
 
-- [贡献指南](CONTRIBUTING.md) · [安全声明](SECURITY.md) · [许可证](LICENSE) · [所属 SIG](https://gitcode.com/cann/community/tree/master/CANN/sigs/doc)
-- 问题反馈：[Issues](https://gitcode.com/cann/cann-learning-hub/issues) · 社区互动：[Discussions](https://gitcode.com/cann/cann-learning-hub/discussions) · 技术专栏：[Wiki](https://gitcode.com/cann/cann-learning-hub/wiki)
+- [Contributing Guide](CONTRIBUTING.md) · [Security Statement](SECURITY.md) · [License](LICENSE) · [Owning SIG](https://gitcode.com/cann/community/tree/master/CANN/sigs/doc)
+- Feedback: [Issues](https://gitcode.com/cann/cann-learning-hub/issues) · Community: [Discussions](https://gitcode.com/cann/cann-learning-hub/discussions) · Technical Columns: [Wiki](https://gitcode.com/cann/cann-learning-hub/wiki)
 
 ---
 
 <details>
-<summary><b>查看目录结构</b></summary>
+<summary><b>View Directory Structure</b></summary>
 
 ```
-├── quick_start                  # 快速入门
-│   ├── cann_basics              # CANN 基础知识（5 门课）
-│   ├── first_custom_operator    # 第一个自定义算子
-│   ├── first_operator_api_call  # 第一个算子 API 调用
-│   ├── first_llm_inference      # 第一个大模型推理
-│   └── git_basics               # Git 基础与 GitCode 协作
-├── tutorials                    # 开发教程
-│   ├── ascendc_operator_development          # Ascend C 算子开发（工程版）
-│   ├── ascendc_operator_development_light    # Ascend C 算子开发（Kernel 直调版）
-│   ├── conv_operator_development             # Conv 算子开发
-│   ├── MC2_fused_operator_development        # MC2 融合算子
-│   ├── llm_inference                         # 大模型推理
-│   ├── sft_training_pipeline                 # SFT 训练
-│   ├── rl_training_pipeline                  # RL 训练
-│   ├── ge_development                        # GE 图引擎
-│   ├── TorchAir_development                  # TorchAir 图模式
-│   ├── autofusion_development                # AutoFusion 自动融合
-│   ├── hccl_development                      # HCCL 集合通信
-│   ├── hixl_development                      # HiXL 单边通信
-│   ├── CANNBot                               # CANNBot 算子生成
-│   ├── pyasc_operator_development            # PyASC 算子开发
-│   └── pypto_development                     # PyPTO 算子开发
-├── standard_course               # 标准课程体系
-│   ├── 00_atomic_courses         # 原子课程总纲（135 门）
-│   ├── 01_bootcamp               # 启航营
-│   ├── 02_traditional_courses    # 传统学科课程
-│   ├── 03_new_courses            # 新增课程
-│   └── 04_new_books              # 教材区
-├── reference_practice            # 参考实践
-│   └── ai_application_development # AI 应用开发实践
-│       └── rag_knowledge_base.ipynb # RAG 知识库问答
-├── blogs                         # 技术博客（算子 23 / 推理 23 / 训练 3）
-├── contrib                       # 社区贡献
-│   ├── tutorials                 # 外部教程（15+）
-│   └── blogs/research_cases      # 科研案例（高校教师投稿，含模板）
-├── skills                        # CANNBot 技能
-└── docs                          # 文档与指南
+├── quick_start                  # Quick start guides
+│   ├── cann_basics              # CANN fundamentals (5 lessons)
+│   ├── first_custom_operator    # First custom operator
+│   ├── first_operator_api_call  # First operator API call
+│   ├── first_llm_inference      # First LLM inference
+│   └── git_basics               # Git basics & GitCode collaboration
+├── tutorials                    # Development tutorials
+│   ├── ascendc_operator_development          # Ascend C operator development (Project Edition)
+│   ├── ascendc_operator_development_light    # Ascend C operator development (Direct Kernel Launch)
+│   ├── conv_operator_development             # Conv operator development
+│   ├── MC2_fused_operator_development        # MC2 fused operators
+│   ├── llm_inference                         # LLM inference
+│   ├── sft_training_pipeline                 # SFT training
+│   ├── rl_training_pipeline                  # RL training
+│   ├── ge_development                        # GE graph engine
+│   ├── TorchAir_development                  # TorchAir graph mode
+│   ├── autofusion_development                # AutoFusion automatic fusion
+│   ├── hccl_development                      # HCCL collective communication
+│   ├── hixl_development                      # HiXL one-sided communication
+│   ├── CANNBot                               # CANNBot operator generation
+│   ├── pyasc_operator_development            # PyASC operator development
+│   └── pypto_development                     # PyPTO operator development
+├── standard_course               # Standard curriculum system
+│   ├── 00_atomic_courses         # Atomic courses master index (135 courses)
+│   ├── 01_bootcamp               # Bootcamps
+│   ├── 02_traditional_courses    # Traditional academic courses
+│   ├── 03_new_courses            # New credit courses
+│   └── 04_new_books              # Textbooks
+├── reference_practice            # Reference practices
+│   └── ai_application_development # AI application development practice
+│       └── rag_knowledge_base.ipynb # RAG knowledge-base Q&A
+├── blogs                         # Technical blogs (Operators: 23 / Inference: 23 / Training: 3)
+├── contrib                       # Community contributions
+│   ├── tutorials                 # External tutorials (15+)
+│   └── blogs/research_cases      # Research cases (university faculty submissions, with templates)
+├── skills                        # CANNBot skills
+└── docs                          # Documentation and guides
 ```
 
 </details>

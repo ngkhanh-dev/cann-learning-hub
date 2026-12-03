@@ -1,12 +1,11 @@
-# 快速上手
-本目录提供昇腾 CANN（Compute Architecture for Neural Networks）核心能力的快速入门指南，帮助开发者以最小成本快速体验 CANN 基础知识、Ascend C 算子开发、算子 API 调用、大模型推理及 Git 协作等关键流程。
+# Quick Start
+This directory provides quick-start guides to the core capabilities of Ascend CANN (Compute Architecture for Neural Networks), enabling developers to rapidly explore CANN fundamentals, Ascend C operator development, operator API invocation, LLM inference, and Git collaboration workflows with minimal overhead.
 
-## 教程列表
-| 快速上手指南　　　　 | 简介　　　　　　　　　　　　　　　　　　　　　　　 | 在线体验　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　 | 状态　　 |
-| ----------------------| ----------------------------------------------------| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| ----------|
-| cann基础知识　　　　 | 快速了解CANN相关的基础知识　　　　　　　　　　　　 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/01_ai_basics.ipynb)　　　　　　　　　　　　　　　　　　| ✅ 已发布 |
-| 第一个自定义算子　　 | 快速体验基于 Ascend C 编写和编译自定义算子的全流程 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_custom_operator&scanFilePath=quick_start/first_custom_operator/first_custom_operator.ipynb)　　　 | ✅ 已发布 |
-| 第一个算子API调用　　| 快速体验调用 CANN 内置算子 API 进行计算　　　　　　| [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_operator_api_call&scanFilePath=quick_start/first_operator_api_call/first_operator_api_call.ipynb) | ✅ 已发布 |
-| 第一个大模型推理体验 | 快速体验大模型推理和优化加速　　　　　　　　　　　 | 需要通过CANNLab体验　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| ✅ 已发布 |
-| Git基础课程　　　　 | 从零入门 Git 与 GitCode 平台 Fork/PR 工作流　　　 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/git_basics&scanFilePath=quick_start/git_basics/01_git_intro.ipynb)　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| ✅ 已发布 |
- 
+## Tutorial List
+| Quick Start Guide | Description | Online Experience | Status |
+| --- | --- | --- | --- |
+| CANN Basics | Quickly learn the foundational concepts of CANN | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/cann_basics&scanFilePath=quick_start/cann_basics/01_ai_basics.ipynb) | ✅ Published |
+| First Custom Operator | Experience the end-to-end workflow of writing and compiling a custom operator in Ascend C | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_custom_operator&scanFilePath=quick_start/first_custom_operator/first_custom_operator.ipynb) | ✅ Published |
+| First Operator API Call | Quickly experience invoking built-in CANN operator APIs for computation | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/first_operator_api_call&scanFilePath=quick_start/first_operator_api_call/first_operator_api_call.ipynb) | ✅ Published |
+| First LLM Inference Experience | Quickly experience LLM inference and acceleration optimization | Requires CANNLab environment | ✅ Published |
+| Git Basics Course | Learn Git and the GitCode Fork/PR workflow from scratch | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=quick_start/git_basics&scanFilePath=quick_start/git_basics/01_git_intro.ipynb) | ✅ Published |

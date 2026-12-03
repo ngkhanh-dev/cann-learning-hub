@@ -1,87 +1,87 @@
-# Git 基础课程
+# Git Fundamentals Course
 
-本课程是版本控制工具 Git 的入门通识课，面向零基础初学者，以 Jupyter Notebook 形式提供，支持在线交互式运行。课程从版本控制的基本概念讲起，依次覆盖本地操作、分支管理、远程协作，并配有随时可查的指令速查表，最终落脚于**在 GitCode 平台提交 Pull Request 的完整流程**（从 Fork 仓库开始，涵盖 Linux 命令行与网页两种方式）。
+This course is an introductory general-purpose course on the Git version control system, designed for complete beginners. It is provided in Jupyter Notebook format with interactive online execution support. Starting from the fundamental concepts of version control, the course sequentially covers local operations, branch management, and remote collaboration, accompanied by a quick-reference command cheat sheet, and culminates in the **complete workflow for submitting a Pull Request on GitCode** (starting from forking a repository, covering both the Linux CLI and web-based approaches).
 
-## 课程内容
+## Course Contents
 
-| 序号 | 课程 | 内容概要 |
-|:----:|------|---------|
-| 1 | [Git 简介与版本控制基础](./01_git_intro.ipynb) | 版本控制概念 → Git 诞生与核心特点 → 三个区域（办公桌/文件篮/档案柜） → Linux 安装与首次配置 |
-| 2 | [Git 本地基本操作](./02_git_local.ipynb) | 仓库准备 → add/status → commit（Conventional Commits、Co-authored-by） → log → diff → 撤销操作 → .gitignore |
-| 3 | [分支管理](./03_git_branch.ipynb) | 分支本质（核心原理 + 书签三步图解） → 创建/切换/删除 → 分支模型与最佳实践 |
-| 4 | [远程仓库协作](./04_git_remote.ipynb) | 远程仓库概念 → HTTPS/SSH 克隆 → remote 管理 → push/pull/fetch → 跟踪分支 → 同步 upstream |
-| 5 | [Git 指令汇总](./05_git_order.ipynb) | 按场景分类的指令速查表：配置初始化 / 三区流转 / 差异历史 / 撤销回滚 / Stash / 分支协作 / Tag / 远程同步 |
-| 6 | [🌟 GitCode 平台 Fork 与 PR 完整流程](./06_gitcode_fork_pr.ipynb) | Fork 概念 → 网页 Fork → Linux clone/配置 upstream/创建分支 → 修改提交推送 → 网页发起 PR → 应对 Review → 合并清理 → 纯网页方式 → 完整速查表 |
+| No. | Lesson | Overview |
+|:---:|--------|----------|
+| 1 | [Introduction to Git and Version Control Basics](./01_git_intro.ipynb) | Version control concepts → Origins and core features of Git → Three areas (Desk / Inbox / Filing Cabinet) → Linux installation and initial configuration |
+| 2 | [Basic Local Git Operations](./02_git_local.ipynb) | Repository setup → add/status → commit (Conventional Commits, Co-authored-by) → log → diff → Undo operations → .gitignore |
+| 3 | [Branch Management](./03_git_branch.ipynb) | Nature of branches (core principles + 3-step bookmark diagram) → Create/switch/delete → Branching models and best practices |
+| 4 | [Remote Repository Collaboration](./04_git_remote.ipynb) | Remote repository concepts → HTTPS/SSH cloning → remote management → push/pull/fetch → Tracking branches → Syncing upstream |
+| 5 | [Git Command Reference](./05_git_order.ipynb) | Scenario-based command cheat sheet: Setup & Init / Three-Area Workflow / Diff & History / Undo & Reset / Stash / Branch Collaboration / Tags / Remote Sync |
+| 6 | [🌟 Complete Fork & PR Workflow on GitCode](./06_gitcode_fork_pr.ipynb) | Fork concept → Web Fork → Linux clone / upstream setup / branch creation → Edit, commit & push → Open PR on web → Handling code review → Merge & cleanup → Web-only workflow → Complete cheat sheet |
 
-> 💡 **第 6 课是本课程的重头戏**，完整演示了在 GitCode 平台上从 Fork 到 PR 合并的全流程，同时覆盖 **Linux 命令行**和**纯网页**两条路径。
+> 💡 **Lesson 6 is the centerpiece of this course**, demonstrating the end-to-end workflow from forking a repository to merging a PR on GitCode, covering both the **Linux CLI** and **web-only** paths.
 
-## 核心内容速览
+## Core Concepts at a Glance
 
-学完本课程，你应该牢固掌握以下内容。
+After completing this course, you should have a solid grasp of the following concepts.
 
-### 三个区域与日常循环（第 1-2 课）
+### Three Areas and the Daily Cycle (Lessons 1–2)
 
-Git 把项目分成三个区域，用「档案管理」类比：**工作区**（办公桌）→ **暂存区**（待归档文件篮）→ **仓库**（档案柜）。日常循环就是：
-
-```bash
-git status              # 看看改了什么
-git add <file>          # 把改动放进文件篮
-git commit -m "msg"     # 登记入柜（msg 遵循 Conventional Commits 规范）
-git log --oneline       # 查看历史
-```
-
-### 分支只是一个名字（第 3 课）
-
-分支不复制代码，它只是指向某次提交的名字（书签）；提交只推进你所在的分支。所以开分支近乎免费、删分支不伤代码：
+Git divides a project into three areas, analogous to document archiving: **Working Directory** (desk) → **Staging Area** (inbox tray) → **Repository** (filing cabinet). The daily cycle is:
 
 ```bash
-git checkout -b <name>  # 创建并切换到新分支（最常用）
-git branch -d <name>    # 删除分支
+git status              # Check what has changed
+git add <file>          # Place changes into the staging tray
+git commit -m "msg"     # Archive into the repository (msg follows Conventional Commits)
+git log --oneline       # View commit history
 ```
 
-### 远程与双远程模型（第 4 课）
+### A Branch Is Just a Name (Lesson 3)
 
-`clone` 得到本地仓库，远程默认叫 **origin**。Fork 工作流需要双远程：
+Branches do not copy code; a branch is simply a movable pointer (bookmark) to a specific commit, and new commits only advance the branch you are currently on. Therefore, creating branches is nearly free, and deleting a branch does not destroy code:
 
 ```bash
-git remote -v                   # origin = 你的 fork（可 push）
-git remote add upstream <url>   # upstream = 原仓库（只 fetch）
-git push -u origin <branch>     # 推到自己的 fork
+git checkout -b <name>  # Create and switch to a new branch (most common)
+git branch -d <name>    # Delete a branch
 ```
 
-### Fork + PR 六步（第 6 课）
+### Remotes and the Dual-Remote Model (Lesson 4)
 
-贡献开源的完整旅程：**Fork（网页）→ clone 自己的 fork → 建分支改代码 → push 到 fork → 发起 Pull Request → 应对 Review 直至合入**。关键心法：
+`clone` creates a local repository whose default remote is named **origin**. The Fork workflow uses two remotes:
 
-1. **origin = 你的 fork**（push 目标），**upstream = 原仓库**（只能 PR 请求合入）
-2. **永远在功能分支上开发**，不直接改 master
-3. **PR 与分支绑定**：按 Review 意见修改后 push 同一分支，PR 自动更新，不要关闭重开
-4. 需要更多指令时查 [第 5 课速查表](./05_git_order.ipynb)
+```bash
+git remote -v                   # origin = your fork (pushable)
+git remote add upstream <url>   # upstream = original repository (fetch-only)
+git push -u origin <branch>     # Push to your own fork
+```
 
-## 适用人群
+### Six Steps of Fork + PR (Lesson 6)
 
-- 零基础初学者，想系统学习 Git 版本控制
-- 有一定 Git 经验，想了解 GitCode 平台 Fork + PR 工作流的开发者
-- 准备向开源项目（如 cann-learning-hub）贡献代码的贡献者
+The complete open-source contribution journey: **Fork (web) → clone your fork → create branch & edit code → push to fork → open Pull Request → address review until merged**. Key principles:
 
-## 学习建议
+1. **origin = your fork** (push target), **upstream = original repository** (request merge only via PR)
+2. **Always develop on a feature branch**; never modify `master` directly
+3. **A PR is bound to its branch**: after addressing review comments, push to the same branch and the PR updates automatically—do not close and reopen it
+4. Refer to the [Lesson 5 Command Cheat Sheet](./05_git_order.ipynb) whenever you need additional commands
 
-1. 按顺序学习：概念（第 1 课）→ 本地操作（第 2-3 课）→ 远程协作（第 4 课）→ PR 实战（第 6 课）
-2. 第 2-4、6 课穿插可执行代码 cell，建议在 Notebook 环境中逐个运行体验
-3. 第 5 课是指令速查表，不必通读——收藏它，用到时查阅
-4. 第 6 课是重头戏，建议结合实际的 GitCode 仓库完整走一遍
-5. 学完后，推荐向 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub) 提交一个练手 PR（如修复文档错别字）
+## Target Audience
 
-## 目录结构
+- Complete beginners looking to systematically learn Git version control
+- Developers with some Git experience who want to learn the Fork + PR workflow on GitCode
+- Contributors preparing to submit code to open-source projects (such as `cann-learning-hub`)
+
+## Study Recommendations
+
+1. Follow the lessons in order: Concepts (Lesson 1) → Local operations (Lessons 2–3) → Remote collaboration (Lesson 4) → PR hands-on practice (Lesson 6)
+2. Lessons 2–4 and 6 include executable code cells; run them one by one in a Notebook environment for hands-on experience
+3. Lesson 5 is a command cheat sheet—no need to read it straight through; bookmark it and refer to it as needed
+4. Lesson 6 is the centerpiece; we recommend walking through the full workflow with a real GitCode repository
+5. After finishing, try submitting a practice PR to [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub) (e.g., fixing a typo in the documentation)
+
+## Directory Structure
 
 ```text
 git_basics/
-├── README.md                       # 课程说明
-├── 01_git_intro.ipynb              # 第 1 课：Git 简介与版本控制基础
-├── 02_git_local.ipynb              # 第 2 课：Git 本地基本操作
-├── 03_git_branch.ipynb             # 第 3 课：分支管理
-├── 04_git_remote.ipynb             # 第 4 课：远程仓库协作
-├── 05_git_order.ipynb              # 第 5 课：Git 指令汇总
-├── 06_gitcode_fork_pr.ipynb        # 第 6 课：GitCode 平台 Fork 与 PR 完整流程
+├── README.md                       # Course overview
+├── 01_git_intro.ipynb              # Lesson 1: Introduction to Git and Version Control Basics
+├── 02_git_local.ipynb              # Lesson 2: Basic Local Git Operations
+├── 03_git_branch.ipynb             # Lesson 3: Branch Management
+├── 04_git_remote.ipynb             # Lesson 4: Remote Repository Collaboration
+├── 05_git_order.ipynb              # Lesson 5: Git Command Reference
+├── 06_gitcode_fork_pr.ipynb        # Lesson 6: Complete Fork & PR Workflow on GitCode
 └── ...
 ```

@@ -1,169 +1,169 @@
-# 传统课程 · 《人工智能通识课程》：课程大纲
+# Traditional Course · *AI General Education*: Course Syllabus
 
-> 本文件为「人工智能通识课程」（传统课程清单·课程十三）**单课程落地文件**；总规划见本目录 [README.md](./README.md)。
-> 课程定位：**面向全校本科生（不限专业）的 AI 通识讲座课**——以一份 75 页课件《从图灵到 CANN：AI 的来龙去脉与大模型计算底座》贯穿完整叙事：AI 七十年演进史 → 大模型计算本质（Token/注意力/矩阵乘法）→ 昇腾 NPU 与 CANN 算力底座，最终落到可上手的 quick_start 实践。
-> 开课成本：**理论课件已就绪**（[00_atomic_courses/02_framework/01_overview/](../00_atomic_courses/02_framework/01_overview/)，75 页四部分，含 3 次内嵌小测验）；实践零开发（复用 cann-learning-hub `quick_start` 在线 Notebook）——教师取用即开课。
+> This document is the **single-course implementation syllabus** for *AI General Education* (Traditional Course Catalog · Course 13); see [README.md](./README.md) in this directory for the master plan.
+> Course Positioning: **University-wide AI general education lecture course for undergraduates of all majors** — anchored by a 75-slide deck, *From Turing to CANN: The Story of AI and the Computing Foundation of LLMs*, weaving a complete narrative: 70 years of AI evolution → computational essence of LLMs (Tokens / Attention / Matrix Multiplication) → Ascend NPU and CANN computing foundation, culminating in accessible `quick_start` hands-on practice.
+> Adoption Cost: **Lecture slides are ready to use** ([00_atomic_courses/02_framework/01_overview/](../00_atomic_courses/02_framework/01_overview/), 75 slides across four parts, including 3 embedded quizzes); zero lab development required (reuses `cann-learning-hub` `quick_start` online Notebooks) — ready for immediate classroom delivery.
 
 ---
 
-## 一、课程基本信息
+## 1. Course Overview
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 人工智能通识课程——从图灵到 CANN：AI 的来龙去脉与大模型计算底座（AI General Education） |
-| **课程类型** | 传统课程 · 全校通识课 / 新生导论讲座（课程十三） |
-| **学时安排** | **4 学时**：推荐 2 次 × 2 学时（第一讲 = 课件 Part 1+2，第二讲 = 课件 Part 3+4）；亦可单场 3~4 学时大讲座（课间休息 1~2 次），或 4 讲 × 1 学时（课件四部分各一讲） |
-| **授课对象** | 全校本科生（不限专业），**零基础**；亦适合新生研讨课、学科导论第一课 |
-| **先修要求** | 无——无需编程、无需高等数学；高中数学与日常 AI 工具使用经验即可 |
-| **配套讲义** | [from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx](../00_atomic_courses/02_framework/01_overview/from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx)（《从图灵到 CANN：AI 的来龙去脉与大模型计算底座》，75 页，**已就绪**；课件 73 页起含实践发布页与学习资源页） |
-| **实践平台** | cann-learning-hub `quick_start/`（在线 Notebook，浏览器直接运行，无需本地环境与 NPU 硬件） |
-| **结业标准** | 课堂互动（3 次内嵌小测验参与）＋ 课后 `quick_start/cann_basics` 4 个 Notebook 跟练打卡（体验报告，见第六章） |
+| **Course Title** | AI General Education — From Turing to CANN: The Story of AI and the Computing Foundation of LLMs |
+| **Course Type** | Traditional Course · University-Wide General Education / Freshman Orientation Lecture (Course 13) |
+| **Credit Hours** | **4 credit hours**: Recommended 2 sessions × 2 credit hours (Session 1 = Deck Part 1+2, Session 2 = Deck Part 3+4); also adaptable as a single 3–4 credit-hour seminar (with 1–2 intermissions) or 4 sessions × 1 credit hour (one part per session) |
+| **Target Audience** | All university undergraduates (open to all majors), **zero prior background required**; also ideal for freshman seminars and introductory disciplinary lectures |
+| **Prerequisites** | None — no programming or advanced mathematics required; high school math and everyday experience with AI tools suffice |
+| **Lecture Materials** | [from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx](../00_atomic_courses/02_framework/01_overview/from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx) (*From Turing to CANN: The Story of AI and the Computing Foundation of LLMs*, 75 slides, **ready to use**; slides 73+ include the lab assignment launch and further learning resources) |
+| **Lab Platform** | `cann-learning-hub` `quick_start/` (online Notebooks running directly in the browser; no local setup or NPU hardware required) |
+| **Completion Criteria** | Classroom interaction (participation in 3 embedded quizzes) + completion of 4 after-class `quick_start/cann_basics` Notebooks (reflection report; see Section 6) |
 
 ---
 
-## 二、课程目标与内容规划
+## 2. Course Objectives and Content Plan
 
-### 2.1 三维目标（直接对齐课件第 2 页"本课目标"）
+### 2.1 Three-Dimensional Objectives (Directly Aligned with Slide 2 "Course Objectives")
 
-| 目标维度 | 达成要求 |
+| Objective Dimension | Expected Outcomes |
 |---------|---------|
-| **① 理解人工智能**（历史之问） | 准确阐述 AI 的定义与判断标准；辨析人工智能、机器学习、深度学习与大模型之间的**包含关系**；梳理 AI 从**规则驱动 → 数据驱动 → 算力驱动**的演进脉络 |
-| **② 拆解大模型计算**（本质之问） | 描述"**Token 化 → 向量嵌入 → 注意力加权**"的信息流；解释大模型的核心是**大规模矩阵乘法**与"逐词概率预测（概率接龙）" |
-| **③ 应用算力底座**（支撑之问） | 说明 CPU 与 NPU 的分工及**异构计算**思想；阐明 NPU 的作用，以及 CANN 如何"承上启下"支撑 AI 计算——向上承接 PyTorch 等框架，向下释放 NPU 算力；沿 **AI 框架 → 加速库（算子库/通信库/图引擎）→ 编程与编译** 的路径理解大模型训练与推理的完整支撑链路 |
+| **(1) Understand AI** (The Historical Question) | Accurately articulate the definition and criteria of AI; distinguish the **containment relationships** among AI, Machine Learning, Deep Learning, and Large Language Models (LLMs); trace AI's evolution from **rule-driven → data-driven → compute-driven** paradigms |
+| **(2) Deconstruct LLM Computation** (The Essence Question) | Describe the information flow of **"Tokenization → Vector Embedding → Attention Weighting"**; explain that the computational core of LLMs is **large-scale matrix multiplication** and "next-token probability prediction (probabilistic word chain)" |
+| **(3) Apply the Computing Foundation** (The Infrastructure Question) | Explain the division of labor between CPU and NPU and the concept of **heterogeneous computing**; clarify the role of NPUs and how CANN acts as a bridge — supporting frameworks such as PyTorch above while unleashing NPU computing power below; trace the full LLM training and inference support stack along **AI Framework → Acceleration Libraries (Operator Library / Communication Library / Graph Engine) → Programming & Compilation** |
 
-### 2.2 结业能力画像
+### 2.2 Graduate Competency Profile
 
-完成本课程后，学生将能够：
+Upon completing this course, students will be able to:
 
-- **讲得清**：用 3 分钟向非专业听众讲明白"AI / 机器学习 / 深度学习 / 大模型"是什么关系、大模型是怎么一步步走到今天的；
-- **拆得开**：把"大模型回答问题"这件事拆解为 Token 化 → Embedding → 注意力 → 逐词生成的计算流水，并说出其中矩阵乘法为何是算力担当（90%+ FLOPs）；
-- **对得上**：把"CNN 网络吃算力"落到具体硬件——CPU 为何不够、NPU（Cube/Vector/Scalar + 多级存储）如何接单、CANN 在其中承上启下的位置；
-- **动得了手**：独立完成 quick_start 在线 Notebook 体验（cann_basics 4 讲），愿意的话进一步跑通一次大模型推理。
+- **Explain Clearly**: Explain in 3 minutes to a non-technical audience how AI, Machine Learning, Deep Learning, and LLMs relate to one another and how LLMs evolved to where they are today;
+- **Break Down Computation**: Deconstruct "an LLM answering a question" into the computational pipeline of Tokenization → Embedding → Attention → token-by-token generation, and explain why matrix multiplication is the computational workhorse (90%+ of FLOPs);
+- **Connect to Hardware**: Ground compute-intensive neural networks in real hardware — why CPUs fall short, how NPUs (Cube/Vector/Scalar + multi-level memory) handle the workload, and where CANN bridges software and hardware;
+- **Get Hands-On**: Independently complete the `quick_start` online Notebook walkthroughs (`cann_basics` 4 lessons), and optionally run an end-to-end LLM inference task.
 
-### 2.3 课程内容规划（对齐课件四部分）
+### 2.3 Course Content Plan (Aligned with the Four Parts of the Deck)
 
-| 模块（课件 Part） | 讲次 | 核心内容 | 关键产出 |
+| Module (Deck Part) | Session | Core Content | Key Deliverable |
 |------------------|------|---------|---------|
-| Part 1 从图灵到 Transformer——AI 的来龙去脉 | 第一讲上半 | 图灵之问 → 两次寒冬 → 三次范式转移（符号主义/机器学习/深度学习）→ Transformer → 大模型时代 | AI 概念关系图（课件页 25） |
-| Part 2 大模型在算什么？——Token、注意力与矩阵乘法 | 第一讲下半 | Prompt→Answer 全流程（Prefill/Decode）；Token/Embedding；Attention QKV；矩阵算子 + 矢量算子；量化与 FlashAttention | "大模型 = 大函数"拆解笔记 |
-| Part 3 硬件昇腾——NPU/CANN 如何支撑大模型 | 第二讲上半 | CPU 算力/访存困境 → 异构计算与 SPMD → 昇腾 AI Core（950PR/DT）→ CANN 四层（框架适配/加速库/编程与编译/运行时）→ 超节点 | "框架→CANN→NPU"支撑链路图 |
-| Part 4 小结与展望 | 第二讲下半 | 三问回顾收束 + 实践发布（quick_start）+ 学习路径推荐 | quick_start 体验计划 |
+| Part 1: From Turing to Transformer — The Story of AI | Session 1, First Half | Turing's question → two AI winters → three paradigm shifts (Symbolism / Machine Learning / Deep Learning) → Transformer → the LLM era | AI concept containment diagram (Slide 25) |
+| Part 2: What Do LLMs Compute? — Tokens, Attention, and Matrix Multiplication | Session 1, Second Half | End-to-end Prompt→Answer flow (Prefill/Decode); Tokens/Embeddings; Attention QKV; matrix operators + vector operators; quantization and FlashAttention | "LLM = Giant Nested Function" breakdown notes |
+| Part 3: Ascend Hardware — How NPU/CANN Powers LLMs | Session 2, First Half | CPU compute/memory bottlenecks → heterogeneous computing and SPMD → Ascend AI Core (950PR/DT) → CANN 4 layers (Framework Adaptation / Acceleration Libraries / Programming & Compilation / Runtime) → Supernodes | "Framework → CANN → NPU" support stack diagram |
+| Part 4: Summary and Outlook | Session 2, Second Half | Recap of the three core questions + hands-on lab launch (`quick_start`) + recommended learning paths | `quick_start` practice plan |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-**无**——本课程为 CANN 课程体系的通识入口之一，零基础可听。
+**None** — this course is one of the general education entry points into the CANN curriculum, accessible with zero prior background.
 
-### 3.2 领域前置（建议完成）
+### 3.2 Domain Preparation (Recommended)
 
-- 无强制项；日常使用过 ChatGPT/DeepSeek 等对话工具的同学体验更佳（课件 Part 2 的 Prefill/Decode、Token 概念有直接体感）。
+- No mandatory items; students who have used conversational AI tools such as ChatGPT or DeepSeek will have direct intuition for Prefill/Decode and Token concepts in Part 2.
 
-### 3.3 环境前置
+### 3.3 Environment Prerequisites
 
-- **课后实践**：浏览器 + 网络（cann-learning-hub 在线 Notebook，无需本地环境与 NPU 硬件）。
+- **After-Class Practice**: A web browser + internet connection (`cann-learning-hub` online Notebooks; no local environment or NPU hardware required).
 
 ---
 
-## 四、教学安排与理论讲义（PPT）（4 学时 · 两讲四课时，75 页已就绪）
+## 4. Teaching Schedule and Lecture Materials (PPT) (4 Credit Hours · 2 Sessions / 4 Class Hours, 75 Slides Ready)
 
-| 时段 | 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Schedule | Class Hour | Topic | Key Content | Lecture PPT |
 |------|------|------|---------|---------|
-| **第一讲**（2 学时） | 课时 1 | **从图灵到 Transformer** | 图灵之问与图灵测试（页 4）；1956 达特茅斯——AI 获得名字（页 5）；符号主义黄金年代（页 6）；感知机——机器第一次"学习"（页 7）；**第一次寒冬**：承诺撞上现实（页 8）；专家系统：知识就是力量（页 9）；**第二次寒冬**：知识写不完（页 10）；机器学习——从数据里学规律（页 11~13：线性回归、监督/无监督/强化三类）；深度学习——会自己找特征（页 14~15：猫视觉实验）；三巨头三十年坚持（页 16）；ImageNet 与 AlexNet 时刻（页 17）；**训练与推理**（页 18）；Transformer——注意力改变一切（页 19）；大模型涌现效应（页 20）；ChatGPT 时刻（页 21）；DeepSeek——用更少算力追平前沿（页 22）；Agent、具身与 AI for Science（页 23）；AGI、对齐与人类选择（页 24）；**一张图小结：AI/ML/DL/大模型包含关系**（页 25）；算法·算力·数据三大基石（页 26）；小结与预告（页 27） | [from_turing_to_cann_ai_story_and_llm_computing_foundation](../00_atomic_courses/02_framework/01_overview/from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx) Part 1（页 4~27） |
-| **第一讲**（2 学时） | 课时 2 | **大模型在算什么** | 开场小测验（页 29：推理时间花在哪里 / 大模型"理解"之辩）；一句话说清大模型（页 30）；大模型类型与 LLM 定义（页 31~32）；**从 Prompt 到 Answer：Prefill 与 Decode**（页 33）；Token——把文字切成数字（页 34）；Embedding——ID 变向量（页 35~36）；Transformer 工作流程与多层堆叠（页 37~38）；**回归本质：大模型 = 大函数套小函数**（页 39）；矩阵算子 + 矢量算子，MatMul 占 90%+ FLOPs（页 40~42）；Attention QKV 直觉（页 41）；量化 FP16→INT8/FP8（页 43）；Softmax（页 44）；FlashAttention 融合范式（页 45）；一张卡为什么不够——万卡集群（页 46）；DeepSeek V4 实测算子分布（页 47）；衔接小测：海量计算靠什么支撑（页 48） | 同上 Part 2（页 29~48） |
-| **第二讲**（2 学时） | 课时 3 | **硬件昇腾：NPU/CANN 如何支撑大模型** | CPU 算力差距：峰值算力/晶体管分配/功耗墙（页 50）；CPU 缓存为何失效：带宽一个数量级差距（页 51）；从 CPU 到异构计算——专业的芯片干专业的事（页 52~53）；**CPU 指挥、NPU 演奏：SPMD 模型**（页 54）；昇腾芯片进化：AIC/AIV 与多级存储（页 55）；昇腾 950PR/DT 大模型答卷（页 56）；CANN 定位——对上适配框架、对下驱动 NPU（页 57~58）；框架适配层 torch_npu 极简迁移（页 59）；算子库/通信库/图引擎 GE（页 60~62）；编程体系：Ascend C（SIMD/SIMT）、Tensor API、PyPTO（页 63~66）；初探 AI Core：Scalar/Vector/Cube 与数据搬运（页 67~68）；突破单芯片——**超节点架构**与 950 UB 互连组网（页 69~70） | 同上 Part 3（页 50~70） |
-| **第二讲**（2 学时） | 课时 4 | **小结与展望** | 小结三问回顾：AI 计算特征（页 71）；**实践发布**：在线体验 Torch NPU 入门用例 → `quick_start`（页 73）；进一步学习推荐与 CANN 社区（页 74）；收束致谢（页 75） | 同上 Part 4（页 71~75） |
+| **Session 1** (2 credit hours) | Hour 1 | **From Turing to Transformer** | Turing's question and the Turing Test (Slide 4); 1956 Dartmouth Conference — AI gets its name (Slide 5); Golden age of Symbolism (Slide 6); Perceptron — the first time a machine "learned" (Slide 7); **First AI Winter**: promises meet reality (Slide 8); Expert Systems: knowledge is power (Slide 9); **Second AI Winter**: knowledge cannot all be hand-coded (Slide 10); Machine Learning — learning patterns from data (Slides 11–13: linear regression; supervised/unsupervised/reinforcement learning); Deep Learning — discovering features automatically (Slides 14–15: cat visual cortex experiment); Three decades of perseverance by the three pioneers (Slide 16); ImageNet and the AlexNet moment (Slide 17); **Training and Inference** (Slide 18); Transformer — attention changes everything (Slide 19); Emergent capabilities of LLMs (Slide 20); The ChatGPT moment (Slide 21); DeepSeek — matching the frontier with less compute (Slide 22); Agents, Embodied AI, and AI for Science (Slide 23); AGI, alignment, and human choices (Slide 24); **One-Slide Summary: Containment Relationship of AI/ML/DL/LLMs** (Slide 25); Three pillars: Algorithms, Compute, Data (Slide 26); Summary and teaser (Slide 27) | [from_turing_to_cann_ai_story_and_llm_computing_foundation](../00_atomic_courses/02_framework/01_overview/from_turing_to_cann_ai_story_and_llm_computing_foundation.pptx) Part 1 (Slides 4–27) |
+| **Session 1** (2 credit hours) | Hour 2 | **What Do LLMs Compute?** | Opening quiz (Slide 29: Where does inference time go? / Debate on whether LLMs truly "understand"); Explaining LLMs in one sentence (Slide 30); Categories of foundation models and LLM definition (Slides 31–32); **From Prompt to Answer: Prefill and Decode** (Slide 33); Tokens — slicing text into numbers (Slide 34); Embeddings — turning IDs into vectors (Slides 35–36); Transformer workflow and multi-layer stacking (Slides 37–38); **Back to Essence: LLM = A Giant Function Nesting Smaller Functions** (Slide 39); Matrix operators + vector operators, MatMul accounts for 90%+ of FLOPs (Slides 40–42); Attention QKV intuition (Slide 41); Quantization FP16→INT8/FP8 (Slide 43); Softmax (Slide 44); FlashAttention fusion paradigm (Slide 45); Why one card is not enough — 10,000-card clusters (Slide 46); DeepSeek V4 measured operator distribution (Slide 47); Bridging quiz: What powers this massive computation? (Slide 48) | Same deck, Part 2 (Slides 29–48) |
+| **Session 2** (2 credit hours) | Hour 3 | **Ascend Hardware: How NPU/CANN Powers LLMs** | CPU compute gap: peak compute / transistor budget / power wall (Slide 50); Why CPU caches fall short: an order-of-magnitude bandwidth gap (Slide 51); From CPU to heterogeneous computing — specialized chips for specialized tasks (Slides 52–53); **CPU Conducts, NPU Performs: The SPMD Model** (Slide 54); Ascend chip evolution: AIC/AIV and multi-level memory (Slide 55); Ascend 950PR/DT response to LLMs (Slide 56); CANN positioning — adapting frameworks above, driving NPUs below (Slides 57–58); Framework adaptation layer `torch_npu` minimal migration (Slide 59); Operator library / Communication library / Graph Engine GE (Slides 60–62); Programming ecosystem: Ascend C (SIMD/SIMT), Tensor API, PyPTO (Slides 63–66); First look at AI Core: Scalar/Vector/Cube and data movement (Slides 67–68); Breaking single-chip limits — **Supernode Architecture** and 950 UB interconnect networking (Slides 69–70) | Same deck, Part 3 (Slides 50–70) |
+| **Session 2** (2 credit hours) | Hour 4 | **Summary and Outlook** | Recap of the three core questions: characteristics of AI computation (Slide 71); **Hands-On Launch**: Online Torch NPU starter walkthrough → `quick_start` (Slide 73); Further learning recommendations and CANN community (Slide 74); Closing and acknowledgments (Slide 75) | Same deck, Part 4 (Slides 71–75) |
 
-> **关键节点说明：**
-> - **互动锚点**：课件内嵌 3 次小测验（页 29 / 48 / 71）均为选择题 + 开放讨论，建议现场举手或弹幕投票，用时各 3~5 分钟；
-> - **悬念链**：页 27（"大模型写下一个词时在算什么？"）与页 48（"海量计算靠什么支撑？"）是两个 Part 交接处的悬念页，**不要跳过**——它们是叙事主线的钩子；
-> - **时间分配**：75 页 / 4 学时 ≈ 每学时 19 页；Part 1 历史叙事可快（每页 1~2 分钟），页 33（Prefill/Decode）、页 39~42（大函数与算子分类）、页 54（SPMD）、页 58（CANN 总览）为核心慢讲页；
-> - **裁剪方案**：单场 2 学时版——Part 1 压缩为"页 4/8/10/17/19/20/25 七个里程碑"，Part 2 保留页 33~42 主干，Part 3 保留页 50~54/58/67，Part 4 完整保留（实践发布不可省）。
+> **Key Teaching Notes:**
+> - **Interactive Anchors**: The 3 embedded quizzes (Slides 29 / 48 / 71) combine multiple-choice and open discussion; use live hand-raising or real-time polling, 3–5 minutes each;
+> - **Cliffhanger Chain**: Slide 27 ("What is an LLM computing when it writes the next word?") and Slide 48 ("What powers this massive computation?") are narrative cliffhangers bridging adjacent Parts — **do not skip them**, as they anchor the storyline;
+> - **Pacing**: 75 slides / 4 credit hours ≈ 19 slides per hour; Part 1 historical storytelling can move briskly (1–2 minutes per slide), while Slide 33 (Prefill/Decode), Slides 39–42 (giant function & operator taxonomy), Slide 54 (SPMD), and Slide 58 (CANN overview) are core slow-paced slides;
+> - **Trimming Option**: For a single 2-credit-hour seminar — compress Part 1 to seven milestones (Slides 4/8/10/17/19/20/25), keep the Part 2 backbone (Slides 33–42), keep Part 3 essentials (Slides 50–54/58/67), and keep Part 4 intact (do not omit the hands-on lab launch).
 
 ---
 
-## 五、课后实践（quick_start，零开发复用）
+## 5. After-Class Practice (`quick_start`, Zero-Development Reuse)
 
-> 对齐课件页 73"实践练习：在线体验 Torch NPU 入门用例"。全部为 cann-learning-hub 在线 Notebook，浏览器直接运行。
+> Aligned with Slide 73 "Hands-On Practice: Online Torch NPU Starter Walkthrough". All labs are `cann-learning-hub` online Notebooks running directly in the browser.
 
-### 5.1 基础体验（必做，约 60~90 分钟）
+### 5.1 Foundational Walkthrough (Mandatory, ~60–90 Minutes)
 
-按课程叙事顺序完成 `quick_start/cann_basics` 四讲跟练——**与课件三大部分一一呼应**：
+Follow the four `quick_start/cann_basics` Notebooks in narrative order — **corresponding one-to-one with the three main parts of the deck**:
 
-| 序 | Notebook | 呼应课程内容 |
+| # | Notebook | Corresponding Course Content |
 |----|----------|-------------|
-| 1 | `quick_start/cann_basics/01_ai_basics.ipynb` | Part 1：AI 基本概念与发展脉络 |
-| 2 | `quick_start/cann_basics/02_what_is_npu.ipynb` | Part 3：什么是 NPU、为什么需要专用芯片 |
-| 3 | `quick_start/cann_basics/03_what_is_cann.ipynb` | Part 3：CANN 是什么、承上启下体系 |
-| 4 | `quick_start/cann_basics/04_npu_practice.ipynb` | 动手：NPU 上跑通第一个计算任务 |
+| 1 | `quick_start/cann_basics/01_ai_basics.ipynb` | Part 1: Fundamental AI concepts and historical trajectory |
+| 2 | `quick_start/cann_basics/02_what_is_npu.ipynb` | Part 3: What an NPU is and why specialized chips are needed |
+| 3 | `quick_start/cann_basics/03_what_is_cann.ipynb` | Part 3: What CANN is and its bridging software stack |
+| 4 | `quick_start/cann_basics/04_npu_practice.ipynb` | Hands-On: Running your first compute task on an NPU |
 
-### 5.2 进阶体验（选做，学有余力者）
+### 5.2 Advanced Walkthrough (Optional, for Curious Learners)
 
-| Notebook | 呼应课程内容 | 门槛 |
+| Notebook | Corresponding Course Content | Barrier |
 |----------|-------------|------|
-| `quick_start/first_llm_inference` | Part 2：亲手完成一次大模型推理（Prefill/Decode 体感） | 低 |
-| `quick_start/first_operator_api_call` | Part 3：第一次调用昇腾算子 API | 低 |
-| `quick_start/first_custom_operator` | Part 3：第一个自定义算子（衔接 Ascend C） | 中 |
+| `quick_start/first_llm_inference` | Part 2: Run an LLM inference task firsthand (experiencing Prefill/Decode) | Low |
+| `quick_start/first_operator_api_call` | Part 3: Make your first Ascend operator API call | Low |
+| `quick_start/first_custom_operator` | Part 3: Build your first custom operator (bridging to Ascend C) | Medium |
 
 ---
 
-## 六、课堂互动与课后习题
+## 6. Classroom Interaction and Exercises
 
-### 6.1 课件内嵌小测验（课堂互动，现场完成）
+### 6.1 Embedded Slide Quizzes (In-Class Interaction)
 
-| 页码 | 题目 | 设计意图 |
+| Slide | Question | Pedagogical Intent |
 |------|------|---------|
-| 页 29 | Q1 推理时间主要花在哪里（标量/内存读写/**矩阵计算**/矢量计算）；Q2 你觉得大模型真正理解你说的话吗（开放讨论） | Q1 检验 Part 1 听讲并引出 Part 2；Q2 价值观讨论（无标准答案），呼应图灵之问收束 |
-| 页 48 | Q1 大模型的海量计算，究竟靠什么来支撑？ | Part 2→Part 3 悬念：从"算什么"转向"用什么算" |
-| 页 71 | Q1 回顾：AI 计算有哪些特征？ | 全课收束性回顾，建议请学生用一句话接龙 |
+| Slide 29 | Q1: Where does most inference time go? (Scalar / Memory I/O / **Matrix Compute** / Vector Compute); Q2: Do you think LLMs truly "understand" what you say? (Open discussion) | Q1 checks Part 1 comprehension and leads into Part 2; Q2 sparks value-oriented discussion (no single right answer), echoing Turing's original question |
+| Slide 48 | Q1: What actually powers the massive computation behind LLMs? | Part 2→Part 3 cliffhanger: shifting from "what is computed" to "what computes it" |
+| Slide 71 | Q1 Recap: What are the defining characteristics of AI computation? | Course-closing review; invite students to contribute one-sentence takeaways in relay |
 
-### 6.2 课后习题（在线题库/纸质作业）
+### 6.2 After-Class Exercises (Online Quiz / Written Assignment)
 
-| 习题 | 考查点 |
+| Exercise | Concept Assessed |
 |------|--------|
-| 概念关系图补全 | AI ⊃ 机器学习 ⊃ 深度学习 ∋ 大模型；专家系统/符号主义在图中的位置（页 25） |
-| 范式匹配题 | 规则驱动（符号主义/专家系统）/ 数据驱动（机器学习/深度学习）/ 算力驱动（大模型）与代表事件连线（图灵测试、ImageNet、Transformer、ChatGPT、DeepSeek） |
-| 信息流排序题 | 将 Token 化、向量嵌入、注意力加权、逐词生成（概率接龙）按执行顺序排列并各用一句话解释（页 33~37） |
-| 异构分工简答 | 用"CPU 指挥、NPU 演奏"类比说明 SPMD 异构协作中 Host 与 Device 各自的职责（页 54） |
-| 支撑链路梳理 | 给定"PyTorch 模型 → NPU 执行"场景，标注途中经过的 CANN 层次（框架适配 → 加速库/图引擎 → 编程与编译 → 运行时 → 驱动）（页 58~63） |
+| Concept Containment Diagram Completion | AI ⊃ Machine Learning ⊃ Deep Learning ∋ LLMs; placement of Expert Systems / Symbolism on the diagram (Slide 25) |
+| Paradigm Matching | Match Rule-Driven (Symbolism/Expert Systems) / Data-Driven (ML/DL) / Compute-Driven (LLMs) with landmark events (Turing Test, ImageNet, Transformer, ChatGPT, DeepSeek) |
+| Information Flow Ordering | Arrange Tokenization, Vector Embedding, Attention Weighting, and Token-by-Token Generation (probabilistic word chain) in execution order and explain each in one sentence (Slides 33–37) |
+| Heterogeneous Division Short Answer | Using the "CPU conducts, NPU performs" analogy, explain the respective responsibilities of Host and Device in SPMD heterogeneous collaboration (Slide 54) |
+| Support Stack Mapping | Given the scenario "PyTorch Model → NPU Execution", label the CANN layers traversed (Framework Adaptation → Acceleration Libraries / Graph Engine → Programming & Compilation → Runtime → Driver) (Slides 58–63) |
 
-### 6.3 结业体验报告（轻量大作业）
+### 6.3 Capstone Experience Report (Lightweight Final Assignment)
 
-| 作业 | 内容 | 考核点 |
+| Assignment | Content | Assessment Focus |
 |------|------|--------|
-| **quick_start 体验报告**（必做） | 完成 `cann_basics` 4 个 Notebook，提交 1~2 页报告：① 最颠覆你认知的一个知识点；② 一张自己画的"从问题到算力"示意图（任选：AI 演进时间轴 / 大模型信息流 / CANN 支撑链路）；③ 一句话回答"如果继续学，你想学什么" | 完成度与个人化思考（不考核技术深度——通识课以"留下钩子"为成功标准） |
+| **`quick_start` Experience Report** (Mandatory) | Complete the 4 `cann_basics` Notebooks and submit a 1–2 page report: (1) One concept that most challenged your prior assumptions; (2) One hand-drawn "From Question to Compute" diagram (choose one: AI evolution timeline / LLM information flow / CANN support stack); (3) One sentence answering "If you keep learning, what do you want to explore next?" | Completion and personal reflection (technical depth is not graded — the goal of a general education course is to plant a lasting hook) |
 
 ---
 
-## 七、学习建议与课程衔接
+## 7. Study Recommendations and Curriculum Pathways
 
-**学习建议（学生侧）**
+**Study Recommendations (For Students)**
 
-- **第一讲「听故事」**：以三次范式转移（规则 → 数据 → 算力驱动）为主线，不必记住每个年代——抓住"什么变了、为什么变"即可；
-- **第二讲「拆本质」**：核心页是页 33（Prefill/Decode）与页 39~42（大函数与算子分类）——听懂这两处，"大模型在算什么"就有了完整答案；
-- **悬念页别走神**：页 27 与页 48 是全课两个钩子（"大模型写下一个词时在算什么？""海量计算靠什么支撑？"）；
-- **实践「轻上手」**：quick_start 4 个 Notebook 浏览器即可完成，零门槛；体验报告写"最颠覆认知的一点"，不要求技术总结——通识课以"留下钩子"为成功标准；
-- **学有余力**：完成进阶 Notebook（first_llm_inference / first_custom_operator）后，可衔接启航营或体系结构课三幕剧。
+- **Session 1 "Listen to the Story"**: Follow the three paradigm shifts (Rule-Driven → Data-Driven → Compute-Driven); no need to memorize every date — just grasp "what changed and why";
+- **Session 2 "Unpack the Essence"**: The core slides are Slide 33 (Prefill/Decode) and Slides 39–42 (giant nested function & operator taxonomy) — mastering these two gives you the complete answer to "what LLMs compute";
+- **Stay Sharp on Cliffhanger Slides**: Slides 27 and 48 are the two narrative hooks of the entire course ("What is an LLM computing when it writes the next word?" and "What powers this massive computation?");
+- **Practice "Light Touch"**: All 4 `quick_start` Notebooks run in the browser with zero setup barrier; for the report, focus on the single insight that surprised you most rather than a technical summary — sparking curiosity is the measure of success;
+- **Going Further**: After trying the optional Notebooks (`first_llm_inference` / `first_custom_operator`), continue to the Bootcamp or the Computer Architecture Three-Act Play.
 
-**课程衔接（与相关课程的关系）**
+**Curriculum Pathways (Relationship to Related Courses)**
 
-| 相关课程/资源 | 关系 | 说明 |
+| Related Course / Resource | Relationship | Description |
 |--------------|------|------|
-| [三个问题，看懂 AI——人工智能通识三讲](../03_new_courses/ai_general_education.md)（03_new_courses） | **同一定位的两个深度档位** | 三讲版 = 3 × 45 分钟问题驱动**精简版**（cann_basics 精简课件，零公式零代码，最轻量入口）；本课程 = 4 学时 **75 页完整版**（含 Prefill/Decode、量化、FlashAttention、SPMD、AI Core、超节点等技术细节）。学时紧或纯文科受众选三讲版；希望学生建立完整"算法-算力"图景选本版。两版可串行使用（三讲版打底 → 本版深化） |
-| `quick_start/` | **出口实践** | 本课程结业即完成 cann_basics；顺流而下可继续 first_llm_inference / first_custom_operator |
-| [启航营 Bootcamp](../01_bootcamp/README.md)（01_bootcamp） | **进阶衔接** | 学有余力者的下一步：两天/两周/四周营，进入 Ascend C 算子开发实战 |
-| 体系结构课三幕剧（本目录 [README.md](./README.md) 第二章） | **专业课深水区** | 本课程页 50~54（CPU 困境/异构计算）是其零基础预告片；计算机专业学生可继续选修体系结构课三幕剧 |
+| [Three Questions to Understand AI — AI General Education in Three Lectures](../03_new_courses/ai_general_education.md) (`03_new_courses`) | **Two Depth Tiers with the Same Positioning** | The 3-lecture edition = 3 × 45 min problem-driven **concise edition** (streamlined `cann_basics` slides, zero formulas, zero code, lightest entry point); this course = 4-credit-hour **75-slide full edition** (covering Prefill/Decode, quantization, FlashAttention, SPMD, AI Core, supernodes, and other technical details). Choose the 3-lecture edition for tight schedules or pure humanities audiences; choose this edition to build a complete "Algorithm-to-Compute" picture. Both can also be taken sequentially (3-lecture foundation → this edition for depth) |
+| `quick_start/` | **Practical Exit Ramp** | Completing this course finishes `cann_basics`; naturally progress to `first_llm_inference` / `first_custom_operator` |
+| [Bootcamp](../01_bootcamp/README.md) (`01_bootcamp`) | **Advanced Continuation** | Next step for motivated learners: 2-day / 2-week / 4-week camps diving into hands-on Ascend C operator development |
+| Computer Architecture Three-Act Play (Section 2 of [README.md](./README.md) in this directory) | **Deep Dive for CS Majors** | Slides 50–54 of this course (CPU bottlenecks / heterogeneous computing) serve as its zero-prerequisite trailer; CS majors can follow up with the Three-Act Play |
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Learning Resources
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 课后实践载体（`quick_start` 在线 Notebook） |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | 进阶：API 源码与算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例 |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | After-class practice platform (`quick_start` online Notebooks) |
+| Ascend C API Implementations & Samples | <https://gitcode.com/cann/asc-devkit> | Advanced: API source code and operator reference implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Domain Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook |

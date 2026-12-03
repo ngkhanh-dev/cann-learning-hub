@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 6 章：SIMT 索引、块内计数和分歧实验；计时为 Host 墙钟。
+"""Chapter 6: SIMT indexing, intra-block counting, and divergence experiments; timings use Host wall-clock time.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This round performs source and static checks only, with no device pass or performance conclusions yet.
 """
 
 import logging

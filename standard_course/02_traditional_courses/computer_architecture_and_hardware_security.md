@@ -1,243 +1,243 @@
-# 《计算机体系结构与硬件安全》课程大纲
+# *Computer Architecture and Hardware Security* Course Syllabus
 
-> 本文件为《计算机体系结构与硬件安全》课**单课程落地文件**（传统课程清单·天津大学网络安全学院）；总规划见本目录 [README.md](./README.md)。
-> 大纲蓝本：《计算机体系结构与硬件安全》课程教学大纲（教材补充稿）——3 学分 / 64 学时（授课 48 + 实验 16），网络空间安全"拔尖创新班"专业必修课。
-> 融入定位：**M2 单元植入 + 实验融入（大纲原生内置）**——源大纲已将昇腾/CANN 写入第 4 章（现规划为 **● 昇腾/CANN 主讲章**，8 课时：AI 大模型诉求与 CPU 困境 → GPU/NPU 与 SPMD+SIMD/SIMT → Ascend 950 架构设计 → CANN 异构计算架构 → Ascend C 算子编程 → 调试调优实践，约 6 学时主讲）、第 7 章异构可信边界小节（7.3）与实验 1（昇腾运行基线与接口观测，全程 CANN 环境）；本文件保持传统主体（指令集 / 微架构 / 存储 / 硬件安全）不动。
-> 课程特色：**体系结构 × 硬件安全双线贯穿**——每个体系结构机制都同时回答"对性能的影响"与"对安全边界的影响"两个问题；昇腾/CANN 在其中扮演双重角色：既是异构计算的当代架构实例（第 4 章），又是异构系统可信边界的分析对象（第 7 章）。
-
----
-
-## 一、课程基本信息
-
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | 计算机体系结构与硬件安全（Computer Architecture and Hardware Security） |
-| **课程类型** | 传统课程 · 网络空间安全"拔尖创新班"专业必修（3 学分 / 64 学时） |
-| **学时安排** | 授课 48 学时 + 实验 16 学时；自学与课外大作业不计入 64 学时；实验按章节穿插安排 |
-| **授课对象** | 网络空间安全"拔尖创新班"本科生（网络安全学院） |
-| **先修要求** | 程序设计原理；计算机系统基础 1、计算机系统基础 2；数字逻辑与数字系统（能阅读简单汇编与硬件描述语言；对已学内容采用课前诊断与复习） |
-| **配套讲义** | 第 1—3、5—8 章沿用课程现有讲义（以魏继增《计算机系统设计》上下册体系为主线，Hennessy《量化研究方法》补充定量分析）；第 4 章（● 主讲章）按课时映射 [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) ＋ [01_ascendc/ascend950](../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/) 路线（详见 4.3.2） |
-| **主教材** | 魏继增、郭炜《计算机系统设计（上册）——基于 FPGA 的 RISC 处理器设计与实现》（电子工业出版社，2019）——第 1—2 章主线：指令集 / 流水线 / 异常处理 |
-| **配套教材** | 《计算机系统设计（下册）——基于 FPGA 的 SoC 设计与实现》（第 3 章总线 / 外设 / 集成案例）；《SoC 设计方法与实现（第 4 版）》（第 3、6、8 章 IP 复用与验证方法）；Hennessy & Patterson《计算机体系结构：量化研究方法（第 6 版）》（定量分析 / 存储 / 并行 / 异构计算） |
-| **专题与昇腾资料** | 吕勇强《计算芯片安全》专题材料（"101 计划"相关，硬件安全威胁与防护案例）；华为昇腾社区《CANN 文档》《Ascend C 编程指南》及 AscendCL 接口参考（第 4 章与实验用，按开课平台配套版本选用，入口 <https://www.hiascend.com/cann/document> ） |
-| **实践平台** | 昇腾/CANN 环境（实验 1：校内或远程昇腾实机，教师预配置）＋ cann-learning-hub 跟练 Notebook（第 4 章课时实践，见 5.2）＋ CANNJudge（第 4 章结业大作业判题，见 6.1）；教学 RTL 仿真环境（实验 2—4：预置教学加速器 / 缓存模型基线与测试集）；FPGA 作进阶验证（可选） |
-| **结业标准** | 课程实验 4 项（运行基线 / 瓶颈与风险证据 / 设计差异 / 回归结果，占总评 20%）＋ 课外大作业（新增问题深化，占总评 20%）＋ 课堂练习与案例讨论（10%，含第 4 章章末必选大作业）＋ 期末闭卷考试（50%） |
+> This document is the **single-course implementation syllabus** for *Computer Architecture and Hardware Security* (Traditional Course List · School of Cybersecurity, Tianjin University); see [README.md](./README.md) in this directory for the overall plan.
+> Syllabus Blueprint: Teaching Syllabus for *Computer Architecture and Hardware Security* (Textbook Supplement Draft) — 3 credits / 64 class hours (48 lecture + 16 lab), core required course for the "Top-Notch Innovation Class" in Cyberspace Security.
+> Integration Positioning: **M2 Module Embedding + Lab Integration (Natively Built into the Syllabus)** — The source syllabus already incorporates Ascend/CANN into Chapter 4 (now planned as **● Ascend/CANN Core Lecture Chapter**, 8 class hours: AI LLM demands & CPU bottlenecks → GPU/NPU & SPMD+SIMD/SIMT → Ascend 950 architecture design → CANN heterogeneous computing architecture → Ascend C operator programming → debugging and performance tuning practice, ~6 lecture hours), Section 7.3 on heterogeneous trusted boundaries in Chapter 7, and Lab 1 (Ascend runtime baseline and interface observation, conducted entirely in a CANN environment); this document preserves the traditional core (ISA / microarchitecture / memory / hardware security) intact.
+> Course Highlights: **Dual-Track Integration of Computer Architecture × Hardware Security** — Every architectural mechanism addresses both "impact on performance" and "impact on security boundaries." Ascend/CANN plays a dual role: serving both as a contemporary architectural case study of heterogeneous computing (Chapter 4) and as an analysis target for trusted boundaries in heterogeneous systems (Chapter 7).
 
 ---
 
-## 二、课程目标与课程内容规划
+## I. Basic Course Information
 
-### 2.1 课程目标（四项，支撑毕业要求指标点）
-
-| 课程目标 | 达成要求 | 支撑毕业要求 |
-|---------|---------|------------|
-| **目标 1**（占比 30%） | 理解指令集、处理器微架构、存储层次及并行与异构计算的基本原理，能够绘制关键数据通路，建立执行时间与访存性能模型，分析体系结构设计对性能和访问保护的影响 | 毕业要求 1"工程知识"指标点 1.2 |
-| **目标 2**（占比 30%） | 能够识别处理器、存储和外设接口中的硬件安全威胁，明确资产、攻击者能力、攻击条件及信任边界；结合技术文献、执行轨迹和实验数据，分析侧信道、瞬态执行及物理攻击等风险，并比较防护思路的适用范围 | 毕业要求 2"问题分析"指标点 2.2 |
-| **目标 3**（占比 30%） | 能够针对给定系统的性能瓶颈与安全需求，提出并实现一项缓冲、调度或访问控制改进，完成正确性、边界条件和异常响应验证，评价安全效果及性能、资源代价，形成有依据的软硬件设计方案 | 毕业要求 3"设计/开发解决方案"指标点 3.3 |
-| **目标 4**（占比 10%） | 能够选用仿真、EDA 及 CANN 等工具开展体系结构建模、性能测量与安全测试，设计可重复的验证过程，形成代码、数据和技术报告，并说明工具、模型与测量结果的适用范围和局限 | 毕业要求 5"使用现代工具"指标点 5.2 |
-
-### 2.2 结业能力画像
-
-完成本课程后，学生将能够：
-
-- **画得出**：绘制简化系统结构与关键数据通路，说明性能模型的假设，辨认程序数据和硬件资源的保护边界；
-- **算得清**：计算 CPI、命中率、平均访存时间与加速比，判断流水线冒险，为设计改进建立定量依据；
-- **辨得出**：建立硬件安全威胁模型（资产 / 攻击面 / 攻击者能力 / 信任边界），区分相关性、可利用的泄露证据与完整攻击结论；
-- **改得动**：在教学 AI 加速器 RTL 基线上完成一项缓冲、调度或访问控制改进，并用回归测试与对照数据证明正确性、周期与资源代价；
-- **说得明**：标注异构系统的可信计算基与信任边界，说明防护机制提供的保证与未覆盖的威胁，以及工具、模型与测量结果的适用范围和局限。
-
-### 2.3 课程内容规划（三部分双线结构）
-
-| 部分 | 章次 | 授课学时 | 内容主线 | 穿插实验 |
-|------|------|---------|---------|---------|
-| **第一部分：体系结构基础** | 第 1—4 章 | 28 | 指令执行 → 微架构 → 存储保护 → 并行与异构计算（第 4 章为 **● 昇腾/CANN 主讲章**，8 课时进阶链：为什么异构 → SPMD/SIMD/SIMT → Ascend 950 架构 → CANN → Ascend C → 调优实践） | 实验 2 前半（第 3 章）、实验 1 ＋ 实验 3（第 4 章） |
-| **第二部分：硬件安全威胁与可信防护** | 第 5—7 章 | 16 | 微架构侧信道与瞬态执行 → 物理攻击与供应链 → 信任根 / 可信执行 / **异构可信边界** | 实验 2 后半（第 5 章） |
-| **第三部分：综合设计** | 第 8 章 | 4 | 安全需求 → 设计实现 → 验证证据的闭环与方案评价 | 实验 4 |
+| Item | Details |
+|------|---------|
+| **Course Title** | Computer Architecture and Hardware Security |
+| **Course Type** | Traditional Course · Core Required Course for Cyberspace Security "Top-Notch Innovation Class" (3 credits / 64 class hours) |
+| **Hour Allocation** | 48 lecture hours + 16 lab hours; self-study and extracurricular capstone projects are excluded from the 64 class hours; labs are interleaved by chapter |
+| **Target Audience** | Undergraduate students in the Cyberspace Security "Top-Notch Innovation Class" (School of Cybersecurity) |
+| **Prerequisites** | Principles of Programming; Foundations of Computer Systems 1 & 2; Digital Logic and Digital Systems (ability to read basic assembly and hardware description languages; pre-class diagnostics and review are used for previously covered material) |
+| **Lecture Notes** | Chapters 1–3 and 5–8 retain the existing course lecture notes (following Wei Jizeng's *Computer System Design* Volumes I & II as the main thread, supplemented by Hennessy's *A Quantitative Approach* for quantitative analysis); Chapter 4 (● Core Lecture Chapter) maps per class hour to the [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) + [01_ascendc/ascend950](../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/) track (see Section 4.3.2 for details) |
+| **Primary Textbook** | Wei Jizeng & Guo Wei, *Computer System Design (Volume I): FPGA-Based RISC Processor Design and Implementation* (Publishing House of Electronics Industry, 2019) — Main thread for Chapters 1–2: ISA / pipeline / exception handling |
+| **Companion Textbooks** | *Computer System Design (Volume II): FPGA-Based SoC Design and Implementation* (Chapter 3: buses / peripherals / integration cases); *SoC Design Methodology and Implementation (4th Edition)* (Chapters 3, 6, 8: IP reuse and verification methodologies); Hennessy & Patterson, *Computer Architecture: A Quantitative Approach (6th Edition)* (quantitative analysis / memory / parallelism / heterogeneous computing) |
+| **Special Topics & Ascend Materials** | Lv Yongqiang, *Computing Chip Security* special-topic materials (affiliated with the "101 Plan," covering hardware security threats and mitigation cases); Huawei Ascend Community *CANN Documentation*, *Ascend C Programming Guide*, and AscendCL API Reference (used in Chapter 4 and labs, matched to the course platform version; portal: <https://www.hiascend.com/cann/document>) |
+| **Practical Platform** | Ascend/CANN environment (Lab 1: on-campus or remote Ascend physical hardware, pre-configured by the instructor) + cann-learning-hub hands-on Notebooks (Chapter 4 per-class practice, see Section 5.2) + CANNJudge (Chapter 4 capstone project auto-grading, see Section 6.1); instructional RTL simulation environment (Labs 2–4: pre-built instructional accelerator / cache model baseline and test suite); FPGA for advanced verification (optional) |
+| **Completion Criteria** | 4 course labs (runtime baseline / bottleneck & risk evidence / design diff / regression results, 20% of final grade) + extracurricular capstone project (deepening on an added problem, 20%) + in-class exercises & case discussions (10%, including the Chapter 4 mandatory capstone assignment) + closed-book final exam (50%) |
 
 ---
 
-## 三、前置内容
+## II. Course Objectives and Content Plan
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Course Objectives (Four Objectives Supporting Graduation Requirement Indicators)
 
-| 类别 | 要求 |
-|------|------|
-| 程序与系统 | 程序设计原理；计算机系统基础 1、计算机系统基础 2（机器级表示与执行） |
-| 数字逻辑 | 数字逻辑与数字系统；能够阅读简单汇编及硬件描述语言 |
-| 补齐机制 | 已学的逻辑化简、基本模块和语法采用课前诊断与复习；AI 任务背景用给定样例补齐，不将选修课《神经网络与深度学习》列为硬性先修 |
+| Course Objective | Attainment Requirements | Supported Graduation Requirement |
+|------------------|-------------------------|----------------------------------|
+| **Objective 1** (Weight 30%) | Understand the fundamental principles of ISA, processor microarchitecture, memory hierarchy, and parallel/heterogeneous computing; be able to draw key datapaths, build execution time and memory access performance models, and analyze the impact of architectural design on performance and access protection | Graduation Requirement 1 "Engineering Knowledge," Indicator 1.2 |
+| **Objective 2** (Weight 30%) | Identify hardware security threats across processors, memory, and peripheral interfaces, clearly defining assets, attacker capabilities, attack preconditions, and trust boundaries; combine technical literature, execution traces, and experimental data to analyze risks such as side-channel, transient execution, and physical attacks, and compare the applicability of mitigation strategies | Graduation Requirement 2 "Problem Analysis," Indicator 2.2 |
+| **Objective 3** (Weight 30%) | Propose and implement a buffering, scheduling, or access-control improvement targeting performance bottlenecks and security requirements of a given system; complete verification of correctness, boundary conditions, and exception responses; evaluate security effectiveness alongside performance and resource overheads to produce an evidence-based hardware/software design | Graduation Requirement 3 "Design/Develop Solutions," Indicator 3.3 |
+| **Objective 4** (Weight 10%) | Select simulation, EDA, and CANN tools to perform architectural modeling, performance measurement, and security testing; design reproducible verification workflows; produce code, data, and technical reports while articulating the scope of applicability and limitations of tools, models, and measurement results | Graduation Requirement 5 "Use Modern Tools," Indicator 5.2 |
 
-### 3.2 领域前置（无硬性要求）
+### 2.2 Graduate Competency Profile
 
-- 无 AI / 大模型背景要求——第 4 章昇腾样例由教师给定，从样例分析数据流即可；
-- 建议实验 1 前预习 [quick_start/cann_basics](../../quick_start/cann_basics/)（`02_what_is_npu`、`03_what_is_cann`，约 30 分钟），建立 NPU/CANN 基本词汇。
+Upon completing this course, students will be able to:
 
-### 3.3 环境前置
+- **Diagram Clearly**: Sketch simplified system architectures and key datapaths, state performance model assumptions, and identify protection boundaries for program data and hardware resources;
+- **Calculate Accurately**: Compute CPI, hit rate, average memory access time (AMAT), and speedup; identify pipeline hazards; and establish quantitative foundations for design improvements;
+- **Identify Threats**: Construct hardware security threat models (assets / attack surfaces / attacker capabilities / trust boundaries), and distinguish between correlation, exploitable leakage evidence, and complete attack conclusions;
+- **Modify Hardware**: Implement a buffering, scheduling, or access-control improvement on an instructional AI accelerator RTL baseline, demonstrating correctness, cycle count, and resource overhead via regression tests and comparative data;
+- **Articulate Boundaries**: Annotate the Trusted Computing Base (TCB) and trust boundaries of heterogeneous systems, explaining what guarantees a mitigation provides, what threats remain uncovered, and the applicability and limitations of tools, models, and measurement results.
 
-- **实验 1（昇腾实机）**：教师预先试做并固定 CANN 及驱动版本、授权算力与可用时段；安装及账号准备在课前完成；实机使用校内或远程昇腾环境，如只能提供教师运行轨迹，应明确该环节为分析替代，不计作学生实机操作；
-- **实验 2—4（仿真环境）**：教师预先提供已试做的简化 RTL 基线、修改接口和测试集；教学硬件改动和边界测试由学生在仿真环境完成，FPGA 可作进阶验证；
-- **测量纪律**：性能比较固定输入、预热和重复测量规则，保留原始记录及统计结果；昇腾耗时、RTL 周期和 FPGA 结果分别报告，不直接跨平台排名；TEE 和物理侧信道案例按实际设备能力选取。
+### 2.3 Course Content Plan (Three-Part Dual-Track Structure)
 
----
-
-## 四、教学安排与理论讲义（PPT）（授课 48 学时 · 8 章）
-
-> 教学总要求：体系结构部分能够解释数据通路并进行定量分析；硬件安全部分能够说明攻击前提、泄露或破坏机理、保护边界和防护代价。案例与实验须区分教学模型和实际硬件。
-> 讲义安排：第 1—3、5—8 章沿用课程现有讲义（见各章教学要点中的教材指引）；**第 4 章为 ● 昇腾/CANN 主讲章**，课时安排见 4.3.1，理论讲义 PPT 按课时映射见 4.3.2。
-
-### 4.1 章节总览
-
-| 章 | 学时 | 主题 | 核心小节 | CANN/昇腾深度 |
-|----|------|------|---------|--------------|
-| 1 | 4 | 计算机体系结构与硬件安全概论 | 层次与接口；评价方法；硬件安全基本问题 | ○（性能指标可引 NPU TOPS/W） |
-| 2 | 8 | 指令集与处理器微架构 | 指令集与程序执行；数据通路与流水线；指令级并行；特权与异常 | ○ |
-| 3 | 8 | 存储系统与访问保护 | 存储层次；虚拟存储与保护；输入输出与设备访问；存储性能与安全约束 | ◐（Cache 自动管理 vs NPU 显式缓冲对照，可选） |
-| **4** | **8** | **并行与异构计算体系结构** | **● 昇腾/CANN 主讲章（8 课时）**：AI 大模型诉求与 CPU 困境；GPU/NPU 与 SPMD+SIMD/SIMT；**Ascend 950 架构设计**（计算/存储/搬运单元）；CANN 异构计算架构（面向不同开发者）；Ascend C 算子编程（SIMD 为主、SIMT 为辅；Tensor/C API；Reg 矢量与矩阵）；调试调优实践与案例分析 | **●（课时 3—8 主讲，约 6 学时；详细设计见 4.3）** |
-| 5 | 8 | 微架构侧信道与瞬态执行安全 | 微架构侧信道；瞬态执行风险；防护与评价 | ◐（AI 工作负载泄露风险） |
-| 6 | 4 | 物理攻击与硬件设计安全 | 物理攻击概述；硬件设计及供应链风险；防护与验证 | — |
-| 7 | 4 | 可信计算与硬件安全机制 | 硬件信任根与启动链；可信执行与远程证明；**异构系统可信边界** | ◐（7.3 CPU 与 AI 处理器协同保护） |
-| 8 | 4 | 体系结构与硬件安全综合设计 | 从需求到设计；软硬件协同验证；综合方案评价 | ○（评价素材可引昇腾对照数据） |
-
-### 4.2 第 1—3、5—8 章教学要点
-
-**第 1 章 计算机体系结构与硬件安全概论（4 学时）**
-- 1.1 体系结构的层次与接口：指令集体系结构、微体系结构和硬件实现；处理器、存储与外设的组成关系；软件与硬件的职责边界；
-- 1.2 体系结构的评价方法：执行时间、CPI、吞吐率、加速比及 Amdahl 定律；性能、功耗与资源开销的基本含义；基准负载与公平比较条件；
-- 1.3 硬件安全的基本问题：机密性、完整性与可用性；资产、攻击面、攻击者能力和信任边界；设计、制造、部署与运行阶段的安全风险；
-- 重点为体系结构层次、性能模型和威胁模型；难点为把抽象安全目标落实到具体硬件状态、接口及保护条件。讲授结合结构图分析和定量练习。支撑目标 1、2。
-
-**第 2 章 指令集与处理器微架构（8 学时）**
-- 2.1 指令集与程序执行：以魏继增教材 MiniMIPS32 为教学实例，说明寄存器、指令编码、寻址方式、访存与控制转移；从简单程序追踪机器状态变化；
-- 2.2 数据通路与流水线：运算部件、寄存器堆和控制逻辑；单周期与流水线处理器；结构、数据和控制冒险，以及旁路、停顿和分支预测；
-- 2.3 指令级并行：超标量、乱序执行、寄存器重命名、推测执行和顺序提交的基本思想；体系结构状态与微架构状态的区别；
-- 2.4 特权与异常：特权级、异常与中断、上下文切换、精确异常及权限检查；理解处理器状态转换中的隔离要求；
-- 重点为指令语义、流水线控制和特权隔离；难点为解释指令提交与状态回滚，以及性能优化机制与安全边界的关系。以《计算机系统设计（上册）》为主要案例，采用指令追踪、结构图和波形推演；基于给定模型分析，不要求从零实现完整 CPU。支撑目标 1、2、4。
-
-**第 3 章 存储系统与访问保护（8 学时）**
-- 3.1 存储层次：局部性、Cache 映射、替换与写策略；命中率、平均访存时间、容量和带宽约束；Cache 与显式管理缓冲的区别；
-- 3.2 虚拟存储与保护：地址转换、页表、TLB、缺页及读写执行权限；进程地址空间与共享存储；权限检查和地址转换的配合；
-- 3.3 输入输出与设备访问：总线和内存映射 I/O、中断与 DMA；IOMMU 的地址转换和隔离作用；主机与设备共享数据时的访问范围与生命周期；
-- 3.4 存储性能与安全约束：数据复用、缓冲组织与访存竞争；共享资源的可观测状态；隔离策略对命中率、带宽与等待时间的影响；
-- 重点为存储层次分析及地址访问保护；难点为区分地址空间隔离与微架构资源隔离，并说明设备访问权限的来源和边界。结合地址转换练习、访存轨迹及实验 2 前半部分。支撑目标 1、2、4。
-
-**第 5 章 微架构侧信道与瞬态执行安全（8 学时）**
-- 5.1 微架构侧信道：共享 Cache、分支预测器及其他共享资源中的可观测状态；时间差异与信息泄露；攻击前提、噪声、混杂因素和证据边界；
-- 5.2 瞬态执行风险：推测执行、权限检查、投机窗口及微架构残留；通过典型公开案例理解程序状态回滚后仍可能存在的可观测影响；
-- 5.3 防护与评价：资源隔离、分区、状态清理、序列化和数据无关实现的基本思路；安全覆盖范围与性能代价；结合 AI 工作负载讨论模型和中间数据的泄露风险；
-- 重点为微架构状态与泄露路径；难点为区分相关性、可利用的泄露证据和完整攻击结论，并根据具体架构判断缓解措施是否充分。采用文献导读、执行轨迹推演和实验 2 后半部分。支撑目标 2、3、4。
-
-**第 6 章 物理攻击与硬件设计安全（4 学时）**
-- 6.1 物理攻击概述：功耗与电磁泄露、故障注入的基本机理；物理接触能力、故障模型和攻击条件；与微架构侧信道的区别；
-- 6.2 硬件设计及供应链风险：硬件木马的触发与载荷、第三方 IP 和制造测试环节的信任问题；调试与测试接口暴露，以及密钥和敏感状态保护；
-- 6.3 防护与验证：冗余检测、错误检测、安全状态恢复和调试访问控制；设计审查、测试与追溯的作用和局限，强调单项检查不构成完整可信证明；
-- 重点为物理与设计层威胁模型及对应防护；难点为区分随机故障和恶意扰动，以及检测能力与成本之间的取舍。以公开案例、简化故障模型和防护方案讨论为主，不另设设备攻击实验。支撑目标 2、3。
-
-**第 7 章 可信计算与硬件安全机制（4 学时）**
-- 7.1 硬件信任根与启动链：可信根、密钥存储和基础密码功能；安全启动与度量启动的区别；启动链验证、更新与回滚风险；
-- 7.2 可信执行与远程证明：可信执行环境的隔离目标、可信计算基和远程证明过程；证明结果的含义与局限；侧信道和不可信外设带来的影响；
-- 7.3 异构系统可信边界（◐ 昇腾对照）：CPU 与 AI 处理器协同中的模型、输入及中间数据保护；设备内存、可信 I/O、密钥释放与状态清理；软件、固件和硬件的协同责任；
-- 重点为信任链、隔离和证明机制；难点为区分身份或状态证明与运行期安全保证，分析主机侧保护无法自动覆盖设备侧的原因。通过启动链、证明流程和异构系统结构图进行案例分析。支撑目标 1、2、3。
-
-**第 8 章 体系结构与硬件安全综合设计（4 学时）**
-- 8.1 从需求到设计：把资产保护、访问范围、异常行为和性能约束转化为可验证要求；选择隔离、访问检查及状态清理的实现位置；
-- 8.2 软硬件协同验证：功能基线、边界测试、异常与复位测试、回归测试；采用仿真和观测数据解释设计差异，并说明测试覆盖范围；
-- 8.3 综合方案评价：结合教学 AI 加速器的前期改动，比较防护效果、执行周期、吞吐率及资源代价；讨论失败用例、替代方案和剩余风险；
-- 重点为安全需求、设计实现和验证证据的对应；难点为在有限资源下兼顾保护效果与性能，并避免把测试通过等同于无条件安全。结合方案评议、实验 4 及大作业汇报。支撑目标 2、3、4。
-
-### 4.3 第 4 章教学安排与理论讲义（● 昇腾/CANN 主讲章，8 课时）
-
-> 本节承载第 4 章授课交付：**课时安排与内容要点**见 4.3.1，**理论讲义（PPT）按课时映射**见 4.3.2；每课时实践（cann-learning-hub 承载）见 5.2，章末结业大作业（CANNJudge 承载）见 6.1。
-
-#### 4.3.1 课时安排与内容要点
-
-| 课时 | 主题 | 内容要点 | 深度 |
-|------|------|---------|------|
-| 1 | **AI 时代对体系结构的挑战——为什么需要异构计算？** | ① AI 大模型对计算和存储的新诉求：计算维度——大规模矩阵乘主导、算力与能效需求指数级增长；存储维度——海量权重与 KV Cache 的带宽 / 容量压力；算子 DAG 与算力—带宽失配（Roofline 视角）；② 传统 CPU 架构为何无法应对：通用核晶体管大量分配给 Cache 与控制、缓存层次对大模型权重流失效、功耗墙与 Amdahl 定律限制，缓存一致性与同步开销对多核并行的制约（传统并行知识点在此融入）；结论：负载分化驱动架构演进，异构计算 = CPU 指挥、专用加速器演奏 | ◐ |
-| 2 | **业界主流的异构处理器与编程模型——GPU/NPU、SPMD+SIMD 与 SIMT** | ① 主流异构处理器介绍：GPU（SIMT 执行模型：warp 锁步、海量线程容忍延迟、分支发散代价、隐式硬件管理）、NPU（DSA 思想、面向 AI 负载的专用设计与显式软件管理），CPU/GPU/NPU 执行特征与设计取舍对照；② SPMD 编程模型（单程序多副本、"CPU 指挥、NPU 演奏"的 Host—Device 异构协作）以及 SIMD 和 SIMT 介绍 | ◐ |
-| 3—4 | **面向 AI 负载的 NPU 架构设计——计算单元、存储单元与搬运单元** | 以 **Ascend 950** 为教学实例，详解面向 AI 负载的设计逻辑（含 A2/A3 → 950 演进脉络，"负载提出问题、架构给出答案"）：**计算单元**——三核异构（Cube 矩阵 / Vector 矢量 / Scalar 标量），Cube 矩阵计算与数据对齐、GEMV 专用优化、低比特与 MX 数据格式，Vector 单元"一个单元、两副执行面孔"（Memory 矢量 / Reg 矢量），对照第 2 章运算部件与数据通路；**存储单元**——从硬件 Cache 到软件管理：L0A/L0B/L0C ↔ L1 ↔ UB ↔ GM 多级层次（对照 3.1 节"Cache 与显式管理缓冲的区别"）、950 新增 SIMD Reg File、多级存储间的一致性与同步原语（呼应传统缓存一致性知识点）；**数据搬运**——数据通路与搬运流水（MTE/DMA）、多维张量搬运与布局变换（ND/NZ）、地址对齐、Fixpipe 不止搬出数据、双缓冲流水（流水线思想的数据块级重现）；计算能力与存储带宽的匹配（数据分块、片上缓冲、复用）；（安全锚点：共享片上资源的可观测状态与隔离边界，为第 5 章铺垫） | **●** |
-| 5 | **如何使用 NPU：CANN 异构计算架构介绍** | 面向"如何使用 NPU"，CANN 架构提供哪些能力：分层软件栈总览（框架适配 torch_npu / MindSpore → 图引擎 GE → 算子库 / 加速库 → 运行时与驱动）；**面向不同开发者的多级入口**：框架用户（一行接入）→ 图 / 算子库用户（现成算子）→ 自定义算子开发者（Ascend C）——"同一底盘配不同变速箱"；Host—Device 协同：任务下发、设备内存管理、同步机制（对接实验 1 接口观测）；（安全锚点：主机与设备共享数据的访问范围与生命周期，呼应 3.3 节、铺垫第 7 章 7.3） | **●** |
-| 6—7 | **NPU 的算子编程——Ascend C 算子编程语言** | 如何基于 NPU 自定义开发计算任务：**Ascend C 以 SIMD 为主、SIMT 为辅的编程模型**：SIMD 核函数、SIMT 核函数与混合编程；**编程 API**：Tensor API、C API介绍与选型；**Reg 矢量与矩阵编程**：Reg 矢量编程、矩阵编程；矢量算子全流程跟练：Host 初始化 → DataCopy 搬入 → 计算 → 搬出；**架构到代码的映射**：每条语句驱动哪个硬件单元、数据流经哪级存储——课时 3—4 架构概念的代码落地 | **●** |
-| 8 | **Ascend C 算子调试调优实践与案例解析** | 如何对算子进行调试调优：调试调优流程与工具（精度比对；剖析采集 → 单元利用率 / 流水图 → 瓶颈定位 → 优化验证）；优化方法论：Tiling 分块（UB 容量约束）、双缓冲流水、访存优化（对齐 / 布局 / 融合）；**Ascend C SIMD 与 SIMT 算子调试调优案例分析**：典型算子优化前后对照（瓶颈 → 改动 → 数据证据）；收束全章：体系结构原理 → Ascend 950 架构 → Ascend C 编程 → 观测优化的证据闭环 | **●** |
-
-#### 4.3.2 理论讲义（PPT）按课时映射
-
-| 课时 | 主题 | 教材 PPT（按课时选用） |
-|------|------|----------------------|
-| 1 | AI 时代对体系结构的挑战——为什么需要异构计算？ | 待补充 |
-| 2 | 业界主流的异构处理器与编程模型——GPU/NPU、SPMD+SIMD 与 SIMT | 待补充 |
-| 3—4 | 面向 AI 负载的 NPU 架构设计——计算单元、存储单元与搬运单元 | 待补充 |
-| 5 | 如何使用 NPU：CANN 异构计算架构介绍 | 待补充 |
-| 6—7 | NPU 的算子编程——Ascend C 算子编程语言 | 待补充 |
-| 8 | Ascend C 算子调试调优实践与案例解析 | 待补充 |
-
-> **讲义组织说明**：① 课时 1—7 可整体替换为单讲义《算力之源：AI 负载、昇腾架构与 Ascend C 编程》（111 页，位于 05_npu_architecture 目录，贯通负载 → 架构 → 编程主题）；② 讲义以 **Ascend 950 路线**为主（与课时 3—4 架构实例一致），实验环境为 Atlas A2/A3 时辅以 [a2a3 路线](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/) 对照；③ 讲义版本与实验环境 CANN 版本按开课平台配套版本对齐（源大纲要求，开课前试做并固定）。
+| Part | Chapters | Lecture Hours | Content Thread | Interleaved Labs |
+|------|----------|---------------|----------------|------------------|
+| **Part I: Computer Architecture Fundamentals** | Chapters 1–4 | 28 | Instruction execution → Microarchitecture → Memory protection → Parallel & heterogeneous computing (Chapter 4 is the **● Ascend/CANN Core Lecture Chapter**, 8-hour progression: why heterogeneous → SPMD/SIMD/SIMT → Ascend 950 architecture → CANN → Ascend C → tuning practice) | Lab 2 First Half (Ch. 3), Lab 1 + Lab 3 (Ch. 4) |
+| **Part II: Hardware Security Threats & Trusted Protection** | Chapters 5–7 | 16 | Microarchitectural side channels & transient execution → Physical attacks & supply chain → Root of trust / trusted execution / **heterogeneous trusted boundaries** | Lab 2 Second Half (Ch. 5) |
+| **Part III: Integrated Design** | Chapter 8 | 4 | Closed loop from security requirements → design implementation → verification evidence & solution evaluation | Lab 4 |
 
 ---
 
-## 五、每节课的实践内容（实验 16 学时 ＋ cann-learning-hub 跟练）
+## III. Prerequisites
 
-> 课程实践由两部分构成：**四项课程实验**（16 学时，昇腾实机 + RTL 仿真，计入成绩）与**第 4 章课时级跟练**（cann-learning-hub Notebook，随课配对，不计单独成绩）。实验形成证据链：**运行基线（实验 1）→ 瓶颈与风险证据（实验 2）→ 设计差异（实验 3）→ 回归结果（实验 4）**。实验 1 独立完成；实验 2—4 原则上每组不超过 4 人，轮换承担分析、设计和验证；各成员接受个人问答，并提交自己承担工作的记录。
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-### 5.1 课程实验总览（实验 1—4，16 学时）
+| Category | Requirements |
+|----------|--------------|
+| Programming & Systems | Principles of Programming; Foundations of Computer Systems 1 & 2 (machine-level representation and execution) |
+| Digital Logic | Digital Logic and Digital Systems; ability to read simple assembly and hardware description languages |
+| Bridging Mechanism | Previously learned logic minimization, basic modules, and syntax are reviewed via pre-class diagnostics; AI task background is supplemented using instructor-provided examples rather than making the elective *Neural Networks and Deep Learning* a hard prerequisite |
 
-| 实验 | 学时 | 对应章 | 内容 | 占总评 | CANN/昇腾相关 |
-|------|------|--------|------|--------|--------------|
-| 实验 1 昇腾运行基线与接口观测 | 2 | 第 4 章 | 独立使用教师预配置的昇腾/CANN 环境运行小矩阵或向量样例，校验输出，记录输入形状、类型、误差规则和环境版本，绘制 Host—Device 数据流，标明设备内存与同步操作 | 3% | **● 全程昇腾/CANN** |
-| 实验 2 存储瓶颈与共享资源风险分析 | 4（2＋2） | 第 3、5 章 | 前半（第 3 章 2 学时）：预置教学加速器模型，固定任务与时钟假设，改变缓冲容量或访存延迟，记录等待周期和计算利用率，提出实验 3 可验证的改进假设；后半（第 5 章 2 学时）：教学缓存模型或公开/合成轨迹，分析计时差异，结合文献建立威胁模型并评价一种防护 | 4% | ◐（缓冲/访存模型即 NPU 存储层次教学化） |
-| 实验 3 教学AI加速器设计改进 | 6（2＋2＋2） | 第 4 章 | 分组在已跑通的教学 RTL 基线上：复现基线、检查瓶颈假设并确定修改点 → 修改缓冲组织或调度控制 → 核对输出、尾块、停顿和复位，对照总周期与等待周期；资源代价用缓冲位数、状态开销或综合报告说明 | 8% | ◐（双缓冲/调度 = NPU 数据搬运思想教学化） |
-| 实验 4 访问约束与安全回归验证 | 4（2＋2） | 第 8 章 | 前 2 学时在给定接口框架中为实验 3 设计补充一项地址范围或非法状态检查，验证合法、越界、复位及异常响应；后 2 学时执行功能与性能回归，交叉复现结果，并结合第 7 章可信计算机制说明保护边界 | 5% | ○（保护边界讨论可引异构可信边界案例） |
+### 3.2 Domain Prerequisites (No Hard Requirement)
 
-### 5.2 第 4 章每课时实践（cann-learning-hub 承载）
+- No prior AI / LLM background is required — Chapter 4 Ascend examples are provided by the instructor, allowing students to analyze dataflow directly from the examples;
+- Prior to Lab 1, students are recommended to preview [quick_start/cann_basics](../../quick_start/cann_basics/) (`02_what_is_npu`, `03_what_is_cann`, ~30 minutes) to establish basic NPU/CANN vocabulary.
 
-> 每课时实践由 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) 的跟练 Notebook 承载，与理论课配对；实机资源不足时按源大纲以"分析替代"处理并明示。
+### 3.3 Environment Prerequisites
 
-| 课时 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
-|------|---------|---------|------------------------------|
-| 1—2 | NPU 架构认知与"CPU 困境"实测 | 课堂交互式走读：为什么需要 NPU / CPU vs NPU 算力差距 / NPU vs GPU 架构对比；课后实测 CPU vs NPU 矩阵乘性能对比，用数据印证课时结论 | 课堂：[quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu`；课后：`04_npu_practice` 第 1—2 题 |
-| 3—4 | AI Core 内部结构观测 | 走读 NPU 内部结构与 AI Core 三要素（计算 / 存储 / 控制单元）及多核并行小节，对照课时讲解标注多级存储层次；查看 NPU 实时状态 | [quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu` 第 5—7 节 |
-| 5 | 首次算子 API 调用（**＝课程实验 1 上机环节**） | 按单算子 API 全流程调用算子：ACL 初始化 → 申请内存 → 传输数据 → 构造 Tensor → 执行 → 同步等待 → 释放资源，记录 Host—Device 数据流；实验 1 提交运行记录与接口图 | [quick_start/first_operator_api_call](../../quick_start/first_operator_api_call/) |
-| 6—7 | 首个 Ascend C 自定义算子 | Add 类矢量算子全流程跟练：tiling 结构体 → 核函数类 → CopyIn/Compute/CopyOut → 编译运行与结果比对；进阶变体：静态 Tensor 矢量算子、SIMT 与混合编程一瞥 | 跟练：[quick_start/first_custom_operator](../../quick_start/first_custom_operator/)；进阶：[tutorials/ascendc_operator_development_light/02_AscendC_basic](../../tutorials/ascendc_operator_development_light/02_AscendC_basic/)（Add 核函数 / 矢量算子 / 练习） |
-| 8 | 算子调试调优初体验 | 精度比对与算子调试流程；性能剖析：采集 → 单元利用率 / 流水图 → 定位一处可优化点并说明依据 | [tutorials/ascendc_operator_development_light/04_debug](../../tutorials/ascendc_operator_development_light/04_debug/)；进阶：[tutorials/ascendc_operator_development/08_performance_optimization](../../tutorials/ascendc_operator_development/08_performance_optimization/) |
-
-### 5.3 实验要点与约束
-
-- **实验 1**：重点为建立可重复基线，难点为区分计算与传输阶段；安装及账号准备课前完成；提交运行记录和接口图（上机载体见 5.2 课时 5 行：`quick_start/first_operator_api_call`）；
-- **实验 2**：两次开展分别对应第 3、5 章；须分别说明模型与适用条件，提交对照数据、瓶颈假设和风险分析；
-- **实验 3**：教师预选改动范围；双缓冲选题须具备独立搬运与计算接口；提交设计前后结构、可定位代码或硬件配置差异及回归测试；
-- **实验 4**：访问检查仅用于证明所测试约束，不等同于完整 TEE 验证；提交检查逻辑、测试矩阵、周期代价和个人说明；
-- **共性纪律**：固定输入与测量条件，保留对照数据与原始记录；昇腾耗时、RTL 周期和 FPGA 结果分别报告，不直接跨平台排名；不以预期提速替代实测结论；安全实验限于教学授权环境、公开样例或合成数据。
+- **Lab 1 (Ascend Physical Hardware)**: The instructor pre-tests and pins the CANN and driver versions, authorized compute quota, and available time slots; installation and account setup are completed before class. Physical execution uses on-campus or remote Ascend environments; if only instructor-recorded execution traces can be provided, this must be explicitly labeled as an analytical substitute rather than student hands-on hardware operation;
+- **Labs 2–4 (Simulation Environment)**: The instructor pre-provides a verified simplified RTL baseline, modification interfaces, and test suites; instructional hardware modifications and boundary tests are completed by students in simulation, with FPGA available for optional advanced verification;
+- **Measurement Discipline**: Performance comparisons must fix inputs, warm-up procedures, and repeated measurement rules, preserving raw logs and statistical results; Ascend latency, RTL cycle counts, and FPGA results must be reported separately without direct cross-platform ranking; TEE and physical side-channel case studies are selected according to actual hardware availability.
 
 ---
 
-## 六、课后习题与作业
+## IV. Teaching Schedule and Lecture Notes (PPT) (48 Lecture Hours · 8 Chapters)
 
-> 作业体系分两层：**第 4 章章末结业大作业**（CANNJudge 承载，三档）建立算子开发能力基线并对接课程大作业方向（6.1）；**课程设计与课外大作业**（不占课内学时）为全课程最终产出（6.2）。按源大纲"同一评分点不重复计分"原则衔接。
+> Overall Teaching Requirement: In the architecture portion, students must be able to explain datapaths and perform quantitative analysis; in the hardware security portion, students must be able to explain attack preconditions, leakage or fault mechanisms, protection boundaries, and mitigation overheads. Case studies and labs must clearly distinguish between instructional models and production hardware.
+> Lecture Notes Plan: Chapters 1–3 and 5–8 retain existing course lecture notes (see textbook references in each chapter's key points); **Chapter 4 is the ● Ascend/CANN Core Lecture Chapter**, with class-hour scheduling in Section 4.3.1 and per-hour PPT mapping in Section 4.3.2.
 
-### 6.1 第 4 章章末结业大作业（CANNJudge 承载）
+### 4.1 Chapter Overview
 
-> 章末结业大作业课外完成，形成第 4 章学习闭环：**必选档建立算子开发能力基线，可选档对接课程课外大作业的"性能改进 / 可信边界"深化方向**。按源大纲"同一评分点不重复计分"原则：作业 1 建议计入课堂练习与案例讨论（10%）通道，作业 2/3 作为课外大作业（20%）的选题素材。CANNJudge 题目链接待平台上线后补充。
+| Ch. | Hours | Topic | Core Sections | CANN/Ascend Depth |
+|-----|-------|-------|---------------|-------------------|
+| 1 | 4 | Introduction to Computer Architecture and Hardware Security | Abstraction layers & interfaces; evaluation methods; fundamentals of hardware security | ○ (Performance metrics may cite NPU TOPS/W) |
+| 2 | 8 | Instruction Set Architecture and Processor Microarchitecture | ISA & program execution; datapath & pipelining; instruction-level parallelism; privileges & exceptions | ○ |
+| 3 | 8 | Memory Systems and Access Protection | Memory hierarchy; virtual memory & protection; I/O & device access; memory performance & security constraints | ◐ (Hardware-managed Cache vs. NPU explicitly managed buffer comparison, optional) |
+| **4** | **8** | **Parallel and Heterogeneous Computing Architecture** | **● Ascend/CANN Core Lecture Chapter (8 hours)**: AI LLM demands & CPU bottlenecks; GPU/NPU & SPMD+SIMD/SIMT; **Ascend 950 architecture design** (compute / memory / data movement units); CANN heterogeneous computing architecture (for different developer personas); Ascend C operator programming (SIMD-primary, SIMT-auxiliary; Tensor/C API; Reg vector & matrix); debugging and performance tuning practice & case studies | **● (Core lecture in Hours 3–8, ~6 hours; detailed plan in Section 4.3)** |
+| 5 | 8 | Microarchitectural Side Channels and Transient Execution Security | Microarchitectural side channels; transient execution risks; mitigations & evaluation | ◐ (Leakage risks in AI workloads) |
+| 6 | 4 | Physical Attacks and Hardware Design Security | Overview of physical attacks; hardware design & supply chain risks; countermeasures & verification | — |
+| 7 | 4 | Trusted Computing and Hardware Security Mechanisms | Hardware root of trust & boot chain; trusted execution & remote attestation; **trusted boundaries in heterogeneous systems** | ◐ (Section 7.3: CPU and AI processor collaborative protection) |
+| 8 | 4 | Integrated Design of Computer Architecture and Hardware Security | From requirements to design; hardware-software co-verification; comprehensive solution evaluation | ○ (Evaluation materials may cite Ascend comparative data) |
 
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| 作业 1 · 矢量算子功能跑通 | **必选** | 用 Ascend C 开发矢量算子 **`sigmoid`**，功能跑通 | CANNJudge 判题通过（正确性门禁：多形状 / 多类型 / 精度达标） |
-| 作业 2 · 算子性能优化 | 可选（性能方向） | 对结业算子（或实验 3 的教学加速器改动）持续优化：Tiling 分块 / 双缓冲 / 访存优化，产出前后对照数据 | 性能提升数据 ＋ 优化路径剖析（profiling 证据 ＋ 改动说明）——可作课程大作业"性能改进"方向素材 |
-| 作业 3 · 接口与信任边界分析报告 | 可选（安全方向 · 本课特色） | 基于作业 1 与实验 1 的运行记录，标注 Host—Device 数据流的设备内存访问范围、数据生命周期、同步点与信任边界；结合第 5/7 章分析一处共享资源或接口的安全约束及防护思路 | 威胁模型三要素（资产 / 攻击面 / 信任边界）齐备与边界标注完整性——可作课程大作业"可信边界"方向素材 |
+### 4.2 Teaching Key Points for Chapters 1–3 and 5–8
 
-### 6.2 课程设计与课外大作业（不占课内学时）
+**Chapter 1: Introduction to Computer Architecture and Hardware Security (4 Hours)**
+- 1.1 Architectural Layers and Interfaces: ISA, microarchitecture, and hardware implementation; composition of processors, memory, and peripherals; responsibility boundaries between software and hardware;
+- 1.2 Architectural Evaluation Methods: Execution time, CPI, throughput, speedup, and Amdahl's Law; fundamentals of performance, power, and resource overhead; benchmark workloads and fair comparison conditions;
+- 1.3 Fundamental Issues in Hardware Security: Confidentiality, integrity, and availability; assets, attack surfaces, attacker capabilities, and trust boundaries; security risks across design, fabrication, deployment, and runtime stages;
+- Key focus: architectural layers, performance models, and threat models; main challenge: translating abstract security goals into concrete hardware states, interfaces, and protection conditions. Taught via structural diagram analysis and quantitative exercises. Supports Objectives 1 and 2.
 
-- 不单列课程设计课内学时；大作业在四项实验基础上，选择**性能改进、访问隔离或可信边界**之一深化，新增一种工作负载、边界条件或防护对照，形成迭代设计报告；
-- 所有组均须完成实验 3 的硬件改动；案例方向的大作业也须提供模型或数据验证；
-- 实验考核给定任务的完成与复现，大作业考核新增问题、方案推演和扩展证据，同一评分点不重复计分；
-- 提交环境说明、设计差异、前后对照、失败用例及个人贡献；评分标准：新增问题及基线 20 分、方案与实现 30 分、对照验证及取舍 30 分、报告和引用 20 分。
+**Chapter 2: Instruction Set Architecture and Processor Microarchitecture (8 Hours)**
+- 2.1 ISA and Program Execution: Using MiniMIPS32 from Wei Jizeng's textbook as an instructional case study to explain registers, instruction encoding, addressing modes, memory access, and control transfer; tracing machine state changes from simple programs;
+- 2.2 Datapath and Pipelining: Functional units, register files, and control logic; single-cycle vs. pipelined processors; structural, data, and control hazards, along with forwarding (bypassing), stalling, and branch prediction;
+- 2.3 Instruction-Level Parallelism (ILP): Core concepts of superscalar execution, out-of-order execution, register renaming, speculative execution, and in-order commit; distinction between architectural state and microarchitectural state;
+- 2.4 Privileges and Exceptions: Privilege levels, exceptions and interrupts, context switching, precise exceptions, and permission checks; understanding isolation requirements during processor state transitions;
+- Key focus: instruction semantics, pipeline control, and privilege isolation; main challenge: explaining instruction commit and state rollback, as well as the relationship between performance optimizations and security boundaries. Uses *Computer System Design (Volume I)* as the primary case study, employing instruction tracing, block diagrams, and waveform analysis; based on provided models without requiring a full CPU built from scratch. Supports Objectives 1, 2, and 4.
+
+**Chapter 3: Memory Systems and Access Protection (8 Hours)**
+- 3.1 Memory Hierarchy: Locality, cache mapping, replacement, and write policies; hit rate, AMAT, capacity, and bandwidth constraints; differences between hardware-managed caches and explicitly managed buffers;
+- 3.2 Virtual Memory and Protection: Address translation, page tables, TLB, page faults, and read/write/execute permissions; process address spaces and shared memory; coordination between permission checks and address translation;
+- 3.3 I/O and Device Access: Buses and memory-mapped I/O, interrupts, and DMA; address translation and isolation roles of the IOMMU; access scope and lifecycle when Host and Device share data;
+- 3.4 Memory Performance and Security Constraints: Data reuse, buffer organization, and memory contention; observable states in shared resources; impact of isolation strategies on hit rate, bandwidth, and latency;
+- Key focus: memory hierarchy analysis and address access protection; main challenge: distinguishing address-space isolation from microarchitectural resource isolation, and explaining the provenance and boundaries of device access permissions. Combines address translation exercises, memory access traces, and the first half of Lab 2. Supports Objectives 1, 2, and 4.
+
+**Chapter 5: Microarchitectural Side Channels and Transient Execution Security (8 Hours)**
+- 5.1 Microarchitectural Side Channels: Observable states in shared caches, branch predictors, and other shared resources; timing differences and information leakage; attack preconditions, noise, confounding factors, and evidential boundaries;
+- 5.2 Transient Execution Risks: Speculative execution, permission checks, speculation windows, and microarchitectural residue; understanding through classic public disclosures how observable effects can persist even after architectural state rollback;
+- 5.3 Mitigations and Evaluation: Core strategies including resource isolation, partitioning, state flushing, serialization, and data-oblivious implementation; security coverage vs. performance overhead; discussing leakage risks of models and intermediate tensors in AI workloads;
+- Key focus: microarchitectural states and leakage pathways; main challenge: distinguishing correlation, exploitable leakage evidence, and complete attack conclusions, and assessing whether a mitigation is sufficient for a specific architecture. Uses guided literature reading, execution trace walkthroughs, and the second half of Lab 2. Supports Objectives 2, 3, and 4.
+
+**Chapter 6: Physical Attacks and Hardware Design Security (4 Hours)**
+- 6.1 Overview of Physical Attacks: Fundamental mechanisms of power/electromagnetic side-channel leakage and fault injection; physical access capabilities, fault models, and attack conditions; distinctions from microarchitectural side channels;
+- 6.2 Hardware Design and Supply Chain Risks: Triggers and payloads of hardware Trojans; trust issues in third-party IP and fabrication/testing stages; exposure of debug and test interfaces, and protection of keys and sensitive states;
+- 6.3 Countermeasures and Verification: Redundancy checking, error detection, secure state recovery, and debug access control; roles and limitations of design review, testing, and traceability, emphasizing that no single check constitutes a complete proof of trust;
+- Key focus: physical and design-layer threat models and corresponding countermeasures; main challenge: distinguishing random faults from malicious perturbations, and balancing detection capability against cost. Taught primarily through public case studies, simplified fault models, and mitigation discussions; no separate hardware attack lab is scheduled. Supports Objectives 2 and 3.
+
+**Chapter 7: Trusted Computing and Hardware Security Mechanisms (4 Hours)**
+- 7.1 Hardware Root of Trust and Boot Chain: Root of trust, key storage, and foundational cryptographic primitives; distinction between Secure Boot and Measured Boot; boot chain verification, updates, and rollback risks;
+- 7.2 Trusted Execution and Remote Attestation: Isolation goals of Trusted Execution Environments (TEEs), Trusted Computing Base (TCB), and remote attestation workflows; meaning and limitations of attestation quotes; impact of side channels and untrusted peripherals;
+- 7.3 Trusted Boundaries in Heterogeneous Systems (◐ Ascend Comparison): Protection of models, inputs, and intermediate data in CPU–AI processor collaboration; Device memory, trusted I/O, key release, and state sanitization; collaborative responsibilities across software, firmware, and hardware;
+- Key focus: chain of trust, isolation, and attestation mechanisms; main challenge: distinguishing identity/state attestation from runtime security guarantees, and analyzing why Host-side protection cannot automatically cover the Device side. Uses boot chains, attestation flows, and heterogeneous system block diagrams for case analysis. Supports Objectives 1, 2, and 3.
+
+**Chapter 8: Integrated Design of Computer Architecture and Hardware Security (4 Hours)**
+- 8.1 From Requirements to Design: Translating asset protection, access scope, exception behavior, and performance constraints into verifiable specifications; choosing implementation locations for isolation, access checks, and state sanitization;
+- 8.2 Hardware-Software Co-Verification: Functional baselines, boundary testing, exception and reset testing, and regression testing; using simulation and observational data to explain design differences and articulate test coverage;
+- 8.3 Comprehensive Solution Evaluation: Building on earlier modifications to the instructional AI accelerator to compare protection effectiveness, execution cycles, throughput, and resource overhead; discussing failure cases, alternative designs, and residual risks;
+- Key focus: traceability across security requirements, design implementation, and verification evidence; main challenge: balancing protection and performance under constrained resources while avoiding conflating passing tests with unconditional security. Combines design reviews, Lab 4, and capstone project presentations. Supports Objectives 2, 3, and 4.
+
+### 4.3 Chapter 4 Teaching Schedule and Lecture Notes (● Ascend/CANN Core Lecture Chapter, 8 Hours)
+
+> This section delivers Chapter 4 instruction: **class-hour schedule and content points** are in Section 4.3.1, and **per-hour lecture PPT mapping** is in Section 4.3.2; per-hour hands-on practice (hosted on cann-learning-hub) is in Section 5.2, and the end-of-chapter capstone project (hosted on CANNJudge) is in Section 6.1.
+
+#### 4.3.1 Class-Hour Schedule and Content Points
+
+| Hour | Topic | Key Content Points | Depth |
+|------|-------|--------------------|-------|
+| 1 | **Architectural Challenges in the AI Era — Why Do We Need Heterogeneous Computing?** | ① New compute and memory demands of AI LLMs: Compute dimension — dominance of large-scale matrix multiplication, exponential growth in compute and energy-efficiency demands; Memory dimension — bandwidth and capacity pressure from massive weights and KV Cache; operator DAGs and compute-to-bandwidth mismatch (Roofline perspective); ② Why traditional CPU architectures fall short: general-purpose cores devote vast transistor budgets to caches and control logic, cache hierarchies fail on streaming LLM weights, power wall and Amdahl's Law limits, and cache coherence/synchronization overheads constrain multicore scaling (integrating traditional parallelism concepts); Conclusion: workload divergence drives architectural evolution; heterogeneous computing = CPU orchestrates, domain-specific accelerator executes | ◐ |
+| 2 | **Mainstream Heterogeneous Processors and Programming Models — GPU/NPU, SPMD+SIMD, and SIMT** | ① Overview of mainstream heterogeneous processors: GPU (SIMT execution model: warp lockstep execution, massive multithreading for latency hiding, branch divergence penalty, implicit hardware management) vs. NPU (DSA philosophy, specialized design for AI workloads, explicit software management), comparing execution characteristics and design trade-offs across CPU/GPU/NPU; ② Introduction to the SPMD programming model (Single Program, Multiple Data; Host–Device heterogeneous collaboration where "CPU orchestrates, NPU executes") as well as SIMD and SIMT | ◐ |
+| 3–4 | **AI-Oriented NPU Architecture Design — Compute, Memory, and Data Movement Units** | Using **Ascend 950** as the instructional case study to explain AI-oriented design rationale (including the A2/A3 → 950 evolution: "workloads pose the problems, architecture provides the answers"): **Compute Units** — three-unit heterogeneous core (Cube Unit for matrix / Vector Unit for vector / Scalar Unit for scalar), Cube matrix computation and data alignment, dedicated GEMV optimizations, low-bit and MX data formats, Vector Unit's "one unit, two execution faces" (Memory vector / Reg vector), contrasted with Chapter 2 functional units and datapaths; **Memory Units** — from hardware Cache to software-managed memory: L0A/L0B/L0C ↔ L1 ↔ UB ↔ GM multi-level hierarchy (contrasted with Section 3.1 "Cache vs. explicitly managed buffers"), newly added SIMD Reg File in 950, consistency and synchronization primitives across memory levels (echoing traditional cache coherence); **Data Movement** — datapaths and movement pipelines (MTE/DMA), multi-dimensional tensor transfer and layout transformation (ND/NZ), address alignment, Fixpipe doing more than writing out data, double buffering pipeline (block-level manifestation of pipelining); matching compute capability with memory bandwidth (tiling, on-chip buffering, data reuse); (Security anchor: observable states and isolation boundaries of shared on-chip resources, paving the way for Chapter 5) | **●** |
+| 5 | **How to Use an NPU: Introduction to the CANN Heterogeneous Computing Architecture** | Addressing "how to use an NPU," capabilities provided by CANN: layered software stack overview (framework adapters torch_npu / MindSpore → Graph Engine GE → operator libraries / acceleration libraries → runtime and driver); **multi-tier entry points for different developers**: framework users (one-line integration) → graph/operator library users (off-the-shelf operators) → custom operator developers (Ascend C) — "one chassis with different transmissions"; Host–Device collaboration: task dispatch, device memory management, synchronization mechanisms (aligning with Lab 1 interface observation); (Security anchor: access scope and lifecycle of Host–Device shared data, echoing Section 3.3 and preparing for Section 7.3) | **●** |
+| 6–7 | **Operator Programming on NPU — The Ascend C Operator Programming Language** | Developing custom compute tasks on an NPU: **Ascend C programming model (SIMD-primary, SIMT-auxiliary)**: SIMD kernel functions, SIMT kernel functions, and hybrid programming; **Programming APIs**: introduction and selection of Tensor API vs. C API; **Reg Vector and Matrix Programming**: Reg vector programming and matrix programming; end-to-end guided walkthrough of a vector operator: Host initialization → DataCopy move-in → Compute → CopyOut; **Architecture-to-code mapping**: which hardware unit each statement drives and which memory hierarchy level data traverses — grounding Hours 3–4 architectural concepts in code | **●** |
+| 8 | **Ascend C Operator Debugging, Performance Tuning Practice, and Case Analysis** | How to debug and tune operators: debugging/tuning workflow and tools (accuracy verification; profiling capture → unit utilization / pipeline timeline → bottleneck localization → optimization verification); optimization methodology: tiling (under UB capacity constraints), double buffering pipeline, memory access optimization (alignment / layout / fusion); **Ascend C SIMD and SIMT operator debugging & tuning case studies**: before/after comparisons of representative operators (bottleneck → modification → quantitative evidence); Chapter wrap-up: closing the evidence loop from architecture principles → Ascend 950 architecture → Ascend C programming → observation and optimization | **●** |
+
+#### 4.3.2 Lecture Notes (PPT) Mapping by Class Hour
+
+| Hour | Topic | Course PPT (Selected by Hour) |
+|------|-------|-------------------------------|
+| 1 | Architectural Challenges in the AI Era — Why Do We Need Heterogeneous Computing? | TBD |
+| 2 | Mainstream Heterogeneous Processors and Programming Models — GPU/NPU, SPMD+SIMD, and SIMT | TBD |
+| 3–4 | AI-Oriented NPU Architecture Design — Compute, Memory, and Data Movement Units | TBD |
+| 5 | How to Use an NPU: Introduction to the CANN Heterogeneous Computing Architecture | TBD |
+| 6–7 | Operator Programming on NPU — The Ascend C Operator Programming Language | TBD |
+| 8 | Ascend C Operator Debugging, Performance Tuning Practice, and Case Analysis | TBD |
+
+> **Lecture Notes Organization**: ① Hours 1–7 may be replaced as a whole by the unified slide deck *The Source of Compute: AI Workloads, Ascend Architecture, and Ascend C Programming* (111 slides, located in the `05_npu_architecture` directory, spanning workloads → architecture → programming); ② The slides primarily follow the **Ascend 950 track** (aligned with the Hours 3–4 architecture case study); when the lab environment runs on Atlas A2/A3, supplement with the [a2a3 track](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/) for comparison; ③ Slide versions and lab CANN versions must be aligned with the course platform version (as required by the source syllabus, pre-tested and pinned before the term starts).
 
 ---
 
-## 七、进一步学习参考
+## V. Per-Session Practical Content (16 Lab Hours + cann-learning-hub Guided Practice)
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| 华为昇腾 CANN 文档 | <https://www.hiascend.com/cann/document> | 源大纲指定参考资料（第 4 章与实验 1） |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（实验 1 样例参考） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（第 4 章课时实践载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材（第 4 章延伸阅读） |
+> Course practice consists of two components: **four formal course labs** (16 class hours, Ascend physical hardware + RTL simulation, graded) and **Chapter 4 per-hour guided practice** (cann-learning-hub Notebooks, paired with lectures, not separately graded). The labs form an evidence chain: **Runtime Baseline (Lab 1) → Bottleneck & Risk Evidence (Lab 2) → Design Diff (Lab 3) → Regression Results (Lab 4)**. Lab 1 is completed individually; Labs 2–4 are completed in groups of at most 4 students in principle, rotating roles across analysis, design, and verification; each member undergoes individual oral questioning and submits logs of their own contributions.
+
+### 5.1 Course Lab Overview (Labs 1–4, 16 Hours)
+
+| Lab | Hours | Mapped Ch. | Content | Weight | CANN/Ascend Relevance |
+|-----|-------|------------|---------|--------|-----------------------|
+| Lab 1: Ascend Runtime Baseline and Interface Observation | 2 | Ch. 4 | Independently run small matrix or vector examples on the instructor-preconfigured Ascend/CANN environment; verify outputs; record input shapes, data types, numerical error rules, and environment versions; diagram the Host–Device dataflow annotating device memory and synchronization operations | 3% | **● Full Ascend/CANN** |
+| Lab 2: Memory Bottleneck and Shared Resource Risk Analysis | 4 (2+2) | Ch. 3, 5 | First half (Ch. 3, 2 hours): Using a pre-built instructional accelerator model with fixed workload and clock assumptions, vary buffer capacity or memory latency, record stall cycles and compute utilization, and formulate a testable improvement hypothesis for Lab 3; Second half (Ch. 5, 2 hours): Using an instructional cache model or public/synthetic traces, analyze timing differences, construct a threat model grounded in literature, and evaluate one mitigation | 4% | ◐ (Buffering/memory model pedagogically mirrors NPU memory hierarchy) |
+| Lab 3: Instructional AI Accelerator Design Improvement | 6 (2+2+2) | Ch. 4 | In groups, working on a verified instructional RTL baseline: reproduce the baseline, check bottleneck hypotheses, and pinpoint modification sites → modify buffer organization or scheduling control → verify outputs, tail blocks, stalls, and reset behavior; compare total cycles and stall cycles; document resource cost via buffer bit-width, state overhead, or synthesis reports | 8% | ◐ (Double buffering/scheduling pedagogically mirrors NPU data movement) |
+| Lab 4: Access Constraints and Security Regression Verification | 4 (2+2) | Ch. 8 | First 2 hours: Add an address-range or illegal-state check to the Lab 3 design within a given interface framework, verifying valid accesses, out-of-bounds accesses, resets, and exception responses; Second 2 hours: Execute functional and performance regression tests, cross-reproduce results, and articulate protection boundaries in conjunction with Chapter 7 trusted computing mechanisms | 5% | ○ (Protection boundary discussion may cite heterogeneous trusted boundary cases) |
+
+### 5.2 Chapter 4 Per-Hour Practice (Hosted on cann-learning-hub)
+
+> Per-hour hands-on practice is delivered via guided Notebooks from [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/), paired with lectures; if physical hardware resources are limited, handle via "analytical substitution" with explicit disclosure as stipulated by the source syllabus.
+
+| Hour | Practice Topic | Practice Content | Practice Path (cann-learning-hub) |
+|------|----------------|------------------|-----------------------------------|
+| 1–2 | NPU Architecture Awareness & "CPU Bottleneck" Benchmark | Interactive in-class walkthrough: Why NPUs / CPU vs. NPU compute gap / NPU vs. GPU architectural comparison; after-class benchmark comparing CPU vs. NPU matrix multiplication performance to empirically validate lecture conclusions | In-class: [quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu`; After-class: `04_npu_practice` Exercises 1–2 |
+| 3–4 | AI Core Internal Structure Observation | Walkthrough of NPU internal architecture, the three core elements of AI Core (Compute / Memory / Control units), and multi-core parallelism; annotate multi-level memory hierarchy alongside lecture material; inspect live NPU status | [quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu` Sections 5–7 |
+| 5 | First Operator API Call (**= Lab 1 Hands-On Session**) | Invoke an operator end-to-end via the single-operator API: ACL initialization → memory allocation → data transfer → Tensor construction → execution → synchronization wait → resource release; record Host–Device dataflow; submit execution logs and interface diagram for Lab 1 | [quick_start/first_operator_api_call](../../quick_start/first_operator_api_call/) |
+| 6–7 | First Ascend C Custom Operator | End-to-end guided walkthrough of an Add-style vector operator: tiling struct → kernel class → CopyIn/Compute/CopyOut → compile, run, and accuracy verification; advanced variants: static Tensor vector operator, glimpse of SIMT and hybrid programming | Guided: [quick_start/first_custom_operator](../../quick_start/first_custom_operator/); Advanced: [tutorials/ascendc_operator_development_light/02_AscendC_basic](../../tutorials/ascendc_operator_development_light/02_AscendC_basic/) (Add kernel / vector operator / exercises) |
+| 8 | First Experience with Operator Debugging and Tuning | Accuracy verification and operator debugging workflow; performance profiling: trace capture → unit utilization / pipeline timeline → pinpoint one optimizable bottleneck and justify with evidence | [tutorials/ascendc_operator_development_light/04_debug](../../tutorials/ascendc_operator_development_light/04_debug/); Advanced: [tutorials/ascendc_operator_development/08_performance_optimization](../../tutorials/ascendc_operator_development/08_performance_optimization/) |
+
+### 5.3 Lab Key Points and Constraints
+
+- **Lab 1**: Focuses on establishing a reproducible baseline; main challenge is distinguishing computation phases from data transfer phases; installation and account setup are completed before class; submit execution logs and interface diagram (hands-on carrier in Section 5.2, Hour 5: `quick_start/first_operator_api_call`);
+- **Lab 2**: Conducted in two sessions corresponding to Chapters 3 and 5; students must separately state models and applicability conditions, submitting comparative data, bottleneck hypotheses, and risk analysis;
+- **Lab 3**: Instructor pre-selects the modification scope; double-buffering topics must feature independent data-movement and compute interfaces; submit pre/post-design diagrams, traceable code or hardware configuration diffs, and regression test results;
+- **Lab 4**: Access checks only prove the specific constraints tested and do not equate to full TEE verification; submit check logic, test matrix, cycle overhead, and individual contribution statements;
+- **Common Discipline**: Fix inputs and measurement conditions, preserving comparative data and raw logs; report Ascend latency, RTL cycle counts, and FPGA results separately without direct cross-platform ranking; never substitute projected speedups for measured results; confine security experiments to authorized instructional environments, public examples, or synthetic data.
+
+---
+
+## VI. Exercises and Assignments
+
+> The assignment system has two tiers: the **Chapter 4 End-of-Chapter Capstone Assignment** (hosted on CANNJudge, three tiers) establishes an operator development competency baseline and bridges into the course capstone directions (Section 6.1); the **Course Design & Extracurricular Capstone Project** (outside scheduled class hours) serves as the final course deliverable (Section 6.2). Both follow the source syllabus principle of "no double-counting of the same grading criterion."
+
+### 6.1 Chapter 4 End-of-Chapter Capstone Assignment (Hosted on CANNJudge)
+
+> Completed outside class to close the Chapter 4 learning loop: **the mandatory tier establishes an operator development baseline, while optional tiers connect to the "performance improvement / trusted boundary" deepening tracks of the extracurricular capstone project**. Following the "no double-counting" rule: Assignment 1 is recommended for the in-class exercises & case discussion channel (10%), while Assignments 2/3 serve as topic materials for the extracurricular capstone project (20%). CANNJudge problem links will be added once the platform is live.
+
+| Assignment | Tier | Content | Assessment Criteria |
+|------------|------|---------|---------------------|
+| Assignment 1 · Functional Vector Operator | **Mandatory** | Develop the **`sigmoid`** vector operator in Ascend C and verify functional correctness | Pass CANNJudge auto-grading (correctness gate: multiple shapes / data types / precision threshold met) |
+| Assignment 2 · Operator Performance Optimization | Optional (Performance Track) | Further optimize the capstone operator (or the Lab 3 instructional accelerator modification): tiling / double buffering / memory access optimization, producing before/after comparative data | Performance speedup data + optimization path analysis (profiling evidence + modification rationale) — usable as material for the "performance improvement" capstone track |
+| Assignment 3 · Interface and Trust Boundary Analysis Report | Optional (Security Track · Course Specialty) | Based on execution logs from Assignment 1 and Lab 1, annotate Device memory access ranges, data lifecycles, synchronization points, and trust boundaries along the Host–Device dataflow; combine Chapters 5 and 7 to analyze security constraints and mitigation ideas for one shared resource or interface | Completeness of threat model triad (assets / attack surfaces / trust boundaries) and boundary annotations — usable as material for the "trusted boundary" capstone track |
+
+### 6.2 Course Design and Extracurricular Capstone Project (Outside Class Hours)
+
+- No separate in-class hours are allocated for course design; building on the four labs, students select one of **performance improvement, access isolation, or trusted boundaries** to deepen, adding a new workload, boundary condition, or mitigation comparison to produce an iterative design report;
+- All groups must complete the Lab 3 hardware modification; case-study-oriented capstone projects must also provide model- or data-backed verification;
+- Labs assess completion and reproduction of assigned tasks, whereas the capstone assesses newly introduced problems, design derivation, and extended evidence, without double-counting the same grading criterion;
+- Deliverables: environment specification, design diffs, before/after comparisons, failure cases, and individual contributions; Grading rubric: added problem & baseline (20 pts), design & implementation (30 pts), comparative verification & trade-offs (30 pts), report & citations (20 pts).
+
+---
+
+## VII. Further Reading and References
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| Huawei Ascend CANN Documentation | <https://www.hiascend.com/cann/document> | Designated reference in the source syllabus (Chapter 4 and Lab 1) |
+| Ascend C API Implementation & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, operator reference implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Domain Sample Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation examples (Lab 1 sample reference) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (Chapter 4 per-hour practice carrier) |
+| Textbook *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook (Chapter 4 extended reading) |

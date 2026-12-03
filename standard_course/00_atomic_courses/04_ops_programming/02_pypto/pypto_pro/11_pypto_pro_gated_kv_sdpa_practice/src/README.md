@@ -1,8 +1,8 @@
-# 第 11 章示例与优化记录
+# Chapter 11 Examples and Optimization Notes
 
-补同分选块与原始位置 causal 手算；提供稳定选择→第 10 章注意力的完整阶段参考、空可见行 Golden、分层验收与 ratio 计时入口。保留 0/1 跳过和同 Kernel 发布为增量练习。
+Includes tie-breaking block selection and hand-worked causal calculations using original token positions; provides a complete staged reference from stable selection to Chapter 10 attention, a golden reference for empty visible rows, tiered verification, and ratio timing entry points. Retains 0/1 skipping and same-kernel fusion as incremental exercises.
 
-源码依据（相对 PyPTO 仓，基线 eb60d7b）：
+Source code references (relative to the PyPTO repository, baseline `eb60d7b`):
 
 - `python/pypto_pro/language/_simt_api.py`
 - `python/pypto_pro/language/_api.py`

@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 1 章：Add、缩放和线性组合的完整 Kernel 与 Host 验收。
+"""Chapter 1: Complete Kernels and Host Verification for Add, Scale, and Linear Combination.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This round only performs source and static checks; device-side pass or performance results are not yet available.
 """
 
 import logging
@@ -104,7 +104,7 @@ def check_examples():
         if not torch.isfinite(out).all().item():
             raise AssertionError('output must be finite')
         torch.testing.assert_close(out, alpha * x + beta * y, rtol=1e-5, atol=1e-6)
-    LOGGER.info('PASS: 第 1 章三个体验任务')
+    LOGGER.info('PASS: Chapter 1 three hands-on tasks')
 
 
 if __name__ == '__main__':

@@ -1,3 +1,3 @@
-# 2.2 框架基础（L2-01~03、L2-29，共 4 门）
+# 2.2 Framework Basics (L2-01~03, L2-29, 4 Courses)
 
-> 子方向课件素材目录：课程大纲见 [总纲](../../README.md) 2.2 节，目录规划见 [directory.md](../../directory.md)；课程文件（Notebook）按规划落位于 `tutorials/`，本目录存放该方向配套课件素材。
+> Sub-track courseware material directory: see Section 2.2 of the [Master Outline](../../README.md) for the course syllabus and [directory.md](../../directory.md) for the directory layout. Course files (Notebooks) are placed in `tutorials/` as planned; this directory stores companion courseware materials for this sub-track.

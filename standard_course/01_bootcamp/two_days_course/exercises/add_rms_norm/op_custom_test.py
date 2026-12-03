@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-print('[环境准备] 开始', flush=True)
+print('[Environment Setup] Starting', flush=True)
 os.environ.setdefault('QWEN3_1_7B_DOWNLOAD_BACKEND', 'modelscope')
 os.environ['TOKENIZERS_PARALLELISM'] = 'false'
 os.environ.setdefault('ASCEND_RT_VISIBLE_DEVICES', '0')
@@ -67,16 +67,16 @@ INFER_SH = RECIPE_ROOT / 'executor' / 'scripts' / 'infer.sh'
 MODEL_ID = os.environ.get('QWEN3_1_7B_MODEL_PATH') or 'Qwen/Qwen3-1.7B'
 MODEL_SOURCE_HINT = 'local_path' if os.environ.get('QWEN3_1_7B_MODEL_PATH') else os.environ['QWEN3_1_7B_DOWNLOAD_BACKEND']
 
-print('仓库目录 =', REPO_ROOT)
-print('教程目录 =', TUTORIAL_DIR)
-print('运行目录 =', SOURCE_DIR)
-print('recipes 目录 =', RECIPE_ROOT)
-print('YAML 目录 =', RECIPE_CONFIG_DIR)
-print('推理入口 =', INFER_SH)
-print('可见 NPU =', os.environ.get('ASCEND_RT_VISIBLE_DEVICES'))
-print('[环境准备] 完成', flush=True)
+print('Repository root =', REPO_ROOT)
+print('Tutorial dir =', TUTORIAL_DIR)
+print('Working dir =', SOURCE_DIR)
+print('Recipes dir =', RECIPE_ROOT)
+print('YAML dir =', RECIPE_CONFIG_DIR)
+print('Inference entrypoint =', INFER_SH)
+print('Visible NPUs =', os.environ.get('ASCEND_RT_VISIBLE_DEVICES'))
+print('[Environment Setup] Done', flush=True)
 
-print('[Dense RMSNorm 精度检查] 开始')
+print('[Dense RMSNorm Accuracy Check] Starting')
 from qwen3_npu_adaptation import run_add_rmsnorm_precision_check, run_rmsnorm_precision_check
 
 precision_rows = {
@@ -109,14 +109,14 @@ for group_name, group_rows in precision_rows.items():
         row.get('max_abs_diff', row.get('max_norm_abs_diff', 0.0))
         for row in group_rows
     )
-    print(f'{group_name}: 通过 {ok_count}/{len(group_rows)}，告警 {warning_count}，失败 {failed_count}，最大误差={max_diff}')
-print('精度阈值 = 0.01')
-print('精度检查通过 =', '是' if PRECISION_CHECK_OK else '否')
-print('精度检查告警 =', '是' if PRECISION_CHECK_HAS_WARNING else '否')
-print('存在硬失败 =', '是' if PRECISION_CHECK_HARD_FAILED else '否')
-print('继续 A/B =', '是' if PRECISION_CHECK_CAN_RUN else '否')
-print('精度检查文件 =', precision_path)
-print('[Dense RMSNorm 精度检查] 完成')
+    print(f'{group_name}: passed {ok_count}/{len(group_rows)}, warnings {warning_count}, failed {failed_count}, max_error={max_diff}')
+print('Accuracy threshold = 0.01')
+print('Accuracy check passed =', 'Yes' if PRECISION_CHECK_OK else 'No')
+print('Accuracy check warnings =', 'Yes' if PRECISION_CHECK_HAS_WARNING else 'No')
+print('Hard failures present =', 'Yes' if PRECISION_CHECK_HARD_FAILED else 'No')
+print('Proceed to A/B =', 'Yes' if PRECISION_CHECK_CAN_RUN else 'No')
+print('Accuracy check file =', precision_path)
+print('[Dense RMSNorm Accuracy Check] Done')
 
 from inference_scripts.recipe_workflow import (
     prepare_runtime_yaml,
@@ -128,7 +128,7 @@ BASELINE_WORK_DIR.mkdir(parents=True, exist_ok=True)
 resolved_model_path, model_source = resolve_model_path(str(MODEL_ID), quiet_model_io=False)
 prepare_runtime_yaml(BASELINE_YAML_TEMPLATE, BASELINE_YAML, model_path=resolved_model_path)
 
-print('[推理] 开始')
+print('[Inference] Starting')
 BASELINE_DEMO_YAML = SOURCE_DIR / 'recipe_yaml' / 'baseline_demo.yaml'
 BASELINE_DEMO_LOG = (
     SOURCE_DIR / 'run_outputs' / 'baseline_demo' / 'recipe_logs'
@@ -153,4 +153,4 @@ subprocess.run(
     cwd=REPO_ROOT,
     check=True,
 )
-print(f'[Baseline 推理] 完成，日志 = {BASELINE_DEMO_LOG}')
+print(f'[Baseline Inference] Done, log = {BASELINE_DEMO_LOG}')

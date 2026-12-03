@@ -1,47 +1,47 @@
-## 概述
-AddCustom算子的aclnn调用代码。
-## 目录结构介绍
+## Overview
+This example calls the AddCustom operator through aclnn.
+## Directory Structure
 ```
 ├── test
-│   ├── CMakeLists.txt      // 编译规则文件
-│   ├── main.cpp            // 单算子调用应用的入口
-│   └── run.sh              // 编译运行算子的脚本
+│   ├── CMakeLists.txt      // Build rules
+│   ├── main.cpp            // Entry point for the single-operator application
+│   └── run.sh              // Script to build and run the operator
 ```
-## 代码实现介绍
-完成自定义算子的开发部署后，可以通过单算子调用的方式来验证单算子的功能。main.cpp代码为单算子API执行方式。单算子API执行是基于C语言的API执行算子，无需提供单算子描述文件进行离线模型的转换，直接调用单算子API接口。
+## Implementation
+After developing and deploying a custom operator, validate it by calling it individually. The application in `main.cpp` calls the C single-operator API directly, without an operator description file or offline model conversion.
 
-自定义算子编译部署后，会自动生成单算子API，可以直接在应用程序中调用。算子API的形式一般定义为“两段式接口”，形如：
+Building and deploying the custom operator generates its single-operator API. An application can call it directly. The API typically has two stages:
    ```cpp
-   // 获取算子使用的workspace空间大小
+   // Get the required workspace size
    aclnnStatus aclnnAddCustomGetWorkspaceSize(const aclTensor *x, const aclTensor *y, const aclTensor *out, uint64_t *workspaceSize, aclOpExecutor **executor);
-   // 执行算子
+   // Execute the operator
    aclnnStatus aclnnAddCustom(void *workspace, uint64_t workspaceSize, aclOpExecutor *executor, aclrtStream stream);
    ```
-其中aclnnAddCustomGetWorkspaceSize为第一段接口，主要用于计算本次API调用计算过程中需要多少的workspace内存。获取到本次API计算需要的workspace大小之后，按照workspaceSize大小申请Device侧内存，然后调用第二段接口aclnnAddCustom执行计算。具体参考[单算子API调用](https://hiascend.com/document/redirect/CannCommunityAscendCInVorkSingleOp)章节。
-## 运行样例算子
-### 1. 编译算子工程
-运行此样例前，请参考[编译算子工程](../README.md#operatorcompile)完成前期准备。
-### 2. aclnn调用样例运行
+The first stage, `aclnnAddCustomGetWorkspaceSize`, determines how much workspace memory this invocation requires. Allocate `workspaceSize` bytes on the device, then call `aclnnAddCustom` to execute the operation. See [Single-Operator API Calls](https://hiascend.com/document/redirect/CannCommunityAscendCInVorkSingleOp).
+## Run the Example Operator
+### 1. Build the Operator Project
+Before running the example, follow [Build the Operator Project](../README.md#operatorcompile).
+### 2. Run the aclnn Example
 
-  - 进入到样例目录   
-    以命令行方式下载样例代码，master分支为例。
+  - Open the example directory
+    Download the sample from the command line. This example assumes the `master` branch.
     ```bash
     cd ${git_clone_path}/reference_practice/pytorch_online_inference_operator_optimize/src/add_custom_template/test
     ```
-  - 样例编译文件修改
+  - Update the build configuration
 
-    将CMakeLists.txt文件内"/usr/local/Ascend/ascend-toolkit/latest"替换为CANN软件包安装后的实际路径。  
+    In `CMakeLists.txt`, replace "/usr/local/Ascend/ascend-toolkit/latest" with the actual CANN installation path.
     eg:/home/HwHiAiUser/Ascend/ascend-toolkit/latest
 
-  - 环境变量配置
+  - Configure environment variables
 
-    需要设置NPU_HOST_LIB环境变量，以x86为例
+    Set `NPU_HOST_LIB`. The following example is for x86.
     ```bash
     export NPU_HOST_LIB=/home/HwHiAiUser/Ascend/ascend-toolkit/latest/x86_64-linux/lib64
     ```
-  - 样例执行
+  - Run the example
 
-    样例执行过程中会自动生成测试数据，然后编译与运行aclnn样例，最后打印运行结果。
+    The example generates test data, builds and runs the aclnn application, and prints the results.
     ```bash
     mkdir -p build
     cd build
@@ -49,13 +49,13 @@ AddCustom算子的aclnn调用代码。
     ./execute_add_op
     ```
 
-    用户亦可参考run.sh脚本进行编译与运行。
+    You can also use `run.sh` to build and run the example.
     ```bash
     bash run.sh
     ```
 
-## 更新说明
-| 时间       | 更新事项     |
+## Revision History
+| Date       | Change       |
 | ---------- | ------------ |
-| 2024/05/22 | 新增本readme |
-| 2024/12/31 | 样例目录调整 |
+| 2024/05/22 | Added this README |
+| 2024/12/31 | Reorganized the example directories |

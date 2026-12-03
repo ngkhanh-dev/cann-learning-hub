@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 10 章：串行 GM 中转的完整 SDPA；片上流水优化另行实现。
+"""Chapter 10: Complete serial GM-staged SDPA; on-chip pipeline optimization is implemented separately.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. Only source and static checks were performed in this pass; no device pass or performance conclusions yet.
 """
 
 import argparse

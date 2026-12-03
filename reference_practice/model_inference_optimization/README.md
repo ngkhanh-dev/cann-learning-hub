@@ -1,12 +1,15 @@
-# 模型推理优化实践
-本目录汇总模型推理优化相关参考实践，覆盖真实模型在昇腾 NPU 上的跑通、Profiling 分析和整网性能优化验证。
+# Model Inference Optimization
 
-## 实践列表
-| 实践名称 | 实践描述 | 访问链接 | 状态 |
+This directory collects examples of running real models on Ascend NPUs, profiling inference, and validating end-to-end performance optimizations.
+
+## Examples
+
+| Example | Description | Link | Status |
 |----------|----------|----------|------|
-| Sana-Video 推理优化实践 | 以 Sana-Video 为例，结合 Profiling 分析和 RMSNorm 融合算子接入完成整网性能优化 | [sana_video](./sana_video) | ✅ 已发布 |
+| Sana-Video inference optimization | Profile Sana-Video and integrate a fused RMSNorm operator to optimize end-to-end model performance | [sana_video](./sana_video) | ✅ Published |
 
-## 使用说明
-1. 已发布实践：点击链接可直接进入对应目录，包含实践文档、示例代码、实操步骤等完整内容；
-2. 后续新增模型样例将持续补充到本目录；
-3. 环境要求：所有实践均基于 CANN 8.5.0+ 版本开发，如离线体验需自行安装配套版本。
+## Usage
+
+1. Follow the published example link for documentation, sample code, and step-by-step instructions.
+2. New model examples will be added to this directory.
+3. All examples were developed with CANN 8.5.0 or later. For offline use, install the matching version locally.

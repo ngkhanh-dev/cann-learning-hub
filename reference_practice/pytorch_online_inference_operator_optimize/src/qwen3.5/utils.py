@@ -2733,7 +2733,7 @@ class GenerationMixin(ContinuousMixin):
         )
 
         import torch_npu
-        # 添加Profiling采集扩展配置参数，详细参数介绍可参考下文的参数说明
+        # Add the extended profiling options. See the parameter descriptions below for details.
         experimental_config = torch_npu.profiler._ExperimentalConfig(
             export_type=[
                 torch_npu.profiler.ExportType.Text
@@ -2741,7 +2741,7 @@ class GenerationMixin(ContinuousMixin):
             profiler_level=torch_npu.profiler.ProfilerLevel.Level2
         )
         
-        # 添加Profiling采集基础配置参数，详细参数介绍可参考下文的参数说明
+        # Add the basic profiling options. See the parameter descriptions below for details.
         prof = torch_npu.profiler.profile(
             activities=[
                 torch_npu.profiler.ProfilerActivity.CPU,

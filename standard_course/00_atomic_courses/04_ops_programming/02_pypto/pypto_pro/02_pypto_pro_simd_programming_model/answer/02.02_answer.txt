@@ -1,5 +1,5 @@
-02.02 课后练习答案
+02.02 Exercise Answers
 
-1. pl.DYNAMIC（动态维度）。DYNAMIC 维度值不参与编译特化，值变化复用同一编译变体；STATIC 则会生成新变体。
-2. B。stream 与 block_dim 只影响本次启动，不参与编译签名。
-3. 参考答案：1 次。首维改为 DYNAMIC 后，[16, 256] 与 [32, 256] 共享同一编译实例（第二维 256 固定不变）；若首维用 STATIC 声明，则两个尺寸会生成两个编译实例；若写成固定整数，则另一尺寸不匹配，会被拒绝，而不是自动生成新实例。仅改 DYNAMIC 标注不能自动处理全部行，必须同时修改循环与搬运坐标。推导依据：JIT 文档"编译签名与复用"。
+1. pl.DYNAMIC (dynamic dimension). DYNAMIC dimension values do not participate in compile-time specialization, so changing their values reuses the same compiled variant; STATIC generates a new variant.
+2. B. `stream` and `block_dim` affect only the current launch and do not participate in the compilation signature.
+3. Reference answer: 1 time. After changing the first dimension to DYNAMIC, [16, 256] and [32, 256] share the same compiled instance (the second dimension 256 remains fixed). If the first dimension is declared as STATIC, the two shapes generate two compiled instances; if declared as a fixed integer, the other shape mismatches and is rejected rather than automatically generating a new instance. Changing only the DYNAMIC annotation does not automatically process all rows—the loop bounds and data-transfer coordinates must also be updated. Basis: JIT documentation "Compilation Signature and Reuse."

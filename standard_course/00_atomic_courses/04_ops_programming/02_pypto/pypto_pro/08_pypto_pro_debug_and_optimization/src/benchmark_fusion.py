@@ -7,7 +7,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 8 章：同规格的串行、手动双槽和自动流水比较；先精度后计时。"""
+"""Chapter 8: Comparison of serial, manual double-slot, and automatic pipelining under identical specs; accuracy verification before timing."""
 
 import argparse
 import importlib.util

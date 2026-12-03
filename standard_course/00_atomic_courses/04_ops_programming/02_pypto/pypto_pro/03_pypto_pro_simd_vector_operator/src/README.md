@@ -1,8 +1,8 @@
-# 第 3 章示例与优化记录
+# Chapter 3 Examples and Optimization Notes
 
-新增完整 Tile/VF RMSNorm，明确统计量双视图、四片段归约和 lane 0 广播；补三类完整实践实现及四组数值边界用例。
+Added a complete Tile/VF RMSNorm implementation, clarifying the dual-view statistics layout, four-segment reduction, and lane 0 broadcast; added three complete practice implementations and four numerical boundary test cases.
 
-源码依据（相对 PyPTO 仓，基线 eb60d7b）：
+Source code references (relative to the PyPTO repository, baseline `eb60d7b`):
 
 - `python/tests/st/pypto_pro/frontend/tile_vector/test_layernorm.py`
 - `python/tests/st/pypto_pro/frontend/vf_api/test_layernorm_tile_group_vf.py`

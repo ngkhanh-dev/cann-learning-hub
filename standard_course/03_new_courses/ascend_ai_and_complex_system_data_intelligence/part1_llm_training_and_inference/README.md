@@ -1,3 +1,3 @@
-# 第二部分：大模型训练与推理（6 讲，12 课时）
+# Part II. Large Language Model Training and Inference (6 Lectures, 12 Class Hours)
 
-> 昇腾生态与架构 → ATC 离线编译 → 大模型训练 → 部署与推理 → 训推优化实践（1）：概述与入图推理优化 → 训推优化实践（2）：PD 分离 & KV 池化 & 自动融合训练；本目录含 8 个 PPT（第 9~10 讲各含 2 个专题子讲，目录名沿用历史编号）；讲次安排、仓路径与课后作业见 [../syllabus.md](../syllabus.md) 4.2 节。
+> Topics progress from the Ascend ecosystem and architecture to ATC offline compilation, large language model training, deployment and inference, and two practical sessions on training and inference optimization. The first session covers an overview and inference optimization through operator graph integration. The second covers prefill–decode (PD) disaggregation, KV cache pooling, and training with automatic operator fusion. This directory contains eight slide decks, with two focused decks each for Lectures 9 and 10. Its name retains the historical numbering. See Section 4.2 of the [syllabus](../syllabus.md) for the lecture schedule, repository paths, and assignments.

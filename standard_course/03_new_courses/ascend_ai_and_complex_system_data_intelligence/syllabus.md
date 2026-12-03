@@ -1,235 +1,235 @@
-# 《昇腾 AI 与复杂系统数据智能》课程大纲
+# Ascend AI and Data Intelligence for Complex Systems Syllabus
 
 ---
 
-## 一、课程基本信息
+## 1. Course Information
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 昇腾 AI 与复杂系统数据智能 |
-| **课程类型** | 高校学分课·行业综合型（专业选修，16 周） |
-| **学时安排** | **约 32 课时**（必修 26 ＋ 选修 6 按需；另结业大作业课后 8，每讲另配约 2h 跟练实践）：第一部分 4 讲（第 1~4 周）＋ 第二部分 6 讲（第 5~10 周）＋ 第三部分必修 3 讲（第 11~13 周）＋ 选修 3 讲（第 14~16 周，按需）＋ 结业大作业（第 13~16 周课后推进，期末答辩） |
-| **授课对象** | 数据科学/人工智能相关专业本科高年级、研究生 |
-| **先修要求** | Python 编程能力；基本机器学习/深度学习概念；了解行业数据特点 |
-| **配套讲义** | 第一部分 4 个 PPT（建设中）；第二部分 8 个 PPT；第三部分必修 4 个 PPT ＋ 选修 6 个 PPT（Ascend C 950）；结业大作业 1 份 |
-| **实践平台** | cann-learning-hub（教程型跟练 Notebook）＋ CANNJudge（判题型自动评测） |
-| **结业标准** | 通过各讲 CANNJudge 判题；从作业 1/作业 2 中任选其一提交结业大作业并通过答辩；作业 3 开源贡献为加分项 |
-| **后续衔接** | 《AI 计算与神经网络计算架构实践》第二部分（36 课时完整算子体系，双架构路线） |
+| **Course title** | Ascend AI and Data Intelligence for Complex Systems |
+| **Course type** | Credit-bearing, interdisciplinary industry course (university major elective, 16 weeks) |
+| **Contact hours** | **Approximately 32 class hours** (26 required and 6 optional elective hours), plus an 8-hour capstone outside class and approximately 2 hours of guided practice per lecture. Part I: 4 lectures (Weeks 1–4). Part II: 6 lectures (Weeks 5–10). Part III: 3 required lectures (Weeks 11–13) and 3 optional electives (Weeks 14–16). Capstone: outside class in Weeks 13–16, with a final defense. |
+| **Audience** | Upper-level undergraduate and graduate students in data science, AI, and related disciplines |
+| **Prerequisites** | Python programming, basic machine learning and deep learning concepts, and familiarity with industry data |
+| **Course slides** | Four slide decks for Part I (in development), eight for Part II, four required and six elective decks for Part III (Ascend C 950), and one capstone brief |
+| **Practice platform** | Guided notebooks in cann-learning-hub and automated grading through CANNJudge |
+| **Completion requirements** | Pass each lecture's CANNJudge exercises, complete either Assignment 1 or Assignment 2 as a capstone and pass its defense. Assignment 3, an open-source contribution, earns extra credit. |
+| **Follow-on course** | Part II of *AI Computing and Neural Network Architecture Practice*, a 36-hour operator curriculum covering two architectures |
 
 ---
 
-## 二、课程目标与课程内容规划
+## 2. Learning Objectives and Course Plan
 
-### 2.1 三维目标
+### 2.1 Learning Objectives
 
-| 目标维度 | 达成要求 |
+| Objective | Expected outcome |
 |---------|---------|
-| **知识目标** | ① 掌握昇腾生态与 CANN 软件栈架构；② 掌握 ATC 离线模型编译与推理部署的完整流程；③ 理解大模型训练与推理的核心优化技术（PD 分离、KV 池化、算子自动融合训练等）；④ 掌握 Ascend C 算子编程的基本方法与调试调优手段 |
-| **能力目标** | ① 操作 NPU 环境完成模型离线编译、部署与推理验证，输出推理性能报告；② 开发基础矢量算子（Add/ReLU/LayerNorm 等），完成调试、PyTorch 单算子调用与入图验证；③ 针对数据智能场景（推荐/检索/时序等）进行推理优化实践并量化收益；④ 通过 CANNJudge 基础/进阶算子判题 |
-| **素养目标** | 建立数据智能系统的「数据-模型-算力」协同思维与「测量→分析→优化→验证」性能闭环习惯；具备复杂系统性能分析能力、工程化实践素养与开源协作意识 |
+| **Knowledge** | ① Understand the Ascend ecosystem and CANN stack. ② Use the full ATC offline compilation and inference deployment workflow. ③ Explain key large-model training and inference optimizations, including prefill–decode (PD) disaggregation, KV cache pooling, and automatic operator fusion in training. ④ Understand basic Ascend C operator programming, debugging, and tuning. |
+| **Practical skills** | ① Compile, deploy, and validate inference on an NPU, and report inference performance. ② Develop basic vector operators such as Add, ReLU, and LayerNorm, debug them, call them individually in PyTorch, and validate graph integration. ③ Optimize inference for data intelligence tasks such as recommendation, retrieval, or time-series analysis and quantify the gains. ④ Pass basic and advanced operator exercises on CANNJudge. |
+| **Professional practice** | Reason jointly about data, models, and compute. Adopt an iterative measure → analyze → optimize → verify workflow. Analyze performance in complex systems, develop engineering skills, and collaborate in open source. |
 
-### 2.2 结业能力画像
+### 2.2 Competencies at Completion
 
-完成本课程后，学员将能够：
+By the end of the course, learners will be able to:
 
-- **看得懂**：CANN 分层架构与大模型训推全链路（ATC 编译→训练→部署推理→训推优化）
-- **用得上**：ATC 离线编译、部署与推理验证工具链，独立完成模型转换与推理验证
-- **跑得通**：Qwen3-1.7B 训推全流程与性能瓶颈分析，输出性能报告
-- **写得出**：基础矢量算子独立开发并通过 CANNJudge 判题
-- **调得动**：运用调试工具链定位算子瓶颈，按最佳实践优化
-- **接得进**：算子接入 PyTorch 单算子调用与 AclGraph/GE 图，完成端到端验证
-- **融得入**：向昇腾 CANN 社区提交 PR 并被合并，参与开源协作
+- **Explain the stack**: Describe the CANN layers and the large-model workflow from ATC compilation through training, deployment, inference, and optimization.
+- **Use the tools**: Independently convert a model and verify its inference using the ATC offline compilation and deployment toolchain.
+- **Run the workflow**: Train Qwen3-1.7B and run inference end to end, identify bottlenecks, and write a performance report.
+- **Implement operators**: Independently develop basic vector operators and pass CANNJudge exercises.
+- **Tune operators**: Locate performance bottlenecks with debugging tools and apply optimization best practices.
+- **Integrate operators**: Call an operator from PyTorch, integrate it into AclGraph and GE graphs, and validate the result end to end.
+- **Contribute upstream**: Submit a PR to the Ascend CANN community and have it merged.
 
-### 2.3 课程内容规划
+### 2.3 Course Plan
 
-| 模块 | 讲次 | 核心内容 | 关键产出 | 原子课映射 |
+| Module | Lecture | Core topics | Deliverable | Atomic lesson mapping |
 |------|------|---------|---------|-----------|
-| 复杂系统行业导论与数据智能 | 第 1~4 讲 | 复杂系统与数据智能概述；行业场景（推荐/检索/时序等）系统架构；数据-模型-算力协同；性能工程方法与课程主线 | 行业认知与结业选题方向 | — |
-| 大模型训练与推理 | 第 5~10 讲 | 昇腾生态与 CANN 架构；ATC 离线模型编译与推理；大模型训练（SFT/RL）；部署与推理（Qwen3-1.7B）；训推优化实践（概述与入图推理优化、PD 分离 & KV 池化 & 自动融合训练） | Qwen3 训推全链路跑通 ＋ 每讲作业 | L1-22~24、L1-27~30、L2-20~25、L2-29~30 |
-| Ascend C 算子编程实践（必修 ＋ 选修） | 第 11~13 讲 ＋ 选修 | 矢量算子编程概述；算子调试调优与最佳实践；PyTorch 单算子调用与入图；选修：Ascend C 950 编程模型、Reg 矢量/矩阵（Tensor API）/融合与 SIMT 算子编程 | 基础矢量算子独立实现 ＋ 判题 | L4-01~14 |
-| 结业大作业 | 第 14 讲（第 13~16 周课后） | 昇腾 NPU 模型迁移与部署 或 算子开发（AddRmsNorm 或 QuantMatmul，支持 Qwen3）；开源贡献 | 结业大作业 ＋ 社区贡献 | 综合应用 |
+| Complex systems in industry and data intelligence | 1–4 | Complex systems and data intelligence, system architectures for recommendation, retrieval, and time series, coordination of data, models, and compute, performance engineering, and the course workflow | Industry context and potential capstone topics | — |
+| Large language model training and inference | 5–10 | Ascend and CANN architecture, ATC offline compilation and inference, SFT and RL training, Qwen3-1.7B deployment and inference, graph-based inference optimization, PD disaggregation, KV cache pooling, and training with automatic fusion | End-to-end Qwen3 training and inference, plus per-lecture assignments | L1-22–24, L1-27–30, L2-20–25, L2-29–30 |
+| Ascend C operator programming practice (required and elective) | 11–13 plus electives | Vector operators, debugging and tuning, individual operator calls from PyTorch and graph integration. Electives cover the Ascend C 950 programming model, register-based vector operators, matrix operators with Tensor API, fused operators, and SIMT operator programming. | Independently implement basic vector operators and pass automated grading | L4-01–14 |
+| Capstone project | Lecture 14 (outside class in Weeks 13–16) | Migrate and deploy a model on Ascend NPUs, or develop AddRmsNorm or QuantMatmul for Qwen3. Contribute to open source. | Capstone project and community contribution | Integrated application |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Required Knowledge
 
-| 类别 | 要求 |
+| Category | Requirement |
 |------|------|
-| 编程语言 | Python **较熟练**（数据处理、脚本编写；算子开发以 C++ 为主，课程内入门） |
-| 系统操作 | Linux 命令行基础（目录/文件/环境变量） |
-| 领域基础 | 基本机器学习/深度学习概念（训练/推理/模型评估） |
+| Programming | **Working proficiency** in Python for data processing and scripting. Operator development primarily uses C++, which is introduced in the course. |
+| System operation | Basic Linux command-line skills, including directories, files, and environment variables |
+| Domain knowledge | Basic machine learning and deep learning concepts, including training, inference, and evaluation |
 
-### 3.2 领域前置（建议完成）
+### 3.2 Recommended Background
 
-- 课前预习 cann-learning-hub 的 [quick_start/cann_basics](../../../quick_start/cann_basics/) 章节（AI 基础概念、NPU 硬件架构、CANN 软件栈）；
-- PyTorch 基础（张量操作、模型定义与 forward 流程，第 7~10、13 讲直接涉及）。
+- Review the [quick_start/cann_basics](../../../quick_start/cann_basics/) chapter in cann-learning-hub before class. It covers AI fundamentals, NPU hardware architecture, and the CANN stack.
+- Review PyTorch tensor operations, model definition, and the forward pass, which are used in Lectures 7–10 and 13.
 
-### 3.3 环境前置
+### 3.3 Environment
 
-- **在线环境（推荐）**：CANNLab 云端开发环境；
-- **本地环境（可选）**：已部署 CANN 的昇腾开发环境（Atlas A2/A3 系列）；
-- **社区账号（结业作业开源贡献需要）**：注册 GitCode 账号并完成 SSH/HTTPS 配置，用于提交 PR。
+- **Online (recommended)** — CANNLab cloud development environment.
+- **Local (optional)** — An Ascend development environment with CANN installed (Atlas A2/A3 series).
+- **Community account (for the open-source assignment)** — Register a GitCode account and configure SSH or HTTPS to submit PRs.
 
 ---
 
-## 四、教学安排与理论讲义（PPT）（16 周）
+## 4. Teaching Schedule and Lecture Slides (16 Weeks)
 
-> 讲义题目与课程大纲中课程内容保持一致，「教材 PPT」列为相对本 syllabus 的讲义文件链接；第二部分讲义位于 `part1_llm_training_and_inference/`、第三部分讲义位于 `part2_ascend_c_operator_programming_practice/`（目录名沿用历史编号），第一部分专属讲义建设中。时长标注「2h+2h」指理论 2 课时 ＋ 配套跟练实践约 2h，「2h」为纯理论讲授。
+> Slide titles match the course topics, and slide links are relative to this syllabus. Part II slides are in `part1_llm_training_and_inference/` and Part III slides are in `part2_ascend_c_operator_programming_practice/`. These directories retain their historical numbering. Part I slides are in development. “2h + 2h” means 2 hours of theory and approximately 2 hours of guided practice. “2h” denotes theory only.
 
-### 4.1 第一部分：复杂系统行业导论与数据智能（4 讲，第 1~4 周，共 8 课时）
+### 4.1 Part I. Complex Systems in Industry and Data Intelligence (4 Lectures, Weeks 1–4, 8 Class Hours)
 
-> 本部分为行业导论模块，以理论讲授与案例研讨为主（每讲 2h），帮助学员建立行业系统认知与「数据-模型-算力」协同思维，为后续技术模块学习与结业选题铺垫；专属讲义建设中。
+> This introductory module uses two-hour lectures and industry case discussions to build an understanding of industry systems and how data, models, and compute interact. It prepares learners for the technical modules and capstone topic selection. Slides are in development.
 
-| 周次 | 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Week | Lecture | Topic | Key concepts | Slides |
 |------|------|------|---------|---------|
-| 1 | 第 1 讲 | 复杂系统与数据智能导论 | 复杂系统基本特征；数据智能技术范式；产业趋势与课程定位 | 2h, 讲义建设中 |
-| 2 | 第 2 讲 | 行业数据智能系统架构 | 推荐/检索/时序等典型场景的系统架构、数据流与业务指标 | 2h, 讲义建设中 |
-| 3 | 第 3 讲 | 数据-模型-算力协同 | AI 基础设施与算力底座；昇腾生态在行业系统中的定位 | 2h, 讲义建设中 |
-| 4 | 第 4 讲 | 复杂系统性能工程与课程主线 | 「测量→分析→优化→验证」性能闭环方法；课程实践主线与结业要求解读 | 2h, 讲义建设中 |
+| 1 | 1 | Introduction to complex systems and data intelligence | Basic characteristics of complex systems, data intelligence approaches, industry trends, and course scope | 2h, slides in development |
+| 2 | 2 | Industry data intelligence architectures | System architecture, data flow, and business metrics for recommendation, retrieval, and time-series applications | 2h, slides in development |
+| 3 | 3 | Coordinating data, models, and compute | AI infrastructure and computing platforms, and the role of Ascend in industry systems | 2h, slides in development |
+| 4 | 4 | Performance engineering for complex systems and the course workflow | Measure → analyze → optimize → verify. Course labs and completion requirements. | 2h, slides in development |
 
-### 4.2 第二部分：大模型训练与推理（6 讲，第 5~10 周）
+### 4.2 Part II. Large Language Model Training and Inference (6 Lectures, Weeks 5–10)
 
-| 周次 | 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Week | Lecture | Topic | Key concepts | Slides |
 |------|------|------|---------|---------|
-| 5 | 第 5 讲 | 昇腾 AI 产业生态与 CANN 架构基础 | 产业生态全景；CANN 四层架构；环境搭建与认知 | 2h+2h, [1_AI 基础](../../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx) |
-| 6 | 第 6 讲 | ATC 离线模型编译与推理 | ATC 工具使用；模型转换流程；离线推理验证 | 2h+2h, [2_ATC 离线编译与推理](./part1_llm_training_and_inference/2_atc_offline_model_compilation_and_inference.pptx) |
-| 7 | 第 7 讲 | 基于 CANN 如何训练大模型 | 训练基础概念与流程（预训练/SFT/RL）；基础训练方法与实践 | 2h+2h, [3_大模型训练](./part1_llm_training_and_inference/3_llm_special_topic_training_with_cann.pptx) |
-| 8 | 第 8 讲 | 基于 CANN 如何部署和推理大模型 | 部署流程；推理验证；性能基准测试 | 2h+2h, [4_大模型部署与推理](./part1_llm_training_and_inference/4_llm_special_topic_deployment_and_inference_with_cann.pptx) |
-| 9 | 第 9 讲 | 基于 CANN 的大模型训推优化实践（1）：概述与入图推理优化 | 训推优化全景与方法论；算子入图原理、入图推理优化实践、性能对比 | 2h+2h, [5_1 训推优化概述](./part1_llm_training_and_inference/5_1_llm_special_topic_training_and_inference_optimization_overview_with_cann.pptx)、[5_2 入图推理优化](./part1_llm_training_and_inference/5_2_llm_special_topic_inference_optimization_via_operator_graph_integration.pptx) |
-| 10 | 第 10 讲 | 基于 CANN 的大模型训推优化实践（2）：PD 分离 & KV 池化 & 算子自动融合训练 | PD 分离架构；KV 池化原理与推理优化实战；算子自动融合原理与训练实践 | 2h+2h, [5_3 PD 分离 & KV 池化](./part1_llm_training_and_inference/5_3_llm_special_topic_inference_optimization_practice_with_cann_pd_disaggregation_and_kv_pooling.pptx)、[5_4 自动融合训练](./part1_llm_training_and_inference/5_4_llm_special_topic_training_optimization_practice_with_cann_automatic_operator_fusion.pptx) |
+| 5 | 5 | Ascend AI ecosystem and CANN architecture | Ecosystem overview, the four-layer CANN architecture, and environment setup and orientation | 2h + 2h, [1_AI Fundamentals](../../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx) |
+| 6 | 6 | ATC offline model compilation and inference | Using ATC, model conversion, and offline inference validation | 2h + 2h, [2_ATC Offline Compilation and Inference](./part1_llm_training_and_inference/2_atc_offline_model_compilation_and_inference.pptx) |
+| 7 | 7 | Training large language models with CANN | Training concepts and workflows (pretraining, SFT, and RL), and basic training methods and practice | 2h + 2h, [3_Large Language Model Training](./part1_llm_training_and_inference/3_llm_special_topic_training_with_cann.pptx) |
+| 8 | 8 | Deploying large language models and running inference with CANN | Deployment, inference validation, and benchmarking | 2h + 2h, [4_Large Language Model Deployment and Inference](./part1_llm_training_and_inference/4_llm_special_topic_deployment_and_inference_with_cann.pptx) |
+| 9 | 9 | CANN training and inference optimization (1): overview and graph-based inference | Optimization methods, operator graph integration, hands-on graph-based inference optimization, and performance comparisons | 2h + 2h, [5_1 Optimization Overview](./part1_llm_training_and_inference/5_1_llm_special_topic_training_and_inference_optimization_overview_with_cann.pptx), [5_2 Graph-Based Inference Optimization](./part1_llm_training_and_inference/5_2_llm_special_topic_inference_optimization_via_operator_graph_integration.pptx) |
+| 10 | 10 | CANN training and inference optimization (2): PD disaggregation, KV cache pooling, and automatic operator fusion | PD disaggregation architecture, KV cache pooling fundamentals and hands-on inference optimization, and automatic operator fusion principles and training practice | 2h + 2h, [5_3 PD Disaggregation and KV Cache Pooling](./part1_llm_training_and_inference/5_3_llm_special_topic_inference_optimization_practice_with_cann_pd_disaggregation_and_kv_pooling.pptx), [5_4 Training with Automatic Fusion](./part1_llm_training_and_inference/5_4_llm_special_topic_training_optimization_practice_with_cann_automatic_operator_fusion.pptx) |
 
-### 4.3 第三部分：Ascend C 算子编程实践（必修 3 讲，第 11~13 周；选修 3 讲，第 14~16 周按需）
+### 4.3 Part III. Ascend C Operator Programming Practice (3 Required Lectures in Weeks 11–13 and 3 Optional Electives in Weeks 14–16)
 
-**必修（算子闭环底线）：**
+**Required lectures (core operator development workflow)**
 
-| 周次 | 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Week | Lecture | Topic | Key concepts | Slides |
 |------|------|------|---------|---------|
-| 11 | 第 11 讲 | Ascend C 矢量算子编程概述 | 异构计算原理；Ascend C 编程模型；核函数结构；矢量算子编程入门 | 2h+2h, [矢量算子编程导论](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3_ascend_c_simd_vector_operator_development.pptx) |
-| 12 | 第 12 讲 | Ascend C 算子调试调优与最佳实践 | 调试工具链；性能分析方法；常见瓶颈与优化；最佳实践总结 | 2h+2h, [调试调优与最佳实践](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/06_a2a3_ascend_c_operator_debugging_tuning_and_best_practices.pptx) |
-| 13 | 第 13 讲 | Ascend C 算子 PyTorch 单算子调用与入图 | 单算子调用原理与方法；算子入图流程（PyTorch/AclGraph/GE）；端到端验证 | 2h+2h, [PyTorch 单算子调用](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/07_a2a3_ascend_c_operator_pytorch_single_operator_call.pptx)、[图模式接入](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_09_ascend_c_operator_graph_integration_pytorch_aclgraph_ge.pptx) |
+| 11 | 11 | Overview of Ascend C vector operator programming | Heterogeneous computing, the Ascend C programming model, kernel structure, and introductory vector operator programming | 2h + 2h, [Introduction to Vector Operator Programming](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3_ascend_c_simd_vector_operator_development.pptx) |
+| 12 | 12 | Ascend C operator debugging, tuning, and best practices | Debugging tools, performance analysis, common bottlenecks and optimizations, and best practices | 2h + 2h, [Debugging, Tuning, and Best Practices](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/06_a2a3_ascend_c_operator_debugging_tuning_and_best_practices.pptx) |
+| 13 | 13 | Calling Ascend C operators individually from PyTorch and integrating them into graphs | Individual operator calls, graph integration with PyTorch/AclGraph/GE, and end-to-end validation | 2h + 2h, [Calling Individual Operators from PyTorch](../../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/07_a2a3_ascend_c_operator_pytorch_single_operator_call.pptx), [Graph Mode Integration](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_09_ascend_c_operator_graph_integration_pytorch_aclgraph_ge.pptx) |
 
-**选修·Ascend C 950 算子编程（第 14~16 周按需选学，讲义位于原子课程素材目录 [`ascend950/`](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/)）：**
+**Electives: Ascend C 950 operator programming (optional in Weeks 14–16, with slides in the [`ascend950/`](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/) atomic course materials directory)**
 
-| 讲次 | 主题 | 教材 PPT |
+| Lecture | Topic | Slides |
 |------|------|---------|
-| 选修 1 | Ascend C 950 导论、SIMD 编程模型与 Reg 矢量编程 | 2h+2h, [01 导论](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_01_heterogeneous_computing_and_ascend_c_operator_programming_introduction.pptx)、[02_1 编程模型](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_1_programming_model.pptx)、[02_2 Reg 矢量](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_2_reg_vector_operator.pptx) |
-| 选修 2 | Ascend C 950 矩阵算子编程（Tensor API） | 2h+2h, [02_3 矩阵算子](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_3_matrix_operator.pptx) |
-| 选修 3 | Ascend C 950 融合算子编程与 SIMT 编程模型 | 2h+2h, [02_4 融合算子](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_4_fused_operator.pptx)、[03 SIMT 编程](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_03_ascend_c_simt_programming.pptx) |
+| Elective 1 | Introduction to Ascend C 950, SIMD programming model, and register-based vector programming | 2h + 2h, [01 Introduction](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_01_heterogeneous_computing_and_ascend_c_operator_programming_introduction.pptx), [02_1 Programming Model](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_1_programming_model.pptx), [02_2 Register-Based Vector Operators](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_2_reg_vector_operator.pptx) |
+| Elective 2 | Ascend C 950 matrix operator programming with Tensor API | 2h + 2h, [02_3 Matrix Operators](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_3_matrix_operator.pptx) |
+| Elective 3 | Ascend C 950 fused operator programming and SIMT programming model | 2h + 2h, [02_4 Fused Operators](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_02_ascend_c_simd_programming_4_fused_operator.pptx), [03 SIMT Programming](../../00_atomic_courses/04_ops_programming/01_ascendc/ascend950/Ascend950_03_ascend_c_simt_programming.pptx) |
 
-### 4.4 第四部分：结业大作业（综合实践 & 答辩）
+### 4.4 Part IV. Capstone Project (Integrated Practice and Defense)
 
-| 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Lecture | Topic | Key concepts | Slides |
 |------|------|---------|---------|
-| 第 14 讲 | 结业大作业 | 昇腾 NPU 模型迁移与部署（作业 1）或 算子开发 AddRmsNorm/QuantMatmul（作业 2）；开源贡献（作业 3） | 项目实践, [final_project.pptx](./final_project.pptx) |
+| 14 | Capstone project | Ascend NPU model migration and deployment (Assignment 1) or AddRmsNorm/QuantMatmul operator development (Assignment 2), plus an open-source contribution (Assignment 3) | Project work, [final_project.pptx](./final_project.pptx) |
 
 ---
 
-## 五、每节课的实践内容（CANN-Learning-Hub 承载）
+## 5. Practical Work by Lecture (CANN Learning Hub)
 
-> 每讲实践由 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) 的跟练 Notebook 承载，与理论课配对，按「跟练 → 变体改造 → 独立实现 → 判题」推进；「实践路径」列为教程仓（本仓库）`quick_start/`、`tutorials/` 下的实际目录，进入对应目录即可跟练。
+> Guided notebooks in [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) accompany the lectures. The sequence is guided practice → adaptation → independent implementation → automated grading. The practice paths point to directories in `quick_start/` and `tutorials/` in this repository.
 
-### 5.1 第一部分：复杂系统行业导论与数据智能
+### 5.1 Part I. Complex Systems in Industry and Data Intelligence
 
-> 本部分以理论讲授与行业案例研讨为主，不设平台跟练实践；建议学员在第 5 讲开课前完成 `quick_start/cann_basics` 章节（AI 基础概念、NPU 硬件架构、CANN 软件栈）预习，为第二部分上机实践做准备。
+> This part uses lectures and industry case discussions. To prepare for the Part II labs, complete the `quick_start/cann_basics` material on AI fundamentals, NPU hardware architecture, and the CANN stack before Lecture 5.
 
-### 5.2 第二部分：大模型训练与推理
+### 5.2 Part II. Large Language Model Training and Inference
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice topic | Tasks | Practice path (cann-learning-hub) |
 |------|---------|---------|------------------------------|
-| 第 5 讲 | NPU 环境初体验 | **易**：`cann_basics` 4 Notebook 跟练；**中**：梳理昇腾产业生态图谱并标注本课定位；**难**：CANN 四层架构逐层实验验证 | `quick_start/cann_basics/` |
-| 第 6 讲 | ATC 离线编译与推理 | **易**：ATC 转换一个 ONNX 模型并推理；**中**：转换参数调优（精度/性能选项）对比；**难**：离线 vs 在线推理延迟/吞吐实测报告 | `tutorials/ge_development/03_graph_compilation` |
-| 第 7 讲 | 大模型训练体验 | **易**：`sft_training_pipeline/01` 跟练；**中**：换数据集微调；**难**：`rl_training_pipeline` RL 训练管线跑通与瓶颈定位 | `tutorials/sft_training_pipeline`、`tutorials/rl_training_pipeline` |
-| 第 8 讲 | 大模型基线推理 | **易**：`qwen3_1.7B` baseline 推理跑通；**中**：换模型部署校验；**难**：并发推理压测与 SLO 报告 | `tutorials/llm_inference/qwen3_1.7B` |
-| 第 9 讲 | 入图推理优化 | **易**：入图开关 A/B 对比；**中**：定位入图生效算子集合；**难**：手工改图 vs 自动入图性能对比 | `tutorials/llm_inference/qwen3_1.7B` |
-| 第 10 讲 | PD 分离 & KV 池化 & 自动融合 | **易**：Profiling 章节跟练；**中**：PD 分离/KV 池化开关实测；**难**：自动融合收益量化与训练吞吐报告 | `tutorials/llm_inference/qwen3_1.7B` |
+| 5 | First use of the NPU environment | **Easy**: Complete the four `cann_basics` notebooks. **Intermediate**: Map the Ascend ecosystem and identify this course's place in it. **Advanced**: Experimentally verify each of the four CANN layers. | `quick_start/cann_basics/` |
+| 6 | ATC offline compilation and inference | **Easy**: Convert an ONNX model with ATC and run inference. **Intermediate**: Compare conversion options for accuracy and performance. **Advanced**: Benchmark and report offline versus online inference latency and throughput. | `tutorials/ge_development/03_graph_compilation` |
+| 7 | Large-model training | **Easy**: Follow `sft_training_pipeline/01`. **Intermediate**: Fine-tune on a different dataset. **Advanced**: Run the RL training pipeline in `rl_training_pipeline` and identify bottlenecks. | `tutorials/sft_training_pipeline`, `tutorials/rl_training_pipeline` |
+| 8 | Baseline large-model inference | **Easy**: Run baseline inference for `qwen3_1.7B`. **Intermediate**: Deploy and verify another model. **Advanced**: Stress-test concurrent inference and write an SLO report. | `tutorials/llm_inference/qwen3_1.7B` |
+| 9 | Graph-based inference optimization | **Easy**: A/B test graph integration on and off. **Intermediate**: Identify the operators for which integration takes effect. **Advanced**: Compare manual graph changes with automatic graph integration. | `tutorials/llm_inference/qwen3_1.7B` |
+| 10 | PD disaggregation, KV cache pooling, and automatic fusion | **Easy**: Follow the profiling chapter. **Intermediate**: Benchmark with PD disaggregation and KV cache pooling enabled and disabled. **Advanced**: Quantify automatic fusion gains and report training throughput. | `tutorials/llm_inference/qwen3_1.7B` |
 
-### 5.3 第三部分：Ascend C 算子编程实践
+### 5.3 Part III. Ascend C Operator Programming Practice
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice topic | Tasks | Practice path (cann-learning-hub) |
 |------|---------|---------|------------------------------|
-| 第 11 讲 | 矢量算子编程 | **易**：`01_basic_overview` 基础算子跟练；**中**：Add 改 ReLU/GELU 变体；**难**：Add/ReLU 泛化算子判题（任意 shape/数据类型） | `tutorials/ascendc_operator_development_light/01_basic_overview`、`tutorials/ascendc_operator_development_light/02_AscendC_basic` |
-| 第 12 讲 | 调试调优实战 | **易**：调优章节跟练；**中**：剖析报告解读并指出瓶颈；**难**：慢算子诊断优化达标（附前后对比） | `tutorials/ascendc_operator_development_light/04_debug` |
-| 第 13 讲 | 单算子调用与入图 | **易**：单算子调用/入图跟练；**中**：自定义算子注册调用与入图验证；**难**：矢量算子判题（含 Tiling 与性能要求） | `tutorials/ascendc_operator_development_light/02_AscendC_basic`、`tutorials/ge_development` |
-| 选修 | Ascend C 950 算子编程 | **易**：950 选修章节跟练；**中**：Reg 矢量（950）与 Memory 矢量（A2/A3）同题对比；**难**：融合与 SIMT 混合算子进阶判题 | 待补充（950 专属实践路径建设中） |
+| 11 | Vector operator programming | **Easy**: Follow the basic operator exercises in `01_basic_overview`. **Intermediate**: Adapt Add to implement ReLU or GELU. **Advanced**: Pass the generalized Add/ReLU exercise for arbitrary shapes and data types. | `tutorials/ascendc_operator_development_light/01_basic_overview`, `tutorials/ascendc_operator_development_light/02_AscendC_basic` |
+| 12 | Hands-on debugging and tuning | **Easy**: Follow the tuning chapter. **Intermediate**: Interpret a profiling report and identify bottlenecks. **Advanced**: Diagnose a slow operator, meet the performance target, and show before-and-after results. | `tutorials/ascendc_operator_development_light/04_debug` |
+| 13 | Individual operator calls and graph integration | **Easy**: Follow the single-operator and graph integration exercises. **Intermediate**: Register and call a custom operator and verify graph integration. **Advanced**: Pass a graded vector operator exercise with tiling and performance requirements. | `tutorials/ascendc_operator_development_light/02_AscendC_basic`, `tutorials/ge_development` |
+| Elective | Ascend C 950 operator programming | **Easy**: Follow the 950 elective material. **Intermediate**: Solve the same task with register-based vector programming on 950 and memory-based vector programming on A2/A3. **Advanced**: Pass an advanced exercise combining fused operators and SIMT. | Pending (950-specific exercises in development) |
 
-### 5.4 第四部分：结业大作业
+### 5.4 Part IV. Capstone Project
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice topic | Tasks | Practice path (cann-learning-hub) |
 |------|---------|---------|------------------------------|
-| 第 14 讲（第 13~16 周课后推进，期末答辩） | 结业大作业 | **易**：完成大作业基线（模型迁移或算子开发）；**中**：算子融入推理模型并验证；**难**：向昇腾 CANN 社区提交 PR 并被合并 | —（判题与作业由 CANNJudge 承载，见第六章） |
+| 14 (outside class in Weeks 13–16, with final defense) | Capstone project | **Easy**: Complete the baseline migration or operator implementation. **Intermediate**: Integrate the operator into an inference model and verify it. **Advanced**: Submit a PR to Ascend CANN and have it merged. | — (CANNJudge hosts grading and assignments; see Section 6) |
 
 ---
 
-## 六、课后习题与作业（CANNJudge 承载）
+## 6. Exercises and Assignments (CANNJudge)
 
-> 课后习题用于每讲结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。**当前各讲课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各讲缺失状态见 6.1「CANNJudge 链接」列）。
+> Post-lecture exercises reinforce the material through a question bank or automated grading. Short assignments assess guided execution, adaptation, and independent implementation. The capstone is the final course deliverable. **CANNJudge links for exercises, short assignments, and the capstone are pending** until the platform launches. See the last column of Section 6.1.
 
-### 6.1 每讲课后习题与小作业
+### 6.1 Exercises and Short Assignments by Lecture
 
-> 「作业参考资源」列基于各讲内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
+> References come from multiple repositories. Unprefixed relative paths are in the CANN asc-devkit `examples/` directory (<https://gitcode.com/cann/asc-devkit/tree/master/examples>), mainly for operator development. Paths prefixed with `learning-hub:` refer to the cann-learning-hub repository (<https://gitcode.com/cann/cann-learning-hub/>), mainly for training, inference, toolchains, and tutorials. `—` indicates that no reference is listed.
 
-| 讲次 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
+| Lecture | Exercises (CANNJudge question bank) | Short assignment (CANNJudge grading) | Assignment reference | CANNJudge link |
 |------|------------------------------|------------------------|-------------|---------------|
-| 第 1~4 讲 | —（行业导论） | —（以行业案例研讨为主，无判题作业） | — | — |
-| 第 5 讲 | 昇腾生态与 CANN 分层架构概念题 | PyTorch NPU 入门实践练习 | learning-hub: `quick_start/cann_basics/` | 待补充 |
-| 第 6 讲 | ATC 编译与离线推理流程概念题 | 待补充 | learning-hub: `tutorials/ge_development/03_graph_compilation` | 待补充 |
-| 第 7 讲 | 预训练/SFT/RL 训练概念题 | 待补充 | learning-hub: `tutorials/sft_training_pipeline`、`tutorials/rl_training_pipeline` | 待补充 |
-| 第 8 讲 | CANN 部署推理流程概念题 | 待补充 | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | 待补充 |
-| 第 9 讲 | 入图推理优化概念题 | 待补充 | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | 待补充 |
-| 第 10 讲 | PD 分离/KV 池化/自动融合概念题 | 待补充 | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | 待补充 |
-| 第 11 讲 | 异构计算与 Ascend C 编程模型概念题 | SIMD Hello World & Add 算子快速入门 | `01_simd_cpp_api/00_introduction` | 待补充 |
-| 第 12 讲 | 调试工具链操作题（Profile/仿真） | Profile 使用方法、仿真性能统计方法、SIMD 算子最佳实践 | `01_simd_cpp_api/01_utilities/04_profiling`、`01_simd_cpp_api/01_utilities/08_simulator`、`01_simd_cpp_api/05_best_practices` | 待补充 |
-| 第 13 讲 | 算子注册与入图流程题 | PyTorch 单算子调用实践、Ascend C 算子入图实践 | `01_simd_cpp_api/02_features/00_framework/00_pytorch`、`04_aclgraph`、`03_ge` | 待补充 |
-| 选修 | — | 学有余力者可挑战进阶判题（题号待补充） | learning-hub: `tutorials/ascendc_operator_development_light/02_AscendC_basic`、`tutorials/ascendc_operator_development_light/03_simple_operator_practice` | 待补充 |
+| 1–4 | — (industry introduction) | — (industry case discussions without graded programming assignments) | — | — |
+| 5 | Ascend ecosystem and CANN layers | Introductory PyTorch NPU lab | learning-hub: `quick_start/cann_basics/` | Pending |
+| 6 | ATC compilation and offline inference workflow | Pending | learning-hub: `tutorials/ge_development/03_graph_compilation` | Pending |
+| 7 | Pretraining, SFT, and RL | Pending | learning-hub: `tutorials/sft_training_pipeline`, `tutorials/rl_training_pipeline` | Pending |
+| 8 | CANN deployment and inference workflow | Pending | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | Pending |
+| 9 | Graph-based inference optimization | Pending | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | Pending |
+| 10 | PD disaggregation, KV cache pooling, and automatic fusion | Pending | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | Pending |
+| 11 | Heterogeneous computing and the Ascend C programming model | SIMD Hello World and Add operator quick start | `01_simd_cpp_api/00_introduction` | Pending |
+| 12 | Debugging tools (profiling and simulation) | Using profiling tools, measuring simulated performance, and applying SIMD operator best practices | `01_simd_cpp_api/01_utilities/04_profiling`, `01_simd_cpp_api/01_utilities/08_simulator`, `01_simd_cpp_api/05_best_practices` | Pending |
+| 13 | Operator registration and graph integration | Calling individual operators from PyTorch and integrating Ascend C operators into graphs | `01_simd_cpp_api/02_features/00_framework/00_pytorch`, `04_aclgraph`, `03_ge` | Pending |
+| Elective | — | Optional advanced grading exercises (exercise IDs pending) | learning-hub: `tutorials/ascendc_operator_development_light/02_AscendC_basic`, `tutorials/ascendc_operator_development_light/03_simple_operator_practice` | Pending |
 
-### 6.2 结业大作业（三项）
+### 6.2 Capstone Assignments
 
-| 作业 | 档位 | 内容 | 考核点 |
+| Assignment | Status | Description | Grading criteria |
 |------|------|------|--------|
-| **作业 1** | **可选**（与作业 2 任选其一） | 昇腾 NPU 模型迁移与部署：在昇腾 NPU 上完成一个 AI 模型的部署与推理 | 工具链使用能力；端到端跑通 ＋ 性能报告 |
-| **作业 2** | **可选**（与作业 1 任选其一） | 开发矢量算子 **AddRmsNorm** 或矩阵算子 **QuantMatmul**，支持 Qwen3 模型，功能跑通 | CANNJudge 判题通过（正确性） |
-| **作业 3** | **开源贡献** | 向昇腾 CANN 社区提交 PR 并被合并 | PR 提交与合并记录 |
+| **Assignment 1** | **Choose one** (Assignment 1 or 2) | Migrate an AI model to an Ascend NPU, deploy it, and run inference. | Toolchain proficiency, end-to-end execution, and a performance report |
+| **Assignment 2** | **Choose one** (Assignment 1 or 2) | Implement the **AddRmsNorm** vector operator or **QuantMatmul** matrix operator for Qwen3 and demonstrate that it works. | Pass the CANNJudge correctness checks |
+| **Assignment 3** | **Open-source contribution** | Submit a PR to the Ascend CANN community and have it merged. | Record of PR submission and merge |
 
 ---
 
-## 七、学习建议
+## 7. Study Guidance
 
-### 7.1 学习节奏
+### 7.1 Suggested Pace
 
-- **第一部分（第 1~4 讲）**：以行业认知为主，建立「数据-模型-算力」协同思维与性能闭环意识，结合自身方向（推荐/检索/时序等）酝酿结业选题
-- **第二部分（第 5~10 讲）**：以「会用会优化」为主，重点掌握大模型训推流程与优化手段（ATC 编译→训练→部署推理→入图/PD 分离/KV 池化/自动融合），按时完成 cann-learning-hub 练习
-- **第三部分（第 11~13 讲）**：以「会写会调」为主，重点掌握 Ascend C 矢量算子开发闭环（开发→调试→调用→入图）；学有余力者加选修（Ascend C 950：编程模型/Reg 矢量/矩阵/融合与 SIMT）
-- **结业大作业（第 13~16 周课后）**：建议结合具体业务场景（推荐/检索/时序等）选题，从作业 1/作业 2 中任选其一，将训推优化与算子开发融会贯通
+- **Part I (Lectures 1–4)** — Build industry context, understand how data, models, and compute interact, and learn the iterative performance workflow. Start thinking about a capstone in recommendation, retrieval, time series, or another area of interest.
+- **Part II (Lectures 5–10)** — Learn to run and optimize the large-model workflow: ATC compilation → training → deployment and inference → graph integration, PD disaggregation, KV cache pooling, or automatic fusion. Complete the cann-learning-hub labs on schedule.
+- **Part III (Lectures 11–13)** — Practice developing, debugging, calling, and integrating Ascend C vector operators into graphs. Use the optional 950 lectures to study the programming model, register-based vector operators, matrix operators, fused operators, and SIMT.
+- **Capstone (outside class in Weeks 13–16)** — Select a concrete business scenario such as recommendation, retrieval, or time series. Choose Assignment 1 or 2 and apply what you learned about optimization and operator development.
 
-### 7.2 成功要素
+### 7.2 Keys to Success
 
-1. **跟练与判题同步**：教程练手（会不会）→ 判题独立实现（对不对、快不快），不要只跟练不判题
-2. **算子从简单起步**：先从简单算子（Add/ReLU）开始，理解每一步原理，再逐步过渡到复杂算子（AddRmsNorm/QuantMatmul）
-3. **选修按需选择**：选修（Ascend C 950 算子编程：编程模型/Reg 矢量/矩阵/融合与 SIMT）面向学有余力者，为衔接《AI 计算与神经网络计算架构实践》36 课时完整算子体系做准备
-4. **结业选题结合场景**：从自身方向（推荐/检索/时序等行业场景）确定题目，并争取作业 3 开源贡献加分
+1. **Pair guided practice with automated grading**. Use the tutorial to learn the workflow, then implement independently and use grading to check correctness and speed.
+2. **Start with simple operators**. Understand how Add and ReLU work before moving to AddRmsNorm or QuantMatmul.
+3. **Choose electives as needed**. Ascend C 950 programming, register-based vector, matrix and fused operators, and SIMT prepare learners for the 36-hour operator curriculum in *AI Computing and Neural Network Architecture Practice*.
+4. **Tie the capstone to a real scenario**. Choose a topic from your field, such as recommendation, retrieval, or time series, and pursue extra credit through the open-source contribution.
 
-### 7.3 后续学习路径
+### 7.3 Further Study
 
-完成本课程后，可根据兴趣选择深入方向：
+After completing the course, learners can pursue the following paths:
 
-| 方向 | 推荐路径 | 目标 |
+| Area | Recommended path | Goal |
 |------|---------|------|
-| **完整算子体系** | 衔接《AI 计算与神经网络计算架构实践》第二部分（36 课时，A2/A3 与 Ascend 950 双路线） | 矢量/矩阵/融合全类型算子开发能力 |
-| **算子极致性能** | SIMD 最佳实践（L4-10）→ SIMT 最佳实践（L4-11）→ SIMD&SIMT 混合编程（L4-12~13，双平台统一） | 高性能算子开发 |
-| **大模型系统优化** | 分布式训练、推理服务化、超节点架构 | 大模型系统优化能力 |
-| **行业应用** | 参与昇腾社区行业 SIG（embodied AI、推荐系统等）实战贡献 | 行业落地与开源协作 |
+| **Full operator curriculum** | Part II of *AI Computing and Neural Network Architecture Practice* (36 class hours, with A2/A3 and Ascend 950 tracks) | Develop vector, matrix, and fused operators |
+| **Operator performance** | SIMD best practices (L4-10) → SIMT best practices (L4-11) → hybrid SIMD and SIMT programming (L4-12–13, unified across both platforms) | Develop high-performance operators |
+| **Large-model systems optimization** | Distributed training, inference serving, and supernode architectures | Optimize large-model systems |
+| **Industry applications** | Contribute to Ascend community industry SIGs such as embodied AI and recommendation systems | Apply the techniques in industry and collaborate in open source |
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Reading
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现（作业参考资源所在仓） |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| CANN community | <https://gitcode.com/cann> | Open-source CANN code and documentation |
+| Ascend C API implementation and examples | <https://gitcode.com/cann/asc-devkit> | API source, usage examples, and reference operator implementations, including the repository for assignment references |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN operator sample repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference implementations of operators across domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and notebook exercises for practical assignments |
+| *Heterogeneous Parallel Programming with Ascend C* | <https://gitcode.com/HIT1920/AscendCBook> | Textbook on heterogeneous parallel programming |

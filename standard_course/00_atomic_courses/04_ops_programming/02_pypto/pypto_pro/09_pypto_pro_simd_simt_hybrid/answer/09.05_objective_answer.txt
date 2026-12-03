@@ -1,4 +1,4 @@
-09.05 客观题答案
-1. 规整性；一致性；确定性。
-2. B。
-3. 错。命中率不是 occupancy；筛选本身也是工作，应测量实际负载、访存和竞争后判断。
+09.05 Objective Question Answers
+1. Regularity; uniformity; determinism.
+2. B.
+3. False. Hit rate is not occupancy; filtering itself is useful work, and decisions should be made after measuring actual workload, memory access, and contention.

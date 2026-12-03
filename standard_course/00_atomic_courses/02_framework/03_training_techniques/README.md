@@ -1,3 +1,3 @@
-# 2.3 训练技术（L2-04~10、L2-20~22，共 10 门）
+# 2.3 Training Techniques (L2-04~10, L2-20~22, 10 Courses)
 
-> 子方向课件素材目录：课程大纲见 [总纲](../../README.md) 2.3 节，目录规划见 [directory.md](../../directory.md)；课程文件（Notebook）按规划落位于 `tutorials/`，本目录存放该方向配套课件素材；现有素材 4 份 PPT：`01_sft_training_pipeline.pptx` / `02_sft_training_pipeline.pptx` / `01_rl_training_pipeline.pptx` / `02_rl_training_pipeline.pptx`（SFT 与 RL 训练管线各两讲）。
+> Sub-track courseware material directory: see Section 2.3 of the [Master Outline](../../README.md) for the course syllabus and [directory.md](../../directory.md) for the directory layout. Course files (Notebooks) are placed in `tutorials/` as planned; this directory stores companion courseware materials for this sub-track. Currently includes 4 slide decks: `01_sft_training_pipeline.pptx` / `02_sft_training_pipeline.pptx` / `01_rl_training_pipeline.pptx` / `02_rl_training_pipeline.pptx` (two lectures each for SFT and RL training pipelines).

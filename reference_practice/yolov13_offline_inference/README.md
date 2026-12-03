@@ -1,49 +1,49 @@
-# YOLOv13 离线推理应用案例
+# YOLOv13 Offline Inference Example
 
-本案例以 [YOLOv13](https://ai.gitcode.com/Ascend-SACT/Yolov13) 目标检测模型为例，展示在昇腾 AI 处理器上完成 ONNX 模型导出、ATC 离线编译、ACL 推理和结果后处理的完整流程，并通过 `aclmdlExecute` 时延统计完成多流参数调优。
+This example uses the [YOLOv13](https://ai.gitcode.com/Ascend-SACT/Yolov13) object detector to demonstrate ONNX export, ATC offline compilation, ACL inference, and post-processing on Ascend AI processors. It tunes multi-stream settings using `aclmdlExecute` latency measurements.
 
-教程包含以下内容：
-- Notebooks：包含环境准备、模型转换、离线推理、结果可视化和性能调优步骤，可在 [GitCode Notebook](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) 或本地 Jupyter 环境中学习。
-- `src`：包含 ACL C++ 推理程序及其构建依赖。
-- `scripts`：包含图片预处理、结果可视化、权重下载、构建和运行脚本。
-- `answers`：包含章节练习参考答案。
+The tutorial includes:
+- Notebooks for setup, conversion, offline inference, visualization, and performance tuning. Run them in [GitCode Notebook](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) or in a local Jupyter environment.
+- `src` contains the ACL C++ inference application and build dependencies.
+- `scripts` contains scripts for image preprocessing, visualization, weight downloads, builds, and execution.
+- `answers` contains reference answers to the exercises.
 
-> **注意：**
-> - 本案例只提供代码和课程资料，不包含模型权重、OM 模型和测试图片。请按 Notebook 或下方步骤自行下载。
-> - 本案例需要已安装 CANN Toolkit、OPP 算子包和可用的昇腾设备。请先设置 `ASCEND_HOME_PATH`，再执行 `source "$ASCEND_HOME_PATH/set_env.sh"`；如果 CANNLab 使用非默认仓库目录，还可以设置 `GITCODE_REPO_ROOT`。
-> - 示例验证以静态 Shape `1x3x640x640` 为例，`soc_version` 必须替换为实际设备型号。
+> **Notes**
+> - This example provides code and course materials. Download model weights, OM files, and test images as directed in the notebooks or in the steps below.
+> - Install CANN Toolkit and the OPP operator package and make an Ascend device available. Set `ASCEND_HOME_PATH` and run `source "$ASCEND_HOME_PATH/set_env.sh"`. If CANNLab uses a nondefault repository directory, set `GITCODE_REPO_ROOT`.
+> - Validation uses the static shape `1x3x640x640`. Set `soc_version` to your actual device model.
 
-## 软硬件配套说明
+## Hardware and Software Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 支持硬件 | Atlas A2 系列产品（已验证） |
-| CANN 版本 | 第 1、2、3、5 章和第 4 章结果可视化：9.0.0 及以上；第 4 章多流候选 OM 编译与性能调优：9.2.0 及以上 |
+| Hardware | Atlas A2 series (validated) |
+| CANN | 9.0.0 or later for Chapters 1, 2, 3, and 5 and Chapter 4 visualization. 9.2.0 or later for building multi-stream OM candidates and tuning performance in Chapter 4. |
 | Python | 3.11 |
-| 运行环境 | Linux，已安装 CANN Toolkit 和 OPP 算子包；第 2～4 章需要可用的昇腾 NPU |
+| Runtime | Linux with CANN Toolkit and the OPP operator package installed. Chapters 2–4 require an Ascend NPU. |
 
-第 4 章的图片后处理可以在 CANN 9.0.0 及以上版本运行。`--multi_stream_parallel_mode` 属于 CANN 9.2.0 及以上版本支持的能力；低于该版本时，Notebook 会打印不支持提示并跳过多流编译和性能测试。
+Image post-processing in Chapter 4 works with CANN 9.0.0 and later. `--multi_stream_parallel_mode` requires CANN 9.2.0 or later. On earlier versions, the notebook reports that the feature is unavailable and skips multi-stream compilation and benchmarks.
 
-## 在线体验环境
+## Online Environments
 
-本案例支持以下在线体验环境：
+This example supports the following online environments:
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Environment | Image template / version | Python kernel | Notes |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | 平台预置环境 | Python 3.11 | 可直接打开 Notebook 在线学习和运行；第 4 章多流部分需要环境中的 CANN 版本不低于 9.2.0 |
-| CANNLab 云开发环境 | `cann_9.0.0 py3.11-A2-arm` 或更高版本 | Python 3.11 | 参考 [CANNLab 环境体验指南](../../docs/CANNLab_env_experience_guide.md) 创建环境；运行第 4 章多流部分时，请使用 CANN 9.2.0 及以上版本 |
+| cann-learning-hub online notebook | Platform-provided environment | Python 3.11 | Open the notebooks to study and run them online. The multi-stream portion of Chapter 4 requires CANN 9.2.0 or later. |
+| CANNLab cloud development environment | `cann_9.0.0 py3.11-A2-arm` or later | Python 3.11 | Set up the environment using the [CANNLab environment setup guide](../../docs/CANNLab_env_experience_guide.md). Use CANN 9.2.0 or later for the multi-stream portion of Chapter 4. |
 
 ## Notebooks
 
-| Notebook | 内容 | 在线体验 |
+| Notebook | Content | Run online |
 |--|--|--|
-| [1. 章节介绍](./01_chapter_intro.ipynb) | 学习目标、流程和目录说明 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) |
-| [2. 环境准备与模型转换](./02_model_prepare.ipynb) | 准备 YOLOv13、导出 ONNX 并使用 ATC 生成 OM | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/02_model_prepare.ipynb) |
-| [3. ACL 离线推理](./03_acl_offline_inference.ipynb) | 编译并运行 ACL C++ 推理程序 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb) |
-| [4. 结果处理与性能调优](./04_result_and_tuning.ipynb) | 后处理、可视化和多流参数调优 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb) |
-| [5. 章节练习](./05_chapter_practice.ipynb) | 巩固模型转换、推理和调优知识 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb) |
+| [1. Chapter Introduction](./01_chapter_intro.ipynb) | Learning objectives, workflow, and directory layout | [Run online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/01_chapter_intro.ipynb) |
+| [2. Environment Setup and Model Conversion](./02_model_prepare.ipynb) | Prepare YOLOv13, export ONNX, and generate an OM model with ATC | [Run online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/02_model_prepare.ipynb) |
+| [3. ACL Offline Inference](./03_acl_offline_inference.ipynb) | Build and run the ACL C++ inference application | [Run online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/03_acl_offline_inference.ipynb) |
+| [4. Post-Processing and Performance Tuning](./04_result_and_tuning.ipynb) | Post-processing, visualization, and multi-stream tuning | [Run online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/04_result_and_tuning.ipynb) |
+| [5. Chapter Exercises](./05_chapter_practice.ipynb) | Practice model conversion, inference, and tuning | [Run online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=reference_practice/yolov13_offline_inference&scanFilePath=reference_practice/yolov13_offline_inference/05_chapter_practice.ipynb) |
 
-## 目录结构
+## Directory Structure
 
 ```text
 reference_practice/yolov13_offline_inference/
@@ -71,42 +71,42 @@ reference_practice/yolov13_offline_inference/
 │       ├── utils.h
 │       └── utils.cpp
 ├── CMakeLists.txt
-├── model/          // 模型目录，需手动创建，存放 yolov13.om
-└── data/           // 数据目录，需手动创建，存放图片、BIN 与结果文件
+├── model/          // Create this directory for yolov13.om
+└── data/           // Create this directory for images, BIN files, and results
 ```
 
-## 快速运行
+## Quick Start
 
 ```bash
-# 1. 构建推理程序（在案例根目录下执行）
+# 1. Build the inference application from the example root
 bash scripts/build.sh
-# 产物：out/yolov13_main
+# Output: out/yolov13_main
 
-# 2. 运行推理（--model/--input 相对于案例根目录）
+# 2. Run inference (--model and --input are relative to the example root)
 bash scripts/run.sh --model=model/yolov13.om --input=data/bus.bin --warmup-runs=5 --runs=10
 ```
 
-准备图片后，可在图片所在目录执行 `python3 <案例根>/scripts/preprocess.py` 生成输入 BIN；推理完成后在结果文件所在目录执行 `python3 <案例根>/scripts/draw_boxes.py` 生成带检测框的图片。
+With the images ready, run `python3 <example-root>/scripts/preprocess.py` from the image directory to generate input BIN files. After inference, run `python3 <example-root>/scripts/draw_boxes.py` from the directory containing the result files to produce annotated images.
 
-Notebook 会通过 `npu-smi info -t board` 自动读取 `Chip Name` 和 `NPU Name`，拼接出 `soc_version`。如果环境中有多个 NPU，可在执行前设置 `NPU_ID` 和 `CHIP_ID`；也可以设置 `GITCODE_REPO_ROOT` 指向自定义的仓库目录。ATC 参数说明见[官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/atlasatcparam_16_0036.html)。
+The notebook uses `npu-smi info -t board` to read `Chip Name` and `NPU Name` and construct `soc_version`. If multiple NPUs are available, set `NPU_ID` and `CHIP_ID` before running. You can also set `GITCODE_REPO_ROOT` to point to a custom repository root. See the [official ATC parameter reference](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/atlasatcparam_16_0036.html) for details.
 
-## 实施步骤
+## Walkthrough
 
-### 1. 准备 YOLOv13 模型
+### 1. Prepare the YOLOv13 Model
 
-1. 下载 YOLOv13 权重。
+1. Download the YOLOv13 weights.
 
-   权重文件 `yolov13n.pt` 存放于 GitCode 模型库 [Yolov13](https://ai.gitcode.com/hf_mirrors/atalaydenknalbant/Yolov13)（Git LFS 存储），运行案例提供的脚本下载：
+   The `yolov13n.pt` weights are stored with Git LFS in the [Yolov13](https://ai.gitcode.com/hf_mirrors/atalaydenknalbant/Yolov13) model repository on GitCode. Download them using the example script:
 
    ```
    python3 scripts/download_weight.py --output=yolov13n.pt
    ```
 
-   > **说明**：脚本通过 Git LFS 接口下载，无需安装 git-lfs。若下载不稳定，也可以通过浏览器打开模型库页面手动下载。
+   > **Note**: The script uses the Git LFS API without requiring a local git-lfs installation. If the download is unreliable, open the model repository in a browser and download the weights manually.
 
-2. 安装 YOLOv13 依赖。
+2. Install the YOLOv13 dependencies.
 
-   YOLOv13 使用自定义模块，标准 `ultralytics` 包无法直接加载，需要从 YOLOv13 源码仓库（GitCode 镜像）安装其 fork 版本：
+   YOLOv13 uses custom modules that the standard `ultralytics` package cannot load directly. Install the fork from the YOLOv13 source repository mirrored on GitCode:
 
    ```
    git clone --depth 1 https://gitcode.com/gh_mirrors/yo/yolov13.git
@@ -117,7 +117,7 @@ Notebook 会通过 `npu-smi info -t board` 自动读取 `Chip Name` 和 `NPU Nam
    pip3 install huggingface_hub seaborn py-cpuinfo
    ```
 
-3. 导出 ONNX 模型。
+3. Export the ONNX model.
 
    ```python
    import torch
@@ -127,9 +127,9 @@ Notebook 会通过 `npu-smi info -t board` 自动读取 `Chip Name` 和 `NPU Nam
    model.export(format="onnx", opset=11, imgsz=640)
    ```
 
-   生成 `yolov13n.onnx`。
+   This produces `yolov13n.onnx`.
 
-4. 使用 ATC 将 ONNX 模型转换为昇腾离线模型（\*.om）。
+4. Use ATC to convert the ONNX model to an Ascend offline model (\*.om).
 
    ```
    atc --model=yolov13n.onnx --framework=5 --output=yolov13 \
@@ -138,73 +138,73 @@ Notebook 会通过 `npu-smi info -t board` 自动读取 `Chip Name` 和 `NPU Nam
        --output_type=FP32
    ```
 
-   将生成的 `yolov13.om` 放入案例的 `model/` 目录。
+   Put the generated `yolov13.om` file in the example's `model/` directory.
 
-   **`--soc_version` 参数**：指定推理所用昇腾 AI 处理器型号，取值必须与实际部署硬件匹配。常用查询方式：
+   **`--soc_version` parameter**: Select the Ascend AI processor model used for inference. Match it to the deployment hardware using the following commands:
 
-   - **Atlas A2 训练/推理系列、Atlas 训练/推理系列**：执行 `npu-smi info`，将 **Name** 字段前加 `Ascend`（例如 Name `910B4` → soc_version `Ascend910B4`）
-   - **Atlas A3 训练/推理系列**：执行 `npu-smi info -t board -i <id> -c <chip_id>`，将 **Chip Name** 和 **NPU Name** 拼接为 `Chip Name_NPU Name`（例如 Chip Name `Ascend910B4`、NPU Name `1234` → `Ascend910B4_1234`）。`id` 为设备 ID（通过 `npu-smi info -l` 查询），`chip_id` 为芯片 ID（通过 `npu-smi info -m` 查询）
-   - **Ascend 950 系列**：执行 `npu-smi info -t board -i <id>`，将 **Chip Name** 和 **NPU Name** 拼接。`id` 为设备 ID（通过 `npu-smi info -l` 查询）
+   - **Atlas A2 Training/Inference and Atlas Training/Inference series**: Run `npu-smi info` and prepend `Ascend` to the **Name** field (for example, Name `910B4` gives soc_version `Ascend910B4`).
+   - **Atlas A3 Training/Inference series**: Run `npu-smi info -t board -i <id> -c <chip_id>` and join **Chip Name** and **NPU Name** as `Chip Name_NPU Name` (for example, Chip Name `Ascend910B4` and NPU Name `1234` give `Ascend910B4_1234`). `id` is the device ID (listed by `npu-smi info -l`) and `chip_id` is the chip ID (listed by `npu-smi info -m`).
+   - **Ascend 950 series**: Run `npu-smi info -t board -i <id>` and combine **Chip Name** and **NPU Name**. `id` is the device ID, listed by `npu-smi info -l`.
 
-   ATC 参数详情见 [ATC 参数说明官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/atlasatcparam_16_0036.html)。
+   See the [official ATC parameter reference](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/atlasatcparam_16_0036.html) for details.
 
-### 2. 准备测试图片与预处理
+### 2. Prepare and Preprocess Test Images
 
-1. 从 YOLOv13 仓库（GitCode 镜像）下载测试图片并放入 `data/` 目录：
+1. Download test images from the YOLOv13 repository mirrored on GitCode and put them in `data/`:
 
    ```
    cd data/
    wget https://raw.gitcode.com/gh_mirrors/yo/yolov13/files/main/ultralytics/assets/bus.jpg
    ```
 
-2. 在图片所在目录执行预处理脚本，将 jpg 转换为 BIN：
+2. Run the preprocessing script in the image directory to convert JPG files to BIN:
 
    ```
    python3 ../scripts/preprocess.py
    cd ..
    ```
 
-   脚本会扫描当前目录下的 `*.jpg`、`*.jpeg`、`*.png`、`*.bmp`（跳过 `*_out.jpg`），对每张图片执行 letterbox 缩放至 640x640（填充色 114）、BGR→RGB、归一化到 [0,1]、HWC→CHW 并扩展 batch 维，输出 FP32 BIN 文件（shape `[1, 3, 640, 640]`）及 `_info.txt`（记录 `scale`、`pad_left`、`pad_top`、`orig_h`、`orig_w`，供后处理反算坐标）。
+   The script scans for `*.jpg`, `*.jpeg`, `*.png`, and `*.bmp` files in the current directory, skipping `*_out.jpg` files. For each image it applies letterbox resizing to 640×640 with a fill value of 114, converts BGR to RGB, normalizes to [0, 1], converts HWC to CHW, and adds a batch dimension. It writes an FP32 BIN file of shape `[1, 3, 640, 640]` and `_info.txt` with `scale`, `pad_left`, `pad_top`, `orig_h`, and `orig_w` for mapping coordinates back during post-processing.
 
-   > **注意**：若提示 `ModuleNotFoundError: No module named 'cv2'`，请先安装 OpenCV：
-   > - aarch64 平台（如 Atlas 推理卡）推荐安装 `opencv-python-headless`（无 GUI 依赖，避免 libGLdispatch 的 TLS 内存分配冲突）：
+   > **Note**: If you see `ModuleNotFoundError: No module named 'cv2'`, install OpenCV:
+   > - On aarch64 systems such as Atlas inference cards, use `opencv-python-headless`. It omits GUI dependencies and avoids libGLdispatch TLS allocation conflicts.
    >   ```
    >   pip3 install opencv-python-headless
    >   ```
-   > - x86_64 平台或无 TLS 冲突时，也可使用标准 `opencv-python`。
+   > - On x86_64 or when there is no TLS conflict, the standard `opencv-python` package also works.
 
-## 编译与运行
+## Build and Run
 
-### 1. 编译
+### 1. Build
 
 ```
 bash scripts/build.sh
 ```
 
-脚本默认按当前主机架构构建，产物为 `out/yolov13_main`。在 x86 主机为 Atlas ARM 目标交叉编译时，请先安装交叉编译器并运行 `TARGET_KERNEL=arm bash scripts/build.sh`；脚本将使用 `aarch64-linux-gnu-g++`。如需显式构建本机 x86 版本，可运行 `TARGET_KERNEL=x86 bash scripts/build.sh`。
+The script builds for the host architecture by default and produces `out/yolov13_main`. To cross-compile for an Atlas ARM target from an x86 host, install the cross-compiler and run `TARGET_KERNEL=arm bash scripts/build.sh`. The script will use `aarch64-linux-gnu-g++` to cross-compile. To explicitly build for the local x86 host, run `TARGET_KERNEL=x86 bash scripts/build.sh`.
 
-### 2. 运行
+### 2. Run
 
 ```
 bash scripts/run.sh
 ```
 
-`run.sh` 将 `--model=`、`--input=` 参数转换为绝对路径后在 `out/` 目录下运行 `yolov13_main`（程序以 `out/` 为工作目录，其内相对路径均相对于 `out/`）。支持以下参数：
+`run.sh` converts the `--model=` and `--input=` arguments to absolute paths and runs `out/` from `yolov13_main`. Paths in the running application are relative to `out/`. Supported arguments:
 
-| 参数 | 说明 |
+| Parameter | Description |
 |:---|:---|
-| `--model=<path>` | OM 模型路径，默认 `../model/yolov13.om` |
-| `--input=<path>` | 输入文件路径，默认 `../data/bus.bin` |
-| `--warmup-runs=<N>` | 预热推理次数，不计入统计，默认 `0`，可为 0 |
-| `--runs=<N>` | 正式推理次数，默认 `1`，必须 ≥ 1 |
+| `--model=<path>` | OM model path, defaults to `../model/yolov13.om` |
+| `--input=<path>` | Input file path, defaults to `../data/bus.bin` |
+| `--warmup-runs=<N>` | Number of warmup runs excluded from measurements. Defaults to `0` and may be zero. |
+| `--runs=<N>` | Number of measured runs. Defaults to `1` and must be at least one. |
 
-例如：
+For example:
 
 ```bash
 bash scripts/run.sh --model=model/yolov13.om --input=data/bus.bin --warmup-runs=5 --runs=10
 ```
 
-### 3. 期望输出
+### 3. Expected Output
 
 ```
 [INFO] acl init success
@@ -226,52 +226,52 @@ bash scripts/run.sh --model=model/yolov13.om --input=data/bus.bin --warmup-runs=
 [INFO] YOLOv13 SAMPLE PASSED.
 ```
 
-### 4. （可选）可视化检测结果
+### 4. Visualize Detections (Optional)
 
-从案例根目录切换到结果文件所在目录后执行：
+From the example root, switch to the directory containing the result files and run:
 
 ```
 cd data/
 python3 ../scripts/draw_boxes.py
 ```
 
-脚本读取 `<图片名>_result.txt`（每行 `<标签> <置信度> <x1> <y1> <x2> <y2>`），根据 `_info.txt` 中的缩放比例和 padding 反算坐标，在原图上绘制检测框并生成 `<图片名>_out.jpg`。
+The script reads `<image-name>_result.txt` (one detection per line in the format `<label> <confidence> <x1> <y1> <x2> <y2>`). It uses the scale and padding in `_info.txt` to recover original image coordinates, draws boxes, and generates `<image-name>_out.jpg`.
 
-## 多流参数调优任务
+## Multi-Stream Tuning
 
-### 功能说明
+### Feature Overview
 
-CANN 社区版 9.2.0 起，GE 提供多流增强调优特性，可自动在图内分配执行流，挖掘算子间的并行执行机会。本案例在静态 Shape 离线编译场景下，通过 ATC 参数 `--multi_stream_parallel_mode` 配置多流并行模式，并为每个候选参数生成独立的 OM。
+Starting with CANN Community Edition 9.2.0, GE can automatically assign execution streams within a graph to exploit parallelism across operators. For static-shape offline compilation, this example configures multi-stream execution with the ATC option `--multi_stream_parallel_mode` and generates a separate OM file for each candidate.
 
-> **注意：** 多流增强特性需要 CANN 社区版 9.2.0。请前往 [CANN 软件下载页面](https://www.hiascend.com/cann/download?versionId=770&ids=d806%2Ch0501%2Ch0601%2Ch0703)，按以下条件选择安装包：
-> - 版本类型：`Weekly`
-> - 产品系列：A3 系列
-> - CPU 架构：AArch64
-> - 操作系统：openEuler
-> - 安装方式：离线安装
-> 下载后按页面上的安装说明部署环境。
+> **Note**: Multi-stream enhancement requires CANN Community Edition 9.2.0. On the [CANN downloads page](https://www.hiascend.com/cann/download?versionId=770&ids=d806%2Ch0501%2Ch0601%2Ch0703), select the package with these settings:
+> - Release type: `Weekly`
+> - Product series: A3
+> - CPU architecture: AArch64
+> - Operating system: openEuler
+> - Installation: offline
+> Follow the installation instructions on the download page.
 
-| 取值 | 说明 |
+| Value | Description |
 |:---|:---|
-| `cv` | 开启 Cube 算子与 Vector 算子的并行执行 |
-| `LoadBalance:N` | 负载均衡算法，将所有算子均匀分布在 N 条流上执行 |
-| `MainStream:N` | 主流算法，串行算子分布在主流上执行，其他可并行算子分布在其他流上执行 |
-| 不配置 | 不启用自动多流并行优化，作为默认性能基线 |
+| `cv` | Enables concurrent execution of Cube and Vector operators |
+| `LoadBalance:N` | Uses load balancing to distribute all operators evenly across N streams |
+| `MainStream:N` | Uses the main-stream algorithm: serial operators run on the main stream and parallelizable operators run on other streams |
+| Unset | Leaves automatic multi-stream optimization disabled and serves as the default performance baseline |
 
-其中 `N` 为正整数，取值范围为 `[1, 64]`。配置的流数量超过实际可用计算资源时，性能可能下降。详细说明请参见[`--multi_stream_parallel_mode` 参数说明官方文档](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/docs/zh/user_guides/atc_tools/CLI_options/--multi_stream_parallel_mode.md)。
+`N` is an integer in `[1, 64]`. Performance may decline if the configured stream count exceeds available compute resources. See the [official `--multi_stream_parallel_mode` reference](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/latest/devaids/atctool/docs/zh/user_guides/atc_tools/CLI_options/--multi_stream_parallel_mode.md).
 
-### 调优任务
+### Tuning Exercise
 
-在 CANN 社区版 9.2.0 及以上环境中，按第 4 章 Notebook 的操作编译各候选参数对应的 OM（例如 `atc --model=yolov13n.onnx --framework=5 --output=./model/yolov13_cv --soc_version=<实际型号> --input_shape="images:1,3,640,640" --output_type=FP32 --multi_stream_parallel_mode=cv`），并使用 `--warmup-runs=10 --runs=90` 运行 100 次推理（前 10 次预热不计入统计），以 90 次成功正式推理的平均 `aclmdlExecute` 时延作为评价指标，平均时延最小者即为当前测试环境下的推荐参数。确定最优参数后，以如下格式提交 PR：
+Using CANN Community Edition 9.2.0 or later, follow the Chapter 4 notebook to compile one OM file per candidate. For example, run `atc --model=yolov13n.onnx --framework=5 --output=./model/yolov13_cv --soc_version=<actual-model> --input_shape="images:1,3,640,640" --output_type=FP32 --multi_stream_parallel_mode=cv`. Use `--warmup-runs=10 --runs=90` for 100 inference runs, excluding the first 10 warmup runs. Compare mean `aclmdlExecute` latency over the 90 successful measured runs. Recommend the setting with the lowest mean latency for this environment and submit it in a PR using this format:
 
 ```text
 --multi_stream_parallel_mode=LoadBalance:55
 ```
 
-调优过程中需保持模型结构、输入 shape、`soc_version`、预热次数和正式推理次数一致，`--multi_stream_parallel_mode` 为唯一变量。
+Keep the model architecture, input shape, `soc_version`, and warmup and measured run counts fixed. Vary only `--multi_stream_parallel_mode`.
 
-## 附注
+## Additional Notes
 
-- 检测结果使用 COCO 数据集 80 类标签（代码内置 `kCocoLabels`）。
-- 需要处理更多图片时，可在 `src/sample_yolov13.cpp` 的 `main()` 函数中扩展 `inputFiles` 列表。
-- 置信度阈值（`kConfThresh`，默认 0.25）和 NMS IoU 阈值（`kIouThresh`，默认 0.45）可在 `src/sample_yolov13.cpp` 中调整。
+- Detection results use the 80 COCO labels embedded in `kCocoLabels`.
+- To process more images, extend `src/sample_yolov13.cpp` in `main()` in `inputFiles`.
+- Adjust the confidence threshold (`kConfThresh`, default 0.25) and the NMS IoU threshold (`kIouThresh`, default 0.45) in `src/sample_yolov13.cpp`.

@@ -1,5 +1,5 @@
-02.07 课后练习答案
+02.07 Exercise Answers
 
-1. 不会；会。block_dim 只影响本次启动、不参与编译签名；STATIC 维度值变化会生成新的编译实例（特化）。
-2. 错。JIT 复用范围限于当前 Python 进程，重启后重新执行生成与编译；build 目录用于加载和调试，不是跨进程持久化缓存。
-3. B。离线交付要求 Kernel 中恰好一个 TilingData 参数且位于参数列表末尾（结尾形如 ..., workspace, tiling）。
+1. No; Yes. `block_dim` affects only the current launch and does not participate in the compilation signature; changing the value of a `STATIC` dimension generates a new compiled instance (specialization).
+2. False. JIT reuse is scoped to the current Python process, so restarting re-runs generation and compilation; the `build` directory is used for loading and debugging, not as a cross-process persistent cache.
+3. B. Offline delivery requires a kernel to have exactly one `TilingData` parameter placed at the end of the parameter list (ending as `..., workspace, tiling`).

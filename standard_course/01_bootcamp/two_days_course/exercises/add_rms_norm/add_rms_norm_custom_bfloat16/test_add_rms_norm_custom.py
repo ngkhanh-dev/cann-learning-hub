@@ -9,7 +9,7 @@ def main():
     build_dir = os.path.join(lib_dir, "build")
     sys.path.append(build_dir)
 
-    # 加载 libascendc_ops.so，触发 TORCH_LIBRARY 注册。
+    # Load libascendc_ops.so to trigger TORCH_LIBRARY registration.
     torch.ops.load_library(os.path.join(build_dir, "libascendc_ops.so"))
 
     torch.manual_seed(2026)
@@ -47,7 +47,7 @@ def main():
         normalized_bf16 = normalized.bfloat16()
         y_ref = gamma_cpu * normalized_bf16  # bfloat16
         x_ref = summed_bf16  # bfloat16
-        rstd_ref = rstd_ref.squeeze(-1)  # float32 1/RMS，shape[:-1]
+        rstd_ref = rstd_ref.squeeze(-1)  # float32 1/RMS, shape[:-1]
 
         assert tuple(y.shape) == shape, f"y shape {tuple(y.shape)} != {shape}"
         assert tuple(rstd.shape) == shape[:-1], f"rstd shape {tuple(rstd.shape)} != {shape[:-1]}"

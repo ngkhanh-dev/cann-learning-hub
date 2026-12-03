@@ -1,6 +1,6 @@
-03.05 客观题答案
+03.05 Objective Question Answers
 
-1. [8, 1]；广播（expand 类接口，将归约结果展开回 [8,256]）。
-2. A。多数 Tile 计算接口输出 Tile 在第一个参数（out-first 约定）。
-3. 错。vf.* 只能在 VF 函数内使用；放进 section_vector 仍需通过 VF 函数调用，违反时前端报错。
-4. C。TileGroup 游标推进产生标量运算，不能进入 VF 执行域；vf 计算与 pl.range 循环可以在 VF 函数内。
+1. [8, 1]; broadcasting (`expand_*` APIs, expanding the reduced result back to [8,256]).
+2. A. Most Tile computation APIs place the output Tile as the first parameter (out-first convention).
+3. False. `vf.*` can only be used inside a VF function; even within `section_vector`, it must be invoked through a VF function call, otherwise the frontend raises an error.
+4. C. Advancing a TileGroup cursor generates scalar operations and cannot enter the VF execution domain; `vf` computations and `pl.range` loops are permitted inside VF functions.

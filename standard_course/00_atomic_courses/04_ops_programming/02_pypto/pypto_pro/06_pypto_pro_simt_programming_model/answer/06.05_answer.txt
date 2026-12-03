@@ -1,5 +1,5 @@
-06.05 课后练习答案
+06.05 Exercise Answers
 
-1. 2 拍。锁步执行下硬件先跑 A 分支（12 线程空等 1 拍）、再跑 B 分支（20 线程空等 1 拍），共 2 拍——两分支时间之和。
-2. B。读取后写回不具备原子性（读-改-写竞争丢更新）；syncthreads 管顺序不管同位置竞争。
-3. 对有限 FP32 输入可写 y = pl.simt.max(x, 0.0)。不要直接使用 pl.simt.cast(x > 0.0, pl.DT_FP32)：布尔到 FP32 不属于该接口支持的转换。也不能把数学上的比较乘法无条件推广到 NaN/Inf，因为 0×Inf 会产生 NaN。实际有无分支还需查看编译结果。
+1. 2 cycles. Under lockstep execution, the hardware first executes branch A (12 threads idle for 1 cycle) and then executes branch B (20 threads idle for 1 cycle), totaling 2 cycles—the sum of the execution times of both branches.
+2. B. Reading and then writing back is not atomic (a read-modify-write race condition loses updates); syncthreads enforces execution ordering rather than resolving concurrent races on the same memory location.
+3. For finite FP32 inputs, you can write y = pl.simt.max(x, 0.0). Do not directly use pl.simt.cast(x > 0.0, pl.DT_FP32): boolean-to-FP32 conversion is not supported by this API. Likewise, mathematical comparison-by-multiplication cannot be unconditionally generalized to NaN/Inf, because 0 × Inf produces NaN. Whether a branch is actually eliminated must also be verified from the compiled code.

@@ -1,5 +1,5 @@
-10.03 课后练习答案
-1. B/S_q 核间分配；S_kv 核内分块，基线每行 m/l/acc 留在同一任务。H 为特征归约维，不是 head 数。Split-KV 需额外稳定归并协议。
-2. 8 个 Q 块依次处理 1～8 个 K 块，总 36；最多/最少=8。对角块还需逐元素 mask，不能用 valid_shape 表达三角。
-3. 先按逻辑总量算：Q/K/V 各 64 KiB，p_FP16=128 KiB，acc=128 KiB，m/l 各 1 KiB，p+acc+m+l=258 KiB。
-   这不是单 AIV 的实际占用：须按两个 AIV 的分工拆分，再加入 s_FP32、p_FP32、临时区、PV 和缓冲深度；仅此简表无法证明容量够用。可先缩小 Q/KV 块至 128，逐内存空间列地址及生命周期，不能只缩一个表项就宣告通过。
+10.03 Exercise Answers
+1. B/S_q are partitioned across cores; S_kv is tiled within each core, with the baseline keeping each row's m/l/acc in the same task. H is the feature reduction dimension, not the number of heads. Split-KV requires an additional numerically stable merge protocol.
+2. The 8 Q blocks process 1 through 8 K blocks respectively, totaling 36; max/min = 8. Diagonal blocks still require elementwise masking, since a triangular mask cannot be represented by valid_shape.
+3. First calculate the logical total: Q/K/V are 64 KiB each, p_FP16 = 128 KiB, acc = 128 KiB, m/l are 1 KiB each, so p + acc + m + l = 258 KiB.
+   This is not the actual occupancy of a single AIV: it must be split according to the workload division between the two AIVs, and then s_FP32, p_FP32, scratch buffers, PV, and buffer depth must be added; this simplified table alone cannot prove capacity sufficiency. One can first shrink the Q/KV block size to 128 and list addresses and lifetimes per memory space, rather than shrinking a single table entry and declaring it valid.

@@ -1,195 +1,195 @@
-# 《加速计算》课程大纲
+# *Accelerated Computing* Course Syllabus
 
 ---
 
-## 一、课程基本信息
+## 1. Basic Course Information
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 加速计算 |
-| **课程类型** | 专业核心课·系统型（待排课，建议 16 周） |
-| **学时安排** | **建议 40 学时**（理论 20 ＋ 实践 20），10 讲（每讲 2h 理论 + 2h 实践）＋ 结业大作业 |
-| **授课对象** | 计算机/电子/自动化相关专业本科高年级、研究生；算子开发工程师、性能优化工程师、系统架构师 |
-| **先修要求** | C/C++ 编程能力；计算机组成原理基础；并行计算基础（可选） |
-| **配套讲义** | 10 讲 PPT（每章对应一讲，含 A2/A3 与 Ascend 950 双路线），讲义建设中 |
-| **实践平台** | Ascend C ＋ HCCL ＋ Aclnn ＋ AsNumpy ＋ ATC/GE/AclGraph ＋ cann-learning-hub（教程跟练）＋ CANNJudge（判题型自动评测） |
-| **课程定位** | 异构加速计算核心课程，按「**异构并行计算概述 → 基于加速库如何快速实现加速 → 自主自定义算子实现加速 → 基于模型编译、转换与推理部署实现加速**」主线组织，培养从快速用库、深度自研到部署优化的系统级加速能力与工程决策能力 |
-| **结业标准** | 通过各讲 CANNJudge 判题；结业大作业（算子极限优化竞赛）通过正确性门禁并提交优化报告 |
+| **Course Title** | Accelerated Computing |
+| **Course Type** | Core Specialized Course · Systems (TBD, recommended 16 weeks) |
+| **Credit Hours** | **Recommended 40 hours** (20h theory + 20h practice): 10 lectures (2h theory + 2h practice per lecture) + capstone project |
+| **Target Audience** | Senior undergraduates and graduate students in CS / EE / Automation; operator development engineers, performance optimization engineers, system architects |
+| **Prerequisites** | C/C++ programming proficiency; fundamentals of computer organization; parallel computing fundamentals (optional) |
+| **Companion Slides** | 10 PPT lecture decks (one per chapter, covering both A2/A3 and Ascend 950 tracks), under development |
+| **Practice Platform** | Ascend C + HCCL + Aclnn + AsNumpy + ATC/GE/AclGraph + `cann-learning-hub` (guided tutorials) + CANNJudge (automated judging and evaluation) |
+| **Course Positioning** | A core systems course on heterogeneous accelerated computing organized along the progression: **"Overview of Heterogeneous Parallel Computing → Rapid Acceleration via Acceleration Libraries → Acceleration via Custom Operator Development → Acceleration via Model Compilation, Conversion, and Inference Deployment."** Cultivates system-level acceleration skills and engineering decision-making across library usage, custom development, and deployment optimization. |
+| **Completion Criteria** | Pass CANNJudge automated grading for all lectures; pass the correctness gate in the capstone project (extreme operator optimization competition) and submit an optimization report |
 
 ---
 
-## 二、课程目标与课程内容规划
+## 2. Course Objectives and Content Plan
 
-### 2.1 三维目标
+### 2.1 Three-Dimensional Objectives
 
-| 目标维度 | 达成要求 |
+| Objective Dimension | Expected Outcomes |
 |---------|---------|
-| **知识目标** | ① 掌握异构并行计算原理与昇腾 NPU 架构（DaVinci、AI Core、存储层次），理解 CANN 三条加速路径（加速库 / 自定义算子 / 模型编译与推理部署）；② 掌握基于加速库快速实现加速的方法（C++ 并行算法库、AclNN 算子库、AsNumpy、通信算子多卡与异构编程）；③ 系统掌握 Ascend C 算子编程（编程模型、SIMD、SIMT、SIMD&SIMT、最佳实践案例、通信算子、通算融合）与 PyPTO、CANNBot 智能开发；④ 掌握基于模型编译、转换与推理部署实现加速的方法（ATC、GE 图融合、AclGraph、PyTorch 图模式、大模型推理优化）；⑤ 建立性能优化方法论与「库 / 自研 / 部署优化」取舍原则 |
-| **能力目标** | ① 基于加速库**快速实现**典型场景加速（科学计算、矩阵运算、多卡通信）；② 基于 Ascend C **独立开发** SIMD/SIMT/SIMD&SIMT 算子、通信算子并逼近极致性能；③ 基于 PyPTO 与 CANNBot 提升算子开发效率；④ 基于 ATC/GE/AclGraph/PyTorch 图模式完成模型编译与推理部署优化；⑤ 针对给定场景在三条加速路径中做出合理选型与工程决策 |
-| **素养目标** | 建立「架构-编程-调优」系统观，能从硬件架构出发设计高效算法与算子；培养性能工程素养（测量、瓶颈分析、数据驱动决策）与工程决策能力（开发效率、性能、可维护性权衡） |
+| **Knowledge Objectives** | ① Master heterogeneous parallel computing principles and Ascend NPU architecture (Da Vinci, AI Core, memory hierarchy), and understand CANN's three acceleration paths (acceleration libraries / custom operators / model compilation & inference deployment); ② Master rapid acceleration using acceleration libraries (C++ parallel algorithm libraries, AclNN operator library, AsNumpy, multi-card and heterogeneous programming with communication operators); ③ Systematically master Ascend C operator programming (programming model, SIMD, SIMT, SIMD&SIMT, best practice case studies, communication operators, communication-computation fusion) along with PyPTO and CANNBot intelligent development; ④ Master acceleration via model compilation, conversion, and inference deployment (ATC, GE graph fusion, AclGraph, PyTorch graph mode, LLM inference optimization); ⑤ Establish a performance optimization methodology and trade-off principles across "library / custom / deployment optimization" |
+| **Skill Objectives** | ① **Rapidly accelerate** typical workloads (scientific computing, matrix operations, multi-card communication) using acceleration libraries; ② **Independently develop** SIMD/SIMT/SIMD&SIMT operators and communication operators in Ascend C and approach peak hardware performance; ③ Leverage PyPTO and CANNBot to boost operator development productivity; ④ Perform model compilation and inference deployment optimization using ATC/GE/AclGraph/PyTorch graph mode; ⑤ Make sound path selections and engineering trade-offs among the three acceleration paths for a given scenario |
+| **Competency Objectives** | Build a systems mindset spanning "Architecture–Programming–Tuning" to design high-efficiency algorithms and operators from hardware fundamentals; cultivate performance engineering discipline (measurement, bottleneck analysis, data-driven decisions) and engineering judgment (balancing development productivity, performance, and maintainability) |
 
-### 2.2 结业能力画像
+### 2.2 Graduate Competency Profile
 
-完成本课程后，学员将能够：
+Upon completing this course, learners will be able to:
 
-- **讲得透**：昇腾 NPU 异构架构、三条加速路径（用库 / 自研 / 部署优化）的原理与适用场景
-- **用得快**：基于 C++ 并行算法库、AclNN、AsNumpy 与通信算子快速实现典型场景加速
-- **写得出**：Ascend C SIMD/SIMT/SIMD&SIMT 算子独立开发并通过 CANNJudge 判题
-- **调到优**：借鉴最佳实践案例定位瓶颈，逐步逼近极致性能并产出优化报告
-- **部得优**：基于 ATC/GE/AclGraph/PyTorch 图模式完成模型编译、转换与推理部署优化
-- **选得对**：针对典型场景完成「库调用 vs 自研算子 vs 部署优化」的性能对比与工程决策
+- **Explain Deeply**: Articulate Ascend NPU heterogeneous architecture and the principles and applicable scenarios of the three acceleration paths (library / custom / deployment optimization).
+- **Accelerate Rapidly**: Quickly accelerate representative workloads using C++ parallel algorithm libraries, AclNN, AsNumpy, and collective communication operators.
+- **Implement Independently**: Develop Ascend C SIMD/SIMT/SIMD&SIMT operators independently and pass CANNJudge automated evaluation.
+- **Tune to Peak Performance**: Draw on best-practice case studies to pinpoint bottlenecks, iteratively approach theoretical peak performance, and produce quantitative optimization reports.
+- **Deploy Optimally**: Complete model compilation, conversion, and inference deployment optimization using ATC/GE/AclGraph/PyTorch graph mode.
+- **Choose Wisely**: Conduct performance comparisons across "library calls vs. custom operators vs. deployment optimization" for representative scenarios and make justified engineering decisions.
 
-### 2.3 课程内容规划
+### 2.3 Course Content Plan
 
-| 模块 | 讲次 | 核心内容 | 关键产出 | 原子课映射 |
+| Module | Lectures | Core Content | Key Deliverables | Atomic Course Mapping |
 |------|------|---------|---------|-----------|
-| 异构并行计算概述 | 第 1 讲 | 异构计算原理与 NPU 架构；并行计算基础；CANN 三条加速路径全景 | NPU 环境体验 ＋ 加速路径认知 | L1-35 |
-| 第一部分：基于加速库如何快速实现加速 | 第 2~3 讲 | C++ 并行算法库；AclNN 算子库；AsNumpy 计算加速；通信算子实现多卡与异构编程 | 库调用加速实践 ＋ 多卡通信实践 | L3-01~07、L3-10~13 |
-| 第二部分：自主自定义算子实现加速 | 第 4~8 讲 | Ascend C 算子编程（编程模型概述 / SIMD / SIMT / SIMD&SIMT / 最佳实践案例 / 通信算子 / 通算融合）；PyPTO 算子编程；CANNBot 开发算子 | 矢量/矩阵/融合/通信算子判题 ＋ 智能开发实践 | L4-01~17、L4-31~35、L4-45~46 |
-| 第三部分：基于模型编译、转换与推理部署实现加速 | 第 9~10 讲 | ATC 模型编译与优化；GE 图融合与优化；AclGraph 图优化；PyTorch 图模式优化；大模型推理优化最佳实践 | 模型编译部署优化实践 ＋ 推理优化报告 | L2-23~25、L2-26~28、L3-03~05 |
+| Overview of Heterogeneous Parallel Computing | Lecture 1 | Heterogeneous computing principles and NPU architecture; parallel computing fundamentals; panoramic view of CANN's three acceleration paths | NPU environment hands-on + conceptual map of acceleration paths | L1-35 |
+| Part 1: Rapid Acceleration via Acceleration Libraries | Lectures 2–3 | C++ parallel algorithm libraries; AclNN operator library; AsNumpy compute acceleration; multi-card and heterogeneous programming with communication operators | Library-based acceleration labs + multi-card communication lab | L3-01~07, L3-10~13 |
+| Part 2: Acceleration via Custom Operator Development | Lectures 4–8 | Ascend C operator programming (programming model overview / SIMD / SIMT / SIMD&SIMT / best practice case studies / communication operators / communication-computation fusion); PyPTO operator programming; CANNBot operator development | Vector/matrix/fused/communication operator judging + intelligent development lab | L4-01~17, L4-31~35, L4-45~46 |
+| Part 3: Acceleration via Model Compilation, Conversion, and Inference Deployment | Lectures 9–10 | ATC model compilation and optimization; GE graph fusion and optimization; AclGraph graph optimization; PyTorch graph mode optimization; LLM inference optimization best practices | Model compilation & deployment optimization labs + inference optimization report | L2-23~25, L2-26~28, L3-03~05 |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-| 类别 | 要求 |
+| Category | Requirements |
 |------|------|
-| 编程语言 | C/C++ **较熟练**（指针与内存管理、结构体、模板基础；建议课前复习 STL）；Python 基础（AsNumpy/PyPTO 实践需要） |
-| 系统操作 | Linux 命令行基础（目录/文件/权限/进程/环境变量） |
-| 体系基础 | 计算机组成原理基础（存储层次、流水线） |
+| Programming Languages | **Proficient** in C/C++ (pointers and memory management, structs, template basics; reviewing STL beforehand is recommended); basic Python (required for AsNumpy/PyPTO labs) |
+| Operating Systems | Linux command-line fundamentals (directories, files, permissions, processes, environment variables) |
+| Computer Architecture | Fundamentals of computer organization (memory hierarchy, pipelining) |
 
-### 3.2 领域前置（建议完成）
+### 3.2 Domain Prerequisites (Recommended)
 
-- 并行计算基本概念（任务并行/数据并行、并行分解）；
-- 矩阵乘法维度规则与分块乘法思想（第 4~6 讲直接涉及）；
-- PyTorch 基础（张量操作、模型定义与 forward，第 8~10 讲直接涉及）。
+- Basic concepts of parallel computing (task parallelism / data parallelism, parallel decomposition);
+- Matrix multiplication dimension rules and blocked (tiled) matrix multiplication concepts (directly used in Lectures 4–6);
+- PyTorch fundamentals (tensor operations, model definition, and `forward` pass; directly used in Lectures 8–10).
 
-### 3.3 环境前置
+### 3.3 Environment Prerequisites
 
-- **在线环境（推荐）**：CANNLab 云端开发环境；
-- **本地环境（可选）**：已部署 CANN 的昇腾开发环境（Atlas A2/A3 或 Ascend 950 系列）；无硬件时可先用仿真运行验证代码正确性，性能数据需在真实硬件上获取；
-- **多卡环境（第 3、7 讲需要）**：多卡昇腾环境或云上多卡实例。
+- **Online Environment (Recommended)**: CANNLab cloud development environment;
+- **Local Environment (Optional)**: Ascend development environment with CANN installed (Atlas A2/A3 or Ascend 950 series); when physical hardware is unavailable, simulation mode can be used to verify functional correctness, though performance measurements require real hardware;
+- **Multi-Card Environment (Required for Lectures 3 and 7)**: Multi-card Ascend server or cloud multi-card instance.
 
 ---
 
-## 四、教学安排与理论讲义（PPT）（10 讲，建议 16 周内安排）
+## 4. Teaching Schedule and Lecture Slides (PPT) (10 Lectures, Recommended Over 16 Weeks)
 
-> 讲义题目与课程大纲中课程内容保持一致，存放在课程对应的 ppt 目录下；本课程讲义建设中，完成后替换「讲义建设中」标注。
+> Slide titles align with the course syllabus topics and are stored in the course's `ppt` directory. Slides are currently under development; the "Slides under development" labels will be updated upon completion.
 
-| 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Lecture | Topic | Key Content Points | Lecture Slides (PPT) |
 |------|------|---------|---------|
-| 第 1 讲 | 异构并行计算概述 | 异构计算基本概念与昇腾 NPU 架构（DaVinci 架构、AI Core 三核分工、存储层次、DMA 搬运）；主机-设备异构编程模型；并行计算基础（任务并行/数据并行、并行分解、负载均衡、依赖分析）；典型并行模式概览（规约、扫描、矩阵乘）；CANN 加速技术栈全景：基于加速库快速加速、自主自定义算子加速、模型编译与推理部署加速三条路径；「先用库、再自研、后部署优化」的课程主线 | 2h+2h 起步, 讲义建设中 |
-| 第 2 讲 | 基于 C++ 并行算法库与 AclNN 算子库实现加速 | C++ 并行算法库（标准库并行算法与 NPU 并行计算库：Math-Python、Thrust-Python 等在 NPU 上的使用）；AclNN 算子库（算子分类、调用流程、Workspace 管理、流式执行、常用算子 API、单算子调用快速加速）；库调用性能优化（参数调优、批量处理、内存复用）；何时用库：开发效率、可维护性与适用场景 | 2h+2h 起步, 讲义建设中 |
-| 第 3 讲 | 基于 AsNumpy 实现计算加速、基于通信算子实现多卡与异构编程 | AsNumpy 计算加速（NumPy 兼容接口、「改一行 import」零成本迁移、数据科学与科学计算场景）；多卡系统架构（HCCS 片间互联、RoCE 跨机互联、超节点 SuperPod）；HCCL 通信算子（集合通信原理与 API：AllReduce/AllGather/Broadcast/AllToAll、通信组管理、通信-计算重叠）；基于通信算子的多卡加速实践（数据并行/张量并行快速实现） | 2h+2h 起步, 讲义建设中 |
-| 第 4 讲 | Ascend C 算子编程模型概述、Ascend C SIMD 算子编程 | 为何自研：性能上限、灵活算子、库未覆盖场景；Ascend C 编程语言定位与核心特性；编程模型核心要素（核函数定义、多级内存管理 GM/L1/UB/L0/RegFile、同步机制、算子分类）；多层级编程 API（C API/Tensor API/基础 API）；SIMD 矢量编程（Memory 矢量与 Reg 矢量、数据搬运、掩码与尾块处理）；SIMD 矩阵编程（Cube 单元、矩阵分块 Tiling、数据布局 ND/NZ、GEMM 完整流程）；A2/A3 与 Ascend 950 双路线对比 | 2h+2h 起步, 讲义建设中 |
-| 第 5 讲 | Ascend C SIMT 算子编程、Ascend C SIMD & SIMT 算子编程 | SIMT 执行模型与线程级编程（Ascend 950）；SIMD 与 SIMT 的适用场景对比（连续访存 vs 离散访存）；SIMD&SIMT 混合编程的典型方法与实现技巧；典型算子（Gather/Scatter 类离散访存算子） | 2h+2h 起步, 讲义建设中 |
-| 第 6 讲 | Ascend C SIMD/SIMT/SIMD&SIMT 算子最佳实践案例 | SIMD 算子最佳实践案例（矢量算子逐步极致性能：VF 粒度、双发射、访存优化）；SIMT 算子最佳实践案例（线程调度与访存模式优化）；SIMD&SIMT 算子最佳实践案例（混合编程协同优化）；性能优化方法论（profiling 工具、瓶颈定位、「测量→分析→优化→验证」闭环） | 2h+2h 起步, 讲义建设中 |
-| 第 7 讲 | Ascend C 通信算子编程、Ascend C 通算融合最佳实践 | 通信算子编程（ASC 架构、自定义通信算子开发、拓扑感知通信算法）；通算融合最佳实践（通信与计算融合、通信-计算重叠、多卡算子协同）；多卡性能优化（通信开销分析、通信隐藏、拓扑感知调度） | 2h+2h 起步, 讲义建设中 |
-| 第 8 讲 | 基于 PyPTO 算子编程实现加速、基于 CANNBot 开发算子实现加速 | PyPTO 算子编程（Python 侧算子开发范式、快速原型验证、与 Ascend C 的关系）；CANNBot 智能开发（算子自动生成、调试、优化；基于 Agent 的算子开发流程；skill 定制与优化建议）；AI 生成代码必须人工验证正确性与性能 | 2h+2h 起步, 讲义建设中 |
-| 第 9 讲 | ATC 模型编译与优化、GE 图融合与优化、AclGraph 图优化 | ATC 模型编译与优化（离线模型转换流程、编译优化选项、精度与性能权衡）；GE 图引擎（图编译原理、算子自动融合、内存复用、图执行下沉、自定义图 PASS）；AclGraph 图优化（构图与执行流程、图模式加速、算子入图） | 2h+2h 起步, 讲义建设中 |
-| 第 10 讲 | PyTorch 图模式优化、大模型推理优化最佳实践 | PyTorch 图模式优化（torch.compile/图模式加速原理与实践）；大模型推理优化最佳实践（KV Cache、量化、算子入图、PD 分离与 KV 池化、推理服务化部署、性能调优方法） | 2h+2h 起步, 讲义建设中 |
+| Lecture 1 | Overview of Heterogeneous Parallel Computing | Fundamental concepts of heterogeneous computing and Ascend NPU architecture (Da Vinci architecture, AI Core three-unit division of labor, memory hierarchy, DMA data transfer); Host-Device heterogeneous programming model; parallel computing fundamentals (task/data parallelism, parallel decomposition, load balancing, dependency analysis); classic parallel patterns (reduction, scan, matrix multiplication); panoramic view of the CANN acceleration stack: three paths — rapid library acceleration, custom operator acceleration, and model compilation & inference deployment acceleration; overarching course theme: "Libraries first, custom operators second, deployment optimization third" | 2h+2h min, slides under development |
+| Lecture 2 | Acceleration with C++ Parallel Algorithm Libraries and AclNN Operator Library | C++ parallel algorithm libraries (standard library parallel algorithms and NPU parallel computing libraries: using Math-Python, Thrust-Python, etc., on NPU); AclNN operator library (operator taxonomy, invocation workflow, Workspace management, stream execution, common operator APIs, rapid single-operator acceleration); library call performance optimization (parameter tuning, batching, memory reuse); when to use libraries: development efficiency, maintainability, and target scenarios | 2h+2h min, slides under development |
+| Lecture 3 | Compute Acceleration with AsNumpy; Multi-Card & Heterogeneous Programming with Communication Operators | AsNumpy compute acceleration (NumPy-compatible API, zero-cost migration via a "one-line `import` change", data science and scientific computing workloads); multi-card system architecture (HCCS chip-to-chip interconnect, RoCE cross-node interconnect, SuperPod); HCCL communication operators (collective communication principles and APIs: AllReduce/AllGather/Broadcast/AllToAll, communicator management, communication-computation overlap); multi-card acceleration practice with communication operators (rapid implementation of data parallelism / tensor parallelism) | 2h+2h min, slides under development |
+| Lecture 4 | Ascend C Operator Programming Model Overview; Ascend C SIMD Operator Programming | Why build custom operators: performance ceilings, flexible operator semantics, scenarios uncovered by libraries; Ascend C language positioning and core features; core elements of the programming model (kernel function definition, multi-level memory management GM/L1/UB/L0/RegFile, synchronization mechanisms, operator categories); multi-tier programming APIs (C API / Tensor API / Basic API); SIMD vector programming (Memory vector vs. Reg vector, data movement, masking and tail-block handling); SIMD matrix programming (Cube Unit, matrix tiling, ND/NZ data layouts, complete GEMM workflow); A2/A3 vs. Ascend 950 dual-track comparison | 2h+2h min, slides under development |
+| Lecture 5 | Ascend C SIMT Operator Programming; Ascend C SIMD & SIMT Hybrid Operator Programming | SIMT execution model and thread-level programming (Ascend 950); comparison of applicable scenarios for SIMD vs. SIMT (contiguous vs. scattered memory access); typical methods and implementation techniques for SIMD&SIMT hybrid programming; representative operators (Gather/Scatter and other irregular memory-access operators) | 2h+2h min, slides under development |
+| Lecture 6 | Best-Practice Case Studies for Ascend C SIMD/SIMT/SIMD&SIMT Operators | SIMD operator best-practice case study (step-by-step optimization of vector operators toward peak performance: VF granularity, dual-issue, memory access optimization); SIMT operator best-practice case study (thread scheduling and memory access pattern optimization); SIMD&SIMT operator best-practice case study (co-optimization in hybrid programming); performance optimization methodology (profiling tools, bottleneck identification, closed loop of "Measure → Analyze → Optimize → Verify") | 2h+2h min, slides under development |
+| Lecture 7 | Ascend C Communication Operator Programming; Best Practices in Communication-Computation Fusion | Communication operator programming (ASC architecture, custom communication operator development, topology-aware communication algorithms); best practices in communication-computation fusion (MC2: fusing communication and computation, communication-computation overlap, multi-card operator coordination); multi-card performance optimization (communication overhead analysis, communication hiding, topology-aware scheduling) | 2h+2h min, slides under development |
+| Lecture 8 | Acceleration via PyPTO Operator Programming; Operator Development with CANNBot | PyPTO operator programming (Python-side operator development paradigm, rapid prototyping, relationship to Ascend C); CANNBot intelligent development (automated operator generation, debugging, and optimization; agent-based operator development workflow; skill customization and optimization recommendations); mandatory human verification of correctness and performance for AI-generated code | 2h+2h min, slides under development |
+| Lecture 9 | ATC Model Compilation & Optimization; GE Graph Fusion & Optimization; AclGraph Graph Optimization | ATC model compilation and optimization (offline model conversion pipeline, compiler optimization flags, accuracy vs. performance trade-offs); GE Graph Engine (graph compilation principles, automatic operator fusion, memory reuse, graph execution sinking, custom graph passes); AclGraph graph optimization (graph construction and execution flow, graph-mode acceleration, operator graph integration) | 2h+2h min, slides under development |
+| Lecture 10 | PyTorch Graph Mode Optimization; LLM Inference Optimization Best Practices | PyTorch graph mode optimization (`torch.compile` / graph-mode acceleration principles and practice); LLM inference optimization best practices (KV Cache, quantization, operator graph integration, PD disaggregation and KV pooling, inference serving deployment, performance tuning methodology) | 2h+2h min, slides under development |
 
 ---
 
-## 五、每节课的实践内容（CANN-Learning-Hub 承载）
+## 5. Per-Lecture Hands-On Practice (Hosted on CANN-Learning-Hub)
 
-> 每讲实践由 cann-learning-hub 的跟练 Notebook 承载，与理论课配对，按「跟练 → 变体改造 → 独立实现 → 判题」推进；实践路径链接待平台上线后补充。
+> Each lecture's hands-on session is delivered via guided Notebooks on `cann-learning-hub`, paired with the theory lecture and progressing through **"Guided Walkthrough → Variant Modification → Independent Implementation → Automated Judging."** Links to pending practice paths will be populated once live on the platform.
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice Topic | Practice Content | Practice Path (`cann-learning-hub`) |
 |------|---------|---------|------------------------------|
-| 第 1 讲 | 异构并行计算初体验 | **易**：跑通 NPU 环境与算力验证；**中**：跑通三条加速路径的典型示例（库调用/自定义算子/图编译）并对比感受；**难**：绘制 CANN 加速技术栈全景图并标注适用场景 | `quick_start/cann_basics/` |
-| 第 2 讲 | 加速库快速上手 | **易**：使用 AclNN 实现 GEMM+Add+ReLU 推理流程，理解库调用流程；**中**：使用 C++ 并行算法库完成科学计算任务；**难**：库调用性能优化（参数调优/批量处理）并输出对比报告 | `tutorials/first_operator_api_call` |
-| 第 3 讲 | AsNumpy 加速与多卡通信 | **易**：AsNumpy「改一行 import」完成数据处理加速并对比 CPU/NPU 性能；**中**：使用 HCCL 实现多卡 AllReduce/Broadcast；**难**：基于通信算子实现多卡数据并行/张量并行加速并分析加速比 | `tutorials/asnumpy`、`tutorials/hccl_development` |
-| 第 4 讲 | Ascend C SIMD 算子开发 | **易**：`ascendc_operator_development(_light)` 全流程跟练——完成 Add 矢量算子开发、编译、运行与验证；**中**：实现 Matmul 矩阵算子，调整 Tiling 分块参数对比性能；**难**：完成 Add→Matmul→融合算子的三题组泛化判题（任意 shape/数据类型），追求性能达标 | `tutorials/ascendc_operator_development`、`tutorials/ascendc_operator_development_light` |
-| 第 5 讲 | SIMT 与混合编程 | **易**：SIMT 编程跟练（Gather 类算子）；**中**：SIMD 改 SIMT 同题实现并对比；**难**：SIMD&SIMT 混合算子（离散访存类）开发与判题 | 待补充（950 路线） |
-| 第 6 讲 | 最佳实践案例复现 | **易**：SIMD/SIMT 最佳实践案例跟练；**中**：复现一个极致性能优化案例并记录每步优化数据；**难**：自选算子做极限优化进班级排行 | 待补充 |
-| 第 7 讲 | 通信算子与通算融合 | **易**：HCCL 集合通信跟练；**中**：自定义通信算子（如 AllToAll）实现；**难**：通信-计算重叠优化并完成多卡性能基准测试 | `tutorials/hccl_development` |
-| 第 8 讲 | PyPTO 与 CANNBot 智能开发 | **易**：PyPTO 算子编程快速原型跟练；**中**：CANNBot 生成算子并人工校验；**难**：生成-校验-优化闭环完成一道判题 | `tutorials/CANNBot`；PyPTO 待补充 |
-| 第 9 讲 | 模型编译与图优化 | **易**：ATC 转换一个模型并推理验证；**中**：GE 图融合/AclGraph 图优化开关 A/B 对比；**难**：自定义算子入图（AclGraph/GE）并端到端验证 | `tutorials/ge_development/03_graph_compilation` |
-| 第 10 讲 | 图模式与推理优化 | **易**：PyTorch 图模式开关 A/B 对比；**中**：大模型推理 Profiling 采集与瓶颈定位；**难**：综合运用 KV Cache/量化/入图等手段优化推理并输出优化报告 | `tutorials/llm_inference/qwen3_1.7B` |
+| Lecture 1 | First Experience with Heterogeneous Parallel Computing | **Easy**: Verify NPU environment and compute capability; **Medium**: Run representative examples of all three acceleration paths (library call / custom operator / graph compilation) and compare; **Hard**: Diagram the CANN acceleration stack and annotate applicable scenarios | `quick_start/cann_basics/` |
+| Lecture 2 | Getting Started with Acceleration Libraries | **Easy**: Implement a GEMM+Add+ReLU inference pipeline with AclNN to understand the library invocation workflow; **Medium**: Complete a scientific computing task using C++ parallel algorithm libraries; **Hard**: Optimize library calls (parameter tuning / batching) and produce a comparative report | `tutorials/first_operator_api_call` |
+| Lecture 3 | AsNumpy Acceleration and Multi-Card Communication | **Easy**: Accelerate data processing with AsNumpy via a "one-line `import` change" and benchmark CPU vs. NPU; **Medium**: Implement multi-card AllReduce/Broadcast using HCCL; **Hard**: Implement multi-card data/tensor parallelism with communication operators and analyze scaling speedup | `tutorials/asnumpy`, `tutorials/hccl_development` |
+| Lecture 4 | Ascend C SIMD Operator Development | **Easy**: Full walkthrough of `ascendc_operator_development(_light)` — develop, compile, run, and verify an `Add` vector operator; **Medium**: Implement a `Matmul` matrix operator and tune tiling parameters to compare performance; **Hard**: Pass the generalized 3-problem judging suite (`Add` → `Matmul` → fused operator) for arbitrary shapes/dtypes while meeting performance targets | `tutorials/ascendc_operator_development`, `tutorials/ascendc_operator_development_light` |
+| Lecture 5 | SIMT and Hybrid Programming | **Easy**: Guided SIMT programming lab (Gather-like operator); **Medium**: Re-implement a SIMD problem in SIMT and compare; **Hard**: Develop and pass judging for a SIMD&SIMT hybrid operator (irregular memory access) | TBD (Ascend 950 track) |
+| Lecture 6 | Reproducing Best-Practice Case Studies | **Easy**: Guided walkthrough of SIMD/SIMT best-practice cases; **Medium**: Reproduce an extreme performance optimization case and record metrics at each optimization step; **Hard**: Select an operator for extreme optimization and compete on the class leaderboard | TBD |
+| Lecture 7 | Communication Operators and Communication-Computation Fusion | **Easy**: Guided HCCL collective communication lab; **Medium**: Implement a custom communication operator (e.g., AllToAll); **Hard**: Optimize communication-computation overlap and complete multi-card performance benchmarking | `tutorials/hccl_development` |
+| Lecture 8 | PyPTO and CANNBot Intelligent Development | **Easy**: Guided rapid prototyping with PyPTO operator programming; **Medium**: Generate an operator with CANNBot and perform manual verification; **Hard**: Complete one judging problem via the Generate–Verify–Optimize closed loop | `tutorials/CANNBot`; PyPTO TBD |
+| Lecture 9 | Model Compilation and Graph Optimization | **Easy**: Convert a model with ATC and validate inference; **Medium**: Perform A/B testing with GE graph fusion / AclGraph graph optimization toggles; **Hard**: Integrate a custom operator into a graph (AclGraph/GE) and perform end-to-end verification | `tutorials/ge_development/03_graph_compilation` |
+| Lecture 10 | Graph Mode and Inference Optimization | **Easy**: A/B comparison of PyTorch graph mode toggles; **Medium**: Collect LLM inference profiling traces and locate bottlenecks; **Hard**: Combine KV Cache, quantization, and graph integration to optimize inference and deliver an optimization report | `tutorials/llm_inference/qwen3_1.7B` |
 
 ---
 
-## 六、课后习题与作业（CANNJudge 承载）
+## 6. Post-Class Exercises and Assignments (Hosted on CANNJudge)
 
-> 课后习题用于每讲结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。**当前各讲课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各讲缺失状态见 6.1「CANNJudge 链接」列）。
+> Post-class exercises reinforce concepts immediately after each lecture (online question bank / automated judging); mini-assignments evaluate hands-on deliverables (automated judging: Easy = guided bring-up / Medium = variant modification / Hard = independent implementation); the capstone project is the final course deliverable. **CANNJudge problem links for post-class exercises, mini-assignments, and capstone judging are currently pending** and will be added once live on the platform (see the "CANNJudge Link" column in Section 6.1).
 
-### 6.1 每讲课后习题与小作业
+### 6.1 Per-Lecture Exercises and Mini-Assignments
 
-> 「作业参考资源」列基于各讲内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
+> The "Assignment Reference Resources" column specifies the exact reference source for each lecture's content — **not all reside in the same repository**: unprefixed relative paths refer to the `examples/` directory of the CANN `asc-devkit` repository (<https://gitcode.com/cann/asc-devkit/tree/master/examples>, primarily for operator development assignments); paths prefixed with `learning-hub:` refer to the `cann-learning-hub` tutorial repository (<https://gitcode.com/cann/cann-learning-hub/>, primarily for training/inference, toolchain, and tutorial assignments); assignments without a reference resource are marked `—`.
 
-| 讲次 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
+| Lecture | Post-Class Exercises (CANNJudge Question Bank) | Mini-Assignment (CANNJudge Grading) | Assignment Reference Resources | CANNJudge Link |
 |------|------------------------------|------------------------|-------------|---------------|
-| 第 1 讲 | 异构计算与 CANN 加速路径概念题 | NPU 环境验证：跑通三条加速路径典型示例并提交对比记录 | learning-hub: `quick_start/cann_basics/` | 待补充 |
-| 第 2 讲 | 加速库体系概念题（并行算法库/AclNN） | 库调用加速实践：AclNN/并行算法库实现典型任务 ＋ 性能优化对比报告 | learning-hub: `tutorials/first_operator_api_call` | 待补充 |
-| 第 3 讲 | AsNumpy 与集合通信概念题 | AsNumpy 加速对比 ＋ 多卡通信组合题（AllReduce/数据并行加速比分析） | learning-hub: `tutorials/asnumpy`、`tutorials/hccl_development` | 待补充 |
-| 第 4 讲 | Ascend C 编程模型概念题（核函数/内存/同步/算子分类） | Add→Matmul→融合算子三题组泛化判题（任意 shape/数据类型，追求性能达标） | learning-hub: `tutorials/ascendc_operator_development`、`tutorials/ascendc_operator_development_light` | 待补充 |
-| 第 5 讲 | SIMT 执行模型与混合编程概念题 | Gather 类 SIMT 算子 ＋ SIMD&SIMT 混合算子判题 | 待补充（950 路线） | 待补充 |
-| 第 6 讲 | 极致性能优化方法概念题 | 最佳实践案例复现 ＋ 自选算子极限优化（附优化前后数据报告） | 待补充 | 待补充 |
-| 第 7 讲 | 通信算子与通算融合概念题 | 自定义通信算子（如 AllToAll）＋ 通信-计算重叠优化与多卡性能基准 | learning-hub: `tutorials/hccl_development` | 待补充 |
-| 第 8 讲 | PyPTO 与 CANNBot 功能概念题 | PyPTO 快速原型 ＋ CANNBot 生成-校验-优化闭环完成一道判题 | learning-hub: `tutorials/CANNBot`；PyPTO 待补充 | 待补充 |
-| 第 9 讲 | ATC/GE/AclGraph 编译优化概念题 | ATC 模型转换 ＋ 图融合/图优化 A/B 对比 ＋ 自定义算子入图端到端验证 | learning-hub: `tutorials/ge_development/03_graph_compilation` | 待补充 |
-| 第 10 讲 | 图模式与大模型推理优化概念题 | PyTorch 图模式对比 ＋ 大模型推理 Profiling 与优化报告（KV Cache/量化/入图） | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | 待补充 |
+| Lecture 1 | Conceptual questions on heterogeneous computing & CANN acceleration paths | NPU environment verification: run representative examples of all three acceleration paths and submit comparison logs | learning-hub: `quick_start/cann_basics/` | TBD |
+| Lecture 2 | Conceptual questions on acceleration libraries (parallel algorithm libs / AclNN) | Library acceleration lab: implement representative tasks with AclNN / parallel algorithm libraries + performance optimization comparison report | learning-hub: `tutorials/first_operator_api_call` | TBD |
+| Lecture 3 | Conceptual questions on AsNumpy & collective communication | AsNumpy speedup comparison + multi-card communication suite (AllReduce / data-parallel speedup analysis) | learning-hub: `tutorials/asnumpy`, `tutorials/hccl_development` | TBD |
+| Lecture 4 | Conceptual questions on Ascend C programming model (kernels / memory / sync / operator taxonomy) | Generalized 3-problem judging suite (`Add` → `Matmul` → fused operator) for arbitrary shapes/dtypes with performance targets | learning-hub: `tutorials/ascendc_operator_development`, `tutorials/ascendc_operator_development_light` | TBD |
+| Lecture 5 | Conceptual questions on SIMT execution model & hybrid programming | Gather-like SIMT operator + SIMD&SIMT hybrid operator judging | TBD (Ascend 950 track) | TBD |
+| Lecture 6 | Conceptual questions on extreme performance optimization methodology | Best-practice case reproduction + self-selected operator extreme optimization (with before/after data report) | TBD | TBD |
+| Lecture 7 | Conceptual questions on communication operators & communication-computation fusion | Custom communication operator (e.g., AllToAll) + communication-computation overlap optimization & multi-card benchmark | learning-hub: `tutorials/hccl_development` | TBD |
+| Lecture 8 | Conceptual questions on PyPTO & CANNBot capabilities | PyPTO rapid prototype + complete one judging problem via the CANNBot Generate–Verify–Optimize loop | learning-hub: `tutorials/CANNBot`; PyPTO TBD | TBD |
+| Lecture 9 | Conceptual questions on ATC/GE/AclGraph compilation optimization | ATC model conversion + graph fusion / graph optimization A/B comparison + end-to-end verification of custom operator graph integration | learning-hub: `tutorials/ge_development/03_graph_compilation` | TBD |
+| Lecture 10 | Conceptual questions on graph mode & LLM inference optimization | PyTorch graph mode comparison + LLM inference profiling & optimization report (KV Cache / quantization / graph integration) | learning-hub: `tutorials/llm_inference/qwen3_1.7B` | TBD |
 
-### 6.2 结业大作业（大作业）
+### 6.2 Capstone Project
 
-**算子极限优化竞赛**——任选一个已判题算子（如 GEMM、规约、融合算子）做极限优化：
+**Extreme Operator Optimization Competition** — Choose any previously judged operator (e.g., GEMM, reduction, fused operator) and push it to extreme performance:
 
-| 作业 | 档位 | 内容 | 考核点 |
+| Assignment | Requirement | Content | Evaluation Criteria |
 |------|------|------|--------|
-| **结业大作业** | **必选** | 任选一个已判题算子（GEMM/规约/融合算子等）做极限优化，参加班级性能排行 | 正确性门禁（任意 shape/数据类型）＋ 性能排行（算力利用率/延迟/吞吐）＋ 优化报告（性能分析、瓶颈定位、优化策略、前后对比数据）＋ 答辩展示 |
+| **Capstone Project** | **Mandatory** | Select any previously judged operator (GEMM / reduction / fused operator, etc.) for extreme optimization and compete on the class performance leaderboard | Correctness gate (arbitrary shapes/dtypes) + leaderboard ranking (compute utilization / latency / throughput) + optimization report (performance analysis, bottleneck identification, optimization strategy, before/after data) + oral defense |
 
-**结业项目选题方向：**
+**Suggested Capstone Project Tracks:**
 
-| 方向 | 内容 | 难度 |
+| Track | Content | Difficulty |
 |------|------|------|
-| 算子开发 | 独立开发一个复杂算子（如 Attention、LayerNorm、Conv2D），完成调试调优 | ★★★ |
-| 并行算法 | 实现一个高性能并行算法（如排序、稀疏矩阵乘、图算法），优化到接近理论峰值 | ★★★★ |
-| 多卡优化 | 实现多卡并行训练或推理，优化通信-计算重叠，分析可扩展性 | ★★★★ |
-| 库与手写对比 | 针对特定场景，完成库调用与手写算子的深度对比，输出工程决策框架 | ★★★ |
-| 推理部署优化 | 综合运用 ATC/图优化/量化等手段优化模型推理，输出端到端优化报告 | ★★★ |
+| Operator Development | Independently develop a complex operator (e.g., Attention, LayerNorm, Conv2D) and complete debugging and performance tuning | ★★★ |
+| Parallel Algorithms | Implement a high-performance parallel algorithm (e.g., sorting, sparse matrix multiplication, graph algorithms) optimized close to theoretical peak | ★★★★ |
+| Multi-Card Optimization | Implement multi-card parallel training or inference, optimize communication-computation overlap, and analyze scalability | ★★★★ |
+| Library vs. Custom Comparison | Conduct an in-depth comparison of library calls vs. hand-written operators for a target workload and output an engineering decision framework | ★★★ |
+| Inference Deployment Optimization | Combine ATC, graph optimization, quantization, and related techniques to optimize model inference and produce an end-to-end optimization report | ★★★ |
 
 ---
 
-## 七、学习建议
+## 7. Study Recommendations
 
-### 7.1 学习节奏
+### 7.1 Learning Pacing
 
-- **第 1 讲（异构并行计算概述）**：建立异构计算与三条加速路径的全局认知，理解「先用库、再自研、后部署优化」的课程主线
-- **第 2~3 讲（第一部分·加速库快速实现）**：掌握「用库」的快速加速路径——C++ 并行算法库、AclNN、AsNumpy 与通信算子，先能快速解决实际问题
-- **第 4~8 讲（第二部分·自定义算子）**：课程核心，深入 Ascend C SIMD/SIMT/SIMD&SIMT 算子开发、最佳实践案例、通信算子与通算融合，并掌握 PyPTO 与 CANNBot 提升开发效率；建议投入最多时间，完成从跟练到独立实现的过渡
-- **第 9~10 讲（第三部分·编译部署加速）**：掌握 ATC/GE/AclGraph/PyTorch 图模式与推理优化，打通从算子到部署的全链路加速能力
+- **Lecture 1 (Overview of Heterogeneous Parallel Computing)**: Build a holistic mental model of heterogeneous computing and the three acceleration paths; internalize the course theme of "Libraries first, custom operators second, deployment optimization third."
+- **Lectures 2–3 (Part 1 · Rapid Acceleration via Libraries)**: Master the fast "use libraries" path — C++ parallel algorithm libraries, AclNN, AsNumpy, and communication operators — to solve real-world problems quickly.
+- **Lectures 4–8 (Part 2 · Custom Operators)**: The core of the course — dive deep into Ascend C SIMD/SIMT/SIMD&SIMT operator development, best-practice case studies, communication operators, and communication-computation fusion, while leveraging PyPTO and CANNBot for productivity. Allocate the most study time here to transition from guided walkthroughs to independent implementation.
+- **Lectures 9–10 (Part 3 · Compilation & Deployment Acceleration)**: Master ATC/GE/AclGraph/PyTorch graph mode and inference optimization to connect low-level operators with end-to-end deployment acceleration.
 
-### 7.2 成功要素
+### 7.2 Keys to Success
 
-1. **「先用库、再自研、后部署优化」认知路径是主线**：先掌握三条加速路径各自的适用场景与快速上手方法，再深入自研算子逼近极致性能，最终以部署优化打通端到端，形成完整的工程决策能力
-2. **每讲理论学习后立即实践**：易/中难度必做，难难度选做；通过 CANNJudge 判题检验学习效果
-3. **结业项目尽早启动**：建议第 8 周起选题（算子极限优化/并行算法/多卡优化/库与手写对比/推理部署优化），第 10 周完成基线实现，第 12~14 周性能优化，第 15~16 周答辩与竞赛展示
-4. **双路线按需选择**：初次学习建议 A2/A3 路线（资料完善）；有基础或希望学习最新架构特性建议 950 路线（SIMD/SIMT 双模式）
-5. **性能数据要在真实硬件上获取**：仿真模式可验证代码正确性，性能优化需真实硬件
+1. **Follow the "Libraries First, Custom Second, Deployment Third" Progression**: First learn when and how to apply each of the three acceleration paths rapidly; then dive into custom operators to approach peak performance; finally unify end-to-end performance through deployment optimization to develop mature engineering judgment.
+2. **Practice Immediately After Each Theory Lecture**: Easy and Medium exercises are mandatory; Hard exercises are optional. Validate your mastery via CANNJudge automated grading.
+3. **Start the Capstone Project Early**: Recommended timeline — select a topic by Week 8 (extreme operator optimization / parallel algorithms / multi-card optimization / library vs. custom comparison / inference deployment optimization), complete the baseline implementation by Week 10, iterate on performance optimization during Weeks 12–14, and present at the defense and competition in Weeks 15–16.
+4. **Choose Your Hardware Track as Needed**: First-time learners should start with the A2/A3 track (comprehensive documentation); learners with prior experience or interest in the latest architectural features should choose the Ascend 950 track (dual SIMD/SIMT modes).
+5. **Measure Performance on Real Hardware**: Simulation mode is great for functional correctness verification, but real hardware is essential for accurate performance profiling and optimization.
 
-### 7.3 后续学习路径
+### 7.3 Further Learning Paths
 
-完成本课程后，可根据兴趣选择深入方向：
+After completing this course, you can specialize along the following tracks:
 
-| 方向 | 推荐路径 | 目标 |
+| Direction | Recommended Path | Goal |
 |------|---------|------|
-| **算子极致性能** | SIMD 最佳实践（L4-10）→ SIMT 最佳实践（L4-11）→ SIMD&SIMT 混合编程（L4-12~13，双平台统一） | 独立开发达到理论峰值 90%+ 的高性能算子 |
-| **算子工程化** | 算子入图（L4-15）→ 通信算子自定义开发（L4-17）→ Aclnn 扩展（L3-02） | 算子库级工程化能力 |
-| **多语言算子范式** | PyPTO（L4-31~35）→ TileLang（L4-36~40）→ PyAsc（L4-41~44） | 掌握多种算子编程范式 |
-| **大模型训推优化** | 衔接课程一《AI 计算与神经网络计算架构实践》第一部分（训推全链路） | 大模型系统优化专家 |
+| **Extreme Operator Performance** | SIMD Best Practices (L4-10) → SIMT Best Practices (L4-11) → SIMD&SIMT Hybrid Programming (L4-12~13, unified across platforms) | Independently develop high-performance operators reaching 90%+ of theoretical peak |
+| **Operator Engineering** | Operator Graph Integration (L4-15) → Custom Communication Operator Development (L4-17) → Aclnn Extensions (L3-02) | Production-grade operator library engineering capability |
+| **Multi-Language Operator Paradigms** | PyPTO (L4-31~35) → TileLang (L4-36~40) → PyAsc (L4-41~44) | Mastery of diverse operator programming paradigms |
+| **LLM Training & Inference Optimization** | Transition to Course 1 (*AI Computing and Neural Network Computing Architecture Practice*), Part 1 (end-to-end training & inference) | LLM systems optimization specialist |
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Learning References
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材（与本课程「教材↔课程」双载体） |
+| CANN Community Portal | <https://gitcode.com/cann> | CANN open-source community for all source code and documentation |
+| Ascend C API Implementations & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, and reference operator implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Domain Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference operator implementations across application domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (primary practice platform) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Textbook on heterogeneous parallel programming (dual "Textbook ↔ Course" companion to this course) |

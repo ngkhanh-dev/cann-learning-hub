@@ -1,167 +1,167 @@
-# 启航营课程总览（Bootcamp）
+# Bootcamp Course Overview
 
-> 面向 CANN 算子开发者的集中式训练营，分为**一天营**、**两天营**、**两周营**与**四周营**四档，理论与实践 1:1 配对，以真实算子开发为主线，结业即可具备 NPU 算子开发与集成能力（四周营进一步覆盖大模型训推全链路、矢量 / 矩阵 / 融合全类型算子、图接入、极致性能与社区实践）。
-
----
-
-## 一、课程概览
-
-| 维度 | 一天营 | 两天营 | 两周营 | 四周营 |
-|------|--------|--------|--------|--------|
-| **总学时** | 1 天 ≈ 6.5h | 2 天 ≈ 16h | 10 个工作日 ≈ 60h | 20 个工作日 ≈ 120h |
-| **学时分配** | 理论 2.5h + 实践 1h + 结业作业 2~3h | 理论 7h + 实践 7h（每讲 1:1 配实践）+ 结业作业 2~3h | 理论 20h + 实践 40h（D1–D8 上午理论 2h + 下午实践 2~4h；D7 全天调试调优上下两讲） | 理论约 35h + 实践约 55h + 结业大作业与社区任务约 30h（上午理论 / 下午实践为主，含多个纯实践半日与全天实践日） |
-| **结业算子主线** | `add_rms_norm`（矢量单算子，功能跑通）→ 可选性能优化 | `add_rms_norm`（矢量单算子，Qwen3-1.7B 场景）→ 可选 PyTorch 接入 / 性能优化 | `add_rms_norm` + `quant_matmul`（双算子，与 Qwen3-1.7B 大模型匹配）+ 必选 PyTorch 集成 + 可选优化 | `add_rms_norm`（QWen3-1.7B 场景）+ 必选整网集成 + 必选性能优化 + 必选社区任务；课内覆盖矢量 / 矩阵 / 融合算子与 AclGraph/GE 图接入 |
-| **目标学员** | 零基础、时间有限、希望一天体验 NPU 算子开发的工程师 | 有 C/C++ 基础、希望快速了解 NPU 算子开发的工程师 | 有一定编程基础、希望系统掌握 NPU 算子开发与优化的工程师 | 有一定编程基础、希望系统完整掌握 CANN 训推与算子开发全流程的工程师（无需先修其他启航营） |
-| **前置要求** | C/C++ 基础；了解Makefile/GIT操作等 | C/C++ 基础；了解Makefile/GIT操作等 | C/C++ 基础；了解Makefile/GIT操作等 | C/C++ 基础；了解Makefile/GIT操作等 |
-| **结业标准** | 独立完成矢量算子开发，功能跑通 | 独立完成矢量算子开发（Qwen3-1.7B 场景），理解 NPU 编程模型 | 独立完成矢量+矩阵双算子开发，并集成到 PyTorch 框架 | 独立完成 `add_rms_norm` 开发（QWen3-1.7B）、整网集成与性能优化，并完成一项社区任务 |
-| **课程大纲** | [一天营详细大纲](./syllabus_one_day_bootcamp.md) | [两天营详细大纲](./syllabus_two_days_bootcamp.md) | [两周营详细大纲](./syllabus_two_weeks_bootcamp.md) | [四周营详细大纲](./syllabus_four_weeks_bootcamp.md) |
-| **讲义目录** | 共 4 份：[two_days_course/](./two_days_course/) 2 份 + 原子课程 2 份（与两天营共用） | 共 7 份（6 讲）：[two_days_course/](./two_days_course/) 5 份 + 原子课程 2 份 | 共 14 份支撑 18 讲次：[two_weeks_course/](./two_weeks_course/) 5 份 + 原子课程 9 份（AI 基础 1 + a2a3 系列 7 + 950 入图 1） | 共 17 份支撑 28 讲次：[two_weeks_course/](./two_weeks_course/) 5 份 + 原子课程 12 份（AI 基础 1 + a2a3 系列 10 + 950 入图 1）；其余专属讲义建设中 |
-
-> 另有周期班形式：[启航营（8 次课）详细大纲](./syllabus_eight_sessions_bootcamp.md)（8 次课 × 2 课时，建议按周排课）。
+> An intensive training bootcamp designed for CANN operator developers, offered in four tiers: **One-Day Bootcamp**, **Two-Day Bootcamp**, **Two-Week Bootcamp**, and **Four-Week Bootcamp**. Pairing theory and hands-on practice at a 1:1 ratio around real-world operator development, participants gain practical NPU operator development and integration capabilities upon completion (with the Four-Week Bootcamp further covering the end-to-end LLM training/inference pipeline, vector/matrix/fused operators, graph integration, peak performance tuning, and open-source community practice).
 
 ---
 
-## 二、排课节奏
+## 1. Course Overview
 
-### 2.1 通用原则
+| Dimension | One-Day Bootcamp | Two-Day Bootcamp | Two-Week Bootcamp | Four-Week Bootcamp |
+|-----------|------------------|------------------|-------------------|--------------------|
+| **Total Hours** | 1 day ≈ 6.5h | 2 days ≈ 16h | 10 working days ≈ 60h | 20 working days ≈ 120h |
+| **Hour Allocation** | Theory 2.5h + Practice 1h + Capstone Project 2–3h | Theory 7h + Practice 7h (1:1 theory-practice pairing per lecture) + Capstone Project 2–3h | Theory 20h + Practice 40h (D1–D8: morning theory 2h + afternoon practice 2–4h; D7: full-day debugging & tuning in two sessions) | Theory ~35h + Practice ~55h + Capstone Project & Community Tasks ~30h (primarily morning theory / afternoon practice, including multiple half-day and full-day pure-practice sessions) |
+| **Capstone Operator Track** | `add_rms_norm` (single vector operator, functional bring-up) → optional performance optimization | `add_rms_norm` (single vector operator, Qwen3-1.7B scenario) → optional PyTorch integration / performance optimization | `add_rms_norm` + `quant_matmul` (dual operators aligned with Qwen3-1.7B LLM) + mandatory PyTorch integration + optional optimization | `add_rms_norm` (QWen3-1.7B scenario) + mandatory full-model integration + mandatory performance optimization + mandatory community task; coursework covers vector / matrix / fused operators and AclGraph/GE graph integration |
+| **Target Audience** | Zero-background engineers with limited time seeking a one-day introduction to NPU operator development | Engineers with C/C++ fundamentals who want a rapid introduction to NPU operator development | Engineers with programming fundamentals aiming to systematically master NPU operator development and optimization | Engineers with programming fundamentals aiming to systematically and comprehensively master the full CANN training/inference and operator development workflow (no prior bootcamp required) |
+| **Prerequisites** | C/C++ basics; familiarity with Makefile / Git operations | C/C++ basics; familiarity with Makefile / Git operations | C/C++ basics; familiarity with Makefile / Git operations | C/C++ basics; familiarity with Makefile / Git operations |
+| **Graduation Criteria** | Independently develop a vector operator and achieve functional bring-up | Independently develop a vector operator (Qwen3-1.7B scenario) and understand the NPU programming model | Independently develop dual vector + matrix operators and integrate them into PyTorch | Independently complete `add_rms_norm` development (QWen3-1.7B), full-model integration, and performance optimization, plus one community task |
+| **Detailed Syllabus** | [One-Day Bootcamp Syllabus](./syllabus_one_day_bootcamp.md) | [Two-Day Bootcamp Syllabus](./syllabus_two_days_bootcamp.md) | [Two-Week Bootcamp Syllabus](./syllabus_two_weeks_bootcamp.md) | [Four-Week Bootcamp Syllabus](./syllabus_four_weeks_bootcamp.md) |
+| **Slide Decks** | 4 decks total: 2 in [two_days_course/](./two_days_course/) + 2 atomic course decks (shared with Two-Day Bootcamp) | 7 decks total (6 lectures): 5 in [two_days_course/](./two_days_course/) + 2 atomic course decks | 14 decks supporting 18 sessions: 5 in [two_weeks_course/](./two_weeks_course/) + 9 atomic course decks (1 AI Basics + 7 a2a3 series + 1 Ascend 950 graph integration) | 17 decks supporting 28 sessions: 5 in [two_weeks_course/](./two_weeks_course/) + 12 atomic course decks (1 AI Basics + 10 a2a3 series + 1 Ascend 950 graph integration); remaining dedicated decks under development |
 
-- **理论与实践配对**：每讲理论课后立即配套对应实践作业，实践内容与 PPT 实践环节对齐；
-- **渐进式难度**：从跟练 → 变体改造 → 独立实现，逐步提升自主开发能力；
-- **即时反馈**：每日实践作业通过 CANNJudge 自动判题，即时获得正确性与性能反馈。
-
-### 2.2 一天营节奏（4 讲）
-
-| 时间 | 内容 | 形式 |
-|------|------|------|
-| Day 1 上午 | 第 1 讲：昇腾 AI 产业生态与 CANN 架构基础（1h 理论）＋ 第 2 讲：如何开发 Ascend C 矢量算子（1h 理论） | 理论 |
-| Day 1 下午 | 第 2 讲实践（1h 跟练）＋ 第 3 讲：CANNBot 算子开发介绍（0.5h）＋ 第 4 讲：结业作业冲刺（2~3h） | 实践 + 结业 |
-
-### 2.3 两天营节奏（6 讲）
-
-| 时间 | 内容 | 形式 |
-|------|------|------|
-| Day 1 上午 | 第 1–2 讲：昇腾 AI 生态架构 ＋ 基于 CANN 如何部署和推理大模型（各 1h 理论 + 1h 实践） | 理论 + 跟练实践 |
-| Day 1 下午 | 第 3 讲：基于 CANN 的大模型推理优化与最佳实践（2h 理论 + 2h 实践） | 理论 + 实践 |
-| Day 2 上午 | 第 4 讲：如何开发 Ascend C 矢量算子（支撑推理模型优化，2h 理论 + 2h 实践） | 理论 + 独立实践 |
-| Day 2 下午 | 第 5 讲：算子接入 PyTorch ＋ CANNBot（1h 理论 + 1h 实践）＋ 第 6 讲：结业作业（2~3h） | 实践 + 结业 |
-
-### 2.4 两周营节奏（18 讲次）
-
-| 日期 | 上午 | 下午 | 备注 |
-|------|------|------|------|
-| D1 | 第 1 讲：昇腾 AI 产业生态与 CANN 架构基础（2h 理论 + 2h 实践） | 第 2 讲：基于 CANN 如何训练大模型（2h 理论 + 2h 实践） | 认知日 |
-| D2 | 第 3 讲：基于 CANN 如何部署和推理大模型（2h 理论 + 2h 实践） | 第 4 讲：大模型推理优化与最佳实践（2h 理论 + 2h 实践） | 认知日 |
-| D3 | 第 5 讲：异构计算与 Ascend C 算子编程导论（2h 理论 + 2h 实践） | 第 6 讲：Ascend C(A2/A3) SIMD 编程模型介绍（2h 理论 + 2h 实践） | 算子入门日 |
-| D4 | 第 7 讲：Memory 矢量算子编程实践（基于 C API，2h 理论 + 2h 实践） | 第 8 讲：C API 矢量算子纯实践（4h） | 纯实践下午 |
-| D5 | 第 9 讲：Memory 矢量算子编程实践（基于基础 API，2h 理论 + 2h 实践） | 第 10 讲：双 API 同题对照纯实践（4h） | 双 API 对照日 |
-| D6 | 第 11 讲：矩阵算子编程实践（基于基础 API，2h 理论 + 2h 实践） | 第 12 讲：矩阵算子纯实践（4h） | 纯实践下午 |
-| D7 | 第 13 讲：Ascend C 调试调优与最佳实践（1）（2h 理论 + 2h 实践） | 第 14 讲：Ascend C 调试调优与最佳实践（2）（2h 理论 + 2h 实践） | 调优攻坚日 |
-| D8 | 第 15 讲：算子接入 PyTorch（单算子调用 + 入图，2h 理论 + 2h 实践） | 第 16 讲：PyTorch 集成纯实践（4h） | 集成日 |
-| D9 | 第 17 讲：基于 CANNBot 的 Ascend C 算子开发介绍（1h 理论 + 1h 实践） | 第 18 讲：结业项目启动（2~3h） | 结业启动 |
-| D10 | 结业项目冲刺 | 结业答辩 | 结业日 |
-
-> **D4/D5/D6/D8 下午为 4h 纯实践**（无新理论，按跟练→独立实现→判题推进）；**D5 为 C API vs 基础 API（Tensor API）同题双实现对照日**，需提交双实现对照报告；**D7 为调试调优上下两讲**（共用讲义、分两个专题）。
-
-### 2.5 四周营节奏（28 讲次）
-
-| 周次 | 主题 | 核心内容 | 关键节点 |
-|------|------|---------|---------|
-| **W1**（D1~D5） | 大模型训推全链路与 Ascend C 入门 | 生态架构；训练（SFT+RL 基础 / SFT 性能优化）；推理（部署 / 优化 / 高级实践）；异构计算导论 + SIMD 编程模型 | D2 / D4 训推纯实践判题 |
-| **W2**（D6~D10） | 矢量 / 矩阵 / 融合算子与调试接入 | 矢量（Softmax）；矩阵（Matmul）；融合（Matmul+LeakyReLU）；调试调优与最佳实践；PyTorch 接入 | D6 / D7 / D8 / D10 下午纯实践 |
-| **W3**（D11~D15） | CANNBot、极致性能案例与 PyPTO | CANNBot 全天专题（含更改 skill 优化算子）；Softmax / Matmul / 融合极致性能案例三部曲；PyPTO 编程实践 | D11 CANNBot；D12 Softmax；D15 PyPTO |
-| **W4**（D16~D20） | 结业大作业与社区实践 | `add_rms_norm` 开发、整网集成、持续优化；社区任务（PR / issue / 算子竞赛） | **D16~D17 结业大作业；D18~D20 社区任务** |
-
-> 四周营现有 17 份 PPT；W1~W2 以「上午理论 + 下午实践」推进，W3 为 CANNBot 专题、极致性能案例三部曲与 PyPTO，W4 为结业大作业与社区任务。
+> Also available in a periodic cohort format: [Eight-Session Bootcamp Detailed Syllabus](./syllabus_eight_sessions_bootcamp.md) (8 sessions × 2 class hours; recommended for weekly scheduling).
 
 ---
 
-## 三、结业体系
+## 2. Course Pacing
 
-### 3.1 四档结业标准
+### 2.1 General Principles
 
-四营采用同源递进的结业体系：
+- **Theory-Practice Pairing**: Each theoretical lecture is immediately followed by a corresponding hands-on assignment aligned with the practice exercises in the slides.
+- **Progressive Difficulty**: Advances from guided walkthroughs → variant modifications → independent implementation to steadily build autonomous development capability.
+- **Immediate Feedback**: Daily hands-on assignments are automatically evaluated by CANNJudge, providing immediate accuracy and performance feedback.
 
-| 档位 | 一天营 | 两天营 | 两周营 | 四周营 | 说明 |
-|------|--------|--------|--------|--------|------|
-| **必选保底** | `add_rms_norm` 矢量算子功能跑通 | `add_rms_norm` 矢量算子正确性通过（Qwen3-1.7B 场景） | `add_rms_norm` + `quant_matmul` 双算子（Qwen3-1.7B 匹配）正确性通过 | `add_rms_norm` 矢量算子判题通过（QWen3-1.7B 场景） | 正确性门禁，必须通过 |
-| **必选集成** | —（可选） | —（可选） | 算子集成到 PyTorch 框架，端到端跑通 | 接入 PyTorch QWen3-1.7B 整网 + 持续性能优化 | 两周营起必选 |
-| **必选社区** | — | — | — | 挑选任意社区任务，提交 PR / issue 或参加算子竞赛 | 四周营特有 |
-| **可选优化** | 性能优化加分（可选） | 性能优化加分（可选） | 性能优化 + 高级特性加分（可选） | —（性能优化已并入必选作业 3） | 超出基线性能可获加分 |
+### 2.2 One-Day Bootcamp Schedule (4 Lectures)
 
-> **递进关系**：一天营 = 矢量单算子功能跑通（最轻量体验）；两天营 = 矢量单算子入门 + 大模型训推认知；两周营 = 双算子 + 框架集成 + 优化；四周营 = 训推全链路 + 矢量 / 矩阵 / 融合全类型算子 + 图接入 + 极致性能 + 社区实践（20 天完整版），逐档系统性延伸。
+| Time | Content | Format |
+|------|---------|--------|
+| Day 1 Morning | Lecture 1: Ascend AI Industry Ecosystem & CANN Architecture Fundamentals (1h theory) + Lecture 2: Developing Ascend C Vector Operators (1h theory) | Theory |
+| Day 1 Afternoon | Lecture 2 Practice (1h guided lab) + Lecture 3: Introduction to CANNBot-Assisted Operator Development (0.5h) + Lecture 4: Capstone Project Sprint (2–3h) | Practice + Capstone |
 
+### 2.3 Two-Day Bootcamp Schedule (6 Lectures)
 
-### 3.2 进一步学习
+| Time | Content | Format |
+|------|---------|--------|
+| Day 1 Morning | Lectures 1–2: Ascend AI Ecosystem Architecture + LLM Deployment and Inference with CANN (1h theory + 1h practice each) | Theory + Guided Practice |
+| Day 1 Afternoon | Lecture 3: LLM Inference Optimization and Best Practices with CANN (2h theory + 2h practice) | Theory + Practice |
+| Day 2 Morning | Lecture 4: Developing Ascend C Vector Operators (supporting inference model optimization, 2h theory + 2h practice) | Theory + Independent Practice |
+| Day 2 Afternoon | Lecture 5: Integrating Operators into PyTorch + CANNBot (1h theory + 1h practice) + Lecture 6: Capstone Project (2–3h) | Practice + Capstone |
 
-完成启航营后，可继续深入：
+### 2.4 Two-Week Bootcamp Schedule (18 Sessions)
 
-- **算子开发方向**：参考《AI 计算与神经网络计算架构实践》中第二部分进一步学习A2/A3、Ascend 950算子编程模型、调试调优与最佳实践；
-- **框架集成方向**：进入原子课程 L2 层（TorchNPU、TorchAir、分布式训练框架；CANN 训练/推理技术 L2-20~25、图框架 L2-26~28、昇腾 AI 产业生态 L2-29）；
-- **系统课程**：衔接《AI 计算与神经网络计算架构实践》课程。
+| Day | Morning | Afternoon | Notes |
+|-----|---------|-----------|-------|
+| D1 | Lecture 1: Ascend AI Industry Ecosystem & CANN Architecture Fundamentals (2h theory + 2h practice) | Lecture 2: Training LLMs with CANN (2h theory + 2h practice) | Foundations Day |
+| D2 | Lecture 3: Deploying and Running LLM Inference with CANN (2h theory + 2h practice) | Lecture 4: LLM Inference Optimization and Best Practices (2h theory + 2h practice) | Foundations Day |
+| D3 | Lecture 5: Introduction to Heterogeneous Computing and Ascend C Operator Programming (2h theory + 2h practice) | Lecture 6: Introduction to the Ascend C (A2/A3) SIMD Programming Model (2h theory + 2h practice) | Operator Onboarding Day |
+| D4 | Lecture 7: Memory-Based Vector Operator Programming Practice (C API, 2h theory + 2h practice) | Lecture 8: C API Vector Operator Pure Practice (4h) | Pure-Practice Afternoon |
+| D5 | Lecture 9: Memory-Based Vector Operator Programming Practice (Basic API, 2h theory + 2h practice) | Lecture 10: Dual-API Comparative Pure Practice on the Same Problem (4h) | Dual-API Comparison Day |
+| D6 | Lecture 11: Matrix Operator Programming Practice (Basic API, 2h theory + 2h practice) | Lecture 12: Matrix Operator Pure Practice (4h) | Pure-Practice Afternoon |
+| D7 | Lecture 13: Ascend C Debugging, Tuning, and Best Practices (Part 1) (2h theory + 2h practice) | Lecture 14: Ascend C Debugging, Tuning, and Best Practices (Part 2) (2h theory + 2h practice) | Tuning Deep-Dive Day |
+| D8 | Lecture 15: Integrating Operators into PyTorch (Single-Operator Call + Graph Integration, 2h theory + 2h practice) | Lecture 16: PyTorch Integration Pure Practice (4h) | Integration Day |
+| D9 | Lecture 17: Introduction to CANNBot-Based Ascend C Operator Development (1h theory + 1h practice) | Lecture 18: Capstone Project Kickoff (2–3h) | Capstone Kickoff |
+| D10 | Capstone Project Sprint | Capstone Defense | Graduation Day |
 
----
+> **D4/D5/D6/D8 afternoons are 4h pure-practice sessions** (no new theory; progressing through guided walkthrough → independent implementation → automated judging). **D5 is the C API vs. Basic API (Tensor API) dual-implementation comparison day**, requiring a comparative report. **D7 covers debugging and tuning across two sessions** (sharing one deck split into two focused topics).
 
-## 四、考核框架
+### 2.5 Four-Week Bootcamp Schedule (28 Sessions)
 
-> 以下为参考框架，具体考核方式由任课老师根据实际情况确定。
+| Week | Theme | Core Content | Key Milestones |
+|------|-------|--------------|----------------|
+| **W1** (D1–D5) | End-to-End LLM Training/Inference & Ascend C Onboarding | Ecosystem & architecture; training (SFT+RL fundamentals / SFT performance optimization); inference (deployment / optimization / advanced practice); heterogeneous computing intro + SIMD programming model | D2 / D4 training & inference pure-practice evaluation |
+| **W2** (D6–D10) | Vector / Matrix / Fused Operators & Debugging / Integration | Vector (Softmax); matrix (Matmul); fused (Matmul+LeakyReLU); debugging, tuning, and best practices; PyTorch integration | D6 / D7 / D8 / D10 afternoon pure practice |
+| **W3** (D11–D15) | CANNBot, Peak Performance Case Studies & PyPTO | Full-day CANNBot module (including customizing skills to optimize operators); Softmax / Matmul / Fused peak-performance trilogy; PyPTO programming practice | D11 CANNBot; D12 Softmax; D15 PyPTO |
+| **W4** (D16–D20) | Capstone Project & Community Practice | `add_rms_norm` development, full-model integration, and iterative optimization; community tasks (PR / issue / operator competition) | **D16–D17 Capstone Project; D18–D20 Community Tasks** |
 
-| 考核项 | 一天营 | 两天营 | 两周营 | 四周营 | 说明 |
-|--------|--------|--------|--------|--------|------|
-| **课堂 / 每日实践** | 30% | 30% | 30% | 20% | 两周营含 D5 双 API 对照报告、D7 优化数据；四周营含训推判题与 W3 极致性能优化数据 |
-| **CANNJudge 判题** | —（并入结业） | —（并入结业） | 30% | 30% | 两周营：矢量 40% + 矩阵 60%；四周营：训推链路 + 矢量 / 矩阵 / 融合算子 + PyTorch 与图接入 |
-| **社区任务** | — | — | — | 10% | 四周营特有：作业 4（PR / issue 提交或算子竞赛参与） |
-| **结业作业** | 70% | 70% | 40% | 40% | 一天/两天营：必选 50% + 可选加分 20%；两周营：必选两档 + 可选加分；四周营：必选作业 1~3（开发 / 集成 / 优化） |
-| **合计** | 100% + 20% 加分 | 100% + 20% 加分 | 100% | 100% | — |
-
-### 4.1 评分细则（仅供参考，具体由任课老师决定）
-
-**一天营结业作业：**
-- 必选保底：`add_rms_norm` 算子功能跑通、通过 CANNJudge 判题
-- 可选加分：性能优化超出基线（+20%）
-
-**两天营结业作业：**
-- 必选保底：`add_rms_norm` 算子（Qwen3-1.7B 场景）正确性通过 CANNJudge 判题
-- 可选加分：
-  - PyTorch 集成（+10%）
-  - 性能优化超出基线（+10%）
-
-**两周营结业作业：**
-- 必选保底：`add_rms_norm` + `quant_matmul` 双算子（与 Qwen3-1.7B 大模型匹配）正确性通过
-- 必选集成：双算子集成到 PyTorch，端到端跑通
-- 可选加分：性能优化、高级特性、代码质量等
-
-**四周营结业作业（四档，全部必选）：**
-- 必选开发（作业 1）：开发矢量算子 `add_rms_norm`（只需支持 QWen3-1.7B 模型），CANNJudge 判题通过
-- 必选集成（作业 2）：将 `add_rms_norm` 算子接入 PyTorch QWen3-1.7B，整网端到端跑通
-- 必选优化（作业 3）：持续优化 `add_rms_norm` 算子性能，提交性能提升数据与优化路径剖析
-- 必选社区（作业 4）：挑选任意社区任务、或算子竞赛，提交 PR / issue 或参赛记录
-
-### 4.2 证书与认证
-
-- 待补充
----
-
-## 五、教学资源
-
-| 资源类型 | 说明 | 获取方式 |
-|---------|------|---------|
-| **课程讲义 PPTX** | 营内专用讲义按时间段英文子目录存放，可复用讲义统一维护在原子课程目录 | 一天营与两天营共用 [two_days_course/](./two_days_course/)；两周营 [two_weeks_course/](./two_weeks_course/)；四周营复用 two_weeks_course/ 与原子课程讲义；Transformer 架构 / PyPTO / 矩阵算子极致性能案例讲义建设中 |
-| **详细课程大纲** | 含每节课程介绍、实践内容与链接、进一步学习参考 | [syllabus_one_day_bootcamp.md](./syllabus_one_day_bootcamp.md) / [syllabus_two_days_bootcamp.md](./syllabus_two_days_bootcamp.md) / [syllabus_two_weeks_bootcamp.md](./syllabus_two_weeks_bootcamp.md) / [syllabus_four_weeks_bootcamp.md](./syllabus_four_weeks_bootcamp.md) |
-| **实践作业平台** | CANNJudge 自动判题系统，提供正确性与性能反馈 | [第 22 讲 SoftmaxRowFP32](https://cannjudge.cn/public/vector/softmaxrowfp32)；其余题目链接待补充 |
-| **跟练 Notebook** | cann-learning-hub 教程型 Notebook，配合每讲实践使用 | <https://gitcode.com/cann/cann-learning-hub/> |
-| **算子样例仓库** | 各领域算子参考实现，用于结业作业参考 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> |
-| **Ascend C 编程指南** | 官方编程模型、API 用法与最佳实践 | <https://asc.gitcode.com> |
-| **教材** | 《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> |
+> The Four-Week Bootcamp currently includes 17 slide decks. W1–W2 follow a "morning theory + afternoon practice" cadence; W3 focuses on the CANNBot module, the peak-performance case study trilogy, and PyPTO; W4 is dedicated to the capstone project and community tasks.
 
 ---
 
-## 六、常见问题
+## 3. Graduation System
 
-**Q：一天营、两天营、两周营和四周营有什么区别？应该选哪个？**
-A：一天营适合快速体验（1 天完成矢量算子功能跑通），两天营适合快速入门（2 天掌握矢量单算子开发并建立大模型训推认知），两周营适合系统学习（10 天掌握双算子+框架集成+优化），四周营适合完整实战（20 天掌握大模型训推全链路与矢量 / 矩阵 / 融合算子开发、AclGraph/GE 图接入、极致性能优化，并以社区任务收尾）。时间越充裕，内容越完整、实践越充分，有时间建议直接参加两周营及以上。
+### 3.1 Four-Tier Graduation Criteria
 
-**Q：四周营的社区任务（作业 4）可以选什么？**
-A：可从 cann-learning-hub、cann-samples 等社区仓库的 issue / 任务列表中选题（文档改进、教程补充、算子样例、Bug 修复等），也可参加算子竞赛；以提交 PR / issue 或参赛记录作为完成凭证。
+All four bootcamps share a unified, progressive graduation framework:
 
-**Q：没有 NPU 硬件可以参加吗？**
-A：可以。课程提供云端 NPU 环境，学员通过浏览器即可访问开发环境，无需本地硬件。
+| Tier | One-Day Bootcamp | Two-Day Bootcamp | Two-Week Bootcamp | Four-Week Bootcamp | Description |
+|------|------------------|------------------|-------------------|--------------------|-------------|
+| **Mandatory Baseline** | `add_rms_norm` vector operator functional bring-up | `add_rms_norm` vector operator passes accuracy checks (Qwen3-1.7B scenario) | `add_rms_norm` + `quant_matmul` dual operators (aligned with Qwen3-1.7B) pass accuracy checks | `add_rms_norm` vector operator passes CANNJudge (QWen3-1.7B scenario) | Correctness gate; mandatory pass |
+| **Mandatory Integration** | — (optional) | — (optional) | Integrate operators into PyTorch for end-to-end execution | Integrate into PyTorch QWen3-1.7B full model + iterative performance optimization | Mandatory starting from Two-Week Bootcamp |
+| **Mandatory Community** | — | — | — | Select any community task, submit a PR / issue, or participate in an operator competition | Exclusive to Four-Week Bootcamp |
+| **Optional Optimization** | Performance optimization bonus (optional) | Performance optimization bonus (optional) | Performance optimization + advanced feature bonus (optional) | — (performance optimization merged into Mandatory Assignment 3) | Bonus points for exceeding baseline performance |
+
+> **Progression**: One-Day Bootcamp = single vector operator functional bring-up (lightest hands-on experience); Two-Day Bootcamp = single vector operator onboarding + LLM training/inference awareness; Two-Week Bootcamp = dual operators + framework integration + optimization; Four-Week Bootcamp = end-to-end training/inference + vector/matrix/fused operators + graph integration + peak performance + community practice (full 20-day track), extending systematically across tiers.
+
+### 3.2 Further Learning
+
+After completing a bootcamp, learners can continue advancing along the following tracks:
+
+- **Operator Development Track**: Refer to Part II of *AI Computing and Neural Network Computing Architecture Practice* to further study A2/A3 and Ascend 950 operator programming models, debugging, tuning, and best practices.
+- **Framework Integration Track**: Proceed to L2 atomic courses (TorchNPU, TorchAir, distributed training frameworks; CANN training/inference technologies L2-20–25, graph frameworks L2-26–28, Ascend AI industry ecosystem L2-29).
+- **Systems Course**: Transition into *AI Computing and Neural Network Computing Architecture Practice*.
+
+---
+
+## 4. Assessment Framework
+
+> The following is a reference framework; specific grading criteria are determined by the course instructor.
+
+| Assessment Item | One-Day Bootcamp | Two-Day Bootcamp | Two-Week Bootcamp | Four-Week Bootcamp | Notes |
+|-----------------|------------------|------------------|-------------------|--------------------|-------|
+| **In-Class / Daily Practice** | 30% | 30% | 30% | 20% | Two-Week includes D5 dual-API comparison report & D7 tuning data; Four-Week includes training/inference evaluation & W3 peak-performance data |
+| **CANNJudge Evaluation** | — (merged into Capstone) | — (merged into Capstone) | 30% | 30% | Two-Week: vector 40% + matrix 60%; Four-Week: training/inference pipeline + vector/matrix/fused operators + PyTorch & graph integration |
+| **Community Task** | — | — | — | 10% | Exclusive to Four-Week Bootcamp: Assignment 4 (PR / issue submission or operator competition participation) |
+| **Capstone Project** | 70% | 70% | 40% | 40% | One/Two-Day: mandatory 50% + optional bonus 20%; Two-Week: two mandatory tiers + optional bonus; Four-Week: Mandatory Assignments 1–3 (development / integration / optimization) |
+| **Total** | 100% + 20% bonus | 100% + 20% bonus | 100% | 100% | — |
+
+### 4.1 Grading Rubric (Reference Only; Subject to Instructor Discretion)
+
+**One-Day Bootcamp Capstone Project:**
+- Mandatory baseline: `add_rms_norm` operator functional bring-up, passing CANNJudge evaluation
+- Optional bonus: Performance optimization exceeding baseline (+20%)
+
+**Two-Day Bootcamp Capstone Project:**
+- Mandatory baseline: `add_rms_norm` operator (Qwen3-1.7B scenario) passing CANNJudge accuracy evaluation
+- Optional bonus:
+  - PyTorch integration (+10%)
+  - Performance optimization exceeding baseline (+10%)
+
+**Two-Week Bootcamp Capstone Project:**
+- Mandatory baseline: `add_rms_norm` + `quant_matmul` dual operators (aligned with Qwen3-1.7B LLM) passing accuracy evaluation
+- Mandatory integration: Dual operators integrated into PyTorch with end-to-end execution
+- Optional bonus: Performance optimization, advanced features, code quality, etc.
+
+**Four-Week Bootcamp Capstone Project (4 Tiers, All Mandatory):**
+- Mandatory development (Assignment 1): Develop vector operator `add_rms_norm` (only needs to support QWen3-1.7B) and pass CANNJudge evaluation
+- Mandatory integration (Assignment 2): Integrate `add_rms_norm` into PyTorch QWen3-1.7B with end-to-end full-model execution
+- Mandatory optimization (Assignment 3): Continuously optimize `add_rms_norm` performance and submit speedup metrics with an optimization path analysis
+- Mandatory community (Assignment 4): Select any community task or operator competition and submit a PR / issue or competition participation record
+
+### 4.2 Certificates and Certification
+
+- To be added
+
+---
+
+## 5. Teaching Resources
+
+| Resource Type | Description | Access |
+|---------------|-------------|--------|
+| **Course Slide Decks (PPTX)** | Bootcamp-specific slides are stored in duration-based English subdirectories; reusable slides are maintained centrally in atomic course directories | One-Day and Two-Day share [two_days_course/](./two_days_course/); Two-Week uses [two_weeks_course/](./two_weeks_course/); Four-Week reuses `two_weeks_course/` and atomic course decks; Transformer architecture / PyPTO / matrix operator peak-performance decks are under development |
+| **Detailed Syllabi** | Includes per-lecture descriptions, hands-on exercises and links, and further learning references | [syllabus_one_day_bootcamp.md](./syllabus_one_day_bootcamp.md) / [syllabus_two_days_bootcamp.md](./syllabus_two_days_bootcamp.md) / [syllabus_two_weeks_bootcamp.md](./syllabus_two_weeks_bootcamp.md) / [syllabus_four_weeks_bootcamp.md](./syllabus_four_weeks_bootcamp.md) |
+| **Practice Evaluation Platform** | CANNJudge automated judging system providing accuracy and performance feedback | [Lecture 22 SoftmaxRowFP32](https://cannjudge.cn/public/vector/softmaxrowfp32); remaining problem links to be added |
+| **Guided Notebooks** | Tutorial-style Notebooks in `cann-learning-hub`, paired with each lecture's hands-on practice | <https://gitcode.com/cann/cann-learning-hub/> |
+| **Operator Samples Repository** | Reference operator implementations across domains for capstone reference | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> |
+| **Ascend C Programming Guide** | Official programming model, API usage, and best practices | <https://asc.gitcode.com> |
+| **Textbook** | *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> |
+
+---
+
+## 6. Frequently Asked Questions (FAQ)
+
+**Q: What are the differences among the One-Day, Two-Day, Two-Week, and Four-Week Bootcamps? Which one should I choose?**
+A: The One-Day Bootcamp is ideal for a rapid hands-on taste (achieving vector operator functional bring-up in 1 day); the Two-Day Bootcamp suits quick onboarding (mastering single vector operator development and building LLM training/inference awareness in 2 days); the Two-Week Bootcamp is for systematic learning (10 days covering dual operators + framework integration + optimization); and the Four-Week Bootcamp provides comprehensive real-world training (20 days covering the full LLM training/inference pipeline, vector/matrix/fused operator development, AclGraph/GE graph integration, peak performance optimization, and a community task). More time allows deeper coverage and fuller practice—if your schedule permits, enrolling directly in the Two-Week Bootcamp or above is recommended.
+
+**Q: What can I choose for the Four-Week Bootcamp community task (Assignment 4)?**
+A: You may pick from the issue/task lists of community repositories such as `cann-learning-hub` and `cann-samples` (documentation improvements, tutorial additions, operator samples, bug fixes, etc.), or participate in an operator competition. A submitted PR/issue or competition participation record serves as proof of completion.
+
+**Q: Can I participate without local NPU hardware?**
+A: Yes. The course provides a cloud-based NPU environment accessible directly through a web browser, requiring no local hardware.

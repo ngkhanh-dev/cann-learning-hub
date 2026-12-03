@@ -13,9 +13,9 @@
 # limitations under the License.
 BASE_DIR=$(pwd)
 
-# 编译wheel包
+# Build the wheel.
 python3 setup.py build bdist_wheel
 
-# 安装wheel包
+# Install the wheel.
 cd ${BASE_DIR}/dist
 pip3 install *.whl

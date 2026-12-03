@@ -1,32 +1,32 @@
-04.05 编程实践参考答案（完整源码见 ../src/gemm_reference.py，设备验证待完成）
+04.05 Programming Practice Reference Solutions (complete source in ../src/gemm_reference.py; on-device verification pending)
 
-本页下一个 cat 单元展示完整源码。实现与 04.02～04.04 的 Kernel 一致，可独立运行，不需要先执行其他 Notebook。
-函数对应：实践一 mm_single；实践二 mm_k_split；实践三 mm_dynamic。
-mm_transposed_b 对应 04.03 的转置搬入示例，附在同一文件中供完整回归。
+The next cat cell on this page displays the complete source code. The implementations match the kernels in 04.02-04.04 and can run standalone without executing other notebooks first.
+Function mapping: Practice 1 -> mm_single; Practice 2 -> mm_k_split; Practice 3 -> mm_dynamic.
+mm_transposed_b corresponds to the transposed load example in 04.03 and is included in the same file for full regression testing.
 
-实践一：
-- 单个 FP16 输入槽为 32 KiB。A_L1=[0,0x8000)，B_L1=[0x8000,0x10000)，均为单槽。
-- L0A/L0B 各一个 32 KiB 槽，L0C 一个 64 KiB 槽；各独立 Buffer 可从 0 开始。
-- 5 个 TileGroup 配合 auto_mutex，current() 取单槽；两次 load、两次 move、一次 matmul、一次 store。
-- 启动必须使用 1 核，当前实现没有多核任务切分。随机值与全 1 两组验收，全 1 结果为 128。
+Practice 1:
+- Each FP16 input slot is 32 KiB. A_L1=[0,0x8000) and B_L1=[0x8000,0x10000), both single-slot.
+- L0A/L0B each have one 32 KiB slot, and L0C has one 64 KiB slot; each independent Buffer may start at offset 0.
+- 5 TileGroups with auto_mutex; current() fetches the single slot; two load calls, two move calls, one matmul, and one store.
+- Must launch with 1 core, as the current implementation has no multi-core task partitioning. Verified with two test cases (random values and all-ones; the all-ones result is 128).
 
-实践二：
-- A_L1 双槽占 [0,0x10000)，B_L1 双槽占 [0x10000,0x20000)。不能沿用实践一的 B 起点。
-- L0A/L0B 也使用双槽，各预留 64 KiB；L0C 仍只预留一个 64 KiB 累加器。
-- 输入组每轮 next()；ac 在循环外取得。k=0 时 matmul，k=128/256 时 matmul_acc(ac,ac,al,br)，循环结束后 store。
-- 分块常量验收应得 128+256+384=768；若得 384，优先检查是否后续仍在使用覆盖语义。
-- 双缓冲允许流水重叠，但是否加速必须测量，本参考不提供未经实测的性能数字。
+Practice 2:
+- Double-buffered A_L1 occupies [0,0x10000), and double-buffered B_L1 occupies [0x10000,0x20000). The starting offset of B from Practice 1 cannot be reused.
+- L0A/L0B also use double buffering, reserving 64 KiB each; L0C still reserves only a single 64 KiB accumulator.
+- Input groups call next() each iteration; ac is acquired outside the loop. Call matmul at k=0, matmul_acc(ac,ac,al,br) at k=128/256, and store after the loop completes.
+- The block-wise constant verification case should yield 128+256+384=768; if it yields 384, first check whether overwrite semantics are still being used in subsequent iterations.
+- Double buffering enables pipeline overlap, but actual speedup must be measured; this reference does not provide unmeasured performance numbers.
 
-实践三：
-- 固定 K=128，动态 M/N。基础规格 M=512,N=300 时，m_tiles=4,n_tiles=3,total=12。
-- 4 核各处理 [0,3)、[3,6)、[6,9)、[9,12)，最后一列的有效 N=44。
-- M=500 时 total 仍为 12，最后一行有效 M=116；右下角输出有效形状为 [116,44]。
-- 纯 Cube 使用 get_block_idx()。start/end 均用 min 截断到 total，空闲核获得 [total,total)。
-- 每轮对 A_L1、B_L1、A_L0A、B_L0B、C_L0C 共 5 个 Tile 设置有效形状，再执行搬运和计算。
-- 输出任务不相交，每个任务 K 只有一块，因此每轮使用 matmul 初始化结果；不用跨核原子累加。
-- 逐个验收整除尺寸、单方向尾块、双方向尾块以及任务少于核数，并比较 1/4/8 核。源码与静态检查通过不能代替这些设备结果。
+Practice 3:
+- Fixed K=128 with dynamic M/N. For the base configuration M=512, N=300, m_tiles=4, n_tiles=3, total=12.
+- 4 cores process [0,3), [3,6), [6,9), and [9,12) respectively, with valid N=44 in the last column.
+- When M=500, total is still 12, the last row has valid M=116, and the bottom-right output tile has valid shape [116,44].
+- Pure Cube kernels use get_block_idx(). Both start and end are clamped to total using min, so idle cores receive [total,total).
+- In each iteration, set the valid shape on all 5 Tiles (A_L1, B_L1, A_L0A, B_L0B, C_L0C) before performing data movement and computation.
+- Output tasks are disjoint and each task has only one K tile, so each iteration uses matmul to initialize the result without cross-core atomic accumulation.
+- Verify divisible shapes, single-axis tail blocks, dual-axis tail blocks, and cases with fewer tasks than cores, comparing 1/4/8 cores. Passing source review and static checks cannot replace these on-device results.
 
-运行方式（950 环境，在章节目录）：
+How to run (in the Ascend 950 environment, from the chapter directory):
     python src/gemm_reference.py
 
-完成标志：脚本中全部 11 个用例实际打印 PASS。当前教材没有保存或声称已取得该输出。
+Completion criterion: all 11 test cases in the script actually print PASS. The current course material does not store or claim to have obtained this output.

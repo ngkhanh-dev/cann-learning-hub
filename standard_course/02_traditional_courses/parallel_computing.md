@@ -1,173 +1,173 @@
-# 《并行计算》课程大纲
+# *Parallel Computing* Course Syllabus
 
-> 本文件为《并行计算》课**单课程落地文件**（传统课程清单·并行与异构计算学科，学科覆盖总表 P1"昇腾版主线课·对标 ECE408"）；总规划见本目录 [README.md](./README.md)。
-> 融入定位：**M2 单元植入 + 实验融入**——传统并行主体（并行基础 / 并行算法 / OpenMP 共享存储 / MPI 消息传递）不动，第四部分为 **● 昇腾/CANN 融入单元**（第 6 章，暂定 2 课时：**CPU 与 NPU 异构计算 → NPU 架构 → Ascend C 算子编程**；上机深度由实验 3/4 承载）。
-> 课程主线：**并行思想的范式迁移**——数据划分（PCAM 域分解 → NPU Tiling 分块）、通信与计算重叠（MPI 非阻塞 → NPU 双缓冲流水）、归约与集合通信（MPI Allreduce → 超节点集合通信）；CPU 三种范式讲"怎么并行"，第 6 章用 NPU 讲"AI 负载怎么并行"，前后互为镜像。
-
----
-
-## 一、课程基本信息
-
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | 并行计算（Parallel Computing，昇腾异构融入版） |
-| **课程类型** | 传统课程 · 计算机类本科专业课（3 学分 / 42 学时，暂定） |
-| **学时安排** | 授课 26 学时（暂定）＋ 实验 16 学时（4 项 × 4 学时）；四部分结构，实验按章节穿插；**第 6 章暂定 2 课时**，缩减学时的重排待核定 |
-| **授课对象** | 已修数据结构与计算机组成原理的本科高年级学生 |
-| **先修要求** | C/C++（指针 / 结构体 / Makefile）；计算机组成原理（存储层次 / 流水线 / CPI）；数据结构与算法（复杂度分析）；Linux 命令行基本操作 |
-| **配套讲义** | 第 1—5 章沿用课程现有讲义（Pthreads/OpenMP/MPI 参考 Pacheco 教材配套体系）；第 6 章（● 融入单元，暂定 2 课时）用 [npu_architecture_and_ascend_c_programming_introduction](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（NPU 架构与 Ascend C 异构编程导论） |
-| **主教材（拟）** | Peter Pacheco《An Introduction to Parallel Programming》（Pthreads / OpenMP / MPI 编程主线） |
-| **参考教材（拟）** | 陈国良《并行计算：结构 · 算法 · 编程》（体系结构与算法体系）；Hennessy & Patterson《计算机体系结构：量化研究方法》（DLP / GPU / WSC 章节） |
-| **昇腾资料** | 华为昇腾社区《CANN 文档》《Ascend C 编程指南》及 AscendCL 接口参考（第 6 章与实验用，入口 <https://www.hiascend.com/cann/document> ） |
-| **实践平台** | 多核 CPU 服务器 / 集群（OpenMP：单机多核；MPI：`mpicc` 多进程，可单机模拟多节点）；CANNLab 云端开发环境（推荐）或本地昇腾环境（Atlas A2/A3 系列，第 6 章与实验 3—4）；cann-learning-hub Notebook 跟练；CANNJudge 判题 |
-| **结业标准** | 平时习题与课堂（20%）＋ 4 项实验（20%）＋ 结业大作业（20%：**"同一负载、四种范式"对比报告 ＋ `sigmoid` 功能跑通双必选**，`add_rms_norm` 三档可选加分）＋ 期末闭卷考试（40%，含跨范式综合题）——比例为拟定方案，开课前核定 |
+> This document is the **single-course implementation file** for *Parallel Computing* (Traditional Course Catalog · Parallel and Heterogeneous Computing Track; Discipline Coverage Master Table P1: "Ascend Edition Mainline Course · Benchmarked Against ECE408"); for the overall plan, see [README.md](./README.md) in this directory.
+> Integration positioning: **M2 Module Insertion + Lab Integration** — the traditional parallel computing core (parallel fundamentals / parallel algorithms / OpenMP shared memory / MPI message passing) remains intact, while Part 4 serves as the **● Ascend/CANN Integrated Unit** (Chapter 6, tentatively 2 class hours: **CPU–NPU Heterogeneous Computing → NPU Architecture → Ascend C Operator Programming**; hands-on depth is delivered through Labs 3 and 4).
+> Overarching narrative: **Paradigm Migration of Parallel Concepts** — data partitioning (PCAM domain decomposition → NPU tiling), communication–computation overlap (MPI non-blocking communication → NPU double-buffered pipelining), and reduction/collective communication (MPI Allreduce → SuperPod collective communication); the three CPU paradigms teach "how to parallelize," while Chapter 6 uses the NPU to teach "how to parallelize AI workloads," forming mirror images of each other.
 
 ---
 
-## 二、课程目标与课程内容规划
+## 1. Basic Course Information
 
-### 2.1 三维目标
-
-| 目标维度 | 达成要求 |
-|---------|---------|
-| **知识目标** | ① 掌握并行体系结构与性能模型（Flynn 分类 / Amdahl / Gustafson / 强弱扩展 / 互联成本）；② 掌握 PCAM 并行算法设计方法与典型并行算法（归约 / 扫描 / 矩阵乘 / 排序）；③ 掌握共享存储（Pthreads/OpenMP）与消息传递（MPI）两种编程模型；④ 掌握 NPU 异构体系结构与 Ascend C 算子编程模型 |
-| **能力目标** | ① 能对给定问题完成 PCAM 设计并定量估算通信开销；② 能用 OpenMP/MPI 编写正确高效的并行程序，诊断数据竞争 / 死锁 / 伪共享；③ 能用 Ascend C 开发矢量算子并用剖析数据完成 Tiling / 双缓冲优化；④ 能跨范式（串行 / OpenMP / MPI / Ascend C）评测、对比与取舍 |
-| **素养目标** | 建立"划分—通信—映射"的并行思维；理解并行思想的范式迁移（数据划分→Tiling、通信计算重叠→双缓冲、归约→集合通信）；养成定量工程习惯（一切结论用加速比 / 效率 / 利用率说话） |
-
-### 2.2 结业能力画像
-
-完成本课程后，学生将能够：
-
-- **划得开**：对问题做域分解 / 功能分解，画出任务依赖图与通信模式，给出映射方案；
-- **算得清**：用 Amdahl/Gustafson、α-β 模型估算加速比上界与通信量（含环形 Allreduce 推导）；
-- **写得出**：完成 OpenMP、MPI、Ascend C 三种范式的可运行实现（含非阻塞通信与 Tiling 分块）；
-- **调得优**：定位并消除数据竞争 / 死锁 / 伪共享；用 msprof 定位 NPU 瓶颈并给出优化前后对比数据；
-- **比得明**：面对一个负载能回答"选哪种范式、为什么"——共享存储 / 消息传递 / 异构各自的天花板与代价。
-
-### 2.3 课程内容规划（四部分）
-
-| 部分 | 章次 | 授课学时 | 内容主线 | 穿插实验 |
-|------|------|---------|---------|---------|
-| **第一部分：并行基础** | 第 1—2 章 | 8 | 为什么并行 → 平台谱系与编程模型概览 → 性能定律 → 硬件与互联（一致性 / NUMA / 拓扑） | — |
-| **第二部分：并行算法** | 第 3 章 | 6 | PCAM 四步法 → 通信模式与成本 → 归约 / 扫描 / 矩阵乘 / 排序 → 负载均衡 | — |
-| **第三部分：并行编程** | 第 4—5 章 | 10 | 共享存储（Pthreads/OpenMP）→ 消息传递（MPI 点对点 / 集合 / 分块实战） | 实验 1（第 4 章）、实验 2（第 5 章） |
-| **第四部分：面向 AI 的并行计算** | 第 6 章 | 2（暂定） | **● 昇腾/CANN 融入单元**：CPU 与 NPU 异构计算 → NPU 架构 → Ascend C 算子编程；并行思想范式迁移收束 | 实验 3、实验 4（第 6 章） |
+| Item | Content |
+|------|---------|
+| **Course Title** | Parallel Computing (Ascend Heterogeneous Integrated Edition) |
+| **Course Type** | Traditional Course · Undergraduate Computer Science Major Course (3 credits / 42 class hours, tentative) |
+| **Class Hours** | 26 lecture hours (tentative) + 16 lab hours (4 labs × 4 hours); four-part structure with labs interleaved by chapter; **Chapter 6 tentatively 2 class hours** (hour reallocation pending final confirmation) |
+| **Target Audience** | Upper-division undergraduate students who have completed Data Structures and Principles of Computer Organization |
+| **Prerequisites** | C/C++ (pointers / structs / Makefile); Principles of Computer Organization (memory hierarchy / pipelining / CPI); Data Structures and Algorithms (complexity analysis); basic Linux CLI operations |
+| **Course Slides** | Chapters 1–5 use existing course slides (Pthreads/OpenMP/MPI aligned with Pacheco's companion materials); Chapter 6 (● integrated unit, tentatively 2 class hours) uses [npu_architecture_and_ascend_c_programming_introduction](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (Introduction to NPU Architecture and Ascend C Heterogeneous Programming) |
+| **Primary Textbook (Proposed)** | Peter Pacheco, *An Introduction to Parallel Programming* (Pthreads / OpenMP / MPI programming mainline) |
+| **Reference Textbooks (Proposed)** | Guoliang Chen, *Parallel Computing: Architecture, Algorithms, Programming* (architecture and algorithms framework); Hennessy & Patterson, *Computer Architecture: A Quantitative Approach* (DLP / GPU / WSC chapters) |
+| **Ascend References** | Huawei Ascend Community *CANN Documentation*, *Ascend C Programming Guide*, and AscendCL API Reference (for Chapter 6 and labs; portal: <https://www.hiascend.com/cann/document>) |
+| **Practice Platform** | Multicore CPU server / cluster (OpenMP: single-node multicore; MPI: `mpicc` multi-process, single-node multi-node simulation supported); CANNLab cloud development environment (recommended) or local Ascend environment (Atlas A2/A3 series, for Chapter 6 and Labs 3–4); `cann-learning-hub` guided Notebooks; CANNJudge automated grading |
+| **Completion Criteria** | Homework & in-class exercises (20%) + 4 Labs (20%) + Capstone Project (20%: **two mandatory components — "Same Workload, Four Paradigms" comparative report + `sigmoid` functional bring-up**, plus three optional bonus tiers for `add_rms_norm`) + Closed-Book Final Exam (40%, including cross-paradigm comprehensive questions) — weights are tentative and finalized prior to term start |
 
 ---
 
-## 三、前置内容
+## 2. Course Objectives and Content Planning
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Three-Dimensional Objectives
 
-| 类别 | 要求 |
-|------|------|
-| 编程语言 | C/C++ 基础（指针、结构体、函数指针、Makefile；MPI/OpenMP 均为 C/Fortran 接口） |
-| 体系结构 | 计算机组成原理：存储层次（寄存器 / Cache / 主存）、流水线、CPI 与性能分解 |
-| 算法基础 | 数据结构与算法：时间复杂度分析、分治思想（归并 / 快排） |
-| 系统操作 | Linux 命令行（ssh / 编译 / 作业提交基础） |
+| Dimension | Achievement Requirements |
+|-----------|--------------------------|
+| **Knowledge Objectives** | ① Master parallel architectures and performance models (Flynn's taxonomy / Amdahl's Law / Gustafson's Law / strong & weak scaling / interconnect cost); ② Master the PCAM parallel algorithm design methodology and classic parallel algorithms (reduction / scan / matrix multiplication / sorting); ③ Master shared-memory (Pthreads/OpenMP) and message-passing (MPI) programming models; ④ Master NPU heterogeneous architecture and the Ascend C operator programming model |
+| **Skill Objectives** | ① Perform PCAM design for a given problem and quantitatively estimate communication overhead; ② Write correct, efficient parallel programs in OpenMP/MPI and diagnose data races, deadlocks, and false sharing; ③ Develop vector operators in Ascend C and optimize them with tiling and double buffering guided by profiling data; ④ Benchmark, compare, and evaluate trade-offs across paradigms (Serial / OpenMP / MPI / Ascend C) |
+| **Literacy Objectives** | Cultivate "Partitioning–Communication–Mapping" parallel thinking; appreciate the paradigm migration of parallel concepts (data partitioning → tiling, communication–computation overlap → double buffering, reduction → collective communication); build rigorous quantitative engineering habits (substantiating every conclusion with speedup, efficiency, and utilization data) |
 
-### 3.2 领域前置（无硬性要求）
+### 2.2 Graduate Competency Profile
 
-- 无 AI / 大模型背景要求——第 6 章从 AI 负载画像讲起；
-- 建议第 6 章开课前预习 [quick_start/cann_basics](../../quick_start/cann_basics/)（`02_what_is_npu`、`03_what_is_cann`，约 30 分钟），建立 NPU/CANN 基本词汇。
+Upon completing this course, students will be able to:
 
-### 3.3 环境前置
+- **Decompose**: Perform domain or functional decomposition on a problem, draw task dependency graphs and communication patterns, and devise mapping strategies;
+- **Quantify**: Use Amdahl/Gustafson laws and the α-β model to bound speedup and compute communication volume (including Ring Allreduce derivations);
+- **Implement**: Produce runnable implementations across OpenMP, MPI, and Ascend C (including non-blocking communication and tiling);
+- **Optimize**: Locate and eliminate data races, deadlocks, and false sharing; use `msprof` to pinpoint NPU bottlenecks and report before/after optimization benchmarks;
+- **Compare**: Answer "which paradigm fits this workload and why" — articulating the performance ceilings and trade-offs of shared memory, message passing, and heterogeneous computing.
 
-- **CPU 环境（第 4—5 章 / 实验 1—2）**：多核 Linux 服务器（`gcc -fopenmp`）或小型集群（`mpicc` / `mpirun`）；MPI 可单机多进程模拟多节点，集群资源不足时不影响教学；
-- **NPU 环境（第 6 章 / 实验 3—4）**：CANNLab 云端开发环境（浏览器访问，推荐）或本地已部署 CANN 8.5.0+ 的昇腾环境（Atlas A2/A3 系列）；教师开课前试做并固定 CANN 及驱动版本、授权算力与可用时段；
-- **测量纪律**：所有性能对比固定输入、预热与重复测量规则，保留原始记录；加速比 / 效率必须注明测量环境（核数 / 节点数 / 并行度）；CPU 与 NPU 结果分别报告，不直接跨平台排名。
+### 2.3 Course Content Plan (Four Parts)
 
----
-
-## 四、教学安排与理论讲义（PPT）（授课暂定 26 学时 · 6 章）
-
-| 章 | 主题 | 内容要点 | 教材 PPT |
-|----|------|---------|---------|
-| 第 1 章 | 并行计算概论 | 为什么并行；Flynn 分类与平台谱系；编程模型概览；性能度量与 Amdahl/Gustafson | 4 学时，沿用课程现有讲义 |
-| 第 2 章 | 并行硬件与互联网络 | Cache 一致性与伪共享；NUMA；互联拓扑与成本模型；加速器一瞥 | 4 学时，沿用课程现有讲义 |
-| 第 3 章 | 并行算法设计 | PCAM 方法；通信模式与 α-β 模型；归约 / 扫描 / 矩阵乘 / 排序；负载均衡 | 6 学时，沿用课程现有讲义 |
-| 第 4 章 | 共享存储并行编程 | Pthreads 线程与同步；OpenMP 增量并行化；数据作用域与调度；伪共享实测 | 4 学时，沿用课程现有讲义 |
-| 第 5 章 | 消息传递并行编程（MPI） | SPMD 与六函数；点对点 / 非阻塞；集合通信与 Allreduce；数据划分与虚拟拓扑；矩阵乘实战 | 6 学时，沿用课程现有讲义 |
-| **第 6 章** | **面向 AI 的并行计算：CPU 与 NPU 异构计算、NPU 架构与 Ascend C 算子编程** | **● 昇腾/CANN 融入单元（暂定 2 课时）**：① CPU 与 NPU 异构计算（为什么异构 / Host—Device 协同）；② NPU 架构（计算 / 存储 / 搬运单元；Cache 自动管理 vs 软件显式管理）；③ Ascend C 算子编程（SIMD 为主、SIMT 为辅；Tiling 分块） | 2 学时（暂定），[NPU 架构与 Ascend C 编程导论 PPT](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（Part 1 算力之问 → ①；Part 2 芯片之芯 → ②；Part 3 编程之道 → ③） |
-
-> **关键节点说明：**
-> - 教学总要求：能对问题做 PCAM 设计并定量分析；能编写与调试 OpenMP/MPI/Ascend C 程序；能用性能数据（加速比 / 效率 / 利用率）支撑结论；
-> - 第 1—5 章为传统并行主体（24 学时），沿用课程现有讲义（Pthreads/OpenMP/MPI 参考 Pacheco 教材配套体系）；CANN 轻量融入：第 1—3 章 ○（性能定律配 NPU 例题 / 为第 6 章铺垫 / 分块与归约思想将在 NPU 重现）、第 5 章 ◐（Allreduce ↔ 超节点集合通信）；
-> - **第 6 章暂定 2 课时**（● 昇腾/CANN 融入单元）：CPU 与 NPU 异构计算 → NPU 架构 → Ascend C 算子编程；理论讲义用 [NPU 架构与 Ascend C 编程导论 PPT](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)，课时实践见 5.2，CANNJudge 作业见 6.2；单算子 API 调用、msprof 调优等上机深度由实验 3/4 承载；
-> - 并行思想范式迁移主线贯穿全课：数据划分（第 3 章 → NPU Tiling）、通信与计算重叠（第 5 章非阻塞通信 → NPU 双缓冲）、归约（MPI Allreduce → 集合通信）——CPU 三种范式与 NPU 范式前后互为镜像。
+| Part | Chapters | Lecture Hours | Core Progression | Interleaved Labs |
+|------|----------|---------------|------------------|------------------|
+| **Part 1: Parallel Computing Fundamentals** | Ch. 1–2 | 8 | Why parallelize → platform taxonomy & programming model overview → performance laws → hardware & interconnects (coherence / NUMA / topology) | — |
+| **Part 2: Parallel Algorithms** | Ch. 3 | 6 | Four-step PCAM methodology → communication patterns & cost → reduction / scan / matrix multiplication / sorting → load balancing | — |
+| **Part 3: Parallel Programming** | Ch. 4–5 | 10 | Shared memory (Pthreads/OpenMP) → message passing (MPI point-to-point / collective / blocked matrix multiplication) | Lab 1 (Ch. 4), Lab 2 (Ch. 5) |
+| **Part 4: Parallel Computing for AI** | Ch. 6 | 2 (tentative) | **● Ascend/CANN Integrated Unit**: CPU–NPU heterogeneous computing → NPU architecture → Ascend C operator programming; synthesis of parallel paradigm migration | Lab 3, Lab 4 (Ch. 6) |
 
 ---
 
-## 五、每节课的实践内容（实验 16 学时 ＋ cann-learning-hub 跟练）
+## 3. Prerequisites
 
-> 课程实践由两部分构成：**四项课程实验**（16 学时，CPU 集群 + 昇腾环境，计入成绩）与**第 6 章课时级跟练**（cann-learning-hub Notebook，随课配对）。实验 1—4 构成一条"同一负载、逐范式递进"的证据链，为结业大作业直接积累素材。
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-### 5.1 课程实验总览（实验 1—4，16 学时）
+| Category | Requirements |
+|----------|--------------|
+| Programming Languages | C/C++ fundamentals (pointers, structs, function pointers, Makefile; both MPI and OpenMP expose C/Fortran interfaces) |
+| Computer Architecture | Principles of Computer Organization: memory hierarchy (registers / Cache / main memory), pipelining, CPI and performance breakdown |
+| Algorithms | Data Structures and Algorithms: time complexity analysis, divide-and-conquer (merge sort / quicksort) |
+| System Operations | Linux command line (basic SSH, compilation, and job submission) |
 
-| 实验 | 学时 | 对应章 | 内容 | 范式 / 平台 |
-|------|------|--------|------|------------|
-| 实验 1 共享存储并行编程 | 4 | 第 4 章 | OpenMP 矩阵乘并行化：static / dynamic / guided 调度对比；并行归约（reduction 子句）；伪共享实测（时间差异复现）与 cache line 对齐消除；提交不同核数的加速比曲线与分析 | OpenMP / 多核 CPU |
-| 实验 2 MPI 分布式并行编程 | 4 | 第 5 章 | 点对点与集合通信练习（含死锁复现与规避）；MPI 矩阵乘（行列分块）；非阻塞 Isend/Irecv 通信—计算重叠优化；强 / 弱扩展测试与效率曲线 | MPI / CPU 集群或单机多进程 |
-| 实验 3 NPU 认知与昇腾运行基线 | 4 | 第 6 章 | cann_basics Notebook 走读（NPU 架构与 CANN 组件认知）→ 单算子 API 调用全流程（ACL 初始化 → 内存 → 传输 → 执行 → 同步 → 释放，观测 Host—Device 数据流）→ 首个 Ascend C 自定义算子（Add）跑通；记录输入形状 / 类型 / 误差规则与环境版本 | 昇腾 / CANNLab |
-| 实验 4 Ascend C 算子开发与调优 | 4 | 第 6 章 | 矢量算子变体实现（Tensor API / C API 各一）→ msprof 剖析（单元利用率 / 流水图）→ Tiling 分块与双缓冲优化 → 优化前后性能对比；与实验 1/2 的 CPU 结果汇成跨范式对比素材（分别报告，不跨平台排名） | Ascend C / 昇腾 |
+### 3.2 Domain Prerequisites (None Mandatory)
 
-### 5.2 第 6 章课时实践（cann-learning-hub 承载，随 2 课时配对）
+- No prior background in AI or Large Language Models (LLMs) is required — Chapter 6 starts from AI workload profiling;
+- Students are encouraged to preview [quick_start/cann_basics](../../quick_start/cann_basics/) (`02_what_is_npu`, `03_what_is_cann`, ~30 minutes) before Chapter 6 to build foundational NPU/CANN vocabulary.
 
-> 课时实践由 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) 的跟练 Notebook 承载，与 2 个课时配对；单算子 API 调用与调优初体验等上机深度由实验 3/4 承载（见 5.1）；实机资源不足时以"分析替代"处理并明示。
+### 3.3 Environment Prerequisites
 
-| 课时 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
-|------|---------|---------|------------------------------|
-| 1 | CPU 与 NPU 异构计算 · NPU 架构认知 | 课堂交互式走读：为什么需要 NPU / CPU vs NPU 算力差距 / AI Core 三要素与多级存储层次；课后实测 CPU vs NPU 矩阵乘性能对比，与实验 1 的 OpenMP 加速比曲线并读 | 课堂：[quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu`；课后：`04_npu_practice` 第 1—2 题 |
-| 2 | 首个 Ascend C 自定义算子 | Add 类矢量算子全流程跟练：tiling 结构体 → 核函数类 → CopyIn/Compute/CopyOut → 编译运行与结果比对；进阶：静态 Tensor 矢量算子、SIMT 一瞥 | 跟练：[quick_start/first_custom_operator](../../quick_start/first_custom_operator/)；进阶：[tutorials/ascendc_operator_development_light/02_AscendC_basic](../../tutorials/ascendc_operator_development_light/02_AscendC_basic/) |
-
-### 5.3 实验要点与约束
-
-- **实验 1**：加速比曲线必须注明核数与调度策略；伪共享实验保留修复前后的对照数据；
-- **实验 2**：死锁复现须附成因分析与规避方案；通信重叠优化给出通信时间占比的前后对比；
-- **实验 3**：重点为建立可重复基线，难点为区分计算与传输阶段；提交运行记录与 Host—Device 数据流图；
-- **实验 4**：Tiling 改动须给出 UB 容量约束下的分块依据；优化结论以剖析数据（利用率 / 流水图）与优化前后耗时支撑，不以预期替代实测；
-- **共性纪律**：固定输入与测量条件，保留原始记录；CPU 与 NPU 结果分别报告，不直接跨平台排名。
+- **CPU Environment (Ch. 4–5 / Labs 1–2)**: Multicore Linux server (`gcc -fopenmp`) or small cluster (`mpicc` / `mpirun`); MPI supports single-node multi-process simulation of multiple nodes, ensuring uninterrupted teaching even with limited cluster resources;
+- **NPU Environment (Ch. 6 / Labs 3–4)**: CANNLab cloud development environment (browser-based, recommended) or a local Ascend environment with CANN 8.5.0+ deployed (Atlas A2/A3 series); instructors should test beforehand and pin CANN/driver versions, compute quotas, and access windows;
+- **Benchmarking Discipline**: Fix input sizes, warm-up passes, and repeated-measurement protocols across all performance comparisons, retaining raw logs; speedup and efficiency must specify the execution environment (core count / node count / degree of parallelism); report CPU and NPU results separately without direct cross-platform ranking.
 
 ---
 
-## 六、课后习题与作业
+## 4. Teaching Schedule and Lecture Slides (PPT) (26 Tentative Lecture Hours · 6 Chapters)
 
-> 作业体系分两层：**每章课后习题**巩固方法与定量分析（计入平时成绩）；**结业大作业**为全课程最终产出——"同一负载、四种范式"综合对比报告（必选）＋ CANNJudge 四档算子作业（`sigmoid` 必选入门 ＋ `add_rms_norm` 三档可选加分，对齐启航营一天大作业设计）。
+| Chapter | Topic | Key Content | Lecture Slides (PPT) |
+|---------|-------|-------------|----------------------|
+| Chapter 1 | Introduction to Parallel Computing | Why parallelize; Flynn's taxonomy and platform spectrum; programming model overview; performance metrics and Amdahl/Gustafson laws | 4 hours, existing course slides |
+| Chapter 2 | Parallel Hardware and Interconnection Networks | Cache coherence and false sharing; NUMA; interconnect topologies and cost models; a glimpse of accelerators | 4 hours, existing course slides |
+| Chapter 3 | Parallel Algorithm Design | PCAM methodology; communication patterns and α-β model; reduction / scan / matrix multiplication / sorting; load balancing | 6 hours, existing course slides |
+| Chapter 4 | Shared-Memory Parallel Programming | Pthreads threads and synchronization; OpenMP incremental parallelization; data scoping and scheduling; false sharing measurement | 4 hours, existing course slides |
+| Chapter 5 | Message-Passing Parallel Programming (MPI) | SPMD and the six core functions; point-to-point / non-blocking; collective communication and Allreduce; data partitioning and virtual topologies; matrix multiplication in practice | 6 hours, existing course slides |
+| **Chapter 6** | **Parallel Computing for AI: CPU–NPU Heterogeneous Computing, NPU Architecture, and Ascend C Operator Programming** | **● Ascend/CANN Integrated Unit (tentatively 2 class hours)**: ① CPU–NPU heterogeneous computing (why heterogeneous / Host–Device collaboration); ② NPU architecture (compute / memory / data-movement units; hardware-managed Cache vs. software-managed on-chip memory); ③ Ascend C operator programming (SIMD-primary, SIMT-assisted; tiling) | 2 hours (tentative), [NPU Architecture and Ascend C Programming Introduction PPT](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (Part 1 The Compute Question → ①; Part 2 Inside the Chip → ②; Part 3 The Art of Programming → ③) |
 
-### 6.1 每章课后习题与小作业
-
-| 章 | 课后习题 / 小作业要点 |
-|----|---------------------|
-| 第 1 章 | Amdahl / Gustafson 定量计算（含"CPU+NPU 异构系统中 NPU 占比与加速上界"例题）；Flynn 分类辨析（SIMD vs SIMT vs MIMD） |
-| 第 2 章 | 伪共享场景分析（给出时间差异的成因与消除方案）；给定拓扑下广播 / 归约的 α-β 成本估算 |
-| 第 3 章 | 给定问题的 PCAM 设计（任务依赖图 + 通信模式 + 映射方案）；Cannon 算法通信量推导；Blelloch 扫描手算 |
-| 第 4 章 | OpenMP 代码分析（找数据竞争、判数据作用域）；调度子句选择论述（static/dynamic/guided 适用负载） |
-| 第 5 章 | MPI 代码分析（死锁诊断与改写）；环形 Allreduce 通信量推导；行列分块的通信量计算 |
-| 第 6 章 | 概念辨析（SIMD vs SIMT vs Cube / 自动挡 vs 手动挡）；Tiling 搬运量计算（给定 UB 容量与数据宽度）；**跨范式论述**：数据划分、通信计算重叠、归约三种思想在 CPU 范式（OpenMP/MPI）与 NPU 范式（Ascend C）中的形态对照 |
-
-### 6.2 结业大作业
-
-> **CANNJudge 算子作业采用四档进阶设计（对齐启航营[一天课程大纲](../01_bootcamp/syllabus_one_day_bootcamp.md)大作业）**：`sigmoid` 为**必选入门档**（正确性门禁，承接实验 3/4 的 Add 跟练，作为 Ascend C 独立开发的第一道判题）；**`add_rms_norm` 结业算子作业由两部分构成**——**第一部分 · 功能跑通**（作业 2，CANNJudge 判题通过）→ **第二部分 · 持续优化性能**（作业 4，性能提升数据 + 优化路径剖析）；作业 3 PyTorch 集成为独立作业维度。`add_rms_norm` 部分与《计算机体系结构》课第 4 讲作业课件同源，两课互认不重复选做。
-
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| **"同一负载、四种范式"综合报告** | **必选**（课程自设档） | 选定负载（推荐矩阵乘或实验系列中的算子级任务），完成 **串行 → OpenMP → MPI → Ascend C** 四种实现：每种给出正确性验证、性能测量（固定输入与测量条件）、加速比 / 效率 / 强扩展曲线；最后回答"该负载选哪种范式、为什么"（含天花板与代价分析） | 四种实现正确性 ＋ 测量规范（环境注明 / 重复测量）＋ 跨范式对比与取舍分析的定量依据 |
-| **作业 1 · 矢量算子 `sigmoid` 功能跑通** | **必选**（CANNJudge 入门档） | 开发矢量算子 `sigmoid`，功能跑通——从"跟练 Add"到"独立写一个算子"的第一步 | CANNJudge 判题通过（正确性门禁：多形状 / 多类型 / 精度达标） |
-| 作业 2 · `add_rms_norm` 功能跑通 | 可选加分 | 用基础 API 或 C API 编写矢量算子 `add_rms_norm`（shape 与 Qwen3-1.7B 模型匹配），功能跑通；判题链接：<https://cannjudge.cn/public/vector/addrmsnormqwen3> | CANNJudge 判题通过（正确性） |
-| 作业 3 · `add_rms_norm` 接入模型 | 可选加分 | 将 `add_rms_norm` 算子接入 **PyTorch Qwen3-1.7B**，对比与原来模型推理性能差异 | 整网集成端到端跑通，推理结果正确 ＋ 性能对比数据与分析 |
-| 作业 4 · `add_rms_norm` 持续优化 | 可选加分 | **持续优化** `add_rms_norm` 算子性能：分析性能瓶颈点，结合 Atlas A2/A3 或 Ascend 950 架构列出每个硬件的流水利用率，给出优化方案，提供优化后性能数据与算子代码 | 性能提升数据 ＋ 优化路径剖析（profiling 证据 ＋ 改动说明）＋ 流水利用率对照 |
-
-> 大作业可自学 [CANN-LearningHub](https://gitcode.com/cann/cann-learning-hub/) 与 CANNJudge 完成（入口 <https://gitcode.com/cann>）；四档与启航营梯度一致（跟练 → sigmoid → add_rms_norm 三档），无算子开发基础者完成两项必选档即可。
+> **Key Notes:**
+> - Overall teaching goal: Perform PCAM design and quantitative analysis; write and debug OpenMP/MPI/Ascend C programs; support conclusions with performance metrics (speedup / efficiency / utilization);
+> - Chapters 1–5 constitute the traditional parallel core (24 hours) using existing course slides (Pthreads/OpenMP/MPI aligned with Pacheco's companion materials); lightweight CANN touchpoints: Chapters 1–3 ○ (NPU examples for performance laws / foreshadowing Chapter 6 / noting that blocking and reduction reappear on NPUs), Chapter 5 ◐ (`Allreduce` ↔ SuperPod collective communication);
+> - **Chapter 6 (tentatively 2 class hours)** (● Ascend/CANN Integrated Unit): CPU–NPU heterogeneous computing → NPU architecture → Ascend C operator programming; theoretical slides use [NPU Architecture and Ascend C Programming Introduction PPT](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx); in-class practice is detailed in Section 5.2 and CANNJudge assignments in Section 6.2; hands-on depth such as single-operator API calls and `msprof` tuning is carried by Labs 3 and 4;
+> - Paradigm migration runs throughout the course: data partitioning (Ch. 3 → NPU tiling), communication–computation overlap (Ch. 5 non-blocking communication → NPU double buffering), and reduction (MPI `Allreduce` → collective communication) — the three CPU paradigms and the NPU paradigm mirror one another.
 
 ---
 
-## 七、进一步学习参考
+## 5. Practical Content per Session (16 Lab Hours + `cann-learning-hub` Guided Practice)
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| 华为昇腾 CANN 文档 | <https://www.hiascend.com/cann/document> | 第 6 章与实验 3—4 指定参考资料 |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（实验 4 参考） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（第 6 章课时实践载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材（第 6 章延伸阅读） |
+> Course practice consists of two components: **four formal course labs** (16 hours across CPU clusters and Ascend environments, graded) and **Chapter 6 in-class guided practice** (`cann-learning-hub` Notebooks paired with lectures). Labs 1–4 form a progressive evidence chain ("same workload, escalating paradigms") that directly supplies material for the capstone project.
+
+### 5.1 Course Lab Overview (Labs 1–4, 16 Class Hours)
+
+| Lab | Hours | Chapter | Content | Paradigm / Platform |
+|-----|-------|---------|---------|---------------------|
+| Lab 1: Shared-Memory Parallel Programming | 4 | Ch. 4 | OpenMP matrix multiplication parallelization: comparing `static` / `dynamic` / `guided` scheduling; parallel reduction (`reduction` clause); false sharing experiment (reproducing timing degradation) and elimination via cache-line alignment; submit speedup curves and analysis across core counts | OpenMP / Multicore CPU |
+| Lab 2: MPI Distributed Parallel Programming | 4 | Ch. 5 | Point-to-point and collective communication exercises (including deadlock reproduction and prevention); MPI matrix multiplication (row/column blocking); non-blocking `Isend`/`Irecv` communication–computation overlap optimization; strong/weak scaling tests and efficiency curves | MPI / CPU Cluster or Single-Node Multi-Process |
+| Lab 3: NPU Fundamentals and Ascend Execution Baseline | 4 | Ch. 6 | `cann_basics` Notebook walkthrough (NPU architecture and CANN components) → end-to-end single-operator API invocation (ACL initialization → memory allocation → transfer → execution → synchronization → release, observing Host–Device dataflow) → bring-up of the first custom Ascend C operator (`Add`); document input shapes, data types, error tolerances, and environment versions | Ascend / CANNLab |
+| Lab 4: Ascend C Operator Development and Tuning | 4 | Ch. 6 | Implement two vector operator variants (one Tensor API, one C API) → `msprof` profiling (unit utilization / pipeline traces) → tiling and double-buffering optimization → before/after performance comparison; combine with CPU results from Labs 1–2 for cross-paradigm comparison (reported separately, no cross-platform ranking) | Ascend C / Ascend |
+
+### 5.2 Chapter 6 In-Class Practice (Hosted on `cann-learning-hub`, Paired with 2 Class Hours)
+
+> In-class practice is delivered via guided Notebooks on [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/), paired with the 2 lecture hours; hands-on depth such as single-operator API calls and performance tuning is handled in Labs 3–4 (see Section 5.1); when hardware resources are constrained, substitute analytical walkthroughs and note this explicitly.
+
+| Class Hour | Practice Topic | Practice Content | Practice Path (`cann-learning-hub`) |
+|------------|----------------|------------------|-------------------------------------|
+| 1 | CPU–NPU Heterogeneous Computing & NPU Architecture | Interactive in-class walkthrough: why NPUs are needed / CPU vs. NPU compute gap / AI Core three engines and multi-level memory hierarchy; post-class CPU vs. NPU matrix multiplication benchmark, read alongside the Lab 1 OpenMP speedup curve | In-class: [quick_start/cann_basics](../../quick_start/cann_basics/) `02_what_is_npu`; Post-class: `04_npu_practice` Problems 1–2 |
+| 2 | First Custom Ascend C Operator | End-to-end guided practice on an Add-style vector operator: tiling struct → kernel class → `CopyIn`/`Compute`/`CopyOut` → compile, run, and verify accuracy; advanced: static Tensor vector operator, glimpse of SIMT | Guided: [quick_start/first_custom_operator](../../quick_start/first_custom_operator/); Advanced: [tutorials/ascendc_operator_development_light/02_AscendC_basic](../../tutorials/ascendc_operator_development_light/02_AscendC_basic/) |
+
+### 5.3 Lab Requirements and Constraints
+
+- **Lab 1**: Speedup curves must specify core counts and scheduling policies; false sharing experiments must retain before/after comparison data;
+- **Lab 2**: Deadlock reproduction must include root-cause analysis and prevention strategies; communication overlap optimization must report before/after communication time share;
+- **Lab 3**: Focus on establishing a reproducible baseline, with key emphasis on separating computation and transfer phases; submit execution logs and a Host–Device dataflow diagram;
+- **Lab 4**: Tiling modifications must justify block dimensions under UB capacity constraints; optimization claims must be backed by profiling data (utilization / pipeline traces) and before/after timings rather than theoretical expectations;
+- **Universal Discipline**: Fix inputs and measurement conditions, preserve raw logs, and report CPU and NPU results separately without direct cross-platform ranking.
+
+---
+
+## 6. Post-Class Exercises and Assignments
+
+> The assignment system has two tiers: **per-chapter exercises** reinforcing methodology and quantitative analysis (counted toward coursework grades), and the **capstone project** as the final course deliverable — a mandatory "Same Workload, Four Paradigms" comparative report + four-tier CANNJudge operator tasks (mandatory entry-level `sigmoid` + three optional bonus tiers for `add_rms_norm`, aligned with the One-Day Bootcamp capstone design).
+
+### 6.1 Per-Chapter Exercises and Mini-Assignments
+
+| Chapter | Key Exercise / Mini-Assignment Topics |
+|---------|---------------------------------------|
+| Chapter 1 | Quantitative Amdahl / Gustafson calculations (including an example on "NPU fraction and speedup upper bound in a CPU+NPU heterogeneous system"); Flynn's taxonomy comparison (SIMD vs. SIMT vs. MIMD) |
+| Chapter 2 | False sharing scenario analysis (root cause of timing gap and elimination strategy); α-β cost estimation for broadcast / reduction on a given topology |
+| Chapter 3 | PCAM design for a given problem (task dependency graph + communication pattern + mapping strategy); Cannon's algorithm communication volume derivation; hand-trace of Blelloch scan |
+| Chapter 4 | OpenMP code analysis (identify data races and determine variable scoping); scheduling clause selection essay (workloads suited to `static`/`dynamic`/`guided`) |
+| Chapter 5 | MPI code analysis (deadlock diagnosis and refactoring); Ring Allreduce communication volume derivation; communication volume calculation for row/column blocking |
+| Chapter 6 | Conceptual distinctions (SIMD vs. SIMT vs. Cube / hardware-managed vs. software-managed memory); tiling data-movement calculation (given UB capacity and data width); **Cross-paradigm essay**: structural comparison of data partitioning, communication–computation overlap, and reduction across CPU paradigms (OpenMP/MPI) and the NPU paradigm (Ascend C) |
+
+### 6.2 Capstone Project
+
+> **CANNJudge operator assignments follow a four-tier progression (aligned with the [One-Day Bootcamp Syllabus](../01_bootcamp/syllabus_one_day_bootcamp.md) capstone)**: `sigmoid` is the **mandatory entry tier** (correctness gate bridging from the Lab 3/4 `Add` walkthrough to the first independently written Ascend C operator); **the `add_rms_norm` capstone operator consists of two stages** — **Stage 1 · Functional Bring-Up** (Task 2, passing CANNJudge) → **Stage 2 · Continuous Performance Optimization** (Task 4, speedup data + optimization path analysis); Task 3 (PyTorch integration) is an independent dimension. The `add_rms_norm` component shares its source with Lecture 4 of *Computer Architecture* and is cross-recognized between the two courses without duplicate effort.
+
+| Assignment | Tier | Content | Assessment Criteria |
+|------------|------|---------|---------------------|
+| **"Same Workload, Four Paradigms" Comprehensive Report** | **Mandatory** (Course-Specific Tier) | Select a workload (matrix multiplication or an operator-level lab task recommended) and complete four implementations: **Serial → OpenMP → MPI → Ascend C**; provide correctness verification, performance benchmarks (fixed inputs and conditions), and speedup / efficiency / strong-scaling curves for each; conclude by answering "which paradigm should be chosen for this workload and why" (including ceiling and overhead analysis) | Correctness of all four implementations + measurement rigor (environment specification / repeated runs) + quantitative basis for cross-paradigm comparison and trade-off analysis |
+| **Task 1 · Vector Operator `sigmoid` Functional Bring-Up** | **Mandatory** (CANNJudge Entry Tier) | Develop the `sigmoid` vector operator to full functional correctness — the first step from "guided `Add`" to "writing an operator independently" | Pass CANNJudge evaluation (correctness gate: multi-shape / multi-dtype / precision compliance) |
+| Task 2 · `add_rms_norm` Functional Bring-Up | Optional Bonus | Implement the `add_rms_norm` vector operator (shapes matched to Qwen3-1.7B) using basic APIs or C APIs to full functional correctness; grading link: <https://cannjudge.cn/public/vector/addrmsnormqwen3> | Pass CANNJudge evaluation (correctness) |
+| Task 3 · `add_rms_norm` Model Integration | Optional Bonus | Integrate the `add_rms_norm` operator into **PyTorch Qwen3-1.7B** and compare end-to-end inference performance against the baseline model | End-to-end full-model integration runs cleanly, inference outputs are accurate + performance comparison data and analysis |
+| Task 4 · `add_rms_norm` Continuous Optimization | Optional Bonus | **Continuously optimize** `add_rms_norm` performance: analyze bottlenecks, list pipeline utilization for each hardware unit on Atlas A2/A3 or Ascend 950 architecture, propose optimizations, and submit optimized benchmark data and operator code | Speedup data + optimization path analysis (profiling evidence + change log) + pipeline utilization comparison |
+
+> Students may complete the capstone via self-study on [CANN-LearningHub](https://gitcode.com/cann/cann-learning-hub/) and CANNJudge (portal: <https://gitcode.com/cann>); the four tiers match the Bootcamp progression (guided practice → `sigmoid` → three `add_rms_norm` tiers). Students with no prior operator development background only need to complete the two mandatory tiers.
+
+---
+
+## 7. Further Reading and References
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| Huawei Ascend CANN Documentation | <https://www.hiascend.com/cann/document> | Designated reference for Chapter 6 and Labs 3–4 |
+| Ascend C API Implementation & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, operator reference implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Domain Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (Lab 4 reference) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (Chapter 6 in-class practice platform) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook (Chapter 6 extended reading) |

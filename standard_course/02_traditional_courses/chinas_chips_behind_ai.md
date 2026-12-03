@@ -1,131 +1,131 @@
-# 《AI 背后的中国芯——国产 AI 芯片与智能计算》课程大纲
+# *China's Chips Behind AI: Domestic AI Chips and Intelligent Computing* — Course Syllabus
 
-> **V3 润色定稿**：依据《AI背后的中国芯——国产AI芯片与智能计算》课程教学大纲.docx（盛淑然等编）与通识课润色定稿重排——课序按**四模块逻辑主线**组织（AI 浪潮 → 算力底座 → 行业与格局 → 挑战未来），原第 3/4 章内容重叠已消除（达芬奇架构与昇腾谱系统一移入第 4 次课，第 3 次课聚焦通用算力概念）。
-> 课程定位：传统课程目录"**换芯不换课**"整课共建——重理解、轻代码，重体验、重思辨，**不涉及底层编程与算子开发**；校企联合授课，课程思政要素融入第 6/7/8 次课（科技向善、产业自主、青年责任）。
-> 实践环境"可上网的机房即可"：GitCode 在线 Notebook（NPU + CANN 预集成镜像，免费）+ 华为云 ModelArts + 昇腾社区 + Coze 智能体平台，零安装零配置。
+> **V3 Polished Final Edition**: Restructured based on the *China's Chips Behind AI: Domestic AI Chips and Intelligent Computing* course syllabus (edited by Sheng Shuran et al.) and finalized for general education — sessions are organized along a **four-module logical arc** (AI Wave → Computing Foundation → Industry & Landscape → Challenges & Future). Content overlap between the original Chapters 3 and 4 has been eliminated (the Da Vinci architecture and Ascend chip family are consolidated into Session 4, while Session 3 focuses on general computing power concepts).
+> Course Positioning: A **"Replace the Chip, Keep the Course"** co-developed standalone general-education course in the Traditional Courses Catalog — emphasizing conceptual understanding over coding, hands-on experience, and critical thinking, **with no low-level programming or operator development**; co-taught by university faculty and industry mentors, with technology ethics and civic responsibility themes woven into Sessions 6, 7, and 8 (AI for Good, industrial self-reliance, and youth responsibility).
+> Lab Environment — **"Any internet-connected computer lab suffices"**: GitCode online Notebooks (pre-integrated NPU + CANN image, free) + Huawei Cloud ModelArts + Ascend Community + Coze agent platform, requiring zero installation and zero local setup.
 
-## 一、课程基本信息
+## 1. Basic Course Information
 
-| 项目 | 内容 |
-| ---- | ---- |
-| **课程类型** | 通识教育核心课（AI 素养与科技认知类） |
-| **适用对象** | 本科各专业（非计算机类为主），零基础 |
-| **学时学分** | 16 学时 / 8 次课（每次 2 学时），建议 1 学分 |
-| **先修要求** | 无——不涉及底层编程与算子开发 |
-| **授课学期** | 2026–2027 学年第 2 学期 |
-| **课程团队** | 盛淑然、任菊慧、待定/华为技术有限公司（校企联合授课，企业导师带实践） |
-| **实践环境** | 可上网的机房即可；GitCode 在线 Notebook（NPU + CANN 镜像）、华为云 ModelArts、昇腾社区、Coze 智能体平台；部分体验可在手机/平板完成 |
-| **教学方式** | 案例讲授 + 一键运行体验 + 方案研讨，强调"理解、会用、能思辨" |
+| Item | Details |
+|------|---------|
+| **Course Type** | Core General Education Course (AI Literacy & Technology Awareness) |
+| **Target Audience** | Undergraduate students across all majors (primarily non-CS majors), zero prerequisites |
+| **Hours & Credits** | 16 class hours / 8 sessions (2 class hours per session), recommended 1 credit |
+| **Prerequisites** | None — involves no low-level programming or operator development |
+| **Semester** | Academic Year 2026–2027, Spring Semester (Semester 2) |
+| **Teaching Team** | Sheng Shuran, Ren Juhui, TBD / Huawei Technologies Co., Ltd. (university-industry co-teaching, with industry mentors leading hands-on labs) |
+| **Lab Environment** | Any internet-connected computer lab; GitCode online Notebooks (NPU + CANN image), Huawei Cloud ModelArts, Ascend Community, Coze agent platform; selected activities can also be completed on smartphones/tablets |
+| **Teaching Approach** | Case-based lectures + one-click interactive labs + structured discussions, emphasizing "understanding, practical usage, and critical thinking" |
 
-## 二、逻辑主线
+## 2. Logical Arc
 
-一句话：**从"看得见的 AI"，到"看不见的算力"，再到"中国芯的位置与未来"。**
+In one sentence: **From "visible AI," to "invisible computing power," to "the position and future of China's chips."**
 
-| 模块 | 课次 | 核心问题 |
-| ---- | ---- | ---- |
-| 模块一：AI 浪潮与应用形态 | 第 1—2 次 | AI 现在能做什么？如何从大模型走向智能体？ |
-| 模块二：算力引擎与国产底座 | 第 3—5 次 | 算力为何关键？昇腾 + CANN 如何构成中国芯底座？ |
-| 模块三：行业赋能与产业格局 | 第 6—7 次 | AI 用在哪里？全球算力竞争格局如何？ |
-| 模块四：挑战与未来 | 第 8 次 | 国产算力还缺什么？未来走向何方？ |
+| Module | Sessions | Core Question |
+|--------|----------|---------------|
+| Module 1: The AI Wave & Application Paradigms | Sessions 1–2 | What can AI do today? How does it evolve from LLMs to AI agents? |
+| Module 2: Computing Engines & Domestic Foundation | Sessions 3–5 | Why is computing power critical? How do Ascend + CANN form China's domestic chip foundation? |
+| Module 3: Industry Empowerment & Global Landscape | Sessions 6–7 | Where is AI applied? What does the global computing power competition look like? |
+| Module 4: Challenges & the Future | Session 8 | What is still missing in domestic AI computing? Where is the future headed? |
 
-## 三、课程目标
+## 3. Course Objectives
 
-- **知识目标**：理解大模型、生成式 AI、智能体的基本概念，建立"数据—算法—算力"三位一体的认知框架，了解昇腾芯片与 CANN 软件栈的定位与关系。
-- **能力目标**：能用零代码平台体验 AI 应用，能在昇腾算力上完成一次大模型一键部署与对话测试，能对 AI 产业事件做初步分析。
-- **素养目标**：形成对国产 AI 芯片与智能计算生态的客观认知，增强科技自信、数据安全意识和科技向善的责任感。
+- **Knowledge Objectives**: Understand core concepts of LLMs, generative AI, and AI agents; establish an integrated "Data–Algorithm–Computing Power" cognitive framework; understand the roles and relationship between Ascend chips and the CANN software stack.
+- **Skill Objectives**: Experience AI applications on no-code platforms; complete a one-click LLM deployment and chat test on Ascend compute; conduct preliminary analyses of AI industry developments.
+- **Competency Objectives**: Develop an objective understanding of domestic AI chips and the intelligent computing ecosystem, strengthening technological confidence, data security awareness, and a sense of responsibility for AI for Good.
 
-## 四、8 次课详细大纲
+## 4. Detailed 8-Session Syllabus
 
-### 第 1 次课：大模型与生成式 AI——AI 浪潮的现在时
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 人工智能为什么突然"会写、会画、会对话"了？ |
-| **教学要点** | ① AI 发展简史：图灵测试 → 专家系统 → 深度学习 → 生成式 AI；② AI 三要素：数据、算法、算力；③ 生成式 AI 能力图谱：文本、图像、音频、视频、代码；④ 主流大模型概览：GPT、Gemini、DeepSeek、Qwen、豆包等；⑤ 能力边界：幻觉、时效性与可信度 |
-| **体验互动** | "AI 初体验"：用对话工具写自我介绍、生成主题图片；辨别 AI 输出的可信度 |
-| **形式** | 讲授 + 演示 + 动手体验 |
+### Session 1: LLMs & Generative AI — The Present Tense of the AI Wave
+| Item | Details |
+|------|---------|
+| **Core Question** | Why can AI suddenly "write, draw, and converse"? |
+| **Key Topics** | ① Brief history of AI: Turing Test → Expert Systems → Deep Learning → Generative AI; ② Three pillars of AI: Data, Algorithms, Computing Power; ③ Generative AI capability map: text, image, audio, video, code; ④ Overview of mainstream LLMs: GPT, Gemini, DeepSeek, Qwen, Doubao, etc.; ⑤ Capability boundaries: hallucinations, knowledge freshness, and trustworthiness |
+| **Interactive Activity** | "First AI Experience": Use a conversational AI tool to draft a self-introduction and generate themed images; critically evaluate the reliability of AI outputs |
+| **Format** | Lecture + Demo + Hands-on Experience |
 
-### 第 2 次课：从大语言模型到 AI 智能体——从"会对话"到"会做事"
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 大模型和智能体有什么区别？AI 如何自主完成任务？ |
-| **教学要点** | ① 大模型是"大脑"，智能体是"大脑 + 记忆 + 手脚（工具）"；② 智能体能力链：理解意图 → 任务规划 → 工具调用 → 执行操作 → 反馈迭代；③ 从生成式 AI 到 Agentic AI 的趋势；④ 行业案例：金融外呼、设备运维、办公助手；⑤ 具身智能初探：智能体走进机器人 |
-| **体验互动** | 在 Coze 等平台创建简单任务型智能体，观察任务拆解与工具调用；讨论"智能体会改变哪些工作" |
-| **形式** | 讲授 + 平台实操 + 小组讨论 |
+### Session 2: From LLMs to AI Agents — From "Talking" to "Getting Things Done"
+| Item | Details |
+|------|---------|
+| **Core Question** | What is the difference between an LLM and an AI agent? How does AI autonomously complete tasks? |
+| **Key Topics** | ① An LLM is the "brain," whereas an AI agent is "brain + memory + hands/feet (tools)"; ② Agent capability chain: intent understanding → task planning → tool invocation → action execution → iterative feedback; ③ Shift from Generative AI to Agentic AI; ④ Industry cases: financial outbound calls, equipment O&M, office assistants; ⑤ Introduction to embodied AI: agents entering robotics |
+| **Interactive Activity** | Build a simple task-oriented agent on a platform such as Coze to observe task decomposition and tool calling; discuss "Which jobs will AI agents transform?" |
+| **Format** | Lecture + Platform Practice + Group Discussion |
 
-### 第 3 次课：AI 的发动机——算力与异构计算
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 为什么 AI 离不开专门的计算芯片？ |
-| **教学要点** | ① 大模型训练 / 推理的算力需求有多大（量级感受）；② CPU、GPU、NPU 的分工："全能选手 vs 专项选手"；③ 异构计算：让不同计算单元各司其职；④ 算力基础设施：数据中心、超算、云计算、超节点；⑤ 算力度量：FLOPS、显存 / 内存、互联带宽（概念性） |
-| **体验互动** | 观看芯片架构动画；对比同一任务在 CPU / NPU 上的耗时（cann-learning-hub 在线 Notebook 一键运行）；讨论"没有 AI 芯片，手机和数据中心会怎样" |
-| **形式** | 讲授 + 可视化演示 + 类比互动 |
+### Session 3: The Engine of AI — Computing Power & Heterogeneous Computing
+| Item | Details |
+|------|---------|
+| **Core Question** | Why does AI require specialized computing chips? |
+| **Key Topics** | ① Scale of compute demand for LLM training and inference (order-of-magnitude intuition); ② Division of labor among CPU, GPU, and NPU: "generalist vs. specialist"; ③ Heterogeneous computing: assigning each compute unit to what it does best; ④ Computing infrastructure: data centers, supercomputers, cloud computing, supernodes; ⑤ Compute metrics: FLOPS, device/host memory, interconnect bandwidth (conceptual) |
+| **Interactive Activity** | Watch chip architecture animations; compare runtime of the same task on CPU vs. NPU (one-click run in a `cann-learning-hub` online Notebook); discuss "What would happen to smartphones and data centers without AI chips?" |
+| **Format** | Lecture + Visual Demo + Analogy-Based Interaction |
 
-### 第 4 次课：硬件昇腾、软件 CANN——算力底座的一体两面
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 中国芯的"硬件"和"软件"如何协同工作？ |
-| **教学要点** | ① 硬件面：昇腾 AI 芯片与达芬奇架构——Cube、Vector、Scalar 三大计算单元，昇腾芯片谱系；② 软件面：CANN 是连接芯片与框架的"翻译官"，分层架构（应用层、图引擎、算子库、Runtime）；③ 软硬协同：兼容 PyTorch、MindSpore 等主流框架；④ 一体两面的意义：好芯片要靠好软件才能释放算力；⑤ 昇腾 + CANN 在国产 AI 生态中的位置 |
-| **体验互动** | 解读软硬协同架构图；在 Notebook 中查看 CANN 版本与设备信息（`quick_start/cann_basics/02_what_is_npu` / `03_what_is_cann`）；讨论"为什么有了好芯片，还需要好软件" |
-| **形式** | 讲授 + 架构图解读 + 互动 |
+### Session 4: Ascend Hardware & CANN Software — Two Sides of the Computing Foundation
+| Item | Details |
+|------|---------|
+| **Core Question** | How do the "hardware" and "software" of China's AI chips work together? |
+| **Key Topics** | ① Hardware side: Ascend AI chips and the Da Vinci architecture — Cube, Vector, and Scalar compute units, and the Ascend chip family; ② Software side: CANN as the "translator" bridging chips and frameworks, with its layered architecture (application layer, graph engine, operator library, Runtime); ③ Hardware-software co-design: compatibility with mainstream frameworks such as PyTorch and MindSpore; ④ Significance of both sides: great hardware requires great software to unleash its computing power; ⑤ The role of Ascend + CANN in China's domestic AI ecosystem |
+| **Interactive Activity** | Interpret the hardware-software co-design architecture diagram; inspect CANN version and device info in a Notebook (`quick_start/cann_basics/02_what_is_npu` / `03_what_is_cann`); discuss "Why is great software still essential even when you have great hardware?" |
+| **Format** | Lecture + Architecture Diagram Walkthrough + Discussion |
 
-### 第 5 次课：CANN 开源生态与开箱即用——亲手部署一个大模型 ⭐ 课程高光
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 非计算机专业学生，也能部署大模型吗？ |
-| **教学要点** | ① 为什么开源开放：授人以渔、生态共建；② CANN 开源了什么：源码仓、模型库、样例、工具与商用最佳实践；③ 里程碑：昇腾成为 PyTorch 官方支持的**首个中国硬件**，torch_npu 开源；④ 开箱即用：在线 Notebook、预置镜像、模型库；⑤ 部署流程：选模型 → 配算力 → 启动服务 → 对话测试（概念性，不写代码） |
-| **核心练习** | **一键部署大模型**：在 GitCode NPU Notebook（CANN 镜像，载体 `quick_start/first_llm_inference/01_qwen3_npu_inference_baseline.ipynb`）或 ModelArts 上，选择预置大模型（Qwen / DeepSeek 等）启动推理服务，通过 Web 界面完成对话测试，观察资源占用与部署日志。全程不写代码，助教辅助 |
-| **形式** | 讲授 + 一键部署实操 + 成果展示 |
+### Session 5: CANN Open-Source Ecosystem & Out-of-the-Box Deployment — Deploy an LLM Yourself ⭐ Course Highlight
+| Item | Details |
+|------|---------|
+| **Core Question** | Can non-CS students deploy an LLM themselves? |
+| **Key Topics** | ① Why open source: empowering developers and co-building the ecosystem; ② What CANN has open-sourced: source repositories, model zoos, samples, tools, and commercial best practices; ③ Milestone: Ascend became the **first Chinese hardware officially supported by PyTorch**, with `torch_npu` open-sourced; ④ Out-of-the-box readiness: online Notebooks, pre-built images, model libraries; ⑤ Deployment workflow: select model → allocate compute → launch service → chat test (conceptual, no coding) |
+| **Core Lab** | **One-Click LLM Deployment**: On a GitCode NPU Notebook (CANN image, using `quick_start/first_llm_inference/01_qwen3_npu_inference_baseline.ipynb`) or ModelArts, select a pre-configured LLM (e.g., Qwen / DeepSeek), launch an inference service, run interactive chat tests via a Web UI, and observe resource utilization and deployment logs. Zero coding required, with TA support throughout |
+| **Format** | Lecture + One-Click Deployment Lab + Result Showcase |
 
-### 第 6 次课：AI 赋能千行百业——行业应用与 AI for Science
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | AI 如何在真实行业中创造价值？ |
-| **教学要点** | ① AI + 医疗：影像筛查、辅助诊断、健康助手；② AI + 金融：智能风控、客服、信贷尽调；③ AI + 制造：智能质检、预测性维护、数字员工；④ AI + 教育、交通、能源概览；⑤ AI for Science：科学大模型、蛋白质结构、材料筛选、气象预测；⑥ 落地共性：数据质量、行业知识、安全合规 |
-| **体验互动** | 分组分析一个行业场景的价值与风险；用 AI 工具完成行业相关小任务 |
-| **形式** | 案例讲授 + 分组研讨 + 工具体验 |
+### Session 6: AI Empowering Every Industry — Industrial Applications & AI for Science
+| Item | Details |
+|------|---------|
+| **Core Question** | How does AI create value in real-world industries? |
+| **Key Topics** | ① AI + Healthcare: medical imaging screening, assisted diagnosis, health assistants; ② AI + Finance: intelligent risk control, customer service, credit due diligence; ③ AI + Manufacturing: automated visual inspection, predictive maintenance, digital workers; ④ Overview of AI in education, transportation, and energy; ⑤ AI for Science: scientific foundation models, protein structure prediction, materials screening, weather forecasting; ⑥ Common deployment factors: data quality, domain knowledge, security and compliance |
+| **Interactive Activity** | In groups, analyze the value and risks of one industry scenario; complete a small industry-related task using AI tools |
+| **Format** | Case Study Lecture + Group Discussion + Tool Practice |
 
-### 第 7 次课：AI 芯片产业格局与算力竞争——全球视野下的中国芯
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 全球算力之争究竟在争什么？中国芯处于什么位置？ |
-| **教学要点** | ① 主要玩家：英伟达、AMD、英特尔、谷歌 TPU、华为昇腾、寒武纪等；② 竞争维度：芯片性能、软件生态、开发者规模、制程、能耗；③ 生态壁垒：CUDA 为什么成功，ToB / ToD 的生态逻辑；④ 出口管制与国产替代：算力自主可控为何重要；⑤ 算力基础设施竞争：数据中心、超节点、云算力 |
-| **体验互动** | 绘制全球 AI 芯片格局简图；辩论"国产 AI 芯片最大的短板是硬件还是生态" |
-| **形式** | 讲授 + 辩论 + 产业分析 |
+### Session 7: AI Chip Industry Landscape & Compute Competition — China's Chips in Global Perspective
+| Item | Details |
+|------|---------|
+| **Core Question** | What is the global compute race truly competing over? Where do China's chips stand? |
+| **Key Topics** | ① Major players: NVIDIA, AMD, Intel, Google TPU, Huawei Ascend, Cambricon, etc.; ② Dimensions of competition: chip performance, software ecosystem, developer base, process node, energy efficiency; ③ Ecosystem moat: why CUDA succeeded and the ToB / ToD ecosystem logic; ④ Export controls and domestic substitution: why autonomous and controllable compute matters; ⑤ Computing infrastructure race: data centers, supernodes, cloud compute |
+| **Interactive Activity** | Sketch a simplified global AI chip landscape map; debate "Is the biggest bottleneck for domestic AI chips hardware or software ecosystem?" |
+| **Format** | Lecture + Debate + Industry Analysis |
 
-### 第 8 次课：国产 AI 算力的挑战与未来——技术、生态与责任
-| 项目 | 内容 |
-| ---- | ---- |
-| **核心问题** | 国产 AI 算力还缺什么？未来走向何方？ |
-| **教学要点** | ① 技术挑战：性能、制程、能耗与散热；② 生态挑战：软件栈成熟度、开发者习惯、框架兼容性；③ 应用挑战：落地成本、数据安全、人才缺口；④ 未来趋势：多模态、AI Agent、具身智能、绿色算力、超节点；⑤ 科技向善与青年责任：如何参与社区、认证、赛事与开源贡献 |
-| **体验互动** | 小组"AI + 本专业"方案或国产算力观察报告汇报、同伴互评；全景复盘"数据—算法—算力—芯片—生态"知识链 |
-| **形式** | 方案展示 + 同伴互评 + 教师点评 |
+### Session 8: Challenges & Future of Domestic AI Compute — Technology, Ecosystem & Responsibility
+| Item | Details |
+|------|---------|
+| **Core Question** | What is still missing in domestic AI computing? Where is the future headed? |
+| **Key Topics** | ① Technical challenges: performance, fabrication process, power consumption, and thermal dissipation; ② Ecosystem challenges: software stack maturity, developer habits, framework compatibility; ③ Adoption challenges: deployment cost, data security, talent shortage; ④ Future trends: multimodality, AI Agents, embodied AI, green computing, supernodes; ⑤ AI for Good & youth responsibility: how to participate in developer communities, certifications, competitions, and open-source contributions |
+| **Interactive Activity** | Group presentations of "AI + My Major" proposals or domestic compute observation reports, with peer review; full-course synthesis of the "Data–Algorithm–Compute–Chip–Ecosystem" knowledge chain |
+| **Format** | Proposal Showcase + Peer Review + Instructor Feedback |
 
-## 五、考核方式
+## 5. Assessment Methods
 
-| 考核项目 | 占比 | 说明 |
-| ---- | ---- | ---- |
-| 课堂参与与互动 | 20% | 出勤、讨论、平台实操参与度 |
-| 实践任务作业 | 30% | 含第 5 次"一键部署大模型"、智能体体验、行业案例分析（按易/中/难分层给分，评"观察—记录—解释"不评编程） |
-| 产业观察短文 | 20% | 围绕 AI 芯片或算力竞争撰写约 600 字分析 |
-| 小组方案展示 | 30% | 第 8 次汇报"AI + 本专业"构想或国产算力观察报告（**为方案 / 报告，非开发项目**） |
+| Component | Weight | Description |
+|-----------|--------|-------------|
+| Class Participation & Interaction | 20% | Attendance, discussions, and participation in platform activities |
+| Hands-on Lab Assignments | 30% | Includes Session 5 "One-Click LLM Deployment," AI agent experience, and industry case analysis (graded across Easy/Medium/Hard tiers on "Observe–Record–Explain," not on coding) |
+| Industry Observation Essay | 20% | A ~600-word analytical essay on AI chips or global computing power competition |
+| Group Proposal Presentation | 30% | Session 8 presentation of an "AI + My Major" concept or domestic compute observation report (**proposal / report only, not a software development project**) |
 
-## 六、教学建议
+## 6. Teaching Recommendations
 
-1. **黑盒化、类比化**：把大模型和芯片架构当"黑盒"，用类比、动画、架构图降低门槛；
-2. **突出亮点练习**：第 5 次"一键部署大模型"是课程高光环节，建议配备助教全程辅助；
-3. **差异化案例**：文科侧重 AI 写作与内容创作，经管侧重决策与金融，理工侧重 AI + 本专业，医学侧重辅助诊断；
-4. **动态更新**：AI 芯片与 CANN 生态迭代快，每学期更新产业案例与数据；
-5. **设备要求**：能上网的机房即可，部分体验可在手机 / 平板上完成；
-6. **校企协同**：企业导师参与第 4、5、7 次课（架构、部署、产业格局），实践环节由企业提供云端算力额度。
+1. **Black-Box & Analogy-Driven**: Treat LLMs and chip architectures as "black boxes," lowering the barrier to entry through analogies, animations, and architecture diagrams;
+2. **Spotlight the Signature Lab**: Session 5 ("One-Click LLM Deployment") is the course highlight; assign TAs to provide full-session support;
+3. **Discipline-Tailored Cases**: Humanities focus on AI writing and content creation; economics/management on decision-making and finance; STEM on AI + major-specific applications; medicine on assisted diagnosis;
+4. **Continuous Updates**: Because AI chips and the CANN ecosystem evolve rapidly, refresh industry cases and data every semester;
+5. **Hardware Requirements**: Any internet-connected computer lab suffices, and selected activities can be completed on smartphones or tablets;
+6. **University-Industry Collaboration**: Industry mentors co-teach Sessions 4, 5, and 7 (architecture, deployment, industry landscape), and the industry partner provides cloud compute quotas for hands-on labs.
 
-## 七、进一步学习参考
+## 7. Further Learning Resources
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 实践主载体（`quick_start` 在线 Notebook，第 3、4、5 次课） |
-| CANN 开源社区 | <https://gitcode.com/cann> | 全栈开源仓库与社区动态（第 5、7 次课） |
-| cann-recipes-infer | <https://gitcode.com/cann/cann-recipes-infer> | 大模型推理样例库（第 6、8 次课参考素材） |
-| torch_npu 开源项目 | <https://gitcode.com/cann/torch_npu> | 昇腾接入 PyTorch 的开源实现（第 4 次课延伸） |
-| 昇腾社区 | <https://www.hiascend.com> | 在线体验、认证与昇腾 AI 训练营 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 进阶自学 |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 有志深入算子开发的下一步 |
+| Resource | Link | Purpose |
+|----------|------|---------|
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Primary lab platform (`quick_start` online Notebooks for Sessions 3, 4, and 5) |
+| CANN Open-Source Community | <https://gitcode.com/cann> | Full-stack open-source repositories and community updates (Sessions 5 and 7) |
+| cann-recipes-infer | <https://gitcode.com/cann/cann-recipes-infer> | LLM inference recipe repository (reference materials for Sessions 6 and 8) |
+| `torch_npu` Open-Source Project | <https://gitcode.com/cann/torch_npu> | Open-source Ascend backend for PyTorch (extension for Session 4) |
+| Ascend Community | <https://www.hiascend.com> | Online experiences, certifications, and Ascend AI bootcamps |
+| CANN Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Self-study for advanced learners |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Next step for students interested in deep-dive operator development |

@@ -1,192 +1,192 @@
-# 《生成式 AI》课程大纲
+# *Generative AI* Course Syllabus
 
 ---
 
-## 一、课程基本信息
+## I. Course Basic Information
 
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | 生成式 AI |
-| **课程类型** | 前沿应用课·专题型（专业选修，待排课，建议 16 周） |
-| **学时安排** | **建议 32 学时**（理论 16 ＋ 实践 16），9 讲（每讲 2h 理论 + 2h 实践起步）＋ 结业大作业 |
-| **授课对象** | 计算机/人工智能相关专业本科高年级、研究生；大模型工程师、AIGC 应用开发者、技术研究者 |
-| **先修要求** | Python 编程能力；深度学习基础（CNN/RNN/Transformer）；PyTorch 框架使用经验 |
-| **配套讲义** | 9 讲 PPT（每章对应一讲），讲义建设中 |
-| **实践平台** | PyTorch ＋ torch_npu ＋ MindIE ＋ Ascend C ＋ cann-learning-hub（教程跟练）＋ CANNJudge（判题型自动评测） |
-| **课程定位** | 生成式 AI 全栈技术课程，覆盖从模型原理、训练、推理、编排到分布式并行的完整知识体系，全部实践基于昇腾 NPU 环境 |
-| **结业标准** | 通过各章 CANNJudge 判题；提交生成式 AI 应用项目结业大作业并通过答辩 |
-
----
-
-## 二、课程目标与课程内容规划
-
-### 2.1 三维目标
-
-| 目标维度 | 达成要求 |
-|---------|---------|
-| **知识目标** | ① 阐述生成式 AI 的发展脉络、核心技术分类与应用场景；② 掌握大语言模型（LLM）与 Transformer 架构的核心原理，理解 Scaling Laws 与模型家族演进；③ 理解扩散模型（Diffusion）的原理与文生图/文生视频架构、多模态模型设计思路；④ 掌握生成式 AI 模型训练技术（预训练、指令微调 SFT、参数高效微调 PEFT）与推理优化方法；⑤ 理解 LLM 编排技术（RAG、Agent、工具调用）与分布式训练并行策略 |
-| **能力目标** | ① 实现 Tokenization、Embedding 等 NLP 基础任务；② 完成大模型推理部署与微调实践，能在 NPU 环境中运行并优化生成式 AI 模型；③ 开发基于扩散模型的文生图应用，完成 LoRA 微调与推理优化；④ 构建 RAG 检索增强生成系统与 Agent 智能体应用；⑤ 设计分布式训练并行策略（张量并行、流水线并行、数据并行） |
-| **素养目标** | 建立生成式 AI 全栈思维（从模型原理到工程部署系统思考）；培养技术选型能力（根据业务场景选择模型、训练策略与推理优化方案）；具备负责任 AI 意识（伦理、安全与合规） |
-
-### 2.2 结业能力画像
-
-完成本课程后，学员将能够：
-
-- **讲得透**：Transformer/LLM、扩散模型、多模态架构的原理与 Scaling Laws 演进
-- **微得动**：完成预训练概念理解、SFT 指令微调与 LoRA/QLoRA 等参数高效微调
-- **推得快**：在 NPU 上部署大模型并运用 KV Cache、量化等手段优化推理性能
-- **编得排**：构建 RAG 检索增强生成系统与具备工具调用能力的 Agent 应用
-- **并得行**：设计 TP/PP/DP/3D 并行训练方案，理解通信与显存权衡
-
-### 2.3 课程内容规划
-
-| 模块 | 讲次 | 核心内容 | 关键产出 | 原子课映射 |
-|------|------|---------|---------|-----------|
-| GenAI 导论 | 第 1 讲 | 发展脉络；生成模型分类；应用场景；技术挑战与趋势；NPU 角色 | 技术选型方案 | L1-07 |
-| Embedding/Token/NLP | 第 2 讲 | Tokenization（BPE/WordPiece/SentencePiece）；词嵌入演进；NLP 基础任务 | 领域分词与嵌入方案 | L1-14（节选） |
-| LLM 与 Transformer | 第 3 讲 | Transformer 架构深入；大模型架构（GPT/LLaMA/Qwen/DeepSeek）；KV Cache 与推理流程 | 推理性能优化方案 | L1-29 |
-| Scaling Laws 与模型家族 | 第 4 讲 | Scaling Laws；模型规模演进；开源家族对比；选型策略；训练成本估算 | 模型选型与训推方案 | L1-14/19 |
-| 多模态架构、图文/视频 | 第 5 讲 | 多模态架构（CLIP/BLIP/LLaVA）；视觉-语言对齐；文生图/文生视频架构 | 多模态应用开发 | L1-23/12 |
-| Diffusion models | 第 6 讲 | 扩散原理（DDPM/DDIM）；Latent Diffusion；Stable Diffusion；ControlNet/LoRA | 扩散模型推理优化 | L1-08/09 |
-| 模型训练 | 第 7 讲 | 预训练（数据工程/训练目标/稳定性）；SFT；PEFT（LoRA/QLoRA/Adapter）；RLHF/DPO 概述 | 完整训练流水线 | L1-16/19 |
-| LLM 编排 | 第 8 讲 | RAG 架构与评估；Agent 与 ReAct；Function Calling；编排框架 | 多 Agent 协作编排 | L1-17/23 |
-| 分布式训练并行策略 | 第 9 讲 | DP/DDP、TP、PP、SP、ZeRO；3D 并行；HCCL 通信优化；NPU 超节点 | 3D 并行方案设计 | L1-22/L2-01 |
+| Item | Details |
+|------|---------|
+| **Course Title** | Generative AI |
+| **Course Type** | Frontier Application Course · Special Topics (Major Elective, to be scheduled, 16 weeks recommended) |
+| **Credit Hours** | **32 hours recommended** (16 theory + 16 practice), 9 lectures (starting at 2h theory + 2h practice per lecture) + capstone project |
+| **Target Audience** | Senior undergraduate and graduate students in Computer Science / Artificial Intelligence; LLM engineers, AIGC application developers, technical researchers |
+| **Prerequisites** | Proficiency in Python programming; fundamentals of deep learning (CNN/RNN/Transformer); experience with the PyTorch framework |
+| **Courseware** | 9 lecture slide decks (PPT, one per chapter), under development |
+| **Practice Platform** | PyTorch + `torch_npu` + MindIE + Ascend C + `cann-learning-hub` (guided tutorials) + CANNJudge (automated online judge) |
+| **Course Positioning** | A full-stack Generative AI technical course covering the complete knowledge system from model principles, training, inference, and orchestration to distributed parallelism, with all hands-on labs running on the Ascend NPU environment |
+| **Completion Criteria** | Pass CANNJudge assessments for each chapter; submit a Generative AI application capstone project and pass the defense |
 
 ---
 
-## 三、前置内容
+## II. Course Objectives and Content Planning
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Three-Dimensional Objectives
 
-| 类别 | 要求 |
-|------|------|
-| 编程语言 | Python **较熟练**；PyTorch 框架使用经验（模型定义、训练循环） |
-| 数学基础 | 线性代数与概率论基础 |
-| 领域基础 | 深度学习基础（CNN/RNN/Transformer 架构概念） |
+| Dimension | Expected Outcomes |
+|-----------|-------------------|
+| **Knowledge Objectives** | ① Articulate the evolution, core technical taxonomy, and application scenarios of Generative AI; ② Master the core principles of Large Language Models (LLMs) and the Transformer architecture, and understand Scaling Laws and model family evolution; ③ Understand the principles of Diffusion models, text-to-image / text-to-video architectures, and multimodal model design; ④ Master Generative AI training techniques (pre-training, Supervised Fine-Tuning [SFT], Parameter-Efficient Fine-Tuning [PEFT]) and inference optimization methods; ⑤ Understand LLM orchestration techniques (RAG, Agents, tool calling) and distributed training parallelism strategies |
+| **Skill Objectives** | ① Implement foundational NLP tasks such as tokenization and embedding; ② Complete LLM inference deployment and fine-tuning labs, and run and optimize Generative AI models in an NPU environment; ③ Develop Diffusion-based text-to-image applications and perform LoRA fine-tuning and inference optimization; ④ Build Retrieval-Augmented Generation (RAG) systems and Agent applications; ⑤ Design distributed training parallelism strategies (Tensor Parallelism, Pipeline Parallelism, Data Parallelism) |
+| **Competency Objectives** | Establish a full-stack Generative AI mindset (systematically thinking from model theory to engineering deployment); cultivate technology selection capabilities (choosing appropriate models, training strategies, and inference optimization solutions for business scenarios); develop Responsible AI awareness (ethics, safety, and compliance) |
 
-### 3.2 领域前置（建议完成）
+### 2.2 Graduate Competency Profile
 
-- 课程五《深度学习》第 7~8 章（自然语言处理、生成模型）为基础者可直接进阶本课程；
-- 了解注意力机制（Self-Attention）的基本计算流程（第 3 讲直接涉及）。
+Upon completing this course, learners will be able to:
 
-### 3.3 环境前置
+- **Explain Thoroughly**: The principles and Scaling Laws evolution of Transformer/LLM, Diffusion, and multimodal architectures
+- **Fine-Tune Effectively**: Understand pre-training concepts and execute SFT as well as parameter-efficient fine-tuning such as LoRA/QLoRA
+- **Infer Rapidly**: Deploy LLMs on NPUs and apply KV Cache, quantization, and other techniques to optimize inference performance
+- **Orchestrate Flexibly**: Build RAG systems and tool-calling Agent applications
+- **Scale in Parallel**: Design TP/PP/DP/3D parallel training schemes and understand communication vs. memory trade-offs
 
-- **在线环境（推荐）**：CANNLab 云端开发环境（大模型推理与微调实践）；
-- **本地环境（可选）**：已部署 CANN 的昇腾开发环境；无大规模算力时可先完成推理与小模型微调实践，分布式训练章节先学理论、有环境时补做；
-- **模型资源**：HuggingFace/OpenMind 等模型仓库账号（下载 Qwen3 等开源模型）。
+### 2.3 Course Content Planning
 
----
-
-## 四、教学安排与理论讲义（PPT）（9 讲，建议 16 周内安排）
-
-> 讲义题目与课程大纲中课程内容保持一致，存放在课程对应的 ppt 目录下；本课程讲义建设中，完成后替换「讲义建设中」标注。
-
-| 讲次 | 主题 | 内容要点 | 教材 PPT |
-|------|------|---------|---------|
-| 第 1 讲 | 生成式 AI 导论 | 生成式 AI 发展脉络（从 GAN 到 LLM 到多模态）；生成模型分类（显式/隐式、自回归/扩散/对抗）；核心应用场景（文本/图像/代码/多模态生成）；技术挑战与未来趋势；NPU 在生成式 AI 中的角色 | 2h+2h 起步, 讲义建设中 |
-| 第 2 讲 | Word Embedding、Token 和 NLP | Tokenization 原理与方法（BPE/WordPiece/SentencePiece）；词嵌入原理与演进（One-hot→Word2Vec→GloVe→上下文嵌入）；NLP 基础任务（文本分类、命名实体识别、情感分析）；文本数据预处理流水线；NPU 文本处理加速 | 2h+2h 起步, 讲义建设中 |
-| 第 3 讲 | LLM 和 Transformer | Transformer 架构深入（自注意力、多头注意力、位置编码、Encoder-Decoder）；大语言模型架构（GPT 系列、LLaMA、Qwen、DeepSeek）；大模型计算特征（海量 GEMM、KV Cache、长序列）；大模型推理流程；NPU 大模型支持与优化 | 2h+2h 起步, 讲义建设中 |
-| 第 4 讲 | LLM Scaling Laws 和 LLM 家族 | Scaling Laws 原理（模型规模、数据量、计算量与性能的关系）；模型规模演进（从 1B 到万亿级）；开源模型家族对比（LLaMA、Qwen、DeepSeek、Mistral 等）；模型选择策略（任务需求、算力预算、延迟要求）；训练成本估算；NPU 大模型训推实践 | 2h+2h 起步, 讲义建设中 |
-| 第 5 讲 | 多模态架构、图文/视频 | 多模态模型架构（CLIP、BLIP、LLaVA、GPT-4V）；视觉编码器（ViT、CLIP Vision Tower）；语言-视觉对齐（对比学习、指令微调）；文生图架构（Stable Diffusion、VAE+UNet+CLIP）；文生视频架构（时空注意力、视频扩散模型）；多模态推理优化；NPU 多模态支持 | 2h+2h 起步, 讲义建设中 |
-| 第 6 讲 | Diffusion models in Generative AI | 扩散模型原理（前向扩散/反向去噪、DDPM 训练目标、DDIM 加速采样）；Latent Diffusion 架构（VAE 压缩、UNet 去噪、条件注入）；Stable Diffusion 实践；Classifier-Free Guidance；ControlNet 控制生成；LoRA 微调；扩散模型计算特征；NPU 扩散模型加速与推理优化 | 2h+2h 起步, 讲义建设中 |
-| 第 7 讲 | 模型训练（Pre-Training、Instruction Following、PEFT 等） | 预训练（数据工程：清洗/去重/配比；训练目标：CLM/MLM；训练流程与稳定性）；指令微调（SFT）：指令数据构建、训练方法、效果评估；参数高效微调（PEFT）：LoRA/QLoRA 原理、Adapter、Prefix Tuning；对齐技术（RLHF/DPO 概述）；训练优化（混合精度、梯度累积、梯度检查点）；NPU 大模型训练实践 | 2h+2h 起步, 讲义建设中 |
-| 第 8 讲 | LLM 编排（RAG/Agent/工具调用） | RAG 检索增强生成：架构与动机、向量检索（Embedding/ANN）、Chunk 策略、重排序、RAG 评估；Agent 智能体：架构（规划/记忆/工具调用）、ReAct 推理、Function Calling；工具调用：API 调用、多工具编排、错误处理；编排框架（LangChain/LlamaIndex 概述）；RAG vs 微调选择；NPU 向量检索加速与推理优化 | 2h+2h 起步, 讲义建设中 |
-| 第 9 讲 | 分布式训练并行策略 | 分布式训练动机（显存/算力瓶颈）；数据并行（DP/DDP）原理与实现；张量并行（TP）：纵切/横切、AllReduce 通信；流水线并行（PP）：微批次、流水线调度；序列并行（SP）；ZeRO 优化；3D 并行组合（TP+PP+DP）；通信优化（HCCL 集合通信、通信-计算重叠）；NPU 超节点训练实践 | 2h+2h 起步, 讲义建设中 |
+| Module | Lecture | Core Content | Key Deliverable | Atomic Course Mapping |
+|--------|---------|--------------|-----------------|-----------------------|
+| Introduction to GenAI | Lecture 1 | Evolution trajectory; taxonomy of generative models; application scenarios; technical challenges and trends; role of NPUs | Technology selection proposal | L1-07 |
+| Embedding / Token / NLP | Lecture 2 | Tokenization (BPE/WordPiece/SentencePiece); evolution of word embeddings; foundational NLP tasks | Domain-specific tokenization and embedding scheme | L1-14 (excerpt) |
+| LLMs and Transformers | Lecture 3 | Deep dive into Transformer architecture; LLM architectures (GPT/LLaMA/Qwen/DeepSeek); KV Cache and inference pipeline | Inference performance optimization proposal | L1-29 |
+| Scaling Laws and Model Families | Lecture 4 | Scaling Laws; model scale evolution; comparison of open-source families; selection strategies; training cost estimation | Model selection and training/inference plan | L1-14/19 |
+| Multimodal Architectures, Image-Text / Video | Lecture 5 | Multimodal architectures (CLIP/BLIP/LLaVA); vision-language alignment; text-to-image / text-to-video architectures | Multimodal application development | L1-23/12 |
+| Diffusion Models | Lecture 6 | Diffusion principles (DDPM/DDIM); Latent Diffusion; Stable Diffusion; ControlNet/LoRA | Diffusion model inference optimization | L1-08/09 |
+| Model Training | Lecture 7 | Pre-training (data engineering / training objectives / stability); SFT; PEFT (LoRA/QLoRA/Adapter); RLHF/DPO overview | End-to-end training pipeline | L1-16/19 |
+| LLM Orchestration | Lecture 8 | RAG architecture and evaluation; Agents and ReAct; Function Calling; orchestration frameworks | Multi-agent collaborative orchestration | L1-17/23 |
+| Distributed Training Parallelism Strategies | Lecture 9 | DP/DDP, TP, PP, SP, ZeRO; 3D parallelism; HCCL communication optimization; NPU SuperNode | 3D parallelism scheme design | L1-22/L2-01 |
 
 ---
 
-## 五、每节课的实践内容（CANN-Learning-Hub 承载）
+## III. Prerequisites
 
-> 每讲实践由 cann-learning-hub 的跟练 Notebook 承载，与理论课配对，按「跟练 → 变体改造 → 独立实现 → 判题」推进；实践路径链接待平台上线后补充。
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
-|------|---------|---------|------------------------------|
-| 第 1 讲 | GenAI 体验与选型 | **易**：体验多种生成模型的推理效果；**中**：梳理生成式 AI 技术图谱并标注适用场景；**难**：给定业务场景设计技术选型方案并论证 | `tutorials/llm_inference` 导论章节（待上线） |
-| 第 2 讲 | Tokenization 与嵌入 | **易**：Tokenizer 实验，对比不同分词器的分词效果；**中**：使用预训练嵌入完成文本分类任务；**难**：设计面向特定领域的分词与嵌入方案并评估效果 | `tutorials/nlp` 文本处理章节（待上线） |
-| 第 3 讲 | 大模型推理 | **易**：在 NPU 上运行 7B 模型完成文本生成；**中**：使用 LoRA 对小模型进行指令微调；**难**：分析大模型推理性能瓶颈，提出并验证优化方案 | `tutorials/llm_inference` |
-| 第 4 讲 | 模型家族对比 | **易**：体验不同规模模型的推理效果与速度；**中**：撰写 LLM 家族对比报告（架构/性能/适用场景）；**难**：给定业务场景与算力预算，设计模型选型与训推方案 | `tutorials/llm_inference` 模型对比章节（待上线） |
-| 第 5 讲 | 多模态应用 | **易**：多模态模型推理跟练（图文问答与文生图）；**中**：使用 LoRA 微调多模态模型；**难**：实现图像描述生成或视觉问答系统并优化推理性能 | `tutorials/diffusion`（多模态与文生图章节） |
-| 第 6 讲 | 文生图与扩散优化 | **易**：使用 Stable Diffusion 生成图像；**中**：使用自定义数据集 LoRA 微调 Stable Diffusion；**难**：分析扩散模型性能瓶颈，实现采样加速或显存优化 | `tutorials/diffusion` |
-| 第 7 讲 | 模型微调训练 | **易**：SFT 管线跟练，完成小模型指令微调；**中**：实现 LoRA 与全参数微调并对比训练成本与效果；**难**：设计并实现完整训练流水线（数据处理→训练→评估），优化训练吞吐 | `tutorials/sft_training_pipeline` |
-| 第 8 讲 | RAG 与 Agent | **易**：构建文档问答 RAG 系统；**中**：实现具备工具调用能力的智能体；**难**：设计复杂任务的多 Agent 协作流程，优化检索质量与推理效率 | `tutorials/rag` |
-| 第 9 讲 | 分布式训练 | **易**：多卡数据并行跟练，完成多卡训练；**中**：实现数据并行与张量并行并对比通信开销与训练速度；**难**：设计大规模模型 3D 并行方案，估算显存与通信开销并在 NPU 超节点验证 | `tutorials/distributed_training` |
+| Category | Requirements |
+|----------|--------------|
+| Programming Languages | **Proficient** in Python; experience with the PyTorch framework (model definition, training loops) |
+| Mathematical Foundations | Fundamentals of linear algebra and probability theory |
+| Domain Foundations | Fundamentals of deep learning (CNN/RNN/Transformer architectural concepts) |
 
----
+### 3.2 Domain Prerequisites (Recommended)
 
-## 六、课后习题与作业（CANNJudge 承载）
+- Learners who have completed Chapters 7–8 (Natural Language Processing, Generative Models) of Course 5 (*Deep Learning*) can advance directly to this course;
+- Familiarity with the basic computational flow of Self-Attention (directly covered in Lecture 3).
 
-> 课后习题用于每讲结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。**当前各讲课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各讲缺失状态见 6.1「CANNJudge 链接」列）。
+### 3.3 Environment Prerequisites
 
-### 6.1 每讲课后习题与小作业
-
-> 「作业参考资源」列基于各讲内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
-
-| 讲次 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
-|------|------------------------------|------------------------|-------------|---------------|
-| 第 1 讲 | 生成模型分类与应用场景概念题 | 技术选型方案：给定业务场景设计并论证 | learning-hub: `tutorials/llm_inference` 导论章节（待上线） | 待补充 |
-| 第 2 讲 | Tokenization 与词嵌入概念题 | 领域分词与嵌入方案设计与评估 | learning-hub: `tutorials/nlp` 文本处理章节（待上线） | 待补充 |
-| 第 3 讲 | Transformer 与 KV Cache 概念题 | 大模型推理性能瓶颈分析与优化验证 | learning-hub: `tutorials/llm_inference` | 待补充 |
-| 第 4 讲 | Scaling Laws 与模型家族对比题 | 模型选型与训推方案设计（给定场景与算力预算） | learning-hub: `tutorials/llm_inference` 模型对比章节（待上线） | 待补充 |
-| 第 5 讲 | 多模态架构与对齐方法概念题 | 多模态应用开发（图像描述/视觉问答＋推理优化） | learning-hub: `tutorials/diffusion`（多模态与文生图章节） | 待补充 |
-| 第 6 讲 | 扩散原理与采样加速概念题 | 扩散模型推理优化（采样加速或显存优化） | learning-hub: `tutorials/diffusion` | 待补充 |
-| 第 7 讲 | 预训练/SFT/PEFT 方法概念题 | 完整训练流水线实现（数据处理→训练→评估，优化训练吞吐） | learning-hub: `tutorials/sft_training_pipeline` | 待补充 |
-| 第 8 讲 | RAG 架构与 Agent 概念题 | 多 Agent 协作编排（复杂任务流程＋检索质量与推理效率优化） | learning-hub: `tutorials/rag` | 待补充 |
-| 第 9 讲 | 并行策略与通信优化概念题 | 3D 并行方案设计（显存与通信开销估算＋NPU 超节点验证） | learning-hub: `tutorials/distributed_training` | 待补充 |
-
-### 6.2 结业大作业（大作业）
-
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| **结业大作业** | **必选** | 生成式 AI 应用项目：基于昇腾 NPU 完成大模型微调/推理部署与应用开发 | 选题价值 20% ＋ 技术实现 40% ＋ 性能优化 20% ＋ 展示答辩 20% |
-
-**选题方向：**
-
-| 方向 | 内容 |
-|------|------|
-| RAG 应用 | 构建面向特定领域的检索增强生成系统，优化检索质量与推理效率 |
-| 文生图应用 | 基于扩散模型构建图像生成应用，完成 LoRA 微调与推理优化 |
-| Agent 应用 | 构建具备工具调用能力的智能体应用，实现复杂任务自动化处理 |
-| 大模型微调 | 完成特定领域的大模型指令微调，评估微调效果 |
+- **Online Environment (Recommended)**: CANNLab cloud development environment (for LLM inference and fine-tuning labs);
+- **Local Environment (Optional)**: Ascend development environment with CANN installed; if large-scale compute is unavailable, complete inference and small-model fine-tuning labs first, study the theory for distributed training, and complete those labs when hardware is available;
+- **Model Resources**: HuggingFace / OpenMind model hub accounts (for downloading open-source models such as Qwen3).
 
 ---
 
-## 七、学习建议
+## IV. Teaching Schedule and Theory Slides (PPT) (9 Lectures, Recommended over 16 Weeks)
 
-### 7.1 学习节奏
+> Lecture titles align with the course content in the syllabus and are stored in the course's `ppt` directory. Slides for this course are currently under development; the "Slides under development" notice will be replaced upon completion.
 
-- **基础层（第 1~2 讲）**：建立生成式 AI 全局认知与文本处理基础，重点理解核心概念与技术分类
-- **模型层（第 3~6 讲）**：深入理解各类生成模型的原理与架构，完成模型推理与微调实践，这是课程的核心部分
-- **工程层（第 7~9 讲）**：掌握模型训练、应用编排与分布式训练的工程实践，将模型能力转化为实际应用
-- 每讲理论学习后立即完成对应实践；全部实践基于 NPU 环境
-
-### 7.2 成功要素
-
-1. **算力不足先降规模**：无大规模算力时先完成推理与小模型微调实践，分布式训练先学理论，有环境时补做
-2. **关注核心原理而非追新**：技术更新快，但核心原理与工程方法相对稳定；前沿模型动态持续关注社区
-3. **结业项目尽早选题**：建议第 6 周起选题，第 10 周完成项目原型，第 12~14 周优化完善，第 15~16 周答辩
-4. **微调与推理并重**：既掌握 SFT/PEFT 训练能力，也掌握量化/KV Cache 等推理优化能力
-5. **负责任 AI**：关注生成内容的伦理、安全与合规问题，在项目中体现
-
-### 7.3 后续学习路径
-
-完成本课程后，可根据兴趣选择深入方向：
-
-| 方向 | 推荐路径 | 目标 |
-|------|---------|------|
-| **大模型训推与算子** | 衔接课程一《AI 计算与神经网络计算架构实践》：CANN 训推调优与 Ascend C 算子开发 | 软硬协同的大模型优化能力 |
-| **分布式与集群** | 3D 并行、超节点集群、通信-计算重叠优化深入 | 大规模训练专家 |
-| **推理部署** | MindIE 推理引擎、量化（GPTQ/AWQ/FP8）、服务化与长序列 | 推理工程师方向 |
-| **社区实战** | 参与昇腾社区 SIG（embodied AI 等）实战任务与开源贡献 | 开源协作与前沿落地 |
+| Lecture | Topic | Key Points | Courseware PPT |
+|---------|-------|------------|----------------|
+| Lecture 1 | Introduction to Generative AI | Evolution of Generative AI (from GANs to LLMs to multimodal models); taxonomy of generative models (explicit/implicit, autoregressive/diffusion/adversarial); core application scenarios (text/image/code/multimodal generation); technical challenges and future trends; role of NPUs in Generative AI | Starting at 2h+2h, Slides under development |
+| Lecture 2 | Word Embedding, Tokens, and NLP | Tokenization principles and methods (BPE/WordPiece/SentencePiece); word embedding principles and evolution (One-hot → Word2Vec → GloVe → contextual embeddings); foundational NLP tasks (text classification, named entity recognition, sentiment analysis); text data preprocessing pipelines; NPU-accelerated text processing | Starting at 2h+2h, Slides under development |
+| Lecture 3 | LLMs and Transformers | Deep dive into Transformer architecture (Self-Attention, Multi-Head Attention, positional encoding, Encoder-Decoder); LLM architectures (GPT series, LLaMA, Qwen, DeepSeek); LLM computational characteristics (massive GEMM, KV Cache, long sequences); LLM inference workflow; NPU LLM support and optimization | Starting at 2h+2h, Slides under development |
+| Lecture 4 | LLM Scaling Laws and LLM Families | Principles of Scaling Laws (relationships among model size, dataset size, compute, and performance); model scale evolution (from 1B to trillion-parameter scale); comparison of open-source model families (LLaMA, Qwen, DeepSeek, Mistral, etc.); model selection strategies (task requirements, compute budget, latency targets); training cost estimation; NPU LLM training and inference practice | Starting at 2h+2h, Slides under development |
+| Lecture 5 | Multimodal Architectures, Image-Text / Video | Multimodal model architectures (CLIP, BLIP, LLaVA, GPT-4V); visual encoders (ViT, CLIP Vision Tower); vision-language alignment (contrastive learning, instruction tuning); text-to-image architectures (Stable Diffusion, VAE + UNet + CLIP); text-to-video architectures (spatio-temporal attention, video diffusion models); multimodal inference optimization; NPU multimodal support | Starting at 2h+2h, Slides under development |
+| Lecture 6 | Diffusion Models in Generative AI | Diffusion model principles (forward diffusion / reverse denoising, DDPM training objective, DDIM accelerated sampling); Latent Diffusion architecture (VAE compression, UNet denoising, conditioning injection); Stable Diffusion practice; Classifier-Free Guidance; ControlNet controlled generation; LoRA fine-tuning; computational characteristics of diffusion models; NPU diffusion acceleration and inference optimization | Starting at 2h+2h, Slides under development |
+| Lecture 7 | Model Training (Pre-Training, Instruction Following, PEFT, etc.) | Pre-training (data engineering: cleaning/deduplication/mixing ratios; training objectives: CLM/MLM; training workflow and stability); Supervised Fine-Tuning (SFT): instruction dataset construction, training methods, evaluation; Parameter-Efficient Fine-Tuning (PEFT): LoRA/QLoRA principles, Adapter, Prefix Tuning; alignment techniques (RLHF/DPO overview); training optimizations (mixed precision, gradient accumulation, gradient checkpointing); NPU LLM training practice | Starting at 2h+2h, Slides under development |
+| Lecture 8 | LLM Orchestration (RAG / Agent / Tool Calling) | Retrieval-Augmented Generation (RAG): architecture and motivation, vector retrieval (Embedding/ANN), chunking strategies, reranking, RAG evaluation; Agents: architecture (planning/memory/tool use), ReAct reasoning, Function Calling; tool calling: API invocation, multi-tool orchestration, error handling; orchestration frameworks (LangChain/LlamaIndex overview); RAG vs. fine-tuning trade-offs; NPU vector retrieval acceleration and inference optimization | Starting at 2h+2h, Slides under development |
+| Lecture 9 | Distributed Training Parallelism Strategies | Motivation for distributed training (memory/compute bottlenecks); Data Parallelism (DP/DDP) principles and implementation; Tensor Parallelism (TP): column/row partitioning, AllReduce communication; Pipeline Parallelism (PP): micro-batches, pipeline scheduling; Sequence Parallelism (SP); ZeRO optimizations; 3D parallelism combinations (TP + PP + DP); communication optimization (HCCL collective communication, communication-computation overlap); NPU SuperNode training practice | Starting at 2h+2h, Slides under development |
 
 ---
 
-## 八、进一步学习参考
+## V. Hands-On Practice per Lecture (Hosted on CANN-Learning-Hub)
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| HuggingFace / OpenMind | <https://huggingface.co> | 开源模型与数据集下载 |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材（训练章与本课程呼应） |
+> Hands-on practice for each lecture is hosted via guided notebooks in `cann-learning-hub`, paired with theory lectures and progressing through "Guided Walkthrough → Variant Modification → Independent Implementation → Automated Judge". Practice path links will be added once the platform goes live.
+
+| Lecture | Practice Topic | Practice Content | Practice Path (`cann-learning-hub`) |
+|---------|----------------|------------------|-------------------------------------|
+| Lecture 1 | GenAI Exploration and Selection | **Easy**: Experience inference outputs of multiple generative models; **Medium**: Map out the Generative AI technology landscape and annotate applicable scenarios; **Hard**: Design and justify a technology selection proposal for a given business scenario | `tutorials/llm_inference` introductory chapter (coming soon) |
+| Lecture 2 | Tokenization and Embeddings | **Easy**: Tokenizer experiments comparing tokenization behavior across tokenizers; **Medium**: Complete a text classification task using pre-trained embeddings; **Hard**: Design and evaluate a domain-specific tokenization and embedding scheme | `tutorials/nlp` text processing chapter (coming soon) |
+| Lecture 3 | LLM Inference | **Easy**: Run a 7B model on NPU for text generation; **Medium**: Perform instruction fine-tuning on a small model using LoRA; **Hard**: Analyze LLM inference performance bottlenecks, propose and verify optimization strategies | `tutorials/llm_inference` |
+| Lecture 4 | Model Family Comparison | **Easy**: Experience inference quality and speed across different model scales; **Medium**: Write an LLM family comparison report (architecture/performance/use cases); **Hard**: Design a model selection and training/inference plan given a business scenario and compute budget | `tutorials/llm_inference` model comparison chapter (coming soon) |
+| Lecture 5 | Multimodal Applications | **Easy**: Guided walkthrough of multimodal model inference (image-text QA and text-to-image); **Medium**: Fine-tune a multimodal model with LoRA; **Hard**: Implement an image captioning or visual QA system and optimize inference performance | `tutorials/diffusion` (multimodal & text-to-image chapters) |
+| Lecture 6 | Text-to-Image and Diffusion Optimization | **Easy**: Generate images with Stable Diffusion; **Medium**: LoRA fine-tune Stable Diffusion on a custom dataset; **Hard**: Analyze diffusion model performance bottlenecks and implement sampling acceleration or memory optimization | `tutorials/diffusion` |
+| Lecture 7 | Model Fine-Tuning and Training | **Easy**: Guided walkthrough of the SFT pipeline to instruction-tune a small model; **Medium**: Implement both LoRA and full-parameter fine-tuning and compare training cost and quality; **Hard**: Design and implement a complete training pipeline (data processing → training → evaluation) and optimize training throughput | `tutorials/sft_training_pipeline` |
+| Lecture 8 | RAG and Agents | **Easy**: Build a document QA RAG system; **Medium**: Implement an agent with tool-calling capabilities; **Hard**: Design a multi-agent collaborative workflow for complex tasks, optimizing retrieval quality and inference efficiency | `tutorials/rag` |
+| Lecture 9 | Distributed Training | **Easy**: Guided walkthrough of multi-card Data Parallelism training; **Medium**: Implement Data Parallelism and Tensor Parallelism and compare communication overhead and training speed; **Hard**: Design a 3D parallelism scheme for a large-scale model, estimate memory and communication overhead, and verify on an NPU SuperNode | `tutorials/distributed_training` |
+
+---
+
+## VI. After-Class Exercises and Assignments (Hosted on CANNJudge)
+
+> After-class exercises provide immediate reinforcement after each lecture (online question bank / judge), mini-assignments validate hands-on deliverables (auto-graded: Easy = guided walkthrough passing / Medium = variant modification / Hard = independent implementation), and the capstone project serves as the final course deliverable. **CANNJudge problem links for all lectures' exercises, mini-assignments, and auto-graded capstone tasks are currently missing** and will be added once the platform launches (see the "CANNJudge Link" column in Section 6.1).
+
+### 6.1 Per-Lecture Exercises and Mini-Assignments
+
+> The "Reference Resources" column lists specific reference sources based on each lecture's content and **they do not all reside in the same repository**: unprefixed relative paths point to the `examples/` directory of the CANN `asc-devkit` repository (<https://gitcode.com/cann/asc-devkit/tree/master/examples>, mainly operator development assignments); paths prefixed with `learning-hub:` point to the `cann-learning-hub` tutorial repository (<https://gitcode.com/cann/cann-learning-hub/>, mainly training/inference, toolchain, and tutorial assignments); assignments without reference resources are marked `—`.
+
+| Lecture | After-Class Exercises (CANNJudge Question Bank) | Mini-Assignment (CANNJudge Auto-Graded) | Reference Resources | CANNJudge Link |
+|---------|-------------------------------------------------|-----------------------------------------|---------------------|----------------|
+| Lecture 1 | Conceptual questions on generative model taxonomy and applications | Technology selection proposal: design and justify for a given business scenario | learning-hub: `tutorials/llm_inference` introductory chapter (coming soon) | TBD |
+| Lecture 2 | Conceptual questions on tokenization and word embeddings | Design and evaluation of a domain-specific tokenization and embedding scheme | learning-hub: `tutorials/nlp` text processing chapter (coming soon) | TBD |
+| Lecture 3 | Conceptual questions on Transformer and KV Cache | LLM inference performance bottleneck analysis and optimization verification | learning-hub: `tutorials/llm_inference` | TBD |
+| Lecture 4 | Questions on Scaling Laws and model family comparison | Model selection and training/inference plan design (given scenario and compute budget) | learning-hub: `tutorials/llm_inference` model comparison chapter (coming soon) | TBD |
+| Lecture 5 | Conceptual questions on multimodal architectures and alignment methods | Multimodal application development (image captioning / VQA + inference optimization) | learning-hub: `tutorials/diffusion` (multimodal & text-to-image chapters) | TBD |
+| Lecture 6 | Conceptual questions on diffusion principles and sampling acceleration | Diffusion model inference optimization (sampling acceleration or memory optimization) | learning-hub: `tutorials/diffusion` | TBD |
+| Lecture 7 | Conceptual questions on pre-training / SFT / PEFT methods | Complete training pipeline implementation (data processing → training → evaluation, optimizing throughput) | learning-hub: `tutorials/sft_training_pipeline` | TBD |
+| Lecture 8 | Conceptual questions on RAG architecture and Agents | Multi-agent collaborative orchestration (complex workflow + retrieval quality and inference efficiency optimization) | learning-hub: `tutorials/rag` | TBD |
+| Lecture 9 | Conceptual questions on parallelism strategies and communication optimization | 3D parallelism scheme design (memory and communication overhead estimation + NPU SuperNode verification) | learning-hub: `tutorials/distributed_training` | TBD |
+
+### 6.2 Capstone Project (Major Assignment)
+
+| Assignment | Tier | Description | Evaluation Criteria |
+|------------|------|-------------|---------------------|
+| **Capstone Project** | **Mandatory** | Generative AI application project: complete LLM fine-tuning / inference deployment and application development on Ascend NPUs | Topic Value 20% + Technical Implementation 40% + Performance Optimization 20% + Presentation & Defense 20% |
+
+**Project Topic Tracks:**
+
+| Track | Description |
+|-------|-------------|
+| RAG Application | Build a domain-specific Retrieval-Augmented Generation system, optimizing retrieval quality and inference efficiency |
+| Text-to-Image Application | Build a Diffusion-based image generation application with LoRA fine-tuning and inference optimization |
+| Agent Application | Build a tool-calling Agent application to automate complex tasks |
+| LLM Fine-Tuning | Perform domain-specific instruction fine-tuning on an LLM and evaluate fine-tuning quality |
+
+---
+
+## VII. Study Recommendations
+
+### 7.1 Learning Pace
+
+- **Foundation Layer (Lectures 1–2)**: Build a holistic understanding of Generative AI and text processing fundamentals, focusing on core concepts and technical taxonomy
+- **Model Layer (Lectures 3–6)**: Deeply understand the principles and architectures of major generative model families and complete inference and fine-tuning labs—this is the core of the course
+- **Engineering Layer (Lectures 7–9)**: Master engineering practices for model training, application orchestration, and distributed training to translate model capabilities into real-world applications
+- Complete the corresponding hands-on lab immediately after each theory lecture; all labs run in an NPU environment
+
+### 7.2 Keys to Success
+
+1. **Scale Down First When Compute Is Limited**: When large-scale compute is unavailable, complete inference and small-model fine-tuning labs first; study distributed training theory first and complete the labs when hardware is available
+2. **Focus on Core Principles Rather Than Chasing Trends**: Technologies evolve rapidly, whereas core principles and engineering methodologies remain relatively stable; follow community updates for frontier models
+3. **Choose Your Capstone Topic Early**: Recommended timeline—select a topic by Week 6, complete a working prototype by Week 10, optimize and refine in Weeks 12–14, and defend in Weeks 15–16
+4. **Balance Fine-Tuning and Inference**: Master both SFT/PEFT training skills and inference optimization techniques such as quantization and KV Cache
+5. **Practice Responsible AI**: Pay attention to ethics, safety, and compliance of generated content and reflect these considerations in your project
+
+### 7.3 Follow-Up Learning Paths
+
+After completing this course, learners may choose specialized directions based on their interests:
+
+| Direction | Recommended Path | Goal |
+|-----------|------------------|------|
+| **LLM Training/Inference & Operators** | Transition to Course 1 (*AI Computing and Neural Network Architecture Practice*): CANN training/inference tuning and Ascend C operator development | Hardware-software co-design optimization capabilities for LLMs |
+| **Distributed Systems & Clusters** | Deep dive into 3D parallelism, SuperNode clusters, and communication-computation overlap optimization | Large-scale training specialist |
+| **Inference Deployment** | MindIE inference engine, quantization (GPTQ/AWQ/FP8), serving systems, and long-sequence inference | Inference engineering track |
+| **Community Practice** | Participate in Ascend community SIG (e.g., embodied AI) practical tasks and open-source contributions | Open-source collaboration and frontier deployment |
+
+---
+
+## VIII. Further Reading and References
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| CANN Community Portal | <https://gitcode.com/cann> | CANN open-source community for all code and documentation |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference operator implementations across domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and notebook exercises (hands-on assignment platform) |
+| HuggingFace / OpenMind | <https://huggingface.co> | Open-source model and dataset downloads |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook (training chapters complement this course) |

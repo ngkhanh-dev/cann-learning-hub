@@ -11,12 +11,12 @@
 #include <torch/extension.h>
 #include "function.h"
 
-// 在myops命名空间里注册add_custom和add_custom_backward两个schema，新增自定义aten ir需要在此注册
+// Register the add_custom and add_custom_backward schemas in myops. Register new custom ATen IR operators here.
 TORCH_LIBRARY(myops, m) {
     m.def("add_custom(Tensor self, Tensor other) -> Tensor"); 
 }
 
-// 通过pybind将c++接口和python接口绑定
+// Expose the C++ interfaces to Python through pybind.
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
     m.def("add_custom", &add_custom_impl_npu, "x + y");
 }

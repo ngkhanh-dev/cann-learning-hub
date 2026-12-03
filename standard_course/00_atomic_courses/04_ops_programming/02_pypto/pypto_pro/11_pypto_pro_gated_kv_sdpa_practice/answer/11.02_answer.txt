@@ -1,4 +1,4 @@
-11.02 课后练习答案
-1. 32 块选 8 块，无 mask 下 QKᵀ 工作量比 Gated:Full=1:4，不等于总耗时比。
-2. 在有限输入、相同可见集合和归一化约定下数学等价；浮点顺序可能带来差异，性能需实测。全遮蔽行须另定义零输出，不能让 -inf-(-inf) 产生 NaN。
-3. 使用 11.02 正文 gated_kv_reference：Host stable argsort 确定性选块；沿 [B,S,H] 的 S 轴 gather；causal 按原始 token_idx 构造 mask。不要把 B 同时用作 batch 与 KV_BLOCK，也不要混用未定义的 D/H。
+11.02 Exercise Answers
+1. Selecting 8 blocks out of 32 gives a no-mask QKᵀ workload ratio of Gated:Full=1:4, which is not equal to the total latency ratio.
+2. Mathematically equivalent under finite inputs, the same visible set, and the same normalization convention; floating-point operation order may introduce differences, and performance must be measured empirically. Fully masked rows must separately define a zero output to avoid NaN from -inf-(-inf).
+3. Use gated_kv_reference from the 11.02 main text: Host stable argsort for deterministic block selection; gather along the S axis of [B,S,H]; construct the causal mask based on the original token_idx. Do not use B simultaneously for both batch and KV_BLOCK, and do not mix undefined D/H.

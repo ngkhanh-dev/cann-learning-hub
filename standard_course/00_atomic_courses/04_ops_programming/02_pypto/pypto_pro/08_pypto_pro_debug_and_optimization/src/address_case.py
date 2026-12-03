@@ -31,5 +31,5 @@ if __name__ == '__main__':
     after = overlaps((16, 512), 4, [0, 0x8000, 0x10000])
     if before != [(0, 1), (0, 2), (1, 2)] or after != []:
         raise AssertionError('unexpected overlap sets')
-    LOGGER.info('重叠组（修复前）: %s', before)
-    LOGGER.info('重叠组（修复后）: %s', after)
+    LOGGER.info('Overlapping pairs (before fix): %s', before)
+    LOGGER.info('Overlapping pairs (after fix): %s', after)

@@ -1,214 +1,214 @@
-# CANN 课程体系总体规划
+# CANN Curriculum System Master Plan
 
-> CANN 全栈课程体系设计目录，以**原子课程为基础积木**，支撑**启航营**、**常规课**（传统学科课程、CANN 新增课程）、**CANN教材**三大课程形态，覆盖从短期集训到高校学分课、从入门到专家的完整学习路径。五大分区自包含，与 cann-learning-hub 标准课程包内容保持一致。
+> A full-stack CANN curriculum design catalog built on **Atomic Courses as foundational building blocks**, supporting three primary curriculum formats—**Bootcamps**, **Regular Courses** (Traditional Disciplinary Courses and New CANN Courses), and **CANN Textbooks**—covering a complete learning pathway from short-term intensive training to university credit courses, and from beginner to expert. All five sections are self-contained and kept aligned with the `cann-learning-hub` standard course package.
 
 ---
 
-## 一、课程体系总览
+## I. Curriculum System Overview
 
-### 1.1 核心理念：原子课程是基础
+### 1.1 Core Philosophy: Atomic Courses as the Foundation
 
-**原子课程**是整个 CANN 课程体系的基础积木，按**技术栈四层 × 难度三级**组织，共 123 门。每门原子课可单独支撑一节课（45–90 分钟），具备独立的学习目标、核心内容、实践项目与考核标准。
+**Atomic Courses** serve as the foundational building blocks of the entire CANN curriculum system, organized across **4 technical stack layers × 3 difficulty levels** (123 courses in total). Each atomic course can independently support a single lecture session (45–90 minutes) with standalone learning objectives, core content, hands-on practice projects, and assessment criteria.
 
-四大课程形态均由原子课程拼装、节选或教学化而来：
+All four curriculum formats are assembled, excerpted, or pedagogically adapted from atomic courses:
 
-| 课程形态 | 与原子课程的关系 | 拼装方式 |
+| Curriculum Format | Relationship to Atomic Courses | Assembly Method |
 |---------|----------------|---------|
-| **启航营** | 原子课程节选 | 从 L1/L4 层选取入门级原子课，按两天/两周集训节奏重组，配套高强度实践 |
-| **传统学科课程** | 原子课程教学化 | 将 L4 架构/算子类原子课融入大学传统课程（体系结构/计组/并行计算等），以单元包/对照案例/实验替换形式外挂融入 |
-| **CANN 新增课程** | 原子课程拼装 | 每门课程由 10–30 门原子课按章节拼装，关注前后章节连续性，配套大作业 |
-| **CANN 新增教材** | 原子课程系统化 | 将原子课程内容按教材体例系统化组织，形成完整的知识体系与教学脉络 |
+| **Bootcamps** | Excerpted from atomic courses | Selects beginner-level atomic courses from layers L1/L4, restructured into two-day/two-week intensive training schedules paired with high-intensity hands-on practice |
+| **Traditional Disciplinary Courses** | Pedagogical adaptation of atomic courses | Integrates L4 architecture/operator atomic courses into traditional university courses (Computer Architecture, Computer Organization, Parallel Computing, etc.) via modular units, comparative case studies, or lab replacements |
+| **New CANN Courses** | Assembled from atomic courses | Each course is assembled chapter-by-chapter from 10–30 atomic courses, emphasizing cross-chapter continuity and culminating in a capstone project |
+| **New CANN Textbooks** | Systematized from atomic courses | Organizes atomic course content systematically in textbook format to establish a comprehensive knowledge framework and pedagogical progression |
 
-### 1.2 五分区架构
+### 1.2 Five-Section Architecture
 
-| 分区 | 定位 | 与原子课程关系  | 规模 | 详细大纲 |
+| Section | Positioning | Relationship to Atomic Courses | Scale | Detailed Syllabus |
 |------|------|--------------|---------|---------|
-| **00 原子课程** | **基础积木**：技术栈四层 × 难度三级的原子粒度课程 | 体系基础  | 123 门 | [原子课程总纲](./00_atomic_courses/README.md) |
-| **01 启航营** | 短期集训：一天/两天/两周/四周四营递进，快速入门到全流程实战 | 原子课程**节选** | 一天营 ≈6.5h / 两天营 ≈16h / 两周营 ≈60h / 四周营 ≈120h | [启航营课程总览](./01_bootcamp/README.md) |
-| **02 传统学科课程** | 学科融入：CANN 知识融入大学传统学分课程，换芯不换课 | 原子课程**教学化**  | **11 门课程大纲已建成**（三幕剧 / 计组 / 硬件安全 / 并行计算 / 数字系统 / 实时系统 / 网络 / AI 芯片 / AI 通识 / 中国芯 / CANN 基础）+ 融入总案 | [传统学科课程目录](./02_traditional_courses/README.md) |
-| **03 新增课程** | 高校学分课：六门系统课程 | 原子课程**拼装** | 六门：已排课 2 + 规划 4 | [CANN 新增课程汇总](./03_new_courses/README.md) |
-| **04 教材区** | 经典书籍：双教材支撑课程体系 | 原子课程**系统化**  | 教材一 + 教材二 | [CANN 教材区概览](./04_new_books/README.md) |
+| **00 Atomic Courses** | **Foundational Building Blocks**: Atomic-granularity courses across 4 stack layers × 3 difficulty levels | System foundation | 123 courses | [Atomic Courses Master Outline](./00_atomic_courses/README.md) |
+| **01 Bootcamps** | Short-term intensive camps: 1-day / 2-day / 2-week / 4-week progressive tracks from quick onboarding to end-to-end practice | **Excerpted** from atomic courses | 1-day ≈6.5h / 2-day ≈16h / 2-week ≈60h / 4-week ≈120h | [Bootcamp Curriculum Overview](./01_bootcamp/README.md) |
+| **02 Traditional Disciplinary Courses** | Disciplinary integration: Embedding CANN knowledge into traditional university credit courses ("swap the chip, keep the course") | **Pedagogically adapted** from atomic courses | **11 course syllabi completed** (Three-Act Architecture / Computer Organization / Hardware Security / Parallel Computing / Digital Systems / Real-Time Systems / Computer Networks / AI Chips / AI General Education / Domestic AI Chips / CANN Fundamentals) + Master Integration Plan | [Traditional Disciplinary Courses Catalog](./02_traditional_courses/README.md) |
+| **03 New Courses** | University credit courses: Six systematic courses | **Assembled** from atomic courses | Six courses: 2 scheduled + 4 planned | [New CANN Courses Summary](./03_new_courses/README.md) |
+| **04 Textbooks** | Classic books: Dual textbooks supporting the curriculum system | **Systematized** from atomic courses | Textbook 1 + Textbook 2 | [CANN Textbooks Overview](./04_new_books/README.md) |
 
-### 1.3 原子课程支撑关系图
+### 1.3 Atomic Course Support Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                        原子课程（00）—— 体系基础                            │
-│              123 门积木（技术栈四层 × 难度三级）                            │
-│  ┌────────────┬────────────┬────────────┬────────────────────────────┐  │
-│  │  L1 应用层  │  L2 框架层  │  L3 加速库  │  L4 编程·编译·NPU 架构     │  │
-│  │   (44门)    │   (30门)    │   (13门)    │        (36门)              │  │
-│  └────────────┴────────────┴────────────┴────────────────────────────┘  │
-└───────────────────────────────┬─────────────────────────────────────────┘
-                                 │ 支撑（节选/教学化/拼装/系统化）
-          ┌──────────────────────┼──────────────────────┐
-          │                      │                      │
-┌─────────▼──────────┐ ┌───────▼──────────┐ ┌────────▼───────────┐
-│   启航营（01）       │ │ 传统学科课程（02）  │ │  CANN 新增课程（03）  │
-│   原子课程节选        │ │  原子课程教学化      │ │   原子课程拼装        │
-│ ┌────────────────┐  │ │ ┌────────────────┐ │ │ ┌────────────────┐  │
-│ │ 四营递进：        │  │ │ │ 三幕剧（P0）     │ │ │ │ AI计算架构 64h  │  │
-│ │ 一天/两天/        │  │ │ │ 计组/并行计算/   │ │ │ │ 数据智能 32h    │  │
-│ │ 两周/四周        │  │ │ │ 硬件安全/数字系统 │ │ │ │ 加速计算 32-48h │  │
-│ │ 6.5h→120h      │  │ │ │ 实时/网络/AI芯片 │ │ │ │ 数据科学 24-32h │  │
-│ │ 结业：sigmoid→  │  │ │ │ AI通识/中国芯/   │ │ │ │ 深度学习 32-48h │  │
-│ │ add_rms_norm→  │  │ │ │ CANN基础(11门)   │ │ │ │ 生成式 AI 32h   │  │
-│ │ 整网集成优化    │  │ │ └────────────────┘ │ │ └────────────────┘  │
-│ └────────────────┘  │ └────────────────────┘ └────────────────────┘
-└─────────────────────┘
-                                 │
-                                 │ 系统化
-                  ┌──────────────▼──────────────┐
-                  │       教材区（04）             │
-                  │     原子课程系统化             │
-                  │ ┌──────────────────────────┐ │
-                  │ │ 教材一：Ascend C 并行程序设计│ │
-                  │ │  （↔课程三/启航营算子部分） │ │
-                  │ ├──────────────────────────┤ │
-                  │ │ 教材二：人工智能芯片与系统   │ │
-                  │ │  （↔体系结构三幕剧/课程一）  │ │
-                  │ └──────────────────────────┘ │
-                  └─────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────┐
+│                   Atomic Courses (00) — System Foundation                 │
+│             123 Building Blocks (4 Stack Layers × 3 Levels)               │
+│  ┌─────────────┬─────────────┬──────────────┬──────────────────────────┐  │
+│  │ L1 Apps     │ L2 Framework│ L3 Accel Libs│ L4 Prog · Comp · NPU Arch│  │
+│  │ (44 courses)│ (30 courses)│ (13 courses) │       (36 courses)       │  │
+│  └─────────────┴─────────────┴──────────────┴──────────────────────────┘  │
+└────────────────────────────────────┬──────────────────────────────────────┘
+                                     │ Supports (Excerpt / Adapt / Assemble / Systematize)
+          ┌──────────────────────────┼──────────────────────────┐
+          │                          │                          │
+┌─────────▼──────────┐    ┌──────────▼──────────┐    ┌──────────▼──────────┐
+│   Bootcamps (01)   │    │  Traditional (02)   │    │  New Courses (03)   │
+│  Excerpted Atomic  │    │   Adapted Atomic    │    │  Assembled Atomic   │
+│ ┌────────────────┐ │    │ ┌─────────────────┐ │    │ ┌─────────────────┐ │
+│ │ 4 Progressive: │ │    │ │ Three-Act (P0)  │ │    │ │ AI Arch    64h  │ │
+│ │ 1d/2d/2w/4w    │ │    │ │ Org / Parallel /│ │    │ │ Data Intel 32h  │ │
+│ │ 6.5h → 120h    │ │    │ │ HW Sec / Digital│ │    │ │ Accel Comp 32-48│ │
+│ │ Capstone:      │ │    │ │ RT / Net / Chip │ │    │ │ Data Sci  24-32h│ │
+│ │ sigmoid →      │ │    │ │ AI Gen / CN Chip│ │    │ │ Deep Learn 32-48│ │
+│ │ add_rms_norm → │ │    │ │ CANN Intro (11) │ │    │ │ Gen AI     32h  │ │
+│ │ Full-Net Opt   │ │    │ └─────────────────┘ │    │ └─────────────────┘ │
+│ └────────────────┘ │    └─────────────────────┘    └─────────────────────┘
+└────────────────────┘
+                                     │
+                                     │ Systematize
+                  ┌──────────────────▼──────────────────┐
+                  │           Textbooks (04)            │
+                  │     Systematized Atomic Courses     │
+                  │ ┌─────────────────────────────────┐ │
+                  │ │ Textbook 1: Ascend C Parallel   │ │
+                  │ │ Programming (↔ Course 3 / Camp) │ │
+                  │ ├─────────────────────────────────┤ │
+                  │ │ Textbook 2: AI Chips & Systems  │ │
+                  │ │ (↔ Three-Act Arch / Course 1)   │ │
+                  │ └─────────────────────────────────┘ │
+                  └─────────────────────────────────────┘
 ```
 
 ---
 
-## 二、五分区详细介绍
+## II. Detailed Overview of the Five Sections
 
-### 2.1 00 原子课程（体系基础）
+### 2.1 00 Atomic Courses (System Foundation)
 
-**定位**：课程体系的基础积木，按技术栈四层（应用层/AI 框架层/加速库/编程编译 NPU 架构）× 难度三级（初级/中级/高级）组织，每门原子课可单独支撑一节课（45–90 分钟）。是启航营、传统学科课程、CANN 新增课程、新增教材的共同内容来源。
+**Positioning**: The foundational building blocks of the curriculum system, organized across four technical stack layers (Applications / AI Frameworks / Acceleration Libraries / Programming, Compilation & NPU Architecture) × three difficulty levels (Beginner / Intermediate / Advanced). Each atomic course independently supports a 45–90 minute class session and serves as the shared content source for Bootcamps, Traditional Disciplinary Courses, New CANN Courses, and Textbooks.
 
-**规模**：123 门
-- **L1 应用层**：44 门（深度学习/计算机视觉/生成式 AI/大语言模型/科学计算/推荐系统）
-- **L2 AI 框架层**：30 门（框架基础/训练技术/推理技术/图框架/进阶主题；含 CANN 训练推理初/中/高阶 L2-20~25、图框架 L2-26~28、昇腾 AI 产业生态 L2-29）
-- **L3 加速库**：13 门（Aclnn/GE/通信库/C++并行算法/Python加速库）
-- **L4 编程·编译·NPU 架构**：36 门（Ascend C/PyPTO/TileLang/PyAsc/CANNBot/NPU架构）
+**Scale**: 123 courses
+- **L1 Application Layer**: 44 courses (Deep Learning / Computer Vision / Generative AI / Large Language Models / Scientific Computing / Recommender Systems)
+- **L2 AI Framework Layer**: 30 courses (Framework Fundamentals / Training Techniques / Inference Techniques / Graph Frameworks / Advanced Topics; including CANN Training & Inference Beginner/Intermediate/Advanced L2-20~25, Graph Frameworks L2-26~28, Ascend AI Industry Ecosystem L2-29)
+- **L3 Acceleration Libraries**: 13 courses (Aclnn / GE / Communication Libraries / C++ Parallel Algorithms / Python Acceleration Libraries)
+- **L4 Programming · Compilation · NPU Architecture**: 36 courses (Ascend C / PyPTO / TileLang / PyAsc / CANNBot / NPU Architecture)
 
-**对其他分区的支撑**：
-- 启航营：节选 L1-25/26、L1-31、L4-01/07、L4-14、L4-45 等入门级原子课
-- 传统学科课程：将 L4-47/48/49（NPU 架构）教学化为体系结构三幕剧
-- 新增课程：每门课程由 10–30 门原子课拼装（如课程三拼装 L4-01~17/31~35/45~46、L3-01~13）
-- 教材：将原子课程内容按教材体例系统化组织
-- 推荐系统：L1-42~44（CTR/DIN/DSSM → 自动融合优化 → 多卡调优+自定义算子）
-- CANN 训练/推理/图框架：L2-20~28（CANN 训练推理初/中/高阶 + 图框架初/中/高阶）、L2-29（昇腾 AI 产业生态）
+**Support for Other Sections**:
+- Bootcamps: Excerpts beginner-level atomic courses such as L1-25/26, L1-31, L4-01/07, L4-14, and L4-45
+- Traditional Disciplinary Courses: Pedagogically adapts L4-47/48/49 (NPU Architecture) into the Three-Act Computer Architecture series
+- New Courses: Each course is assembled from 10–30 atomic courses (e.g., Course 3 assembles L4-01~17/31~35/45~46 and L3-01~13)
+- Textbooks: Systematically organizes atomic course content into textbook chapters
+- Recommender Systems: L1-42~44 (CTR/DIN/DSSM → Auto-Fusion Optimization → Multi-NPU Tuning + Custom Operators)
+- CANN Training / Inference / Graph Frameworks: L2-20~28 (CANN Training & Inference Beginner/Intermediate/Advanced + Graph Frameworks Beginner/Intermediate/Advanced), L2-29 (Ascend AI Industry Ecosystem)
 
-**详细大纲**：[原子课程总纲](./00_atomic_courses/README.md)
-
----
-
-### 2.2 01 启航营（原子课程节选）
-
-**定位**：短期集训营，面向零基础新入行者、竞赛新手、跨领域转型开发者，通过高强度理论+实践快速建立 CANN 开发能力。**四营递进**，结业算子同源、逐营进阶。
-
-**与原子课程关系**：从 L1（应用层）和 L4（编程架构）层选取入门级原子课，按集训节奏重组，配套高强度实践。
-
-**规模**：
-- **一天营**：≈6.5 小时（理论 2.5h + 实践 1h + 结业作业 2~3h），4 讲，结业算子 `sigmoid` 必选 + `add_rms_norm` 功能跑通可选
-- **两天营**：≈16 小时（理论 7h + 实践 7h），6 讲，结业算子 `add_rms_norm`（Qwen3-1.7B 场景）+ 可选 PyTorch 接入/性能优化
-- **两周营**：≈60 小时（理论 20h + 实践 40h），18 讲次，结业 `add_rms_norm` + `quant_matmul` 双算子 + **必选 PyTorch 集成** + 可选优化
-- **四周营**：≈120 小时（理论 35h + 实践 55h + 大作业 30h），28 讲次，覆盖**训推全链路 + 全类型算子（矢量/矩阵/融合）+ AclGraph/GE 图接入 + 社区任务**
-
-**课程结构**：
-- 一天营：4 讲（AI 基础→大模型部署→CANNBot→结业冲刺）
-- 两天营：6 讲（AI 基础→大模型部署→推理优化→Ascend C 矢量算子→PyTorch 接入+CANNBot→结业作业）
-- 两周营：18 讲次（两天营基础上扩展矩阵算子、融合算子、调试调优、多卡通信等）
-- 四周营：28 讲次（两周营基础上扩展图接入、训推全链路、社区实践）
-
-**详细大纲**：[启航营课程总览](./01_bootcamp/README.md)（含一天/两天/两周/四周四份大纲）
+**Detailed Syllabus**: [Atomic Courses Master Outline](./00_atomic_courses/README.md)
 
 ---
 
-### 2.3 02 传统学科课程（原子课程教学化）
+### 2.2 01 Bootcamps (Excerpted Atomic Courses)
 
-**定位**：CANN/昇腾知识融入大学传统学分课程，采用"换芯不换课"策略——传统课程大纲主体不动，CANN 以单元包/对照案例/实验替换外挂式融入，教师零改造或低改造即可采用。
+**Positioning**: Short-term intensive training camps designed for beginners with zero prior background, competition newcomers, and cross-domain developers transitioning to Ascend, rapidly building CANN development proficiency through intensive theory + hands-on practice. **Four progressive camps** with a shared lineage of capstone operators that advance across tiers.
 
-**与原子课程关系**：将 L4 架构/算子类原子课教学化，融入大学传统课程（体系结构/计组/并行计算等），以单元包/对照案例/实验替换形式外挂融入。
+**Relationship to Atomic Courses**: Excerpts introductory atomic courses from L1 (Application Layer) and L4 (Programming & Architecture), reorganized to fit intensive camp pacing with high-intensity labs.
 
-**规模**：**11 门课程大纲已建成**，全部为八章制统一体例（基本信息/目标与内容规划/前置内容/教学安排与理论讲义/每节课实践/课后习题与作业/学习建议/学习参考）：
+**Scale**:
+- **1-Day Camp**: ≈6.5 hours (2.5h theory + 1h lab + 2–3h capstone assignment), 4 lectures; capstone operator `sigmoid` (required) + `add_rms_norm` functional bring-up (optional)
+- **2-Day Camp**: ≈16 hours (7h theory + 7h lab), 6 lectures; capstone operator `add_rms_norm` (Qwen3-1.7B scenario) + optional PyTorch integration / performance optimization
+- **2-Week Camp**: ≈60 hours (20h theory + 40h lab), 18 sessions; capstone dual operators `add_rms_norm` + `quant_matmul` + **required PyTorch integration** + optional optimization
+- **4-Week Camp**: ≈120 hours (35h theory + 55h lab + 30h capstone project), 28 sessions; covers **end-to-end training & inference + all operator types (vector / matrix / fused) + AclGraph/GE graph integration + community tasks**
 
-| 类别 | 课程 | 融入模式 | 详细大纲 |
+**Curriculum Structure**:
+- 1-Day Camp: 4 lectures (AI Fundamentals → LLM Deployment → CANNBot → Capstone Sprint)
+- 2-Day Camp: 6 lectures (AI Fundamentals → LLM Deployment → Inference Optimization → Ascend C Vector Operators → PyTorch Integration + CANNBot → Capstone Assignment)
+- 2-Week Camp: 18 sessions (extends the 2-Day Camp with matrix operators, fused operators, debugging & tuning, multi-NPU communication, etc.)
+- 4-Week Camp: 28 sessions (extends the 2-Week Camp with graph integration, end-to-end training & inference pipelines, and open-source community practice)
+
+**Detailed Syllabus**: [Bootcamp Curriculum Overview](./01_bootcamp/README.md) (includes all four syllabi: 1-day / 2-day / 2-week / 4-week)
+
+---
+
+### 2.3 02 Traditional Disciplinary Courses (Pedagogical Adaptation of Atomic Courses)
+
+**Positioning**: Integrates CANN/Ascend knowledge into traditional university credit courses using a "swap the chip, keep the course" strategy—the core syllabus of the traditional course remains intact, while CANN is plugged in as modular units, comparative case studies, or lab replacements, enabling adoption by instructors with zero or minimal curriculum overhaul.
+
+**Relationship to Atomic Courses**: Pedagogically adapts L4 architecture and operator atomic courses for integration into traditional university courses (Computer Architecture, Computer Organization, Parallel Computing, etc.) via modular units, comparative case studies, or lab replacements.
+
+**Scale**: **11 course syllabi completed**, all following a unified eight-chapter structure (Basic Info / Objectives & Content Plan / Prerequisites / Teaching Schedule & Lecture Notes / Per-Session Labs / Exercises & Assignments / Study Advice / References):
+
+| Category | Course | Integration Mode | Detailed Syllabus |
 |------|------|---------|---------|
-| **P0 主线** | 计算机体系结构（三幕剧 3×135'） | M2/M5 主讲融入 | [computer_architecture.md](./02_traditional_courses/computer_architecture.md) |
-| **P0 主线** | 计算机组成原理（两版并行适配） | M2/M5 + 专题主讲 | [computer_organization.md](./02_traditional_courses/computer_organization.md) |
-| **P0 主线** | 并行计算（48 学时，对标 ECE408） | M2 + 实验融入 | [parallel_computing.md](./02_traditional_courses/parallel_computing.md) |
-| 学科融入 | 计算机体系结构与硬件安全（64 学时） | M2 + 实验融入 | [computer_architecture_and_hardware_security.md](./02_traditional_courses/computer_architecture_and_hardware_security.md) |
-| 学科融入 | 数字系统设计 / 实时系统设计 / 计算机网络 | M2 单元植入 | 各自单文件 |
-| 通识课 | AI 通识（75 页课件）/ AI 背后的中国芯（16 学时）/ AI 芯片技术（48 学时）/ CANN 基础介绍（16 学时） | ● 整课 / 共建 | 各自单文件 |
-| 总案 | 传统学科课程融入总案 | 全学科规划 | [traditional_course_integration_plan.md](./02_traditional_courses/traditional_course_integration_plan.md) |
+| **P0 Core Track** | Computer Architecture (Three-Act Series 3×135') | M2/M5 Core Lecture Integration | [computer_architecture.md](./02_traditional_courses/computer_architecture.md) |
+| **P0 Core Track** | Computer Organization (Dual-Edition Parallel Adaptation) | M2/M5 + Special Topic Lectures | [computer_organization.md](./02_traditional_courses/computer_organization.md) |
+| **P0 Core Track** | Parallel Computing (48 Credit Hours, Benchmarked to ECE408) | M2 + Lab Integration | [parallel_computing.md](./02_traditional_courses/parallel_computing.md) |
+| Disciplinary Integration | Computer Architecture and Hardware Security (64 Credit Hours) | M2 + Lab Integration | [computer_architecture_and_hardware_security.md](./02_traditional_courses/computer_architecture_and_hardware_security.md) |
+| Disciplinary Integration | Digital System Design / Real-Time System Design / Computer Networks | M2 Modular Unit Embedding | Individual files |
+| General Education | AI General Education (75-Slide Deck) / Domestic Chips Behind AI (16 Credit Hours) / AI Chip Technology (48 Credit Hours) / Introduction to CANN Fundamentals (16 Credit Hours) | ● Full Course / Co-Developed | Individual files |
+| Master Plan | Traditional Disciplinary Course Integration Master Plan | Cross-Disciplinary Planning | [traditional_course_integration_plan.md](./02_traditional_courses/traditional_course_integration_plan.md) |
 
-**融入模式**：
-- M2 单元植入：传统课内插入 1–3 个 NPU/CANN 单元
-- M3 实验替换：课程主题不变，实验用 Ascend C 重做
-- M4 工具透明：课程不教 CANN，但训练/实验默认跑 NPU
-- M5 教材渗透：争取进入国内主流教材/讲义的 NPU 章节
+**Integration Modes**:
+- M2 Modular Unit Embedding: Inserts 1–3 NPU/CANN units into a traditional course
+- M3 Lab Replacement: Keeps course topics unchanged while reimplementing labs in Ascend C
+- M4 Tool Transparency: Does not teach CANN explicitly, but runs training/labs on NPU by default
+- M5 Textbook Infusion: Incorporates NPU chapters into mainstream domestic textbooks and lecture notes
 
-**详细大纲**：[传统学科课程目录](./02_traditional_courses/README.md)
+**Detailed Syllabus**: [Traditional Disciplinary Courses Catalog](./02_traditional_courses/README.md)
 
 ---
 
-### 2.4 03 新增课程
+### 2.4 03 New Courses
 
-**定位**：面向高校学分课的系统课程，覆盖从 AI 计算架构到行业应用的完整学习路径。每门课程单独成文，关注前后章节连续性，除大作业外每章节配双平台练习。
+**Positioning**: Systematic university credit courses covering a complete learning path from AI computing architecture to industry applications. Each course is authored as a standalone syllabus emphasizing cross-chapter continuity, with dual-platform exercises for every chapter in addition to a capstone project.
 
-**与原子课程关系**：每门课程由 10–30 门原子课按章节拼装，每章对应 1–3 门原子课。
+**Relationship to Atomic Courses**: Each course is assembled chapter-by-chapter from 10–30 atomic courses, with each chapter corresponding to 1–3 atomic courses.
 
-**规模**：七门课程（六门系统课 + 一门通识入口课）
+**Scale**: Seven courses (six systematic courses + one general-education gateway course)
 
-| # | 课程名称 | 学时 | 状态 | 拼装的主要原子课 | 详细大纲 |
+| # | Course Title | Credit Hours | Status | Primary Assembled Atomic Courses | Detailed Syllabus |
 |---|---------|------|------|----------------|---------|
-| 一 | AI 计算与神经网络计算架构实践 | 64（16 周） | ✅ 已排课 | L1-22~24/27~30、L2-20~25/29~30、L4-01~17 | [课程大纲](./03_new_courses/ai_computing_and_neural_network_architecture_practice/syllabus.md) |
-| 二 | 昇腾 AI 与复杂系统数据智能 | ≈32（16 周） | ✅ 已排课 | L1-22~24/27~30、L2-20~25/29~30、L4-01~17 | [课程大纲](./03_new_courses/ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
-| 三 | 加速计算 | 32–48 | 🆕 规划 | L4-01~17/31~35/45~46、L3-01~13、L1-35 | [课程大纲](./03_new_courses/accelerated_computing.md) |
-| 四 | 数据科学 | 24–32 | 🆕 规划 | L1-25~32（节选）+ 行业案例 | [课程大纲](./03_new_courses/data_science.md) |
-| 五 | 深度学习 | 32–48 | 🆕 规划 | L1-25~31 | [课程大纲](./03_new_courses/deep_learning.md) |
-| 六 | 生成式 AI | 32 | 🆕 规划 | L1-07~24 | [课程大纲](./03_new_courses/generative_ai.md) |
-| 七 | 三个问题，看懂 AI——人工智能通识三讲 | ≈2.25 | ✅ 已成文 | 复用 L2-30 课件素材（零基础通识入口） | [课程大纲](./03_new_courses/ai_general_education.md) |
+| 1 | AI Computing and Neural Network Computing Architecture Practice | 64 (16 weeks) | ✅ Scheduled | L1-22~24/27~30, L2-20~25/29~30, L4-01~17 | [Course Syllabus](./03_new_courses/ai_computing_and_neural_network_architecture_practice/syllabus.md) |
+| 2 | Ascend AI and Complex System Data Intelligence | ≈32 (16 weeks) | ✅ Scheduled | L1-22~24/27~30, L2-20~25/29~30, L4-01~17 | [Course Syllabus](./03_new_courses/ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
+| 3 | Accelerated Computing | 32–48 | 🆕 Planned | L4-01~17/31~35/45~46, L3-01~13, L1-35 | [Course Syllabus](./03_new_courses/accelerated_computing.md) |
+| 4 | Data Science | 24–32 | 🆕 Planned | L1-25~32 (excerpts) + Industry Case Studies | [Course Syllabus](./03_new_courses/data_science.md) |
+| 5 | Deep Learning | 32–48 | 🆕 Planned | L1-25~31 | [Course Syllabus](./03_new_courses/deep_learning.md) |
+| 6 | Generative AI | 32 | 🆕 Planned | L1-07~24 | [Course Syllabus](./03_new_courses/generative_ai.md) |
+| 7 | Understanding AI in Three Questions — Three Lectures on AI General Education | ≈2.25 | ✅ Authored | Reuses L2-30 courseware materials (zero-prerequisite gateway) | [Course Syllabus](./03_new_courses/ai_general_education.md) |
 
-**详细大纲**：[CANN 新增课程汇总](./03_new_courses/README.md)
+**Detailed Syllabus**: [New CANN Courses Summary](./03_new_courses/README.md)
 
 ---
 
-### 2.5 04 教材区
+### 2.5 04 Textbooks
 
-**定位**：经典书籍支撑课程体系，双教材与课程形成"教材↔课程"双载体形态。
+**Positioning**: Authoritative books supporting the curriculum system, forming a dual-carrier "Textbook ↔ Course" synergy with the course offerings.
 
-**与原子课程关系**：将原子课程内容按教材体例系统化组织，形成完整的知识体系与教学脉络。
+**Relationship to Atomic Courses**: Systematically organizes atomic course content in textbook format to establish a coherent knowledge system and pedagogical progression.
 
-**规模**：两本教材
+**Scale**: Two textbooks
 
-| # | 教材名称 | 定位 | 状态| 对应课程 |
+| # | Textbook Title | Positioning | Status | Corresponding Courses |
 |---|---------|------|------------------|---------|
-| 教材一 | 《Ascend C 并行程序设计》 | 算子编程与并行计算核心教材 | ✅ 已完成初稿 | 课程三（加速计算）、启航营算子部分 |
-| 教材二 | 《人工智能芯片与系统》 | AI 芯片架构与系统设计教材 |🆕 规划 | 传统学科体系结构三幕剧、课程一架构部分 |
+| Textbook 1 | *Ascend C Parallel Programming* | Core textbook on operator programming and parallel computing | ✅ First Draft Completed | Course 3 (Accelerated Computing), Bootcamp Operator Track |
+| Textbook 2 | *AI Chips and Systems* | Textbook on AI chip architecture and system design | 🆕 Planned | Traditional Three-Act Architecture, Course 1 Architecture Track |
 
-**详细大纲**：[教材区概览](./04_new_books/README.md)
-
----
-
-## 三、课程质量标准
-
-### 3.1 课件规范
-
-- **结构标准**：每节课包含**钩子**（真实问题/数据开场）、**核心内容**（60%）、**互动检查点**（15%）、**小结与行动出口**（10%）
-- **标题标准**：结论式标题，明确传达本课核心观点
-- **视觉标准**：图文结合，核心原理配示意图/架构图/流程图
-
-### 3.2 课程大纲标准
-
-- **独立大纲**：每门课程单独大纲，包含课程基本信息、课程目标（OBE）、教学安排、考核方式、学习参考
-- **两列实践**：每章节实践配备 cann-learning-hub（教程练习）+ CANNJudge（判题练习）双平台
-- **三难度题库**：每章节实践**含易**（跟练跑通）/**中**（变体改造）/**难**（独立实现+性能要求）三题
+**Detailed Syllabus**: [Textbooks Overview](./04_new_books/README.md)
 
 ---
 
-## 四、官方学习资源
+## III. Curriculum Quality Standards
 
-| 资源 | 链接 | 用途 |
+### 3.1 Courseware Standards
+
+- **Structural Standard**: Each lecture includes a **Hook** (real-world problem/data opening), **Core Content** (60%), **Interactive Checkpoints** (15%), and **Summary & Call to Action** (10%)
+- **Title Standard**: Conclusion-driven titles that clearly state the core takeaway of the lesson
+- **Visual Standard**: Balanced text and visuals, with core principles illustrated by schematics, architecture diagrams, or flowcharts
+
+### 3.2 Syllabus Standards
+
+- **Standalone Syllabus**: Each course has an independent syllabus covering basic course information, OBE learning objectives, teaching schedule, assessment methods, and learning references
+- **Dual-Platform Practice**: Each chapter's hands-on practice pairs `cann-learning-hub` (tutorial exercises) + `CANNJudge` (online judge exercises)
+- **Three-Tier Problem Bank**: Each chapter's practice includes **Easy** (guided bring-up) / **Medium** (variant modification) / **Hard** (independent implementation + performance targets) problems
+
+---
+
+## IV. Official Learning Resources
+
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| CANN Community Portal | <https://gitcode.com/cann> | CANN open-source community for all source code and documentation |
+| Ascend C API Implementation & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, and operator reference implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Domain Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (reference implementations) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (hands-on assignment platform) |
+| Textbook *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook |

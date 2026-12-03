@@ -1,5 +1,5 @@
-11.06 客观题答案
+11.06 Objective Question Answers
 
-1. top-k 块选择（确定性排名）；索引紧凑化；选中块 flash 注意力。
-2. B。教学主线先隔离误差面（门控来源不引入数值误差），聚焦"选择后执行"的正确性；方案 B 作为选做逼近真实形态。
-3. 对。数学上的贡献相同，但有限精度顺序可能不同；跳过减少工作量的潜力不等于任何规模下都更快。全遮蔽行另按零输出契约处理。
+1. top-k block selection (deterministic ranking); index compaction; flash attention on selected blocks.
+2. B. The teaching main track first isolates the error surface (the gating source introduces no numerical error) and focuses on the correctness of "select-then-execute"; Option B serves as an optional extension approaching the production form.
+3. True. The mathematical contributions are identical, though finite-precision accumulation order may differ; the potential to reduce workload by skipping does not imply speedup at every scale. Fully masked rows are handled separately under the zero-output contract.

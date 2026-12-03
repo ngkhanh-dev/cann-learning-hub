@@ -435,7 +435,7 @@ def torch_recurrent_gated_delta_rule(
         last_recurrent_state = last_recurrent_state * g_t
         kv_mem = (last_recurrent_state * k_t.unsqueeze(-1)).sum(dim=-2)
         delta = (v_t - kv_mem) * beta_t
-        last_recurrent_state = custom_ops.add_custom(last_recurrent_state, k_t.unsqueeze(-1) * delta.unsqueeze(-2))  # 自定义算子
+        last_recurrent_state = custom_ops.add_custom(last_recurrent_state, k_t.unsqueeze(-1) * delta.unsqueeze(-2))  # Custom operator
         core_attn_out[:, :, i] = (last_recurrent_state * q_t.unsqueeze(-1)).sum(dim=-2)
 
     if not output_final_state:

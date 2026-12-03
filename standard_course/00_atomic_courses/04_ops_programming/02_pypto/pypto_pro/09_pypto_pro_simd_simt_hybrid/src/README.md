@@ -1,8 +1,8 @@
-# 第 9 章示例与优化记录
+# Chapter 9 Examples and Optimization Notes
 
-补完整 UB SIMD/SIMT 协同、变长筛选与 SIMD 后处理阶段基线、稳定 Top8；验收包含空/满输出、无序来源索引和同分。明确单 Kernel GM 发布优化仍是后续任务。
+Added complete UB SIMD/SIMT collaboration, a split-kernel baseline for variable-length filtering and SIMD post-processing, and stable Top8; acceptance tests cover empty/full outputs, unordered source indices, and ties. Explicitly notes that single-kernel GM publish optimization remains a follow-up task.
 
-源码依据（相对 PyPTO 仓，基线 eb60d7b）：
+Source code references (relative to the PyPTO repository, baseline `eb60d7b`):
 
 - `python/pypto_pro/language/_simt_api.py`
 - `python/tests/st/pypto_pro/frontend/tile_vector/test_layernorm.py`

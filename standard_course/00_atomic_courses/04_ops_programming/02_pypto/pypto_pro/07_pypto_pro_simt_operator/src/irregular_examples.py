@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 7 章：Gather、直方图和按分数/来源行仲裁的确定性 Scatter。
+"""Chapter 7: Gather, histogram, and deterministic Scatter arbitrated by score and source row.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Targeted for Ascend 950. Only source and static checks were performed in this pass; no device pass or performance conclusions yet.
 """
 
 import logging

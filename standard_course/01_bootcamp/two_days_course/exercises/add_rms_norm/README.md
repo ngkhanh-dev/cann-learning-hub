@@ -1,72 +1,91 @@
-# 描述
-本目录提供一个最小可用的PyTorch自定义AddRmsNorm算子；并在tutorials/llm_inference/qwen3_1.7B目录下Qwen模型的基础上，详细说明将该算子集成到Qwen3-1.7B模型的开发过程。
+# Overview
 
-## 步骤1：AddRmsNorm算子开发：
-相关代码请参考当前目录下的add_rms_norm_custom_bfloat16子目录。
+This directory provides a minimal working custom PyTorch `AddRmsNorm` operator and walks through the complete workflow for integrating it into the Qwen3-1.7B model under `tutorials/llm_inference/qwen3_1.7B`.
 
-功能说明、验证方法可参考：add_rms_norm_custom_bfloat16/README.md
+## Step 1: Develop the `AddRmsNorm` Operator
 
-完成开发后，务必按照add_rms_norm_custom_bfloat16/README.md中的说明执行构建、运行操作，确保libascendc_ops.so文件生成成功，单算子功能正常。
+Refer to the `add_rms_norm_custom_bfloat16` subdirectory under the current directory for the operator source code.
 
-## 步骤2：启用模型的AddRmsNorm优化。
-修改QWEN模型配置:
+For functional specifications and verification instructions, see `add_rms_norm_custom_bfloat16/README.md`.
 
-tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/config/qwen3_1_7b_1tp.yaml
-tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/config/qwen3_1_7b_1tp_profile.yaml
+After completing development, be sure to follow the build and run instructions in `add_rms_norm_custom_bfloat16/README.md` to confirm that `libascendc_ops.so` is generated successfully and the single-operator unit test passes.
 
-将两个文件中的enable_npu_rmsnorm、enable_add_rmsnorm配置项均改为True，确保优化生效。
+## Step 2: Enable `AddRmsNorm` Optimization in the Model
 
-## 步骤3：将QWEN模型精度验证中的原生AddRmsNorm算子替换为自定义的AddRmsNorm算子
-修改文件：
-tutorials/llm_inference/qwen3_1.7B/src/qwen3_npu_adaptation.py
+Modify the Qwen model configuration files:
 
-修改点（全部集中在run_add_rmsnorm_precision_check函数内部）：
+- `tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/config/qwen3_1_7b_1tp.yaml`
+- `tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/config/qwen3_1_7b_1tp_profile.yaml`
 
-1、加载自定义算子。
-找到“import torch_npu”语句，并在其后加入如下操作(\<path\>替换成libascendc_ops.so的实际路径)：
+Set both `enable_npu_rmsnorm` and `enable_add_rmsnorm` to `True` in both files so the optimization takes effect.
 
+## Step 3: Replace the Native `AddRmsNorm` Operator with the Custom Operator in Qwen Accuracy Verification
+
+Modify the file:
+
+`tutorials/llm_inference/qwen3_1.7B/src/qwen3_npu_adaptation.py`
+
+Changes (all inside the `run_add_rmsnorm_precision_check` function):
+
+1. Load the custom operator library.
+Locate the `import torch_npu` statement and add the following line immediately after it (replace `\<path\>` with the actual path to `libascendc_ops.so`):
+
+```python
 torch.ops.load_library("\<path\>/libascendc_ops.so")
+```
 
-2、找到dtype_map定义，删除其中的float16、float32类型。（本例中自定义的AddRmsNorm算子只实现了bfloat16类型）
+2. Locate the `dtype_map` definition and remove the `float16` and `float32` entries (the custom `AddRmsNorm` operator in this example only implements `bfloat16`).
 
-3、替换被测接口。
+3. Replace the operator call under test.
 
-找到如下语句：
+Locate the following line:
 
+```python
 opt_norm, _, opt_sum = torch_npu.npu_add_rms_norm(residual, hidden_states, weight, epsilon)
+```
 
-将其替换为：
+Replace it with:
 
+```python
 opt_norm, _, opt_sum = torch.ops.ascendc_ops.ascendc_add_rms_norm_custom(residual, hidden_states, weight, epsilon)
+```
 
-## 步骤4：将QWEN模型推理过程的原生AddRmsNorm算子替换为自定义的AddRmsNorm算子
-修改文件：
+## Step 4: Replace the Native `AddRmsNorm` Operator with the Custom Operator in Qwen Inference
 
-tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/models/modeling_qwen.py
+Modify the file:
 
-1、加载自定义算子。
+`tutorials/llm_inference/qwen3_1.7B/src/inference_scripts/recipe_qwen3_1_7b/models/qwen/models/modeling_qwen.py`
 
-找到“import torch_npu”语句，并在其后加入如下操作(\<path\>替换成libascendc_ops.so的实际路径)：
+1. Load the custom operator library.
 
+Locate the `import torch_npu` statement and add the following line immediately after it (replace `\<path\>` with the actual path to `libascendc_ops.so`):
+
+```python
 torch.ops.load_library("\<path\>/libascendc_ops.so")
+```
 
-2、替换AddRmsNorm算子接口。
+2. Replace the `AddRmsNorm` operator call.
 
-找到如下语句：
+Locate the following line:
 
+```python
 y, _, x = torch_npu.npu_add_rms_norm(residual, hidden_states, self.weight, self.variance_epsilon)
+```
 
-将其替换为：
+Replace it with:
 
+```python
 y, _, x = torch.ops.ascendc_ops.ascendc_add_rms_norm_custom(residual, hidden_states, self.weight, self.variance_epsilon)
+```
 
-## 步骤5：算子替换后的精度验证及推理的执行脚本
-将本目录下的op_custom_test.py脚本拷贝到tutorials/llm_inference/qwen3_1.7B/op_custom_test.py并执行。
+## Step 5: Accuracy Verification and Inference Script After Operator Replacement
 
-**注意事项**
+Copy `op_custom_test.py` from this directory to `tutorials/llm_inference/qwen3_1.7B/op_custom_test.py` and run it.
 
-执行此脚本之前，需首先完成如下准备工作：
+**Notes**
 
-1、完成tutorials/llm_inference/qwen3_1.7B/目录下的基础课程学习，保证保证基线版本模型可以正常执行。
+Before running this script, ensure the following prerequisites are met:
 
-2、保证自定义算子已编译/验证通过。且"libascendc_ops.so"文件可正常访问。
+1. Complete the foundational tutorial under `tutorials/llm_inference/qwen3_1.7B/` and verify that the baseline model runs properly.
+
+2. Ensure the custom operator has been compiled and verified, and that `libascendc_ops.so` is accessible.

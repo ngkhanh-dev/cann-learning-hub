@@ -1,7 +1,7 @@
-01.07 客观题答案
+01.07 Objective Question Answers
 
-1. B。海量数据 × 少数重复操作，吞吐型负载（01.02）。
-2. B。Cube 计算从 L0A/L0B Buffer 读取矩阵操作数，结果写 L0C（01.03）。
-3. IR；编译器；库（01.04）。
-4. B。"一整块数据 × 同一操作"是 SIMD/NumPy 式直觉（01.05）。
-5. 对。前者关闭设备后端自动加载，后者指定 NPU 设备号（01.06）。
+1. B. Massive data × a small set of repetitive operations; throughput-oriented workload (01.02).
+2. B. Cube computation reads matrix operands from L0A/L0B Buffers and writes results to L0C (01.03).
+3. IR; compiler; library (01.04).
+4. B. "An entire block of data × the same operation" is the SIMD/NumPy-style intuition (01.05).
+5. True. The former disables automatic device backend loading, and the latter specifies the NPU device ID (01.06).

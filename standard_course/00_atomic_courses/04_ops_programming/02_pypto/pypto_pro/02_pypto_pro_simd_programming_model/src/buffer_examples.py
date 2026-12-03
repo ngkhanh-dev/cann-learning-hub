@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 2 章：方向标注、双槽预取和双输入缓冲；每个示例附独立 Golden。
+"""Chapter 2: Direction annotations, dual-slot prefetching, and dual-input buffering; each example includes an independent golden reference.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This round only performs source-code and static checks; device pass status and performance conclusions are not yet available.
 """
 
 import logging
@@ -49,14 +49,14 @@ def scale_prefetch(x: pl.Tensor[[8, 256], pl.DT_FP32], out: pl.Tensor[[8, 256], 
     tt = pl.TileType(shape=[4, 256], dtype=pl.DT_FP32, target_memory=pl.MemorySpace.Vec)
     group = pl.make_tile_group(type=tt, addrs=0, mutex_ids=[0, 1])
     with pl.section_vector():
-        # 预热：进稳态循环前先搬入第 0 块
+        # Warm-up: load tile 0 before entering the steady-state loop
         first = group.next()
         pl.load(first, x, [0, 0])
         for task in pl.range(0, 2):
-            cur = group.current()  # 本轮要计算的槽位
-            if task + 1 < 2:  # 非末轮才预取
+            cur = group.current()  # Slot to compute in the current iteration
+            if task + 1 < 2:  # Prefetch only on non-final iterations
                 nxt = group.next()
-                pl.load(nxt, x, [(task + 1) * 4, 0])  # 预取搬运与计算重叠
+                pl.load(nxt, x, [(task + 1) * 4, 0])  # Overlap prefetch data movement with computation
             pl.mul(cur, cur, 2.0)
             pl.store(out, cur, [task * 4, 0])
 

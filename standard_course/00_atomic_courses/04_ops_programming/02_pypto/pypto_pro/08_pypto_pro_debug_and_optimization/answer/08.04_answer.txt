@@ -1,5 +1,5 @@
-08.04 课后练习答案
+08.04 Exercise Answers
 
-1. JIT 预热；编译时间（首次调用含"解析→IR→代码生成→编译加载"，不预热则把一次性编译开销计入 Kernel 耗时，数据不可比）。
-2. A、B、C 全选（seed 影响数据内容可能影响执行路径/耗时的稳定性，也需固定——官方要求固定输入 Shape/dtype/TilingKey/block_dim/Stream/同步位置，seed 属于输入一致性的自然延伸）。
-3. 参考答案：列＝[M, N, K, block_dim, 耗时中位数(ms), Cube 流水占用(%), Vector 流水占用(%), 采集日期]；每次变更单独一行，优化前后相邻摆放便于对比。
+1. JIT warmup; compilation time (the first invocation includes "parsing -> IR -> code generation -> compilation & loading"; without warmup, one-time compilation overhead is included in kernel latency, making measurements non-comparable).
+2. A, B, and C (all of them; the seed affects input data values, which may influence execution paths and latency stability, so it must also be fixed—the official guideline requires fixing input Shape/dtype/TilingKey/block_dim/Stream/synchronization points, and fixing the seed is a natural extension of input consistency).
+3. Reference answer: Columns = [M, N, K, block_dim, Median Latency (ms), Cube Pipe Utilization (%), Vector Pipe Utilization (%), Collection Date]; record each change on a separate row, placing before-and-after optimization rows adjacent for direct comparison.

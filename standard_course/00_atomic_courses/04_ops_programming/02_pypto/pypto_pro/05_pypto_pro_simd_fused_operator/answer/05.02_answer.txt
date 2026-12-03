@@ -1,5 +1,5 @@
-05.02 课后练习答案
+05.02 Exercise Answers
 
-1. 1:2（一个逻辑 Block 含 2 个 AIV）；get_subblock_idx()。
-2. B。核间依赖必须显式 set/wait_cross_core；源码顺序只影响发射顺序，各核异步执行；auto_mutex 只管核内 Tile 流水。
-3. 参考答案：流水表第 0 轮 C(0)，第 k 轮 C(k)+V(k-1)（k≥1），共 5 轮（C0..C3 与 V0..V3，V3 在第 4 轮）。总耗时 5 拍 vs 串行 8 拍（4×2），节省 3 拍；一般地，n 任务两阶段流水总耗时 n+1 拍 vs 串行 2n 拍。
+1. 1:2 (one logical Block contains 2 AIVs); get_subblock_idx().
+2. B. Inter-core dependencies must be explicitly synchronized with set/wait_cross_core; source order only affects issue order, as cores execute asynchronously; auto_mutex only manages intra-core Tile pipelines.
+3. Reference answer: In the pipeline schedule, round 0 executes C(0), and round k executes C(k)+V(k-1) (k≥1), totaling 5 rounds (C0..C3 and V0..V3, with V3 in round 4). Total latency is 5 cycles vs. 8 cycles sequentially (4×2), saving 3 cycles; in general, a two-stage pipeline for n tasks takes n+1 cycles vs. 2n cycles sequentially.

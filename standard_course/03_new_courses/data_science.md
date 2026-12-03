@@ -1,180 +1,180 @@
-# 《数据科学》课程大纲
+# Data Science Syllabus
 
 ---
 
-## 一、课程基本信息
+## 1. Course Information
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 数据科学 |
-| **课程类型** | 应用基础课·通识型（专业选修，待排课，建议 16 周） |
-| **学时安排** | **建议 24–32 学时**（理论 12–16 ＋ 实践 12–16），6 讲（每讲 2h 理论 + 2h 实践起步）＋ 结业大作业 |
-| **授课对象** | 数据科学/人工智能相关专业本科生、研究生；跨领域转型开发者；希望系统掌握数据科学全流程的工程师 |
-| **先修要求** | 基本 Python 编程能力；统计学基础（可选） |
-| **配套讲义** | 6 讲 PPT（每章对应一讲），讲义建设中 |
-| **实践平台** | Python ＋ NumPy/pandas ＋ scikit-learn ＋ PyTorch ＋ torch_npu ＋ AsNumpy ＋ cann-learning-hub（教程跟练）＋ CANNJudge（判题型自动评测） |
-| **课程定位** | 数据科学全流程课程，覆盖从数据采集、预处理、分析、建模到可视化的完整知识体系，实践环节融入昇腾 NPU 加速，体验「改一行 import」的零成本迁移 |
-| **结业标准** | 通过各章 CANNJudge 判题；提交数据科学全流程项目结业大作业并通过答辩 |
+| **Course title** | Data Science |
+| **Course type** | Applied foundations course for a broad audience (major elective, scheduling pending, recommended duration of 16 weeks) |
+| **Contact hours** | **24–32 hours recommended** (12–16 theory and 12–16 practice), with six lectures (starting at 2 hours of theory and 2 hours of practice each) and a capstone project |
+| **Audience** | Undergraduate and graduate students in data science, AI, and related disciplines, developers moving from other fields, and engineers seeking to master the full data science workflow |
+| **Prerequisites** | Basic Python programming. Introductory statistics is optional. |
+| **Course slides** | Six slide decks, one per chapter, currently in development |
+| **Practice platform** | Python, NumPy/pandas, scikit-learn, PyTorch, torch_npu, AsNumpy, cann-learning-hub for guided practice, and CANNJudge for automated grading |
+| **Course scope** | The full data science workflow, from data collection and preprocessing to analysis, modeling, and visualization. Labs incorporate Ascend NPU acceleration through migration by changing a single import. |
+| **Completion requirements** | Pass the CANNJudge exercises for each chapter, submit an end-to-end data science capstone project, and pass its defense. |
 
 ---
 
-## 二、课程目标与课程内容规划
+## 2. Learning Objectives and Course Plan
 
-### 2.1 三维目标
+### 2.1 Learning Objectives
 
-| 目标维度 | 达成要求 |
+| Objective | Expected outcome |
 |---------|---------|
-| **知识目标** | ① 阐述数据科学的基本概念、工作流程（CRISP-DM）与应用场景；② 掌握数据采集与预处理的核心方法（数据清洗、特征工程、数据增强）；③ 理解数据伦理与偏差的核心概念（数据隐私、算法公平性、合规性）；④ 掌握数据可视化的原理与图表选择方法；⑤ 理解机器学习与神经网络的基本原理与经典模型 |
-| **能力目标** | ① 完成数据科学全流程实践（采集→预处理→分析→建模→可视化）并输出数据分析报告；② 使用 NPU 加速数据处理与机器学习任务，量化加速收益；③ 实现经典机器学习模型（分类/回归/聚类）与简单神经网络（MLP/CNN）；④ 构建数据可视化看板并有效呈现洞察；⑤ 评估数据与模型的伦理风险并缓解偏差 |
-| **素养目标** | 建立数据驱动思维（从数据中发现/分析/解决问题）；培养数据伦理意识（隐私、公平、合规）；具备跨领域应用能力（金融、医疗、零售、制造等） |
+| **Knowledge** | ① Explain basic data science concepts, workflows (CRISP-DM), and applications. ② Understand core methods for collecting and preprocessing data, including cleaning, feature engineering, and augmentation. ③ Explain data privacy, algorithmic fairness, and compliance. ④ Understand visualization principles and how to choose charts. ⑤ Explain basic machine learning and neural network principles and classical models. |
+| **Practical skills** | ① Complete the full workflow (collection → preprocessing → analysis → modeling → visualization) and produce an analysis report. ② Accelerate data processing and machine learning on an NPU and quantify the gains. ③ Implement classical classification, regression, and clustering models and simple neural networks (MLPs and CNNs). ④ Build a visualization dashboard and present insights effectively. ⑤ Assess ethical risks in data and models and mitigate bias. |
+| **Professional practice** | Use data to identify, analyze, and solve problems. Develop awareness of privacy, fairness, and compliance. Apply these skills across domains such as finance, healthcare, retail, and manufacturing. |
 
-### 2.2 结业能力画像
+### 2.2 Competencies at Completion
 
-完成本课程后，学员将能够：
+By the end of the course, learners will be able to:
 
-- **看得清**：数据科学全流程（CRISP-DM）与数据驱动决策的核心思想
-- **处理好**：数据采集、清洗、特征工程与 ETL 流水线的设计与实现
-- **评得准**：识别数据偏差与伦理风险，完成公平性评估与审计报告
-- **画得明**：选择合适的图表类型与交互式仪表盘，讲好数据故事
-- **建得模**：实现经典机器学习模型与简单神经网络，完成训练与评估
-- **加得速**：使用 AsNumpy/torch_npu 完成「改一行 import」的 NPU 加速迁移并量化收益
+- **Explain the workflow**: Describe CRISP-DM and the principles behind data-driven decisions.
+- **Process data**: Design and implement data collection, cleaning, feature engineering, and ETL pipelines.
+- **Assess risk**: Identify data bias and ethical risks, evaluate fairness, and write an audit report.
+- **Communicate visually**: Choose effective charts and interactive dashboards and tell a data story.
+- **Build models**: Implement, train, and evaluate classical machine learning models and simple neural networks.
+- **Accelerate workloads**: Use AsNumpy and torch_npu to migrate workloads to an NPU by changing a single import and quantify the gains.
 
-### 2.3 课程内容规划
+### 2.3 Course Plan
 
-| 模块 | 讲次 | 核心内容 | 关键产出 | 原子课映射 |
+| Module | Lecture | Core topics | Deliverable | Atomic lesson mapping |
 |------|------|---------|---------|-----------|
-| 数据科学导论 | 第 1 讲 | 数据科学定义与流程（CRISP-DM）；应用场景；工具栈（NumPy/pandas/scikit-learn/Matplotlib）；数学基础；NPU 在数据科学中的角色 | NPU 数据管线 baseline | L1-25（节选） |
-| 数据采集与预处理 | 第 2 讲 | 数据采集方法；数据清洗；特征工程；数据增强；ETL 流程；AsNumpy 等 NPU 加速预处理管线 | 全加速数据预处理管线 | L1-25/26（节选）、L3-10~13 |
-| 数据伦理与偏差 | 第 3 讲 | 数据隐私与所有权；偏差来源；算法公平性（Demographic Parity、Equalized Odds）；隐私保护技术（脱敏、差分隐私、联邦学习概述）；合规性（GDPR、个人信息保护法）；真实案例分析 | 数据伦理审计报告 | 行业案例 |
-| 数据可视化 | 第 4 讲 | 可视化原理（视觉感知、数据-墨水比）；图表类型选择；Matplotlib/Seaborn/Plotly；交互式仪表盘（Streamlit/Dash）；数据故事讲述 | 数据故事分析报告 | L1-28（节选） |
-| 机器学习 | 第 5 讲 | 监督学习（线性/逻辑回归、决策树、随机森林、XGBoost/LightGBM）；无监督学习（K-Means、PCA）；模型评估与超参调优；可解释性（SHAP/LIME）；NPU 加速 ML | 加速训练对比报告 | L1-26/27（节选） |
-| 神经网络 | 第 6 讲 | 神经网络基础（神经元、激活函数、前向/反向传播）；MLP；CNN 入门；训练技巧；PyTorch 与 torch_npu 实践 | 训练优化判题 | L1-27/29（节选） |
+| Introduction to data science | 1 | Definition and CRISP-DM workflow, applications, NumPy/pandas/scikit-learn/Matplotlib, mathematical foundations, and the role of NPUs | NPU data pipeline baseline | L1-25 (selected material) |
+| Data collection and preprocessing | 2 | Collection, cleaning, feature engineering, augmentation, ETL, and NPU-accelerated preprocessing with tools such as AsNumpy | Fully accelerated preprocessing pipeline | L1-25/26 (selected material), L3-10–13 |
+| Data ethics and bias | 3 | Privacy and ownership, sources of bias, demographic parity and equalized odds, de-identification, introductory differential privacy and federated learning, GDPR and the Personal Information Protection Law, and case studies | Data ethics audit report | Industry cases |
+| Data visualization | 4 | Visual perception, data-ink ratio, chart selection, Matplotlib/Seaborn/Plotly, Streamlit/Dash dashboards, and data storytelling | Data storytelling report | L1-28 (selected material) |
+| Machine learning | 5 | Supervised learning (linear/logistic regression, decision trees, random forests, XGBoost/LightGBM), unsupervised learning (K-means, PCA), evaluation, hyperparameter tuning, SHAP/LIME, and NPU acceleration | Accelerated training comparison report | L1-26/27 (selected material) |
+| Neural networks | 6 | Neurons, activations, forward and backward propagation, MLPs, introductory CNNs, training techniques, PyTorch, and torch_npu | Automatically graded training optimization exercise | L1-27/29 (selected material) |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Required Knowledge
 
-| 类别 | 要求 |
+| Category | Requirement |
 |------|------|
-| 编程语言 | Python **基本熟练**（函数、类、pip/conda 环境管理） |
-| 系统操作 | 基本命令行与 Notebook（Jupyter）使用 |
+| Programming | **Basic proficiency** with Python functions, classes, and pip/conda environment management |
+| System operation | Basic command-line and Jupyter notebook usage |
 
-### 3.2 领域前置（建议完成）
+### 3.2 Recommended Background
 
-- 统计学基础（均值、方差、概率分布等基本概念，可选）；
-- Python 数据处理库初步了解（NumPy 数组操作、pandas DataFrame，第 1~2 讲直接涉及）。
+- Introductory statistics, including means, variance, and probability distributions (optional).
+- Familiarity with NumPy array operations and pandas DataFrames, used directly in Lectures 1–2.
 
-### 3.3 环境前置
+### 3.3 Environment
 
-- **在线环境（推荐）**：CANNLab 云端开发环境（含 NPU 加速体验）；
-- **本地环境（可选）**：Python 数据科学环境（NumPy/pandas/scikit-learn/Matplotlib）；NPU 加速实践需昇腾环境或先用 CPU 环境完成代码、有环境时补做性能对比。
+- **Online (recommended)** — CANNLab cloud development environment with access to NPU acceleration.
+- **Local (optional)** — A Python data science environment with NumPy, pandas, scikit-learn, and Matplotlib. NPU acceleration requires an Ascend environment. Learners can implement the code on a CPU first and run the performance comparison when NPU access is available.
 
 ---
 
-## 四、教学安排与理论讲义（PPT）（6 讲，建议 16 周内安排）
+## 4. Teaching Schedule and Lecture Slides (6 Lectures, Recommended Within 16 Weeks)
 
-> 讲义题目与课程大纲中课程内容保持一致，存放在课程对应的 ppt 目录下；本课程讲义建设中，完成后替换「讲义建设中」标注。
+> Slide titles match the course topics and are stored in the corresponding PPT directory. The in-development labels will be updated when the slides are ready.
 
-| 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Lecture | Topic | Key concepts | Slides |
 |------|------|---------|---------|
-| 第 1 讲 | 数据科学导论 | 数据科学的定义与发展脉络；数据科学工作流程（CRISP-DM：业务理解→数据理解→数据准备→建模→评估→部署）；应用场景（金融风控、医疗诊断、零售推荐、智能制造）；工具栈（Python 生态）；数学基础（线性代数、统计学、概率论）；NPU 在数据科学中的角色与加速场景；张量基础与 NPU 数据布局 | 2h+2h 起步, 讲义建设中 |
-| 第 2 讲 | 数据采集与预处理 | 数据采集方法（API 爬取、数据库查询、文件读取、传感器数据）；数据清洗（缺失值、异常值、重复值、格式统一）；特征工程（构造、选择、编码、缩放）；数据增强（数据扩充、合成数据、SMOTE）；ETL 流程设计；Python 数据处理加速（AsNumpy、Math-Python、Thrust-Python）；NPU 加速数据预处理管线；数据质量评估 | 2h+2h 起步, 讲义建设中 |
-| 第 3 讲 | 数据伦理与偏差 | 数据伦理概述（隐私、所有权、使用边界）；数据偏差来源（采样、测量、标注、历史偏差）；算法公平性（群体/个体公平、公平性指标）；隐私保护技术（脱敏、差分隐私、联邦学习概述）；数据合规性（GDPR、个人信息保护法、数据安全法）；真实案例分析（招聘歧视、信贷歧视、人脸识别偏差）；负责任的数据科学实践框架 | 2h+2h 起步, 讲义建设中 |
-| 第 4 讲 | 数据可视化 | 可视化原理（视觉感知、数据-墨水比、设计原则）；图表类型选择（比较/分布/关系/趋势/构成类）；Python 可视化工具（Matplotlib、Seaborn、Plotly）；交互式可视化与仪表盘（Streamlit、Dash）；数据故事讲述（从数据到洞察到行动）；可视化常见误区；NPU 加速可视化数据预处理 | 2h+2h 起步, 讲义建设中 |
-| 第 5 讲 | 机器学习 | 机器学习概述（监督/无监督/半监督/强化学习）；监督学习（线性回归、逻辑回归、决策树、随机森林、XGBoost/LightGBM）；无监督学习（K-Means、层次聚类、PCA）；模型评估（交叉验证、混淆矩阵、Precision/Recall/F1、AUC-ROC）；超参调优（网格/随机/贝叶斯）；特征重要性与可解释性（SHAP、LIME）；scikit-learn 风格 API 与 NPU 加速机器学习 | 2h+2h 起步, 讲义建设中 |
-| 第 6 讲 | 神经网络 | 神经网络基础（人工神经元、激活函数、前向/反向传播）；多层感知机（MLP）架构与训练；卷积神经网络（CNN）基础（卷积、池化、经典架构）；训练技巧（初始化、批归一化、Dropout、学习率调度）；PyTorch 基础；NPU 上的神经网络训练（torch_npu）；模型评估与调优；与《深度学习》课程的衔接 | 2h+2h 起步, 讲义建设中 |
+| 1 | Introduction to data science | Definition and development of data science. CRISP-DM (business understanding → data understanding → data preparation → modeling → evaluation → deployment). Applications in financial risk control, medical diagnosis, retail recommendations, and smart manufacturing. Python tools, linear algebra, statistics, probability, NPU use cases, tensor fundamentals, and NPU data layouts. | Starts at 2h + 2h, slides in development |
+| 2 | Data collection and preprocessing | Data acquisition through APIs, database queries, files, and sensors. Missing values, outliers, duplicates, and format standardization. Feature construction, selection, encoding, and scaling. Data expansion, synthetic data, and SMOTE. ETL design, accelerated Python processing with AsNumpy, Math-Python, and Thrust-Python, an NPU preprocessing pipeline, and data quality assessment. | Starts at 2h + 2h, slides in development |
+| 3 | Data ethics and bias | Privacy, ownership, and limits on data use. Sampling, measurement, labeling, and historical bias. Group and individual fairness and fairness metrics. De-identification and an overview of differential privacy and federated learning. GDPR, the Personal Information Protection Law, and the Data Security Law. Case studies in hiring discrimination, credit discrimination, and facial recognition bias. A framework for responsible practice. | Starts at 2h + 2h, slides in development |
+| 4 | Data visualization | Visual perception, data-ink ratio, and design principles. Charts for comparisons, distributions, relationships, trends, and composition. Matplotlib, Seaborn, and Plotly. Interactive visualizations and dashboards in Streamlit and Dash. Storytelling from data to insights and action, common pitfalls, and NPU-accelerated preprocessing for visualization. | Starts at 2h + 2h, slides in development |
+| 5 | Machine learning | Supervised, unsupervised, semi-supervised, and reinforcement learning. Linear and logistic regression, decision trees, random forests, and XGBoost/LightGBM. K-means, hierarchical clustering, and PCA. Cross-validation, confusion matrices, precision/recall/F1, and ROC AUC. Grid, random, and Bayesian hyperparameter search. Feature importance, SHAP/LIME, scikit-learn-style APIs, and NPU acceleration. | Starts at 2h + 2h, slides in development |
+| 6 | Neural networks | Artificial neurons, activation functions, forward propagation, and backpropagation. MLP architecture and training. Convolution, pooling, and classical CNN architectures. Initialization, batch normalization, dropout, and learning-rate scheduling. PyTorch fundamentals, NPU training with torch_npu, model evaluation and tuning, and preparation for the Deep Learning course. | Starts at 2h + 2h, slides in development |
 
 ---
 
-## 五、每节课的实践内容（CANN-Learning-Hub 承载）
+## 5. Practical Work by Lecture (CANN Learning Hub)
 
-> 每讲实践由 cann-learning-hub 的跟练 Notebook 承载，与理论课配对，按「跟练 → 变体改造 → 独立实现 → 判题」推进；实践路径链接待平台上线后补充。
+> Each lecture is paired with a guided notebook in cann-learning-hub. The sequence is guided practice → adaptation → independent implementation → automated grading. Practice links will be added when the platform launches.
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice topic | Tasks | Practice path (cann-learning-hub) |
 |------|---------|---------|------------------------------|
-| 第 1 讲 | 环境首跑与数据探索 | **易**：搭建 Python 数据科学环境，完成 NumPy/pandas 基础操作；**中**：加载真实数据集（Titanic、鸢尾花）完成数据探索与统计分析；**难**：使用 AsNumpy 将数据处理迁移到 NPU，对比 CPU 与 NPU 的数据处理速度 | `tutorials/data_science`（待上线） |
-| 第 2 讲 | 数据预处理与 ETL | **易**：使用 AsNumpy 完成数组操作，对比 NumPy 与 AsNumpy 的用法与性能；**中**：针对真实数据集实现完整 ETL 流程（抽取→清洗→转换→加载）；**难**：将完整数据预处理管线迁移到 NPU，量化各环节加速比并输出性能优化报告 | `tutorials/asnumpy` |
-| 第 3 讲 | 数据审计与公平性 | **易**：对给定数据集进行数据审计，识别潜在偏差与隐私风险；**中**：训练分类模型并评估其在不同群体上的公平性指标，分析偏差来源；**难**：针对真实业务场景完成完整的数据伦理审计报告（风险识别、影响评估、缓解建议） | 数据伦理案例库（行业案例，链接待补充） |
-| 第 4 讲 | 可视化与数据故事 | **易**：使用 Matplotlib/Seaborn 绘制常见图表；**中**：使用 Streamlit 或 Plotly 构建交互式数据可视化仪表盘；**难**：完成完整的数据可视化与故事讲述，输出包含洞察与建议的分析报告 | `tutorials/data_science` 可视化章节（待上线） |
-| 第 5 讲 | 机器学习建模 | **易**：使用 scikit-learn 完成经典机器学习任务（分类/回归）；**中**：在相同任务上对比不同模型（逻辑回归/随机森林/XGBoost）的性能；**难**：将机器学习训练迁移到 NPU，对比 CPU 与 NPU 的训练速度与精度，输出加速方案建议 | `tutorials/machine_learning` |
-| 第 6 讲 | 神经网络入门 | **易**：使用 PyTorch 在 NPU 上实现多层感知机完成简单分类（MNIST）；**中**：实现卷积神经网络在 CIFAR-10 上完成图像分类，对比 MLP 与 CNN 性能；**难**：综合运用训练技巧在限定 epoch 内达到目标精度，通过 CANNJudge 判题 | `tutorials/neural_network` |
+| 1 | Environment setup and data exploration | **Easy**: Set up the Python environment and perform basic NumPy and pandas operations. **Intermediate**: Explore and analyze the Titanic and Iris datasets. **Advanced**: Migrate data processing to the NPU with AsNumpy and compare CPU and NPU performance. | `tutorials/data_science` (pending launch) |
+| 2 | Data preprocessing and ETL | **Easy**: Perform array operations in AsNumpy and compare usage and performance with NumPy. **Intermediate**: Implement an end-to-end extract → clean → transform → load pipeline for a real dataset. **Advanced**: Migrate the preprocessing pipeline to an NPU, quantify speedup at each stage, and write a performance optimization report. | `tutorials/asnumpy` |
+| 3 | Data auditing and fairness | **Easy**: Audit a dataset for potential bias and privacy risks. **Intermediate**: Train a classifier, evaluate fairness metrics across groups, and analyze sources of bias. **Advanced**: Audit a real business case and report risks, impacts, and mitigation measures. | Industry data ethics case library (link pending) |
+| 4 | Visualization and data storytelling | **Easy**: Build common charts in Matplotlib or Seaborn. **Intermediate**: Build an interactive dashboard with Streamlit or Plotly. **Advanced**: Develop a complete visual narrative and write an analysis report with insights and recommendations. | Visualization chapter of `tutorials/data_science` (pending launch) |
+| 5 | Machine learning modeling | **Easy**: Complete a classification or regression task with scikit-learn. **Intermediate**: Compare logistic regression, random forests, and XGBoost on the same task. **Advanced**: Migrate training to the NPU, compare CPU and NPU training speed and accuracy, and recommend an acceleration approach. | `tutorials/machine_learning` |
+| 6 | Introduction to neural networks | **Easy**: Implement an MLP in PyTorch on an NPU to classify MNIST images. **Intermediate**: Implement a CNN for CIFAR-10 classification and compare MLP and CNN performance. **Advanced**: Combine training techniques to reach the target accuracy within the epoch limit and pass CANNJudge. | `tutorials/neural_network` |
 
 ---
 
-## 六、课后习题与作业（CANNJudge 承载）
+## 6. Exercises and Assignments (CANNJudge)
 
-> 课后习题用于每讲结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。**当前各讲课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各讲缺失状态见 6.1「CANNJudge 链接」列）。
+> After each lecture, learners reinforce the material using an online question bank or automated grading. Short assignments assess practical outcomes at three levels: guided execution, adaptation, and independent implementation. The capstone is the final course deliverable. **All CANNJudge links for exercises, short assignments, and the capstone are pending** and will be added when the platform launches. See the last column in Section 6.1.
 
-### 6.1 每讲课后习题与小作业
+### 6.1 Exercises and Short Assignments by Lecture
 
-> 「作业参考资源」列基于各讲内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
+> Assignment references come from multiple repositories. Relative paths without a prefix refer to the CANN asc-devkit [examples directory](https://gitcode.com/cann/asc-devkit/tree/master/examples), primarily for operator development. Paths prefixed with `learning-hub:` refer to the [cann-learning-hub repository](https://gitcode.com/cann/cann-learning-hub/), primarily for training, inference, toolchains, and tutorials. Assignments without a reference use an em dash.
 
-| 讲次 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
+| Lecture | Exercises (CANNJudge question bank) | Short assignment (CANNJudge grading) | Assignment reference | CANNJudge link |
 |------|------------------------------|------------------------|-------------|---------------|
-| 第 1 讲 | CRISP-DM 流程与数据科学概念题 | NPU 数据管线 baseline：AsNumpy 数据处理 CPU vs NPU 对比 | learning-hub: `tutorials/data_science`（待上线） | 待补充 |
-| 第 2 讲 | 数据清洗与特征工程方法题 | 全加速数据预处理管线：完整 ETL 迁移 NPU ＋ 各环节加速比报告 | learning-hub: `tutorials/asnumpy` | 待补充 |
-| 第 3 讲 | 偏差来源与公平性指标概念题 | 数据伦理审计报告：风险识别、影响评估与缓解建议 | 行业数据伦理案例库（链接待补充） | 待补充 |
-| 第 4 讲 | 图表类型选择与可视化误区题 | 数据故事：完整可视化与洞察建议分析报告 | learning-hub: `tutorials/data_science` 可视化章节（待上线） | 待补充 |
-| 第 5 讲 | 监督/无监督学习与评估指标题 | 加速训练对比：CPU vs NPU 训练速度与精度 ＋ 加速方案建议 | learning-hub: `tutorials/machine_learning` | 待补充 |
-| 第 6 讲 | 神经网络基础与训练技巧题 | 训练优化判题：限定 epoch 内达到目标精度 | learning-hub: `tutorials/neural_network` | 待补充 |
+| 1 | CRISP-DM and basic data science concepts | Establish a pipeline baseline by comparing AsNumpy data processing on CPU and NPU | learning-hub: `tutorials/data_science` (pending launch) | Pending |
+| 2 | Data cleaning and feature engineering methods | Migrate the full ETL pipeline to an NPU and report speedup at each stage | learning-hub: `tutorials/asnumpy` | Pending |
+| 3 | Sources of bias and fairness metrics | Write a data ethics audit report covering risks, impacts, and mitigation | Industry data ethics case library (link pending) | Pending |
+| 4 | Chart selection and visualization pitfalls | Tell a data story with complete visualizations, insights, and recommendations | learning-hub: visualization chapter of `tutorials/data_science` (pending launch) | Pending |
+| 5 | Supervised and unsupervised learning and evaluation metrics | Compare CPU and NPU training speed and accuracy and recommend an acceleration approach | learning-hub: `tutorials/machine_learning` | Pending |
+| 6 | Neural network fundamentals and training techniques | Reach the target accuracy within the epoch limit | learning-hub: `tutorials/neural_network` | Pending |
 
-### 6.2 结业大作业（大作业）
+### 6.2 Capstone Project
 
-| 作业 | 档位 | 内容 | 考核点 |
+| Assignment | Status | Description | Grading criteria |
 |------|------|------|--------|
-| **结业大作业** | **必选** | 数据科学全流程项目：面向特定业务场景完成数据分析与建模项目 | 选题价值 20% ＋ 数据处理质量 20% ＋ 建模与分析 30% ＋ 可视化与报告 20% ＋ 展示答辩 10% |
+| **Capstone project** | **Required** | Complete an end-to-end data analysis and modeling project for a specific business scenario. | Topic relevance 20%, data processing quality 20%, modeling and analysis 30%, visualization and reporting 20%, presentation and defense 10% |
 
-**选题方向：**
+**Suggested project areas**
 
-| 方向 | 内容 |
+| Area | Example topics |
 |------|------|
-| 行业数据分析 | 金融风控分析、医疗数据分析、零售用户画像、制造质量分析 |
-| 数据产品开发 | 交互式数据仪表盘、数据可视化看板、数据 API 服务 |
-| 预测建模项目 | 销量预测、客户流失预测、异常检测、推荐系统原型 |
-| 数据伦理审计 | 针对特定数据集或模型的伦理审计与公平性评估 |
+| Industry data analysis | Financial risk analysis, healthcare data analysis, retail customer profiling, manufacturing quality analysis |
+| Data product development | Interactive data dashboards, visualization dashboards, data API services |
+| Predictive modeling | Sales forecasting, churn prediction, anomaly detection, recommender system prototypes |
+| Data ethics auditing | Ethical auditing and fairness assessment of a dataset or model |
 
 ---
 
-## 七、学习建议
+## 7. Study Guidance
 
-### 7.1 学习节奏
+### 7.1 Suggested Pace
 
-- **基础层（第 1 讲）**：建立数据科学全局认知与环境，重点掌握 Python 数据科学工具栈的基本操作
-- **数据层（第 2~3 讲）**：深入学习数据采集、预处理与伦理审计，这是数据科学的核心基础，决定了后续建模的质量
-- **呈现层（第 4 讲）**：学习数据可视化与故事讲述，培养将数据洞察有效传达给他人的能力
-- **建模层（第 5~6 讲）**：学习机器学习与神经网络建模，这是从数据分析到预测决策的关键环节
-- 每讲理论学习后立即完成对应实践；特别关注「改一行 import」的 NPU 加速体验，量化加速收益
+- **Foundations (Lecture 1)** — Set up the environment, understand the field as a whole, and learn the basic Python data science tools.
+- **Data (Lectures 2–3)** — Study data collection, preprocessing, and ethical auditing. This work determines the quality of later modeling.
+- **Presentation (Lecture 4)** — Learn visualization and storytelling to communicate data insights effectively.
+- **Modeling (Lectures 5–6)** — Use machine learning and neural networks to move from analysis to predictive decisions.
+- Complete the corresponding lab immediately after each lecture. Pay particular attention to the single-import migration to an NPU and measure the speedup.
 
-### 7.2 成功要素
+### 7.2 Keys to Success
 
-1. **数据层决定上限**：第 2~3 讲的数据质量工作直接决定第 5~6 讲建模效果，不要跳过清洗与审计
-2. **NPU 加速要量化**：每次「改一行 import」迁移都记录 CPU vs NPU 的性能对比数据，形成量化习惯
-3. **结业项目尽早选题**：建议第 4 周起选题，第 8 周完成数据采集与预处理，第 10~12 周完成建模与分析，第 13~14 周完成可视化与报告，第 15~16 周答辩
-4. **善用公开数据集**：Kaggle、UCI ML Repository 等公开数据集可用于练习与结业项目
-5. **数学不足不必畏难**：课程用直观方式解释核心概念，实践环节注重工程实现，遇到数学问题及时查阅资料
+1. **Invest in data quality**. The cleaning and auditing work in Lectures 2–3 directly affects modeling results in Lectures 5–6.
+2. **Measure NPU acceleration**. Record CPU and NPU performance after every single-import migration.
+3. **Choose a capstone topic early**. Select a topic in Week 4, finish collection and preprocessing in Week 8, complete modeling and analysis in Weeks 10–12, finish the visualizations and report in Weeks 13–14, and defend the project in Weeks 15–16.
+4. **Use public datasets**. Kaggle and the UCI Machine Learning Repository provide datasets for practice and capstone work.
+5. **Review mathematics as needed**. The course explains key ideas intuitively, and labs emphasize engineering implementation. Consult references when mathematical questions arise.
 
-### 7.3 后续学习路径
+### 7.3 Further Study
 
-完成本课程后，可根据兴趣选择深入方向：
+After completing the course, learners can pursue the following paths:
 
-| 方向 | 推荐路径 | 目标 |
+| Area | Recommended path | Goal |
 |------|---------|------|
-| **深度学习** | 衔接课程五《深度学习》：CNN/RNN/Transformer、目标检测、强化学习、生成模型 | 深度学习全栈能力 |
-| **NPU 加速深入** | AsNumpy 高级用法、torch_npu 迁移与性能调优 | 数据与训练全链路 NPU 加速 |
-| **数据工程** | ETL 平台、数据仓库、数据管线编排 | 数据工程师方向 |
-| **领域数据智能** | 衔接课程二《昇腾 AI 与复杂系统数据智能》 | 行业数据智能解决方案能力 |
+| **Deep learning** | Continue to Course 5, Deep Learning, covering CNNs, RNNs, Transformers, object detection, reinforcement learning, and generative models | End-to-end deep learning skills |
+| **Advanced NPU acceleration** | Advanced AsNumpy usage, torch_npu migration, and performance tuning | NPU acceleration across the data and training pipeline |
+| **Data engineering** | ETL platforms, data warehouses, and data pipeline orchestration | Data engineering skills |
+| **Domain-specific data intelligence** | Continue to Course 2, Ascend AI and Data Intelligence for Complex Systems | Develop data intelligence solutions for industry |
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Reading
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| scikit-learn / pandas / PyTorch 官方文档 | <https://scikit-learn.org>、<https://pandas.pydata.org>、<https://pytorch.org> | 数据科学工具栈学习 |
-| 公开数据集 | <https://www.kaggle.com>、<https://archive.ics.uci.edu> | 练习与结业项目数据来源 |
+| CANN community | <https://gitcode.com/cann> | Open-source CANN code and documentation |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN operator sample repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference implementations of operators across domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and notebook exercises for practical assignments |
+| Official scikit-learn, pandas, and PyTorch documentation | <https://scikit-learn.org>, <https://pandas.pydata.org>, <https://pytorch.org> | Learn the data science toolchain |
+| Public datasets | <https://www.kaggle.com>, <https://archive.ics.uci.edu> | Datasets for practice and capstone projects |

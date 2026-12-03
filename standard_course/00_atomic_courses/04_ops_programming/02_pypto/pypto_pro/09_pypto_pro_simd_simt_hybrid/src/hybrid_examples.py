@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 9 章：UB 协同、两 Kernel 紧凑化后处理和稳定 Top8。
+"""Chapter 9: UB collaboration, two-kernel compaction post-processing, and stable Top8.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. Only source and static checks were performed in this round; no on-device pass or performance conclusions yet.
 """
 
 import logging

@@ -1,98 +1,98 @@
-# CANNLab 云开发平台体验指南
+# Getting Started with the CANNLab Cloud Development Platform
 
 ---
 
-## 一、CANNLab简介
+## 1. About CANNLab
 
-CANNLab 是 CANN 社区推出的基于云开发者空间提供 NPU 算力资源的一站式云开发平台。平台面向 CANN 生态的算子开发、模型训练与推理、AI 应用开发等场景，为开发者提供开箱即用的云端开发环境。
+CANNLab is the CANN community's cloud development platform. It provides ready-to-use cloud developer workspaces with NPU compute for CANN operator development, model training and inference, and AI application development.
 
-开发者无需在本地安装 CANN 工具链，通过 GitCode 上的[ CANN 开源仓库入口](https://gitcode.com/org/cann/cannlab)即可进入平台，按需申请算力，使用 WebIDE 或本地 VSCode 远程连接进行开发。
+Open [CANNLab from the CANN open-source organization on GitCode](https://gitcode.com/org/cann/cannlab) to request compute as needed and connect through WebIDE or a local Visual Studio Code installation. The CANN toolchain runs in the cloud environment.
 
 ---
 
-## 二、使用CANNLab环境在线体验cann-learning-hub仓教程
+## 2. Run cann-learning-hub Tutorials in CANNLab
 
-### 2.1 前提条件
+### 2.1 Prerequisites
 
-**注册 GitCode 账号**
+**Register a GitCode account**
 
-1. 访问[ GitCode 官网](https://gitcode.com)
-2. 点击页面右上角 "注册" 按钮
-3. 选择注册方式：支持手机号、邮箱或微信注册
-4. 按提示完成注册流程
+1. Visit the [GitCode website](https://gitcode.com).
+2. Select **Register** (注册) in the upper-right corner.
+3. Choose a registration method: phone number, email, or WeChat.
+4. Follow the prompts to finish registration.
 
-**访问CANNLab环境**
+**Access CANNLab**
 
-- 如果您的开发习惯是在浏览器 IDE 中在线开发（如 Code Server），建议提前安装Chrome 浏览器。
-- 如果您的开发习惯是在本地 IDE 中进行开发（如 VSCode、Jetbrains），建议提前安装 VSCode。
+- For browser-based development, such as Code Server, install Chrome in advance.
+- For development from a local IDE, such as VS Code or a JetBrains IDE, the guide recommends installing VS Code.
 
-### 2.2 操作步骤
+### 2.2 Procedure
 
-#### 2.2.1 创建环境
+#### 2.2.1 Create an Environment
 
-1. 进入 CANN 开源组织 https://gitcode.com/cann
-2. 点击导航栏中的 **CANNLab**页签后，正式进入 CANNLab 主页。
+1. Open the CANN open-source organization at https://gitcode.com/cann.
+2. Select **CANNLab** in the navigation bar.
 
 <img src="./images/CANNLab_env_experience_guide/png1.png">
 
-3. 左侧导航栏切换到**我的环境**，点击**新建环境**可创建 NPU环境，
+3. Select **My Environments** (我的环境) in the left navigation, then **New Environment** (新建环境) to create an NPU environment.
 
 <img src="./images/CANNLab_env_experience_guide/png2.png">
 
-根据需要选择对应的 A2 或者 A3 环境，选择模板和 NPU 规格，这里以体验ascendc_operator_development课程为例，根据课程所需配置信息，创建 NPU 环境，规格配置如下：
+Choose an A2 or A3 environment, image template, and NPU specification based on the course requirements. For example, use the following settings for the ascendc_operator_development course:
 
-- **开发环境名称**：自行命名。
-- **处理器类型**：昇腾 NPU。
-- **模板名称**：`cann_9.0.0_py3.11-A2-arm`。
-- **规格**：`1*NPU 910B3 16vCPUs 32GiB`。
-- **预加载代码仓**
-	- **选择仓库**：`CANN/cann-learning-hub`
-	- **选择分支**：`master`
+- **Environment name**: Choose a name.
+- **Processor type**: Ascend NPU.
+- **Template**: `cann_9.0.0_py3.11-A2-arm`.
+- **Specification**: `1*NPU 910B3 16vCPUs 32GiB`.
+- **Preloaded repository**
+	- **Repository**: `CANN/cann-learning-hub`
+	- **Branch**: `master`
 
 <img src="./images/CANNLab_env_experience_guide/png3.png">
 <img src="./images/CANNLab_env_experience_guide/png4.png">
 
 
-> 注意：不同课程的规格配置可能会有所不同，开发者需要根据要体验的课程 `README.md` 中`在线体验环境`说明的规格参数配置并创建对应的 NPU 环境，否则可能会出现未知错误。
+> Note: Requirements vary by course. Use the specifications under **Online Environment** in the course's `README.md` to avoid configuration errors.
 
-环境创建完成后，NPU 环境会自动启动，可以在我的环境页面进行开机/关机/连接/CANN包升级/删除操作。
-> 注意：如果开机时提示资源不足，说明当前时间段使用人数较多，可稍后再尝试。
+The NPU environment starts automatically after creation. From **My Environments**, you can start, stop, connect to, or delete the environment, or upgrade its CANN packages.
+> Note: If startup reports insufficient resources, try again later when fewer users are active.
 
 <img src="./images/CANNLab_env_experience_guide/png5.png">
 
-#### 2.2.2 使用环境
+#### 2.2.2 Use the Environment
 
 <img src="./images/CANNLab_env_experience_guide/png6.png">
 
-环境创建成功后，点击 **"连接"**，选择一种连接方式：
+Once the environment is ready, select **Connect** (连接) and choose a connection method:
 
-|方式  |适用场景  |说明  |
+| Method | Use case | Requirements |
 |--|--|--|
-|WebIDE  |轻量开发、跨设备使用  |浏览器直接打开，无需安装任何软件  |
-|Visual Studio Code  |重度开发、习惯本地编辑器  |需安装连接云端开发环境的插件  |
+| WebIDE | Lightweight development or access from different devices | Opens directly in the browser. No software installation required. |
+| Visual Studio Code | Larger development tasks or a local-editor workflow | Requires an extension to connect to the cloud development environment. |
 
-##### 2.2.2.1WebIDE 连接
+##### 2.2.2.1 Connect Through WebIDE
 
-这里以 WebIDE 连接方式为例，展示如何使用环境体验cann-learning-hub仓课程：
-1. 点击 **"连接"** -> 选择 **"WebIDE"**
-2. 等待页面加载完成，即可进入浏览器内 IDE
-3. WebIDE 支持同时开启最多 3 个独立工作窗口，但不推荐开启多个工作窗口
-4. 连接成功后，可以看到整体界面类似 VS Code，支持源代码管理、扩展安装等操作，展示如下：
+The following steps use WebIDE to run a tutorial from cann-learning-hub:
+1. Select **Connect**, then **WebIDE**.
+2. Wait for the browser-based IDE to load.
+3. WebIDE supports up to three separate windows. Use one window where possible.
+4. Once connected, the interface resembles VS Code and supports source control and extension installation, as shown below:
 
 <img src="./images/CANNLab_env_experience_guide/png7.png">
 
-> 说明
-> - 目前支持 Chrome 浏览器
-> - 如遇到页面卡住或连接断开，可尝试关机再开机恢复实例
+> Notes
+> - Use Chrome to access WebIDE.
+> - If the page freezes or the connection drops, try stopping and restarting the instance.
 
-### 2.3 体验教程
+### 2.3 Run a Tutorial
 
-环境创建并连接成功后，即可打开仓库中的教程文件进行体验。下面以 `cann-learning-hub/tutorials/ascendc_operator_development/02_AscendC_basic/02.02_HelloWorld.ipynb` 为例：
+Once connected, open a tutorial from the repository. This walkthrough uses `cann-learning-hub/tutorials/ascendc_operator_development/02_AscendC_basic/02.02_HelloWorld.ipynb`:
 
-点击窗口左侧菜单栏中的 **资源管理器**，在仓库目录中找到并打开 **02.02_HelloWorld.ipynb** 教程文件。打开后，在 Notebook 右上角点击 **选择内核**，选择 Python Kernel，例如 **Python 3.11.4**：
+Open **Explorer** in the left sidebar and locate **02.02_HelloWorld.ipynb** in the repository. In the upper-right corner of the notebook, select **Select Kernel** and choose a Python kernel, such as **Python 3.11.4**:
 
 <img src="./images/CANNLab_env_experience_guide/png8.png">
 
-内核选择完成后，可以看到 Notebook 右上角已显示 **Python 3.11.4**。此时点击 code cell 左侧的运行按钮，即可正常执行单元格代码，code cell 执行成功后，页面会显示对应的运行结果：
+Once selected, **Python 3.11.4** appears in the notebook's upper-right corner. Select the run button to the left of a code cell. When execution succeeds, its output appears below the cell:
 
 <img src="./images/CANNLab_env_experience_guide/png9.png">

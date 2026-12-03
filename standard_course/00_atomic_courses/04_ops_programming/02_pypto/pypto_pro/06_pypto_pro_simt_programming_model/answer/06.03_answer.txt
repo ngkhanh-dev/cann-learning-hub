@@ -1,5 +1,5 @@
-06.03 课后练习答案
+06.03 Exercise Answers
 
-1. 256（8×8×4）；[0, 256)（块内按 X 维优先展开的线性编号，不含 Block 偏移）。
-2. A。入口函数带 max_threads 声明单块上限、不能被 SIMT 函数嵌套调用；B 是辅助函数特征；C 错误（pl.load 是外层 Kernel 的搬运接口，Tile 操作不能进 SIMT 函数——SIMT 只能通过 tile[row,col] 访问元素）。
-3. 参考答案：index = block_idx().x * 256 + thread_idx().x；2 个核各启动一个 256 线程 Block：核 0 覆盖 [0,256)，核 1 覆盖 [256,512)——共 512 线程处理 2048 元素？不够！需块内循环（每线程处理 4 个元素：index + k*512）或增大核数。此题的陷阱正是"线程数 ≠ 元素数"时需要网格跨步循环（grid-stride loop）。若 kernel[None, 8]（8 核 × 256 = 2048）则恰好一一对应、无空转。
+1. 256 (8×8×4); [0, 256) (linear thread index flattened in X-major order within the block, excluding the Block offset).
+2. A. The entry function carries max_threads to declare the per-block upper bound and cannot be called nested inside another SIMT function; B describes helper functions; C is incorrect (pl.load is a data movement interface for the outer Kernel, and Tile operations cannot be placed inside SIMT functions—SIMT functions can only access elements via tile[row, col]).
+3. Reference answer: index = block_idx().x * 256 + thread_idx().x. With 2 cores each launching a 256-thread Block, core 0 covers [0, 256) and core 1 covers [256, 512)—a total of 512 threads to process 2048 elements, which is insufficient! You need an intra-block loop (each thread processes 4 elements: index + k * 512) or more cores. The trap in this question is precisely that when "number of threads ≠ number of elements", a grid-stride loop is required. If launched with kernel[None, 8] (8 cores × 256 = 2048), there is an exact one-to-one mapping with no idle iterations.

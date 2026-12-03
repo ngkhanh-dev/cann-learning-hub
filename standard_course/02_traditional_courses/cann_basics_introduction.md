@@ -1,187 +1,187 @@
-# 传统课程 · CANN 基础介绍：课程大纲
+# Traditional Courses · Introduction to CANN: Course Syllabus
 
-> 本文件为「CANN 基础介绍」（传统课程清单·课程九）**单课程落地文件**；总规划见本目录 [README.md](./README.md)。
-> 课程定位：**独立的 CANN 入门课**（非学科融入课）——面向高校公共选修 / 新生研讨 / 企业入门培训；4 次上课 × 4 课时 ≈ 16 学时，每次上课完成两个 2 课时单元。
-> 开课成本：理论讲义、实践作业与 CANNJudge 作业**全部复用启航营两天营成熟素材**（见 [启航营（两天）大纲](../01_bootcamp/syllabus_two_days_bootcamp.md)），教师零改造即可开课。
-
----
-
-## 一、课程基本信息
-
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | CANN 基础介绍（Introduction to CANN） |
-| **课程类型** | 传统课程 · CANN 入门课（高校公共选修课 / 新生研讨课 / 企业入门培训） |
-| **学时安排** | 4 次上课 × 4 课时 ≈ 16 学时（理论 7h + 实践 7h + 结业作业 2h；建议每周 1 次课、4 课时连排，共 4 周完成；亦可集中为连续 2 个全天，或拆为 8 次 × 2 课时） |
-| **授课对象** | 零基础新入行者、对 NPU / AI 算子开发感兴趣的本科生与研究生、跨领域转型开发者 |
-| **先修要求** | Python/C/C++ 基础；了解Makefile/GIT操作等 |
-| **配套讲义** | 复用启航营两天营讲义 [two_days_course/](../01_bootcamp/two_days_course/)（7 份 PPT） |
-| **实践平台** | cann-learning-hub（教程型跟练 Notebook）＋ CANNJudge（判题型自动评测），实践与作业复用启航营两天营内容 |
-| **结业标准** | 独立完成矢量算子 `sigmoid` 开发并通过 CANNJudge 判题（必选作业）；学有余力完成 `add_rms_norm` 开发、PyTorch 接入与性能优化（可选作业） |
-
-> **与启航营的关系**：本课程与「启航营（8 次课）」内容完全同源（同为 8 个 2 课时单元、共约 16h、理论实践各半），区别仅在排课形态——本课程按「4 次上课 × 4 课时」组织，每次上课连排完成两个单元，适合学期内按周连排的传统学分课场景；结业体系与两天营一致。
+> This document is the **standalone course implementation syllabus** for *Introduction to CANN* (Traditional Courses Catalog · Course 9); see [README.md](./README.md) in this directory for the overall curriculum plan.
+> Course Positioning: **A standalone introductory CANN course** (not an embedded module within another discipline) — designed for university general electives, freshman seminars, and enterprise onboarding training; 4 sessions × 4 class hours ≈ 16 credit hours, with each session covering two 2-hour units.
+> Teaching Setup Cost: Lecture slides, hands-on labs, and CANNJudge assignments **fully reuse the mature materials from the Two-Day Launchpad Bootcamp** (see [Two-Day Launchpad Bootcamp Syllabus](../01_bootcamp/syllabus_two_days_bootcamp.md)), enabling instructors to launch the course with zero modification.
 
 ---
 
-## 二、课程目标与课程内容规划
+## 1. Basic Course Information
 
-### 2.1 课程目标
+| Item | Details |
+|------|---------|
+| **Course Name** | Introduction to CANN |
+| **Course Type** | Traditional Course · Introductory CANN Course (University General Elective / Freshman Seminar / Enterprise Onboarding Training) |
+| **Schedule & Hours** | 4 sessions × 4 class hours ≈ 16 credit hours (7h theory + 7h hands-on practice + 2h capstone project; recommended as 1 session/week with 4 consecutive class hours over 4 weeks; can also be delivered intensively over 2 consecutive full days, or split into 8 sessions × 2 class hours) |
+| **Target Audience** | Beginners with no prior NPU background, undergraduate and graduate students interested in NPU / AI operator development, and developers transitioning from other domains |
+| **Prerequisites** | Fundamentals of Python/C/C++; basic familiarity with Makefile and Git operations |
+| **Course Slides** | Reuses the Two-Day Launchpad Bootcamp slides [two_days_course/](../01_bootcamp/two_days_course/) (7 PPTX decks) |
+| **Hands-on Platform** | cann-learning-hub (guided tutorial Notebooks) + CANNJudge (automated online judge); labs and assignments reuse the Two-Day Launchpad Bootcamp materials |
+| **Completion Criteria** | Independently develop the vector operator `sigmoid` and pass CANNJudge evaluation (mandatory assignment); advanced learners may complete `add_rms_norm` development, PyTorch integration, and performance optimization (optional assignments) |
 
-本课程帮助学员熟悉了解 CANN 的架构，知道如何推理一个模型、如何基于 Ascend C 开发一个矢量算子，并了解如何进一步学习 CANN 相关内容。
-
-| 目标维度 | 达成要求 |
-|---------|---------|
-| **知识目标** | ① 了解昇腾 AI 产业生态与 CANN 软件栈分层架构；② 掌握大模型部署推理与推理优化基本方法；③ 理解 Ascend C SIMD 编程模型与矢量算子开发流程；④ 了解算子接入 PyTorch 的方法与 CANNBot 智能开发模式 |
-| **能力目标** | ① 能在 NPU 上完成大模型部署与推理；② 能独立开发矢量算子（`sigmoid` 等）并通过判题；③ 能将算子接入 PyTorch 框架（进阶）；④ 能通过持续优化提升推理模型性能（进阶） |
-| **素养目标** | 建立异构计算思维与「硬件-软件协同」意识，具备独立查阅 CANN 官方文档与社区资源的能力 |
-
-### 2.2 结业能力画像
-
-完成本课程后，学员将能够：
-
-- **说清楚**：昇腾 AI 生态与 CANN 软件栈的分层关系，NPU 与 GPU 在架构上的核心差异；Ascend C SIMD 基本编程模型；
-- **跑起来**：在 NPU 环境中完成大模型推理部署，并使用基础优化手段提升推理性能；
-- **写得出**：使用 Ascend C 独立开发一个矢量算子，完成从编码、编译到调试的全流程；
-- **接得进**：将自定义算子接入 PyTorch 框架，实现端到端模型推理（进阶）。
-
-### 2.3 课程内容规划
-
-| 模块 | 课次·单元 | 核心内容 | 关键产出 |
-|------|----------|---------|---------|
-| 生态与架构认知 | 第 1 次·单元 1 | 昇腾生态全景；CANN 分层架构；NPU vs GPU 架构差异 | CANN 全栈认知 + NPU 初体验 |
-| 大模型部署与推理 | 第 1 次·单元 2 | CANN 推理工具链与部署流程 | Qwen3-1.7B 基线推理跑通 |
-| 大模型推理优化 | 第 2 次·单元 3~4 | 量化 / 算子融合 / 图模式 / KV Cache；Profiling 瓶颈定位（先理论后实践） | 推理优化 A/B 实践 |
-| Ascend C 矢量算子开发 | 第 3 次·单元 5~6 | SIMD 编程模型；矢量算子开发全流程（先理论后实践） | Add / Softmax 算子独立实现 |
-| 框架接入与智能开发 | 第 4 次·单元 7 | 算子接入 PyTorch；CANNBot 智能开发 | 单算子 PyTorch 调用 + CANNBot 体验 |
-| 结业冲刺 | 第 4 次·单元 8 | 结业作业开发与展示 | 结业算子 `sigmoid` 判题通过 |
+> **Relationship to the Launchpad Bootcamp**: This course shares the exact same content source as the *Launchpad Bootcamp (8 Sessions)* (both consist of eight 2-hour units, ~16h total, split evenly between theory and hands-on practice). The only difference is scheduling format — this course is organized as "4 sessions × 4 class hours," completing two units per session, making it ideal for semester-long weekly credit-bearing courses; the capstone evaluation system matches the Two-Day Bootcamp.
 
 ---
 
-## 三、前置内容
+## 2. Course Objectives & Curriculum Design
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Course Objectives
 
-| 类别 | 要求 |
-|------|------|
-| 编程语言 | Python / C / C++ 基础语法（变量、循环、函数、指针与内存概念） |
-| 系统操作 | Linux 命令行基本操作（目录 / 文件 / 权限 / 进程） |
-| 工程工具 | Makefile 基本规则；GIT clone / commit / push 基本操作 |
+This course helps learners understand the CANN architecture, learn how to run model inference, develop a vector operator using Ascend C, and navigate further learning paths in the CANN ecosystem.
 
-### 3.2 领域前置（建议完成）
+| Dimension | Expected Outcomes |
+|-----------|-------------------|
+| **Knowledge Objectives** | ① Understand the Ascend AI industry ecosystem and the layered architecture of the CANN software stack; ② Master fundamental methods for LLM inference deployment and optimization; ③ Understand the Ascend C SIMD programming model and the end-to-end vector operator development workflow; ④ Understand how to integrate custom operators into PyTorch and leverage the CANNBot intelligent development workflow |
+| **Skill Objectives** | ① Deploy and run LLM inference on an NPU; ② Independently develop vector operators (e.g., `sigmoid`) and pass automated judge verification; ③ Integrate custom operators into the PyTorch framework (advanced); ④ Continuously optimize inference model performance (advanced) |
+| **Competency Objectives** | Cultivate heterogeneous computing thinking and hardware-software co-design awareness, and develop the ability to independently consult official CANN documentation and community resources |
 
-- 建议课前预习 [cann-learning-hub 快速入门](../../quick_start) 的 `cann_basics` 章节（AI 基础概念、NPU 硬件架构、CANN 软件栈）；
-- 有 PyTorch 模型训练 / 推理使用经验更佳（单元 2~4 大模型部署推理与优化、单元 7 算子接入 PyTorch 会直接涉及）。
+### 2.2 Graduate Competency Profile
 
-### 3.3 环境前置
+Upon completing this course, learners will be able to:
 
-- **在线环境（推荐）**：CANNLab 云端开发环境（cann_9.0.0 py3.11-A3-arm），浏览器访问即可；
-- **本地环境（可选）**：已部署 CANN 9.0.0+ 的昇腾开发环境（Atlas A2/A3 训练/推理系列）；大模型推理实践需较大显存，建议 A3 及以上环境。
+- **Explain clearly**: The layered relationship between the Ascend AI ecosystem and the CANN software stack, core architectural differences between NPUs and GPUs, and the basic Ascend C SIMD programming model;
+- **Run smoothly**: Deploy LLM inference in an NPU environment and apply fundamental optimization techniques to improve inference performance;
+- **Implement independently**: Develop a vector operator from scratch using Ascend C, covering the full workflow from coding and compilation to debugging;
+- **Integrate seamlessly**: Integrate custom operators into the PyTorch framework for end-to-end model inference (advanced).
 
----
+### 2.3 Curriculum Structure
 
-## 四、教学安排与理论讲义（PPT）（4 次上课，每次 4 课时）
-
-| 课次 | 单元 | 主题 | 内容要点 | 形式与学时 | 教材PPT |
-|------|------|------|---------|-----------|------|
-| **第 1 次** | 单元 1 | 昇腾 AI 产业生态与 CANN 架构基础 | 昇腾生态全景；CANN 分层架构；NPU/GPU 差异；开发者资源导航 | 1h 理论 + 1h 实践 | [PPT](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics_light.pptx) |
-| **第 1 次** | 单元 2 | 基于 CANN 如何部署和推理大模型 | CANN 推理工具链；ATC 模型转换；基线推理流程 | 1h 理论 + 1h 实践 | [PPT](../01_bootcamp/two_days_course/02_llm_deployment_and_inference_with_cann_1h.pptx) |
-| **第 2 次** | 单元 3 | 基于 CANN 的大模型推理优化与最佳实践（理论） | 量化 / 算子融合 / 图模式 / KV Cache；Profiling 瓶颈定位 | 2h 理论 | [PPT](../01_bootcamp/two_days_course/03_llm_training_and_inference_optimization_overview_with_cann_2h.pptx) |
-| **第 2 次** | 单元 4 | 基于 CANN 的大模型推理优化与最佳实践（实践） | Profiling 采集与分析；量化 / 融合 / 图模式等优化手段 A/B 验证 | 2h 实践 | 复用单元 3 讲义（无新增 PPT） |
-| **第 3 次** | 单元 5 | Ascend C SIMD 编程模型与矢量算子开发（理论） | 异构计算与 SIMD 编程模型；核函数 / Tiling / 流水；矢量算子开发全流程；推理算子场景 | 2h 理论 | [PPT](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3_ascend_c_simd_vector_operator_development.pptx) |
-| **第 3 次** | 单元 6 | Ascend C SIMD 编程模型与矢量算子开发（实践） | HelloWorld → Add 算子跟练 → 变体改造 → Softmax 独立实现 | 2h 实践 | 复用单元 5 讲义（无新增 PPT） |
-| **第 4 次** | 单元 7 | Ascend C 算子如何接入 PyTorch ＋ 基于 CANNBot 的 Ascend C 算子开发介绍 | 算子注册与单算子调用（Kernel 直调）；CANNBot 功能与辅助开发 | 1h 理论 + 1h 实践 | [PPT1](../01_bootcamp/two_days_course/05_a2a3_ascend_c_operator_pytorch_single_operator_call_0.5h.pptx)、[PPT2](../01_bootcamp/two_days_course/05_cannbot_highlights_open_source_community_edition_0.5h.pptx) |
-| **第 4 次** | 单元 8 | 结业作业 | 结业要求解读；作业冲刺与成果展示 | 2h（结业冲刺） | 结业作业说明参考 [PPT](../01_bootcamp/two_days_course/06_a2a3_two_day_bootcamp_final_project.pptx) |
-
-> **关键节点说明：**
-> - 每次上课（4 课时）完成两个 2 课时单元；第 2、3 次为「理论单元 → 实践单元」配对排布，同次课内先讲后练；
-> - 单元 1/2/7 为「理论 + 实践」一体单元（课内先讲后练）；单元 7 由两个 0.5h 主题（PyTorch 接入 + CANNBot）组成，实践各半；
-> - 单元 6 矢量算子实践与单元 2~4 推理实践形成呼应（算子支撑推理模型优化）；
-> - 单元 8 结业作业 2 课时，可借助 CANNBot 辅助开发与调试，未完成部分可课后补交；
-> - 排课灵活：按周 1 次 × 4 周（默认）、集中 2 个全天（退化为两天营节奏）、拆为 8 次 × 2 课时（即启航营 8 次课版）均可，单元边界即拆分边界。
+| Module | Session · Unit | Core Content | Key Deliverable |
+|--------|----------------|--------------|-----------------|
+| Ecosystem & Architecture Foundations | Session 1 · Unit 1 | Ascend ecosystem overview; CANN layered architecture; NPU vs. GPU architectural differences | Full-stack CANN understanding + first NPU hands-on experience |
+| LLM Deployment & Inference | Session 1 · Unit 2 | CANN inference toolchain and deployment workflow | Baseline Qwen3-1.7B inference running end-to-end |
+| LLM Inference Optimization | Session 2 · Units 3–4 | Quantization / operator fusion / graph mode / KV Cache; Profiling bottleneck identification (theory followed by practice) | Inference optimization A/B lab |
+| Ascend C Vector Operator Development | Session 3 · Units 5–6 | SIMD programming model; end-to-end vector operator development workflow (theory followed by practice) | Independent implementation of Add / Softmax operators |
+| Framework Integration & Intelligent Development | Session 4 · Unit 7 | Integrating operators into PyTorch; CANNBot intelligent development | Single-operator PyTorch invocation + CANNBot hands-on experience |
+| Capstone Sprint | Session 4 · Unit 8 | Capstone project development and presentation | Passing CANNJudge for the capstone `sigmoid` operator |
 
 ---
 
-## 五、每节课的实践内容（复用启航营实践，CANN-Learning-Hub 承载）
+## 3. Prerequisites
 
-> 每个单元实践由 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) 的跟练 Notebook 承载，与理论内容配对（各 1~2h），内容与启航营两天营实践作业一致。
+### 3.1 Technical Prerequisites (Required)
 
-| 课次 | 单元 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
-|------|------|---------|---------|------------------------------|
-| 第 1 次 | 单元 1 | NPU 环境初体验 | 跑通 PyTorch NPU HelloWorld + MNIST 单 epoch 训练 | `quick_start/cann_basics/` |
-| 第 1 次 | 单元 2 | 大模型基线推理 | Qwen3-1.7B 部署与基线推理跑通 | `tutorials/llm_inference/qwen3_1.7B` |
-| 第 2 次 | 单元 3 | 推理优化方法演示（理论课内嵌） | 讲师演示 Profiling 采集与瓶颈定位，学员课后可预跑对应 Notebook | `tutorials/llm_inference/qwen3_1.7B` |
-| 第 2 次 | 单元 4 | 推理优化实践 | Profiling 采集 + 量化 / 融合 / 图模式等优化手段验证 | `tutorials/llm_inference/qwen3_1.7B` |
-| 第 3 次 | 单元 5 | 矢量算子开发演示（理论课内嵌） | 讲师演示 HelloWorld → Add 核函数开发流程，学员课后可预跑 | `tutorials/ascendc_operator_development_light/01_basic_overview`、`tutorials/ascendc_operator_development_light/02_AscendC_basic` |
-| 第 3 次 | 单元 6 | 矢量算子开发实践 | Add 算子跟练 → 变体改造 → Softmax 独立实现 | `tutorials/ascendc_operator_development_light/02_AscendC_basic` |
-| 第 4 次 | 单元 7 | 算子接入与智能开发 | 自定义算子 PyTorch 注册与调用（Kernel 直调）；CANNBot 生成算子并对比 | `tutorials/ascendc_operator_development_light/02_AscendC_basic`（2.7 PyTorch 框架下 Kernel 直调）、`tutorials/CANNBot` |
-| 第 4 次 | 单元 8 | 结业作业冲刺 | `sigmoid` 等结业算子开发、集成与展示（判题由 CANNJudge 承载，见第六章） | — |
+| Category | Requirements |
+|----------|--------------|
+| Programming Languages | Basic Python / C / C++ syntax (variables, loops, functions, pointers, and memory concepts) |
+| Operating System | Basic Linux command-line operations (directories, files, permissions, processes) |
+| Engineering Tools | Basic Makefile rules; basic Git operations (`clone`, `commit`, `push`) |
 
-> **实践目录说明：** 「实践路径」列为 [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) 教程仓（本仓库）`quick_start/`、`tutorials/` 下的实际教程目录，进入对应目录即可跟练 Notebook。
+### 3.2 Domain Prerequisites (Recommended)
 
----
+- Pre-read the `cann_basics` section of [cann-learning-hub Quick Start](../../quick_start) before class (AI fundamentals, NPU hardware architecture, CANN software stack);
+- Prior experience with PyTorch model training or inference is beneficial (directly relevant to Units 2–4 on LLM deployment/optimization and Unit 7 on PyTorch operator integration).
 
-## 六、课后习题与作业（复用启航营作业，CANNJudge 承载）
+### 3.3 Environment Prerequisites
 
-> 课后习题用于每个单元结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。作业内容与启航营两天营一致。**当前各单元课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各单元缺失状态见 6.1「CANNJudge 链接」列）。
-
-### 6.1 每单元课后习题与小作业
-
-> 「作业参考资源」列基于各单元内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
-
-| 课次 | 单元 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
-|------|------|------------------------------|------------------------|-------------|---------------|
-| 第 1 次 | 单元 1 | PyTorch NPU 入门练习 | torch.matmul 调用实验 | torch API链接 | 待补充CANN Judge链接 |
-| 第 1 次 | 单元 2 | CANN 部署推理流程概念题 | — | — | — |
-| 第 2 次 | 单元 3~4 | 推理优化手段配对题（场景 → 优化手段） | — | — | — |
-| 第 3 次 | 单元 5~6 | Ascend C 矢量算子 | SIMD Hello World 和 Add 算子快速入门、Softmax 进阶 | `01_simd_cpp_api/00_introduction` | 待补充CANN Judge链接 |
-| 第 4 次 | 单元 7 | Ascend C 单算子接入 PyTorch | Add、Softmax 单算子接入 PyTorch；Ascend C 算子入图实践 | `01_simd_cpp_api/02_features/00_framework/00_pytorch`、`01_simd_cpp_api/02_features/00_framework/04_aclgraph`、`01_simd_cpp_api/02_features/00_framework/03_ge` | 待补充 |
-| 第 4 次 | 单元 8 | —（结业冲刺） | —（进入结业大作业） | — | — |
-
-### 6.2 结业大作业（四档）
-
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| **作业 1** | **必选** | 开发矢量算子 **`sigmoid`** | CANNJudge 判题通过（正确性门禁：多形状/多类型/精度达标） |
-| **作业 2** | 可选 | 开发矢量算子 **`add_rms_norm`**（x + bias → RMSNorm → 输出，**仅需支持 Qwen3-1.7B 模型**） | CANNJudge 判题通过 |
-| **作业 3** | 可选 | 将 `add_rms_norm` 算子**接入 PyTorch Qwen3-1.7B 模型** | 单算子调用正确性 + 端到端模型验证 |
-| **作业 4** | 可选 | **持续优化** `add_rms_norm` 算子，优化推理模型性能 | 性能提升幅度 + 优化路径说明（VF粒度/双发射/访存/融合等） |
-
-### 6.3 考核建议（参考，具体由任课教师确定）
-
-| 考核项 | 占比 | 说明 |
-|--------|------|------|
-| 课堂 / 每单元实践 | 30% | 出勤 + 课堂跟练完成情况（第 1~7 单元实践产出） |
-| 结业作业 | 70% | 必选作业 1（`sigmoid` 判题通过）占 50% + 可选作业 2~4 加分最高 20% |
-| 合计 | 100% + 20% 加分 | 超出基线性能或完成多项可选作业可获加分 |
+- **Cloud Environment (Recommended)**: CANNLab cloud development environment (`cann_9.0.0 py3.11-A3-arm`), accessible directly via web browser;
+- **Local Environment (Optional)**: An Ascend development environment with CANN 9.0.0+ deployed (Atlas A2/A3 training/inference series); LLM inference labs require substantial device memory, so an A3 or higher environment is recommended.
 
 ---
 
-## 七、学习建议
+## 4. Teaching Schedule & Lecture Slides (PPT) (4 Sessions, 4 Class Hours Each)
 
-- **第 1 次「听懂 + 跟练」**：重点是理解概念、跑通示例，不追求独立实现；先建立昇腾/CANN 整体认知，再跑通 NPU 环境体验与大模型基线推理。
-- **第 2~3 次「先理论后实践」**：每次上课前半程理论（推理优化方法 / SIMD 编程模型）、后半程上机实践；理论环节注意记录方法清单与代码骨架，实践环节从跟练 Add 过渡到独立实现 Softmax，通过 CANNJudge 即时反馈快速迭代。
-- **第 4 次「接入 + 冲刺」**：上半场掌握算子接入 PyTorch 的基本方法（单算子调用 / 入图），体验 CANNBot 智能开发范式为结业提效；下半场结业冲刺，优先完成必选作业 `sigmoid` 判题通过，学有余力依次冲刺 `add_rms_norm` 开发、PyTorch 集成与性能优化。
-- **课次间隔巩固**：按周排课时，两次上课之间务必完成课后习题与实践 Notebook 预跑，下次课实践环节才能跟上节奏。
-- **成功要素**：动手优先（每个实践必须亲手完成）；善用工具（CANNJudge 即时反馈 + CANNBot 辅助开发与调试）；数据驱动（性能优化基于测量数据，记录每次改动收益）；同伴互助（结业展示互评）；文档查阅（养成查阅官方文档习惯）。
-- **学有余力**完成可选作业可作为启航营两周营/四周营（或《AI 计算与神经网络计算架构实践》系统课）先修凭证，后续可深入算子开发（矩阵/融合/极致性能）、框架集成（TorchAir/AclGraph）、推理优化（KV Cache/量化/服务部署）或系统架构（NPU 架构/超节点互联）方向。
+| Session | Unit | Topic | Key Topics | Format & Hours | Lecture Slides |
+|---------|------|-------|------------|----------------|----------------|
+| **Session 1** | Unit 1 | Ascend AI Industry Ecosystem & CANN Architecture Basics | Ascend ecosystem overview; CANN layered architecture; NPU vs. GPU differences; developer resource navigation | 1h theory + 1h lab | [PPT](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics_light.pptx) |
+| **Session 1** | Unit 2 | Deploying and Running LLM Inference on CANN | CANN inference toolchain; ATC model conversion; baseline inference workflow | 1h theory + 1h lab | [PPT](../01_bootcamp/two_days_course/02_llm_deployment_and_inference_with_cann_1h.pptx) |
+| **Session 2** | Unit 3 | LLM Inference Optimization & Best Practices on CANN (Theory) | Quantization / operator fusion / graph mode / KV Cache; Profiling bottleneck identification | 2h theory | [PPT](../01_bootcamp/two_days_course/03_llm_training_and_inference_optimization_overview_with_cann_2h.pptx) |
+| **Session 2** | Unit 4 | LLM Inference Optimization & Best Practices on CANN (Lab) | Profiling data collection and analysis; A/B verification of quantization, fusion, graph mode, and other optimizations | 2h lab | Reuses Unit 3 slides (no new PPT) |
+| **Session 3** | Unit 5 | Ascend C SIMD Programming Model & Vector Operator Development (Theory) | Heterogeneous computing and SIMD programming model; kernel functions / tiling / pipelines; end-to-end vector operator development; inference operator scenarios | 2h theory | [PPT](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3_ascend_c_simd_vector_operator_development.pptx) |
+| **Session 3** | Unit 6 | Ascend C SIMD Programming Model & Vector Operator Development (Lab) | HelloWorld → Guided Add operator → Variant modification → Independent Softmax implementation | 2h lab | Reuses Unit 5 slides (no new PPT) |
+| **Session 4** | Unit 7 | Integrating Ascend C Operators into PyTorch + CANNBot-Assisted Ascend C Operator Development | Operator registration and single-operator invocation (direct kernel call); CANNBot capabilities and assisted development | 1h theory + 1h lab | [PPT1](../01_bootcamp/two_days_course/05_a2a3_ascend_c_operator_pytorch_single_operator_call_0.5h.pptx), [PPT2](../01_bootcamp/two_days_course/05_cannbot_highlights_open_source_community_edition_0.5h.pptx) |
+| **Session 4** | Unit 8 | Capstone Project | Capstone requirements walkthrough; project sprint and result showcase | 2h (capstone sprint) | See capstone project guide [PPT](../01_bootcamp/two_days_course/06_a2a3_two_day_bootcamp_final_project.pptx) |
+
+> **Key Scheduling Notes:**
+> - Each session (4 class hours) covers two 2-hour units; Sessions 2 and 3 pair a "theory unit → lab unit" back-to-back within the same session;
+> - Units 1, 2, and 7 are integrated "theory + lab" units (lecture followed by hands-on practice within the unit); Unit 7 consists of two 0.5h topics (PyTorch integration + CANNBot) with equal hands-on time for each;
+> - The Unit 6 vector operator lab connects directly back to the Units 2–4 inference labs (custom operators underpin inference model optimization);
+> - Unit 8 allocates 2 class hours for the capstone sprint; learners may use CANNBot to assist with development and debugging, and submit any unfinished parts after class;
+> - Flexible scheduling: weekly 1 session × 4 weeks (default), intensive 2 full days (matching the Two-Day Bootcamp cadence), or split into 8 sessions × 2 class hours (matching the 8-session Launchpad Bootcamp), with unit boundaries serving as natural split points.
 
 ---
 
-## 八、进一步学习参考
+## 5. Per-Session Hands-on Labs (Reusing Bootcamp Labs, Hosted on CANN-Learning-Hub)
 
-### 8.1 进阶学习路径
+> Each unit's lab is delivered via guided Notebooks in [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/), paired with the corresponding theory unit (1–2h each) and matching the Two-Day Launchpad Bootcamp labs.
 
-- **矩阵算子编程**：学习 A2/A3 矩阵算子编程（对应启航营两周营矩阵算子讲次）；
-- **融合算子编程**：学习 A2/A3 融合算子编程；
-- **调试调优最佳实践**：学习 Ascend C 矢量、矩阵、融合算子调试调优最佳实践；
-- **下一代平台**：学习 Ascend 950 Ascend C 算子编程以及进一步性能优化。
+| Session | Unit | Lab Topic | Lab Content | Tutorial Path (cann-learning-hub) |
+|---------|------|-----------|-------------|-----------------------------------|
+| Session 1 | Unit 1 | First Experience with NPU Environment | Run PyTorch NPU HelloWorld + single-epoch MNIST training | `quick_start/cann_basics/` |
+| Session 1 | Unit 2 | LLM Baseline Inference | Deploy Qwen3-1.7B and run baseline inference | `tutorials/llm_inference/qwen3_1.7B` |
+| Session 2 | Unit 3 | Inference Optimization Demo (Embedded in Lecture) | Instructor demonstrates Profiling collection and bottleneck identification; students may pre-run the Notebook after class | `tutorials/llm_inference/qwen3_1.7B` |
+| Session 2 | Unit 4 | Inference Optimization Lab | Profiling collection + verification of quantization, fusion, graph mode, and related optimizations | `tutorials/llm_inference/qwen3_1.7B` |
+| Session 3 | Unit 5 | Vector Operator Development Demo (Embedded in Lecture) | Instructor demonstrates HelloWorld → Add kernel development workflow; students may pre-run after class | `tutorials/ascendc_operator_development_light/01_basic_overview`, `tutorials/ascendc_operator_development_light/02_AscendC_basic` |
+| Session 3 | Unit 6 | Vector Operator Development Lab | Guided Add operator → Variant modification → Independent Softmax implementation | `tutorials/ascendc_operator_development_light/02_AscendC_basic` |
+| Session 4 | Unit 7 | Operator Integration & Intelligent Development | Register and invoke custom operators in PyTorch (direct kernel call); generate and compare operators using CANNBot | `tutorials/ascendc_operator_development_light/02_AscendC_basic` (2.7 Direct Kernel Call in PyTorch), `tutorials/CANNBot` |
+| Session 4 | Unit 8 | Capstone Project Sprint | Develop, integrate, and present capstone operators such as `sigmoid` (evaluated on CANNJudge; see Section 6) | — |
 
-### 8.2 学习资源
+> **Lab Directory Note:** The "Tutorial Path" column points to actual directories under `quick_start/` and `tutorials/` in the [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) repository (this repo). Open the corresponding directory to run the guided Notebooks.
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（对标 / 参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（本课程实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+---
+
+## 6. Exercises & Assignments (Reusing Bootcamp Assignments, Hosted on CANNJudge)
+
+> After-class exercises provide immediate reinforcement after each unit (online quiz bank / auto-judge), mini-assignments validate hands-on deliverables (auto-judged: Easy = guided run / Medium = variant modification / Hard = independent implementation), and the capstone project serves as the final course deliverable. All assignments match the Two-Day Launchpad Bootcamp. **CANNJudge links for unit exercises, mini-assignments, and capstone judge problems are currently pending** and will be added once the platform goes live (see the "CANNJudge Link" column in Section 6.1).
+
+### 6.1 Unit Exercises & Mini-Assignments
+
+> The "Reference Resources" column lists specific reference sources per unit and **does not reside in a single repository**: unprefixed relative paths refer to the `examples/` directory of the CANN `asc-devkit` repository (<https://gitcode.com/cann/asc-devkit/tree/master/examples>, primarily operator development assignments); paths prefixed with `learning-hub:` refer to the `cann-learning-hub` repository (<https://gitcode.com/cann/cann-learning-hub/>, primarily training/inference, toolchain, and tutorial assignments); assignments with no reference resource are marked `—`.
+
+| Session | Unit | Exercises (CANNJudge Question Bank) | Mini-Assignment (CANNJudge Auto-Judge) | Reference Resources | CANNJudge Link |
+|---------|------|-------------------------------------|----------------------------------------|---------------------|----------------|
+| Session 1 | Unit 1 | PyTorch NPU introductory exercises | `torch.matmul` invocation lab | PyTorch API docs link | Pending CANNJudge link |
+| Session 1 | Unit 2 | Conceptual questions on CANN deployment & inference workflow | — | — | — |
+| Session 2 | Units 3–4 | Inference optimization matching quiz (scenario → optimization technique) | — | — | — |
+| Session 3 | Units 5–6 | Ascend C vector operators | SIMD Hello World & Add operator quick start; Softmax advanced lab | `01_simd_cpp_api/00_introduction` | Pending CANNJudge link |
+| Session 4 | Unit 7 | Ascend C single-operator PyTorch integration | Integrate Add & Softmax single operators into PyTorch; Ascend C operator graph-capture lab | `01_simd_cpp_api/02_features/00_framework/00_pytorch`, `01_simd_cpp_api/02_features/00_framework/04_aclgraph`, `01_simd_cpp_api/02_features/00_framework/03_ge` | Pending |
+| Session 4 | Unit 8 | — (Capstone sprint) | — (Proceed to capstone project) | — | — |
+
+### 6.2 Capstone Project (Four Tiers)
+
+| Task | Tier | Description | Evaluation Criteria |
+|------|------|-------------|---------------------|
+| **Task 1** | **Mandatory** | Develop the vector operator **`sigmoid`** | Pass CANNJudge evaluation (correctness gate: multi-shape, multi-dtype, accuracy verified) |
+| **Task 2** | Optional | Develop the vector operator **`add_rms_norm`** (`x + bias → RMSNorm → output`, **only required to support the Qwen3-1.7B model**) | Pass CANNJudge evaluation |
+| **Task 3** | Optional | **Integrate** the `add_rms_norm` operator **into the PyTorch Qwen3-1.7B model** | Single-operator correctness + end-to-end model verification |
+| **Task 4** | Optional | **Continuously optimize** the `add_rms_norm` operator to improve inference model performance | Performance speedup + optimization rationale (VF granularity / dual-issue / memory access / fusion, etc.) |
+
+### 6.3 Assessment Rubric (Suggested; Subject to Instructor Discretion)
+
+| Component | Weight | Description |
+|-----------|--------|-------------|
+| Class Participation & Unit Labs | 30% | Attendance + completion of guided labs (Units 1–7 deliverables) |
+| Capstone Project | 70% | Mandatory Task 1 (`sigmoid` passing CANNJudge) accounts for 50% + up to 20% bonus for Optional Tasks 2–4 |
+| Total | 100% + 20% Bonus | Exceeding baseline performance or completing multiple optional tasks earns bonus credit |
+
+---
+
+## 7. Study Recommendations
+
+- **Session 1 ("Understand + Follow Along")**: Focus on grasping core concepts and running examples rather than implementing from scratch; build a holistic understanding of Ascend/CANN first, then complete the NPU environment walkthrough and baseline LLM inference.
+- **Sessions 2–3 ("Theory First, Practice Second")**: The first half of each session covers theory (inference optimization techniques / SIMD programming model) and the second half is hands-on practice; during lectures, record the optimization checklist and code skeleton, and in labs progress from guided Add to independent Softmax, iterating quickly via CANNJudge instant feedback.
+- **Session 4 ("Integration + Sprint")**: In the first half, master basic PyTorch operator integration (single-operator call / graph capture) and experience the CANNBot intelligent development paradigm to accelerate capstone delivery; in the second half, prioritize passing CANNJudge on the mandatory `sigmoid` task, then tackle `add_rms_norm` development, PyTorch integration, and performance optimization as time permits.
+- **Between-Session Consolidation**: When scheduled weekly, be sure to complete the unit exercises and pre-run the lab Notebooks between sessions so you can keep pace during the next lab.
+- **Keys to Success**: Hands-on first (complete every lab yourself); leverage tools effectively (CANNJudge instant feedback + CANNBot for assisted coding and debugging); data-driven optimization (base every performance tweak on measured profiling data and log each gain); peer learning (capstone showcase and peer review); documentation habit (regularly consult official CANN documentation).
+- **For Advanced Learners**: Completing the optional tasks serves as a prerequisite credential for the Two-Week / Four-Week Launchpad Bootcamp (or the systematic *AI Computing & Neural Network Architecture Practice* course), opening paths into advanced operator development (matrix / fused / extreme-performance operators), framework integration (TorchAir / AclGraph), inference optimization (KV Cache / quantization / serving deployment), or system architecture (NPU architecture / supernode interconnects).
+
+---
+
+## 8. Further Learning Resources
+
+### 8.1 Advanced Learning Path
+
+- **Matrix Operator Programming**: Study A2/A3 matrix operator programming (corresponding to the matrix operator modules in the Two-Week Launchpad Bootcamp);
+- **Fused Operator Programming**: Study A2/A3 fused operator programming;
+- **Debugging & Tuning Best Practices**: Study Ascend C debugging and performance tuning best practices for vector, matrix, and fused operators;
+- **Next-Generation Platform**: Study Ascend C operator programming and advanced performance optimization on Ascend 950.
+
+### 8.2 Reference Materials
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| Ascend C API Implementation & Examples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, and reference operator implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator sample implementations (benchmarks / references) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (primary lab platform for this course) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Textbook on heterogeneous parallel programming |

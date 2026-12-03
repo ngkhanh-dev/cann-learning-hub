@@ -1,6 +1,6 @@
-07.05 客观题答案
+07.05 Objective Question Answers
 
-1. 索引表（indices，运行时值）；写目标重复导致未定义结果。
-2. B。
-3. 错。读改写竞争丢更新，需 atomic_add。
-4. B、C。make_tile_group（Tile 创建）与动态 GM Shape 均不支持；atomic_add 与 syncthreads 是 SIMT 内合法接口。
+1. Index table (indices, runtime values); duplicate write targets lead to undefined results.
+2. B.
+3. False. Read-modify-write races cause lost updates; atomic_add is required.
+4. B, C. Both make_tile_group (Tile creation) and dynamic GM shapes are unsupported; atomic_add and syncthreads are valid APIs within SIMT.

@@ -1,3 +1,3 @@
-# 3.3 通信算子库（L3-06~07，共 2 门 ＋ 2 门规划外补充）
+# 3.3 Communication Operator Library (L3-06~07, 2 Courses + 2 Unplanned Supplements)
 
-> 子方向课件素材目录：课程大纲见 [总纲](../../README.md) 3.3 节，目录规划见 [directory.md](../../directory.md)（含规划外补充：HiXL 单边通信库开发、MC2 融合算子开发）；课程文件（Notebook）按规划落位于 `tutorials/`，本目录存放该方向配套课件素材。
+> Sub-track courseware material directory: see Section 3.3 of the [Master Syllabus](../../README.md) for the curriculum outline and [directory.md](../../directory.md) for the directory plan (including unplanned supplements: HiXL One-Sided Communication Library Development and MC2 Fused Operator Development). Course notebooks are placed under `tutorials/` as planned; this directory stores supporting courseware materials for this track.

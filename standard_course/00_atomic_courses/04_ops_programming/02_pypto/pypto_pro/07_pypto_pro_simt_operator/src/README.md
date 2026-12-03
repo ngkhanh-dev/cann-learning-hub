@@ -1,8 +1,8 @@
-# 第 7 章示例与优化记录
+# Chapter 7 Examples and Optimization Notes
 
-补整数覆盖证明、重复目标四行算例与来源编码调试法；新增完整 Gather/TopK-Gather/频数统计及三阶段稳定 Scatter，配独立仲裁 Golden。
+Added integer coverage proof, a four-row duplicate-target worked example, and a source-encoding debugging method; added complete Gather, TopK-Gather, histogram (frequency counting), and three-stage deterministic Scatter implementations with an independent arbitration golden reference.
 
-源码依据（相对 PyPTO 仓，基线 eb60d7b）：
+Source references (relative to the PyPTO repository, baseline eb60d7b):
 
 - `docs/zh/guide/programming_guide/pro/development/simt_computation.md`
 - `python/pypto_pro/language/_simt_api.py`

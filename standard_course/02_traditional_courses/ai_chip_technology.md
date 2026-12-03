@@ -1,197 +1,197 @@
-# 传统课程 · 《AI 芯片技术》：课程大纲
+# Traditional Course · *AI Chip Technology*: Course Syllabus
 
-> 本文件为「AI 芯片技术」（传统课程清单·课程十二，华东师范大学）**单课程落地文件**；总规划见本目录 [README.md](./README.md)。
-> 课程定位：**神经网络与 AI 芯片设计传统课 + 昇腾商用案例植入**——第一部分 AI 芯片设计理论主体不动（每章以昇腾作 ◐ 对照案例），第二部分 3 课时 ● 主讲「现代 AI 芯片架构：昇腾达芬奇实例解剖」，课后以 **CANN-Lab 双模实验**（真板跑分 + 仿真解剖）把课堂上的每个架构概念落到实测流水上。
-> 开课成本：第二部分讲义**已就绪**——[《算力之源：AI 负载、昇腾架构与 Ascend C 编程》](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx)（107 页，含昇腾架构与 Ascend C 编程完整篇章，页码映射见 4.2）；实验代码复用 asc-devkit 仓现成 Matmul 高性能样例，学生零起点开箱。
+> This document is the **single-course implementation syllabus** for *AI Chip Technology* (Traditional Course Catalog · Course 12, East China Normal University); see [README.md](./README.md) in this directory for the master plan.
+> Course Positioning: **Traditional Neural Networks & AI Chip Design Course + Ascend Commercial Case Insertion** — Part 1 preserves the core AI chip design theory intact (each chapter concludes with an Ascend ◐ comparative case), Part 2 delivers a 3-class-hour ● core lecture on "Modern AI Chip Architecture: Ascend Da Vinci Dissection", and after-class **CANN-Lab dual-mode labs** (on-board benchmarking + simulation dissection) ground every architectural concept taught in class onto measured hardware pipelines.
+> Adoption Cost: Part 2 lecture slides are **ready to use** — [*The Source of Computing Power: AI Workloads, Ascend Architecture, and Ascend C Programming*](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx) (107 slides covering Ascend architecture and Ascend C programming in full; see Section 4.2 for slide-range mapping); lab code reuses ready-made high-performance Matmul samples from the `asc-devkit` repository, enabling students to start out of the box from scratch.
 
 ---
 
-## 一、课程基本信息
+## 1. Course Overview
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | AI 芯片技术（AI Chip Technology） |
-| **课程类型** | 传统课程 · 专业选修（集成电路/微电子学院方向） |
-| **学时安排** | **48 学时**（16 周 × 3 学时）：第一部分 39 学时（第 1~13 周，神经网络与 AI 芯片设计传统主体）＋ 第二部分 3 学时（第 14 周，昇腾架构主讲 ●）＋ 第三部分 6 学时（第 15~16 周，CANN-Lab 实验指导、报告与总结）＋ 课后实验 4~6 学时（课外上机，计入大作业） |
-| **授课对象** | 大三集成电路学院学生为主；**熟悉 C 语言，不太了解 C++/Python**（实验按此学情适配，见第五章「学情适配」） |
-| **先修要求** | 数字电路、计算机组成原理、C 语言；了解基本线性代数（矩阵乘法） |
-| **配套讲义** | 第一部分沿用现有 AI 芯片设计讲义；第二部分使用 [《算力之源：AI 负载、昇腾架构与 Ascend C 编程》](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx)（107 页，三课时页码映射见 4.2） |
-| **实践平台** | **CANN-Lab**（课后实验）：昇腾物理板卡（真板跑分）＋ 仿真模式（流水解剖）；样例代码取自 [asc-devkit](https://gitcode.com/cann/asc-devkit) 仓 |
-| **结业标准** | 期末考试 + CANN-Lab 实验报告（真板利用率数据 + 仿真流水依赖分析 + 优化建议，见 6.2） |
+| **Course Title** | AI Chip Technology |
+| **Course Type** | Traditional Course · Major Elective (School of Integrated Circuits / Microelectronics) |
+| **Credit Hours** | **48 credit hours** (16 weeks × 3 credit hours): Part 1: 39 credit hours (Weeks 1–13, traditional neural networks & AI chip design core) + Part 2: 3 credit hours (Week 14, Ascend architecture core lecture ●) + Part 3: 6 credit hours (Weeks 15–16, CANN-Lab guidance, presentations, and wrap-up) + 4–6 extracurricular lab hours (counted toward the capstone assignment) |
+| **Target Audience** | Primarily junior undergraduates in Integrated Circuits; **proficient in C, less familiar with C++/Python** (labs are tailored accordingly; see Section 5 "Student Background Adaptation") |
+| **Prerequisites** | Digital Circuits, Computer Organization, C Programming; basic linear algebra (matrix multiplication) |
+| **Lecture Materials** | Part 1 retains existing AI chip design slides; Part 2 uses [*The Source of Computing Power: AI Workloads, Ascend Architecture, and Ascend C Programming*](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx) (107 slides; see Section 4.2 for the 3-hour slide mapping) |
+| **Lab Platform** | **CANN-Lab** (after-class labs): Ascend physical board (on-board benchmarking) + simulation mode (pipeline dissection); sample code sourced from the [asc-devkit](https://gitcode.com/cann/asc-devkit) repository |
+| **Completion Criteria** | Final exam + CANN-Lab lab report (on-board utilization data + simulation pipeline dependency analysis + optimization recommendations; see Section 6.2) |
 
 ---
 
-## 二、课程目标与课程内容规划
+## 2. Course Objectives and Content Plan
 
-### 2.1 三维目标
+### 2.1 Three-Dimensional Objectives
 
-| 目标维度 | 达成要求 |
+| Objective Dimension | Expected Outcomes |
 |---------|---------|
-| **知识目标** | ① 掌握神经网络基础与 AI 芯片设计核心知识：负载特征、脉动阵列、数据流分类、存储层次、低精度数值、软硬协同；② 系统了解昇腾达芬奇架构：三核异构（Cube/Vector/Scalar）、多级存储（UB/L1/L0）、数据搬运（DMA/NDDMA）、SPMD 编程模型与 CANN 软件栈；③ 了解 950 代际的 SIMD/SIMT 融合新架构与超节点系统扩展 |
-| **能力目标** | ① 能用数据流/存储层次视角分析商用 AI 芯片；② 能在真板上用 msopprof 获取并解读**数据搬运/矩阵计算/矢量计算单元利用率与 Cycles**；③ 能在仿真模式下解读各硬件流水（MTE/Cube/Vector），判断并行/串行关系与依赖来源，并输出优化建议 |
-| **素养目标** | 建立「课堂架构图 ↔ 商用芯片 ↔ 实测流水」三位一体的验证习惯——纸上架构必须到流水图上对号入座 |
+| **Knowledge Objectives** | (1) Master neural network fundamentals and core AI chip design principles: workload characteristics, systolic arrays, dataflow taxonomy, memory hierarchy, low-precision arithmetic, and hardware-software co-design; (2) Systematically understand the Ascend Da Vinci architecture: 3-core heterogeneity (Cube/Vector/Scalar), multi-level memory (UB/L1/L0), data movement (DMA/NDDMA), SPMD programming model, and CANN software stack; (3) Understand the 950-generation SIMD/SIMT converged architecture and supernode system scale-out |
+| **Skill Objectives** | (1) Analyze commercial AI chips from dataflow and memory-hierarchy perspectives; (2) Use `msopprof` on physical hardware to collect and interpret **utilization and Cycles of data movement, Cube, and Vector units**; (3) Interpret hardware pipelines (MTE/Cube/Vector) in simulation mode, identify parallel vs. serial relationships and dependency sources, and propose optimization recommendations |
+| **Engineering Mindset** | Establish a tri-partite verification habit of "Classroom Architecture Diagram ↔ Commercial Chip ↔ Measured Pipeline" — every paper architecture must be mapped directly onto measured pipeline traces |
 
-### 2.2 结业能力画像
+### 2.2 Graduate Competency Profile
 
-完成本课程后，学员将能够：
+Upon completing this course, students will be able to:
 
-- **对得上**：把课堂学的每个架构概念映射到达芬奇实物（脉动阵列 ↔ Cube、scratchpad ↔ UB/L1/L0、DMA ↔ MTE 三级搬运）；
-- **测得出**：独立完成 Matmul 样例的真板编译运行与 profiling，产出单元利用率与 Cycles 数据表；
-- **看得懂**：解读仿真流水图，标注各硬件流水段之间的依赖类型（数据依赖/资源依赖），指出并行与串行边界；
-- **开得出**：基于瓶颈定位（带宽型/算力型/同步型）给出结构化的性能优化建议并说明预期收益。
+- **Map Concepts**: Map every architectural concept learned in class to real Da Vinci hardware (systolic array ↔ Cube, scratchpad ↔ UB/L1/L0, DMA ↔ three-level MTE data movement);
+- **Measure Performance**: Independently compile, run, and profile the Matmul sample on physical hardware, producing a structured table of unit utilization and Cycles;
+- **Read Pipelines**: Interpret simulation pipeline diagrams, annotate dependency types (data dependency / resource dependency) between pipeline segments, and pinpoint parallel vs. serial boundaries;
+- **Prescribe Optimizations**: Formulate structured performance optimization recommendations with expected gains based on bottleneck classification (bandwidth-bound / compute-bound / synchronization-bound).
 
-### 2.3 课程内容规划（三部分）
+### 2.3 Course Content Plan (Three Parts)
 
-| 部分 | 周次 | 核心内容 | 关键产出 |
+| Part | Weeks | Core Content | Key Deliverable |
 |------|------|---------|---------|
-| 第一部分：神经网络与 AI 芯片设计（传统主体） | 第 1~13 周 | 沿用课程现有教学大纲；各章末尾以 ◐ 昇腾对照卡收尾 | 传统作业 + 设计练习 |
-| **第二部分：现代 AI 芯片架构（● 主讲）** | 第 14 周 | 昇腾达芬奇实例解剖：计算与存储 → 编程模型与软件栈 → 代际演进与超节点 | 架构对照笔记 |
-| 第三部分：CANN-Lab 实验与大作业 | 第 15~16 周（+ 课外） | 真板跑分 + 仿真解剖 + 优化建议 | 实验报告 |
+| Part 1: Neural Networks and AI Chip Design (Traditional Core) | Weeks 1–13 | Follows existing course syllabus; each chapter concludes with a ◐ Ascend comparison card | Traditional problem sets + design exercises |
+| **Part 2: Modern AI Chip Architecture (● Core Lecture)** | Week 14 | Ascend Da Vinci dissection: compute & memory → programming model & software stack → generational evolution & supernodes | Architecture mapping notes |
+| Part 3: CANN-Lab Labs and Capstone Assignment | Weeks 15–16 (+ extracurricular) | On-board benchmarking + simulation dissection + optimization recommendations | Lab report |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-| 类别 | 要求 |
+| Category | Requirement |
 |------|------|
-| 硬件基础 | 数字电路、计算机组成原理（流水线、cache、DMA 概念） |
-| 编程语言 | **C 语言较熟练**（指针、内存布局、Makefile 工程）；C++/Python 不作要求（实验已按此适配） |
-| 数学基础 | 矩阵乘法与分块乘法思想 |
+| Hardware Fundamentals | Digital circuits, computer organization (pipelining, cache, DMA concepts) |
+| Programming Languages | **Proficient in C** (pointers, memory layout, Makefile projects); C++/Python not required (labs are adapted accordingly) |
+| Mathematical Foundation | Matrix multiplication and blocked/tiled matrix multiplication |
 
-### 3.2 领域前置（建议完成）
+### 3.2 Domain Preparation (Recommended)
 
-- 第 14 周主讲课前，建议预习 [quick_start/cann_basics](../../quick_start/cann_basics/)（NPU 硬件架构、CANN 软件栈，约 30 分钟）；
-- 回顾计算机组成原理的「流水线与冒险」——实验二的依赖分析与它是同一套方法论。
+- Before the Week 14 core lecture, preview [quick_start/cann_basics](../../quick_start/cann_basics/) (NPU hardware architecture and CANN software stack, ~30 minutes);
+- Review "Pipelining and Hazards" from Computer Organization — the dependency analysis in Lab 2 uses the exact same methodology.
 
-### 3.3 环境前置
+### 3.3 Environment Prerequisites
 
-- **真板环境**：已部署 CANN 的昇腾开发环境（Atlas 系列物理卡），配 msopprof 性能采集工具；
-- **仿真环境**：本机安装 CANN 仿真运行模式（无需物理卡，实验二使用）；
-- **代码仓**：asc-devkit（<https://gitcode.com/cann/asc-devkit>）。
+- **Physical Board Environment**: Ascend development environment with CANN deployed (Atlas-series physical card) and `msopprof` performance profiling tool;
+- **Simulation Environment**: Local CANN simulation mode installation (no physical card required; used in Lab 2);
+- **Code Repository**: `asc-devkit` (<https://gitcode.com/cann/asc-devkit>).
 
 ---
 
-## 四、教学安排与理论讲义（PPT）
+## 4. Teaching Schedule and Lecture Materials (PPT)
 
-### 4.1 第一部分：神经网络与 AI 芯片设计（39 学时，第 1~13 周，传统主体保留）
+### 4.1 Part 1: Neural Networks and AI Chip Design (39 Credit Hours, Weeks 1–13, Traditional Core Preserved)
 
-沿用课程现有神经网络与 AI 芯片设计教学大纲（神经网络基础、AI 芯片架构谱系、脉动阵列、存储层次、低精度数值、设计方法学、前沿专题等），本方案不改动其内容。
+Retains the existing syllabus for neural networks and AI chip design (neural network fundamentals, AI chip architecture taxonomy, systolic arrays, memory hierarchy, low-precision arithmetic, design methodology, frontier topics, etc.) without altering its core content.
 
-> **融入方式（换芯不换课）**：各章末尾以 ◐ 级昇腾对照卡收尾（每张 ≤5 分钟，如脉动阵列 ↔ Cube、scratchpad ↔ UB/L1/L0），这些对照卡在第 14 周主讲课汇成完整架构图。
+> **Integration Approach (Swap the Chip, Keep the Course)**: Each chapter closes with a ◐-level Ascend comparison card (≤5 minutes each, e.g., systolic array ↔ Cube, scratchpad ↔ UB/L1/L0). These cards assemble into a complete architectural blueprint during the Week 14 core lecture.
 
-### 4.2 第二部分：现代 AI 芯片架构介绍（3 学时，第 14 周 ● 主讲）
+### 4.2 Part 2: Modern AI Chip Architecture (3 Credit Hours, Week 14 ● Core Lecture)
 
-> 专题名建议：**《现代 AI 芯片架构：昇腾达芬奇实例解剖》**——把第一部分十三周的原理课「装进一颗真实芯片」。
-> 三课时教材**统一使用** [《算力之源：AI 负载、昇腾架构与 Ascend C 编程》](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx)（107 页），按篇章裁剪使用即可，无需另行开发。
+> Suggested Topic Title: ***Modern AI Chip Architecture: Ascend Da Vinci Dissection*** — packing 13 weeks of architectural theory into one real commercial chip.
+> All three class hours **uniformly use** [*The Source of Computing Power: AI Workloads, Ascend Architecture, and Ascend C Programming*](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx) (107 slides), selecting relevant sections directly with no extra slide authoring needed.
 
-| 时段 | 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Schedule | Session | Topic | Key Content | Lecture PPT |
 |------|------|------|---------|---------|
-| **第 14 周（3 学时 ● 主讲）** | 第 1~3 讲 | 现代AI芯片架构：昇腾达芬奇实例解剖 | ① 达芬奇计算与存储架构：三核异构（Cube=磨盘 / Vector=排刀 / Scalar=主厨）、多级存储（UB/L1/L0）、三级数据搬运（MTE：GM↔UB↔L0）、NDDMA 与数据布局；② 编程模型与软件栈：SPMD（一份核函数、千百个执行副本）、Ascend C 多级 API（C API=手动挡 / Tensor API=自动挡）、CANN 分层架构——芯片人视角看「软件栈如何释放硬件」；③ 代际演进与系统扩展：950 新架构（SIMD 为主、SIMT 为辅的融合设计）、超节点互联（HCCS / 多芯扩展）——架构演进如何响应大模型需求 | 3h，[《算力之源》](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx)（107 页）：第二篇"昇腾架构"P29~85（①：计算 P29~49 / 存储 P50~74 / 搬运 P75~85）＋ 第三篇"Ascend C 编程"P87~105（②：CANN 架构总览 P88 / C API P95 / Tensor API P96 / SPMD P97 / SIMD 核函数 P98~99 / 混合编程 P102~103 / CANNBot P104）＋ 950 进化史 P33~40（③）；第一篇"算力之问"P5~27 作开场导入或课前预习 |
+| **Week 14 (3 credit hours ● Core Lecture)** | Lectures 1–3 | Modern AI Chip Architecture: Ascend Da Vinci Dissection | (1) Da Vinci compute & memory architecture: 3-core heterogeneity (Cube = millstone / Vector = parallel knives / Scalar = head chef), multi-level memory (UB/L1/L0), three-level data movement (MTE: GM↔UB↔L0), NDDMA, and data layouts; (2) Programming model & software stack: SPMD (one kernel function, hundreds/thousands of execution instances), Ascend C multi-tier APIs (C API = manual / Tensor API = automatic), CANN layered architecture — viewing "how software unlocks hardware" from a chip designer's lens; (3) Generational evolution & system scale-out: 950 new architecture (SIMD-primary, SIMT-assisted converged design), supernode interconnect (HCCS / multi-chip scale-out) — how architectural evolution responds to LLM demands | 3h, [*The Source of Computing Power*](../00_atomic_courses/04_ops_programming/05_npu_architecture/source_of_computing_power_ai_workloads_ascend_architecture_and_ascend_c_programming.pptx) (107 slides): Part 2 "Ascend Architecture" P29–85 ((1): Compute P29–49 / Memory P50–74 / Data Movement P75–85) + Part 3 "Ascend C Programming" P87–105 ((2): CANN Overview P88 / C API P95 / Tensor API P96 / SPMD P97 / SIMD Kernel P98–99 / Hybrid Programming P102–103 / CANNBot P104) + 950 Evolution P33–40 ((3)); Part 1 "The Computing Power Question" P5–27 as opening lead-in or pre-class preview |
 
-> **关键节点说明：**
-> - 第 1 讲以第一篇"算力之问"（P5~27，大模型负载画像）作开场导入或课前预习——先看清"芯片为什么长这样"，再解剖"芯片长什么样"；
-> - 三讲递进：硬件结构（计算 / 存储 / 搬运）→ 软件释放（SPMD / API / CANN）→ 演进方向（950 / 超节点），每讲以第一部分的 ◐ 昇腾对照卡收束对应章节（脉动阵列↔Cube、scratchpad↔UB/L1/L0、DMA↔MTE）；
-> - 共同主线：**课堂架构图 ↔ 商用芯片 ↔ （实验）实测流水**——第 3 讲收束时预告 CANN-Lab 实验（见第五章），形成"原理 → 芯片 → 流水"闭环。
+> **Key Teaching Notes:**
+> - Lecture 1 uses Part 1 "The Computing Power Question" (P5–27, LLM workload characterization) as an opening lead-in or pre-class preview — first clarify "why the chip looks like this", then dissect "what the chip looks like";
+> - Three-step progression: hardware structure (compute / memory / data movement) → software enablement (SPMD / API / CANN) → evolutionary trajectory (950 / supernodes); each lecture ties back to the corresponding ◐ Ascend comparison cards from Part 1 (systolic array ↔ Cube, scratchpad ↔ UB/L1/L0, DMA ↔ MTE);
+> - Unifying thread: **Classroom Architecture Diagram ↔ Commercial Chip ↔ (Lab) Measured Pipeline** — Lecture 3 concludes by previewing the CANN-Lab labs (see Section 5), completing the "Theory → Chip → Pipeline" closed loop.
 
-### 4.3 第三部分：CANN-Lab 实验指导与总结（6 学时，第 15~16 周）
+### 4.3 Part 3: CANN-Lab Guidance and Wrap-Up (6 Credit Hours, Weeks 15–16)
 
-| 周次 | 主题 | 说明 |
+| Week | Topic | Description |
 |------|------|------|
-| 15 | CANN-Lab 实验指导课 | 环境确认 + 实验一步骤演示 + 记录表/依赖分析表发放 |
-| 16 | 实验报告答辩 + 课程总结 | 「课堂架构图 ↔ 实测流水」对照答辩；全课收束 |
+| 15 | CANN-Lab Guidance Session | Environment verification + Lab 1 walkthrough demo + distribution of data recording and dependency analysis templates |
+| 16 | Lab Report Defense + Course Summary | "Classroom Architecture Diagram ↔ Measured Pipeline" comparative defense; full-course wrap-up |
 
 ---
 
-## 五、每节课的实践内容（预习跟练 ＋ CANN-Lab 双模实验）
+## 5. Hands-On Practice (Pre-Class Preview + CANN-Lab Dual-Mode Labs)
 
-> **学情适配（面向大三集成电路学生）**：熟悉 C、不熟 C++/Python——①实验以**读结构、改参数、看流水**为主线，不要求从零编写算子；②样例中的 C++ 特性（模板/类）按「C 库接口」视角对待，配《C 视角代码导览》说明；③**芯片背景是优势**：利用率 = 硬件单元占用、流水图 = 微架构时序、tiling = 分块传输，全程用熟悉的语言解读。
+> **Student Background Adaptation (for Junior Integrated Circuits Majors)**: Proficient in C, unfamiliar with C++/Python — (1) Labs focus on **reading structure, tuning parameters, and inspecting pipelines**, rather than writing operators from scratch; (2) C++ constructs in samples (templates/classes) are treated through a "C library interface" lens, supported by a *C-Perspective Code Guide*; (3) **Chip background is an advantage**: utilization = hardware unit occupancy, pipeline diagram = microarchitectural timing, tiling = blocked transfer — interpreted throughout using familiar hardware terminology.
 
-### 5.1 第 14 周主讲课随课实践（预习承载）
+### 5.1 Week 14 Accompanying Practice (Pre-Class Preview)
 
-| 环节 | 实践内容 | 实践路径 |
+| Stage | Practice Content | Resource Path |
 |------|---------|---------|
-| 课前预习 | NPU 硬件架构与 CANN 软件栈认知（对应《算力之源》第一篇 P5~27 可选预习） | [quick_start/cann_basics](../../quick_start/cann_basics/)（`02_what_is_npu`、`03_what_is_cann`，约 30 分钟） |
-| 课堂对照 | 各章 ◐ 昇腾对照卡汇总：脉动阵列 ↔ Cube、scratchpad ↔ UB/L1/L0、DMA ↔ MTE——课上随讲随对 | 4.1 各章对照卡 + 4.2 主讲 |
+| Pre-Class Preview | Orientation to NPU hardware architecture and CANN software stack (optional preview of Part 1 P5–27 of *The Source of Computing Power*) | [quick_start/cann_basics](../../quick_start/cann_basics/) (`02_what_is_npu`, `03_what_is_cann`, ~30 minutes) |
+| In-Class Mapping | Consolidate ◐ Ascend comparison cards from Part 1: systolic array ↔ Cube, scratchpad ↔ UB/L1/L0, DMA ↔ MTE — mapped live during lecture | Section 4.1 comparison cards + Section 4.2 core lecture |
 
-### 5.2 CANN-Lab 双模实验总览（课外 4~6 学时，计入大作业）
+### 5.2 CANN-Lab Dual-Mode Lab Overview (4–6 Extracurricular Hours, Counted Toward Capstone)
 
-| 实验 | 主题 | 内容 | 平台 / 数据来源 |
+| Lab | Topic | Content | Platform / Data Source |
 |------|------|------|----------------|
-| 实验一 | 真板跑分（数据看性能） | Matmul 样例逐级编译运行（SCENARIO 1→N）＋ msopprof 采集：**MTE / Cube / Vector 各单元利用率与 Cycles**，填《真板数据记录表》 | 昇腾物理卡 |
-| 实验二 | 仿真解剖（流水看结构） | 仿真模式重编译，获取各硬件流水图；**标注流水段依赖类型**（数据/资源/同步），定位瓶颈（带宽型/算力型/同步型），给出优化建议 | CANN 仿真模式 |
-| 进阶挑战（可选） | shape 变更三段式分析 | 改输入 shape（如 8192³ → 4096×8192×8192）：预测 → 实测 → 归因各流水利用率变化 | 真板或仿真 |
+| Lab 1 | On-Board Benchmarking (Performance via Data) | Iteratively compile and run Matmul sample (`SCENARIO` 1→N) + `msopprof` profiling: **MTE / Cube / Vector unit utilization and Cycles**, fill out the *On-Board Data Recording Sheet* | Ascend physical board |
+| Lab 2 | Simulation Dissection (Structure via Pipelines) | Recompile in simulation mode to obtain hardware pipeline diagrams; **annotate pipeline segment dependency types** (data / resource / synchronization), identify bottlenecks (bandwidth-bound / compute-bound / synchronization-bound), and propose optimization recommendations | CANN simulation mode |
+| Advanced Challenge (Optional) | Three-Stage Shape-Change Analysis | Modify input shapes (e.g., 8192³ → 4096×8192×8192): predict → measure → attribute changes in each pipeline's utilization | Physical board or simulation |
 
-### 5.3 实验步骤
+### 5.3 Lab Procedures
 
-**步骤 0：获取代码**——从 asc-devkit 仓下载 Matmul 算子代码：<https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/05_best_practices/01_matrix_compute/matmul_basic_api_high_performance/README.md>
+**Step 0: Obtain Code** — Download the Matmul operator sample from the `asc-devkit` repository: <https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/05_best_practices/01_matrix_compute/matmul_basic_api_high_performance/README.md>
 
-**实验一（真板跑分）：**
-1. 在 NPU 物理卡环境，根据编译选项配置 `-DSCENARIO_NUM`，**从 1 开始逐级编译并运行**优化用例（每个 SCENARIO 对应一档优化版本）；
-2. 通过 **msopprof** 工具采集性能数据；
-3. 解析并记录：**数据搬运（MTE）、矩阵计算（Cube）、矢量计算（Vector）各单元的利用率与时间（Cycles）**；
-4. 填写《真板数据记录表》（随实验发放）：
+**Lab 1 (On-Board Benchmarking):**
+1. On an Ascend physical NPU board, configure the compile flag `-DSCENARIO_NUM` and **compile and run optimization scenarios sequentially starting from 1** (each `SCENARIO` corresponds to a progressive optimization tier);
+2. Collect performance metrics using the **`msopprof`** tool;
+3. Parse and record **utilization and execution time (Cycles) for data movement (MTE), matrix compute (Cube), and vector compute (Vector) units**;
+4. Fill out the *On-Board Data Recording Sheet* (distributed with the lab):
 
-| SCENARIO | MTE 利用率 | Cube 利用率 | Vector 利用率 | 总 Cycles | 相对基线加速比 |
+| SCENARIO | MTE Utilization | Cube Utilization | Vector Utilization | Total Cycles | Speedup vs. Baseline |
 |---|---|---|---|---|---|
 
-**实验二（仿真解剖）：**
-1. 删除 build 目录临时文件；
-2. 配置 `-DSCENARIO_NUM` 与 `-DCMAKE_ASC_RUN_MODE=sim`，重新编译仿真运行代码；
-3. 获取**数据搬运、矩阵计算、矢量计算各硬件流水图**；
-4. **分析各硬件流水之间的依赖关系**：哪些流水段并行、哪些串行；串行处标注依赖类型（数据依赖——上段产物是下段输入 / 资源依赖——共享存储容量 / 同步依赖——显式屏障）；
-5. 基于流水空泡定位瓶颈（带宽型 / 算力型 / 同步型），**给出优化建议**（建议书模板随实验发放）。
+**Lab 2 (Simulation Dissection):**
+1. Clean temporary files in the `build` directory;
+2. Configure `-DSCENARIO_NUM` and `-DCMAKE_ASC_RUN_MODE=sim`, and recompile for simulation execution;
+3. Extract **hardware pipeline diagrams for data movement, matrix compute, and vector compute**;
+4. **Analyze dependencies across hardware pipelines**: identify which pipeline segments run in parallel vs. serially; annotate serial boundaries with dependency types (data dependency — output of a prior stage feeds the next stage / resource dependency — shared memory capacity / synchronization dependency — explicit barriers);
+5. Identify bottlenecks (bandwidth-bound / compute-bound / synchronization-bound) based on pipeline bubbles, and **write optimization recommendations** (template distributed with the lab).
 
-**进阶挑战：** 更改 Matmul 输入 shape 后，分析哪些参数需要适配（tiling 切分策略、循环边界、尾块处理等）；预测并实测各硬件流水利用率的变化（提示：总计算量减半，但搬运量如何变？Cube 与 MTE 的利用率剪刀差如何演化？）；提交「预测 → 实测 → 归因」三段式分析。
+**Advanced Challenge:** After modifying the Matmul input shape, analyze which parameters require adaptation (tiling strategy, loop bounds, tail-block handling, etc.); predict and measure changes in each hardware pipeline's utilization (hint: total FLOPs are halved, but how does data movement volume change? How does the utilization gap between Cube and MTE evolve?); submit a three-stage "Predict → Measure → Attribute" analysis.
 
-### 5.4 实验交付物与评分点
+### 5.4 Lab Deliverables and Grading Rubric
 
-| 交付物 | 占比 | 评分要点 |
+| Deliverable | Weight | Grading Criteria |
 |--------|------|---------|
-| 真板数据记录表 | 30% | 各 SCENARIO 数据齐全、加速比趋势合理 |
-| 标注版流水图 + 依赖分析 | 30% | 并行/串行判断正确、依赖类型有证据 |
-| 优化建议 | 20% | 瓶颈定位有据、建议可验证、预期收益定量 |
-| 进阶挑战 | 20% | 参数适配完整、预测-实测对账分析 |
+| On-Board Data Recording Sheet | 30% | Complete data across all `SCENARIO` levels; reasonable speedup trend |
+| Annotated Pipeline Diagram + Dependency Analysis | 30% | Accurate parallel/serial classification; evidence-backed dependency types |
+| Optimization Recommendations | 20% | Well-grounded bottleneck identification; actionable suggestions; quantitative expected gains |
+| Advanced Challenge | 20% | Complete parameter adaptation; rigorous prediction-vs-measurement reconciliation |
 
 ---
 
-## 六、课后习题与作业
+## 6. Exercises and Assignments
 
-### 6.1 第 14 周主讲课课后习题
+### 6.1 Week 14 Core Lecture Exercises
 
-| 习题 | 考查点 |
+| Exercise | Concept Assessed |
 |------|--------|
-| 架构对照连线题 | 脉动阵列↔Cube、scratchpad↔UB、DMA↔MTE、SPMD↔多核复制 |
-| 三核分工辨析题 | 给定算子（GEMM/Softmax/Gather），判断主力执行单元及理由 |
-| SIMD vs SIMT 场景题 | 规则计算与离散访存场景的执行模型选型 |
-| 流水依赖分析题 | 给定流水图，标注依赖类型与可隐藏项 |
+| Architecture Mapping Matching | Systolic array ↔ Cube, scratchpad ↔ UB, DMA ↔ MTE, SPMD ↔ multi-core replication |
+| Three-Core Division Analysis | Given an operator (GEMM / Softmax / Gather), identify its primary execution unit and justify |
+| SIMD vs. SIMT Scenario Selection | Execution model selection for regular compute vs. irregular/scattered memory access workloads |
+| Pipeline Dependency Analysis | Given a pipeline diagram, annotate dependency types and hideable latencies |
 
-### 6.2 结业大作业
+### 6.2 Capstone Assignment
 
-| 作业 | 档位 | 内容 | 考核点 |
+| Assignment | Tier | Content | Rubric |
 |------|------|------|--------|
-| **CANN-Lab 实验报告** | **必选** | 实验一 + 实验二完整报告（数据表 + 流水图 + 依赖分析 + 优化建议） | 见 5.4 评分点 |
-| **进阶挑战报告** | 可选加分 | shape 变更的三段式分析 | 见 5.4 评分点 |
+| **CANN-Lab Lab Report** | **Mandatory** | Complete Lab 1 + Lab 2 report (data table + pipeline diagrams + dependency analysis + optimization recommendations) | See Section 5.4 rubric |
+| **Advanced Challenge Report** | Optional Bonus | Three-stage analysis of input shape changes | See Section 5.4 rubric |
 
 ---
 
-## 七、学习建议
+## 7. Study Recommendations
 
-- **第一部分（第 1~13 周）「攒卡」**：传统主体照常学习，重点是把每个架构概念与章末 ◐ 昇腾对照卡对上——脉动阵列↔Cube、scratchpad↔UB/L1/L0、DMA↔MTE；第 14 周的完整架构图就是这些卡片的总装；
-- **第 14 周主讲「装进一颗芯片」**：课前完成 cann_basics 预习（30 分钟）；课上带着「课堂架构图 ↔ 商用芯片」的问题听——每个设计决策都问一句"为什么这样、代价是什么"；
-- **CANN-Lab 实验「落地」**：以读结构、改参数、看流水为主线，不要求从零写算子；**预测先行**——改 shape 前先写下预期，再实测对账，这是芯片工程师的基本功；
-- **成功要素**：对照习惯（每个概念两头对号）、证据优先（利用率/流水图说话，不以预期替代实测）、C 视角（把 C++ 样例当 C 库接口读）；
-- **学有余力**：完成进阶挑战后，可衔接 [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) 三份讲义（1_AI 时代挑战 / 2_NPU 架构设计 / 3_性能优化与超节点扩展）深入体系结构与优化方法论。
+- **Part 1 (Weeks 1–13) "Collect Cards"**: Follow the traditional core as usual, focusing on pairing each architectural concept with its end-of-chapter ◐ Ascend comparison card — systolic array ↔ Cube, scratchpad ↔ UB/L1/L0, DMA ↔ MTE; the complete Week 14 blueprint is the final assembly of these cards;
+- **Week 14 Core Lecture "Pack Into One Chip"**: Complete the `cann_basics` preview (30 minutes) beforehand; attend with the "Classroom Architecture Diagram ↔ Commercial Chip" lens — ask "why this design and at what cost?" for every architectural decision;
+- **CANN-Lab "Ground in Practice"**: Focus on reading structure, tuning parameters, and inspecting pipelines rather than writing operators from scratch; **predict before measuring** — write down expectations before changing shapes, then reconcile against actual measurements, a core discipline of chip engineering;
+- **Keys to Success**: Comparative habit (cross-check both theory and hardware), evidence first (let utilization and pipeline traces speak rather than assumptions), and C perspective (read C++ samples as C library interfaces);
+- **For Advanced Learners**: After completing the advanced challenge, explore the three decks in [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) (1. AI Era Challenges / 2. NPU Architecture Design / 3. Performance Optimization & Supernode Scale-Out) to dive deeper into architecture and optimization methodology.
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Learning Resources
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | **实验代码来源**；API 源码与算子参考实现 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（对标/参考实现） |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程（`quick_start/cann_basics` 为课前预习材料） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| Ascend C API Implementations & Samples | <https://gitcode.com/cann/asc-devkit> | **Lab code source**; API source code and operator reference implementations |
+| CANN Domain Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (benchmarks / reference implementations) |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials (`quick_start/cann_basics` serves as pre-class preview material) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook |

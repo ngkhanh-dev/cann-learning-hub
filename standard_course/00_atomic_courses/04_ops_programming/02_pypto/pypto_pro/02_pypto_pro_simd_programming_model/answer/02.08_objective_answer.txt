@@ -1,7 +1,7 @@
-02.08 客观题答案
+02.08 Objective Question Answers
 
-1. 2；双（ping-pong）；3 和 7。
-2. B。group[i] 不读取也不推进轮转游标；next() 推进并返回下一块。
-3. 错。make_tensor 只改变逻辑索引到 GM 地址的映射，共享地址、不复制不搬移数据。
-4. C。消费者 Cube 经 MTE1 从 L1 搬入 L0，wait 的 pipe 与紧邻数据操作一致，取 MTE1（生产者 Vector 写侧为 MTE3）。
-5. 32；512。
+1. 2; double (ping-pong); 3 and 7.
+2. B. `group[i]` neither reads nor advances the rotation cursor; `next()` advances it and returns the next buffer slot.
+3. False. `make_tensor` only changes the mapping from logical indices to Global Memory (GM) addresses; it shares the underlying address without copying or moving data.
+4. C. The consumer Cube Unit moves data from L1 into L0 via MTE1; the `pipe` parameter of `wait` must match the immediately adjacent data operation, so MTE1 is selected (while the producer Vector Unit write side uses MTE3).
+5. 32; 512.

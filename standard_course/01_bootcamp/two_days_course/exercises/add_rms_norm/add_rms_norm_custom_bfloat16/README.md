@@ -1,11 +1,12 @@
-# 自定义 AddRmsNorm 算子
+# Custom `AddRmsNorm` Operator
 
-本目录提供一个最小可用的PyTorch自定义AddRmsNorm算子（仅支持BFLOAT16类型）。用于演示PyTorch自定义算子开发、注册、调用的全过程。
+This directory provides a minimal working custom PyTorch `AddRmsNorm` operator (supporting `BFLOAT16` only), demonstrating the complete workflow of developing, registering, and invoking a custom PyTorch operator.
 
-## 功能说明
+## Functional Description
 
-RmsNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。AddRmsNorm算子将RmsNorm前的Add算子融合起来，减少搬入搬出操作。
-- 计算公式：
+`RmsNorm` is a normalization operator widely used in Large Language Models (LLMs). Compared with `LayerNorm`, it omits the mean-subtraction step. The `AddRmsNorm` fused operator fuses the preceding element-wise `Add` operator into `RmsNorm` to reduce memory data movement (loads and stores).
+
+- Formula:
 
   $$
   x_i=x1_{i}+x2_{i}
@@ -15,32 +16,33 @@ RmsNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其�
   \operatorname{RmsNorm}(x_i)=\frac{x_i}{\operatorname{Rms}(\mathbf{x})} gamma_i, \quad \text { where } \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
   $$
 
-## 文件结构
+## File Structure
 
 ```text
 add_rms_norm_custom_bfloat16/
-├── add_rms_norm_custom.asc        # device kernel + host 启动器
-├── torch_binding.cpp              # torch.library 注册
-├── CMakeLists.txt                 # 编译 libascendc_kernels.so 与 libascendc_ops.so
-└── test_add_rms_norm_custom.py    # 直调测试
+├── add_rms_norm_custom.asc        # Device kernel + Host launcher
+├── torch_binding.cpp              # torch.library registration
+├── CMakeLists.txt                 # Builds libascendc_kernels.so and libascendc_ops.so
+└── test_add_rms_norm_custom.py    # Direct invocation test
 ```
 
-## 参数说明
+## Parameters
 
-| 参数名 | 输入/输出 | 数据类型 | 描述 |
+| Parameter | Direction | Data Type | Description |
 | --- | --- | --- | --- |
-| x1/x2 | 输入 | BFLOAT16 | 表示用于Add计算的第一个输入。对应公式中的`x1/x2`。 |
-| gamma | 输入 | BFLOAT16 | 表示RmsNorm的缩放因子（权重）。对应公式中的`gamma`。 |
-| epsilon | 输入 | FLOAT32 | 表示添加到分母中的值，以确保数值稳定。对应公式中的`epsilon`。 |
+| `x1` / `x2` | Input | `BFLOAT16` | Input tensors for the `Add` operation, corresponding to `x1` / `x2` in the formula. |
+| `gamma` | Input | `BFLOAT16` | Scaling factor (weight) for `RmsNorm`, corresponding to `gamma` in the formula. |
+| `epsilon` | Input | `FLOAT32` | Small constant added to the denominator for numerical stability, corresponding to `epsilon` in the formula. |
 
-## 返回值说明
-| 参数名 | 数据类型 | 描述 |
+## Return Values
+
+| Name | Data Type | Description |
 | --- | --- | --- |
-| y | BFLOAT16 | 表示最后的输出。对应公式中的`RmsNorm(x)`。 |
-| rstd | FLOAT32 | 表示归一化后的标准差的倒数。对应公式中`Rms(x)`的倒数。 |
-| x | BFLOAT16 | 表示Add计算的结果。对应公式中的`x`。 |
+| `y` | `BFLOAT16` | Final normalized output, corresponding to `RmsNorm(x)` in the formula. |
+| `rstd` | `FLOAT32` | Reciprocal of the root mean square, corresponding to `1 / Rms(x)` in the formula. |
+| `x` | `BFLOAT16` | Result of the `Add` operation, corresponding to `x` in the formula. |
 
-## 构建与运行
+## Build and Run
 
 ```bash
 cd add_rms_norm_custom_bfloat16

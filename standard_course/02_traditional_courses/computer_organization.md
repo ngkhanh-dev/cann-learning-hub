@@ -1,201 +1,201 @@
-# 传统课程 · 计算机组成原理 / 计算机组成与系统结构：CANN/NPU 融入方案
+# Traditional Courses · Principles of Computer Organization / Computer Organization and Architecture: CANN/NPU Integration Plan
 
-> 本文件为计算机组成原理课系**单课程落地文件**（传统课程清单·**课程十四**）；总规划见本目录 [README.md](./README.md)。
-> 大纲蓝本（同教材体系，两版并行适配）：
-> ① **《计算机组成原理》2024 版课程教学大纲（戴志涛）**——4 学分 / 64 学时必修，计算机科学与技术 / 网络工程 / 数据科学与大数据技术专业；
-> ② **《计算机组成与系统结构》未来学院课程教学大纲（戴志涛、杨秦）**——5 学分 / 80 学时选修，未来学院所有专业；同用《计算机组成原理》第 7 版（戴志涛、白中英，科学出版社，2024）教材。
-> 融入定位：**M2/M5 融入 + 新增 2~3 学时专题（● 主讲）**——两版共用一次课专题"**从 CPU 到 NPU——AI 算力底座与 Ascend C 实践**"（① 算力之问 → ② 芯片之芯 → ③ 编程之道，主讲义已就绪）；未来学院版另享**模块 8 并行架构深化融入 + 分层实验对接**；传统大纲主体不动。
-> 融入正当性（两版大纲自带的锚点）：① 两版立德树人第 1 条均要求以**华为/鲲鹏/龙芯等国产处理器**为实例——昇腾 NPU/CANN 是该脉络在 AI 时代的延伸；② 未来学院版**课程目标 2 直接写明**"了解我国信息技术最新进展，增强应对'卡脖子'问题、实现技术自主可控的信心"——昇腾全栈（自研架构 → Ascend C → 毕昇编译器 → CANN）是该目标的现成教案；③ 两版参考书目均含《鲲鹏处理器架构与编程》。
-
----
-
-## 一、课程基本信息（两版对照）
-
-| 项目 | 2024 版 · 计算机组成原理 | 未来学院版 · 计算机组成与系统结构 |
-|------|--------------------------|----------------------------------|
-| 课程属性 | 专业必修，4 学分 / 64 学时，第 4 学期 | 专业基础选修，5 学分 / 80 学时，第 4 学期 |
-| 适用专业 | 计算机科学与技术、网络工程、数据科学与大数据技术 | 未来学院所有专业 |
-| 先修课程 | 计算导论与程序设计、数字逻辑与数字系统 | 同左 |
-| 课程教材 | 《计算机组成原理》第 7 版（戴志涛、白中英，2024） | 同左 |
-| 参考书目 | 鲲鹏处理器架构与编程 | 鲲鹏 + Hennessy《计算机组成与设计》+ CSAPP + Stallings |
-| **配套讲义** | 传统主体沿用课程现有讲义；新增专题主讲义 = [npu_architecture_and_ascend_c_programming_introduction](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（64 页，"算力之问 / 芯片之芯 / 编程之道"三篇结构与专题三问递进一一对应） | 同左（另享模块 8 深化融入，见第四章关键节点说明） |
-| **实践平台** | 课堂互动 + quick_start Notebook 跟练；可选加选实验（E1–E3，CANNLab 云端或本地昇腾环境） | 同左（分层实验走 40% 成绩通道，见第五章） |
-| 考核构成 | 期末 60% + 期中 10% + 作业 10% + 实验 20% | 期末 50% + 作业 10% + **实验 40%**（期中计入平时块） |
-| CANN 融入容量 | 2~3 学时专题（●）+ 五处小节扩充 | 2~3 学时专题（●）+ 模块 8 深化（◐）+ 五处小节扩充 + 分层实验对接 |
+> This document is the **single-course implementation file** for the Principles of Computer Organization course series (Traditional Course Catalog · **Course 14**); for the overall plan, see [README.md](./README.md) in this directory.
+> Syllabus blueprints (same textbook system, two parallel tracks):
+> ① **2024 Edition Syllabus for *Principles of Computer Organization* (Zhitao Dai)** — 4 credits / 64 class hours, compulsory, for Computer Science and Technology / Network Engineering / Data Science and Big Data Technology majors;
+> ② **Future School Syllabus for *Computer Organization and Architecture* (Zhitao Dai, Qin Yang)** — 5 credits / 80 class hours, elective, for all majors in the Future School; both use *Principles of Computer Organization* (7th Edition, Zhitao Dai & Zhongying Bai, Science Press, 2024).
+> Integration positioning: **M2/M5 integration + a new 2–3 class-hour special topic (● Core Lecture)** — both tracks share a single-session special topic: **"From CPU to NPU — AI Compute Foundations and Ascend C Practice"** (① The Compute Question → ② Inside the Chip → ③ The Art of Programming; primary slides ready); the Future School track additionally includes **deep integration in Module 8 (Parallel Architecture) + tiered lab alignment**; the traditional syllabus core remains unchanged.
+> Rationale for integration (built-in anchors in both syllabi): ① Item 1 of curriculum ethics in both versions requires using **domestic processors such as Huawei/Kunpeng/Loongson** as case studies — Ascend NPU/CANN is the natural extension of this lineage into the AI era; ② **Course Objective 2 of the Future School edition explicitly states**: "Understand the latest developments in China's information technology, and strengthen confidence in addressing technological bottlenecks and achieving technological self-reliance" — the Ascend full stack (proprietary architecture → Ascend C → BiSheng Compiler → CANN) is a ready-made teaching case for this objective; ③ Both bibliographies include *Kunpeng Processor Architecture and Programming*.
 
 ---
 
-## 二、课程目标与课程内容规划
+## 1. Basic Course Information (Comparison of Both Tracks)
 
-### 2.1 三维目标（专题教学目标，支撑两版课程目标）
-
-| 目标维度 | 达成要求 | 支撑课程目标 / 指标点 |
-|---------|---------|---------------------|
-| **知识目标** | ① 理解 AI 负载特征与架构演进逻辑（CPU→GPU→NPU），能按负载特征对三类架构做定量与定性比较；② 掌握达芬奇 NPU 体系结构基本概念（三引擎 / 多级存储 / 数据搬运 / 互联），理解五大部件在专用处理器上的重组形态 | 课程目标 3（体系结构分析与选择）/ 4.2；课程目标 1（硬件组成认知扩展，未来版含"并行处理机制"）/ 1.3 |
-| **能力目标** | ① 能读懂 Ascend C 简单矢量算子代码，理解 Tiling 分块与双缓冲流水的优化原理；② 初步建立"性能指标 → 瓶颈定位 → 优化验证"的分析能力（msprof 剖析闭环） | 课程目标 3/4（分析设计与实验能力延伸）/ 4.2 |
-| **素养目标** | 通过昇腾全栈（芯片 → CANN → Ascend C）认知，理解国产 AI 计算产业生态与自主可控路径（**未来学院版直接命中目标 2"卡脖子 / 技术自主可控"**；两版均强化立德树人第 1 条国产脉络） | 课程目标 2（文献研究与应用案例分析）/ 4.1 |
-
-### 2.2 结业能力画像
-
-完成本课程（含专题）后，学生将能够：
-
-- **对得上**：把计组学的五大部件映射到 NPU——阵列乘法器 ↔ Cube 脉动阵列、寄存器/Cache/主存 ↔ L0/L1/UB/GM、DMA ↔ MTE 三级搬运；
-- **算得出**：用 TOPS / TOPS·W⁻¹ / 内存带宽评 NPU，Roofline 判 GEMM 负载属算力受限还是带宽受限，Tiling 计算最大驻留 tile 尺寸；
-- **读得懂**：读懂 Add 类矢量算子核函数，标注数据流经的存储层次与每步驱动的硬件单元；
-- **说得清**：说明"Cache 硬件自动管理 vs UB 软件显式管理"两种体系结构哲学的负载适用性。
-
-### 2.3 课程内容规划（两版主体 + 新增专题）
-
-| 部分 | 内容 | 关键产出 |
-|------|------|---------|
-| 传统大纲主体（两版，保留不变） | 2024 版 18 模块 / 未来学院版 11 模块（见第四章两版教学安排表） | 传统作业、实验与考试 |
-| **新增专题：从 CPU 到 NPU（● 主讲，2~3 学时）** | 三问递进：算力之问 → 芯片之芯 → 编程之道（见第四章专题行） | 专题作业 + 研究性学习报告 |
-| 轻量融入（五处小节扩充 + 模块 8 深化） | 指标加行 / 低精度数系 / 存储对照 / 流水扩充 / DMA 案例（见第四章关键节点说明） | 融入平时教学 |
+| Item | 2024 Edition · Principles of Computer Organization | Future School Edition · Computer Organization and Architecture |
+|------|----------------------------------------------------|---------------------------------------------------------------|
+| Course Type | Major Compulsory, 4 credits / 64 class hours, Semester 4 | Major Foundation Elective, 5 credits / 80 class hours, Semester 4 |
+| Target Majors | Computer Science and Technology, Network Engineering, Data Science and Big Data Technology | All majors in the Future School |
+| Prerequisites | Introduction to Computing and Programming, Digital Logic and Digital Systems | Same as left |
+| Textbook | *Principles of Computer Organization*, 7th Edition (Zhitao Dai, Zhongying Bai, 2024) | Same as left |
+| Reference Books | *Kunpeng Processor Architecture and Programming* | *Kunpeng* + Hennessy *Computer Organization and Design* + CSAPP + Stallings |
+| **Course Slides** | Existing slides retained for traditional core; primary slides for the new special topic = [npu_architecture_and_ascend_c_programming_introduction](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (64 slides; three-part structure "The Compute Question / Inside the Chip / The Art of Programming" maps 1-to-1 to the three progressive questions) | Same as left (plus deep integration in Module 8; see Key Notes in Section 4) |
+| **Practice Platform** | In-class interaction + `quick_start` Notebook guided practice; optional supplementary labs (E1–E3, CANNLab cloud or local Ascend environment) | Same as left (tiered labs map to the 40% lab grade track; see Section 5) |
+| Assessment Breakdown | Final Exam 60% + Midterm 10% + Homework 10% + Labs 20% | Final Exam 50% + Homework 10% + **Labs 40%** (midterm folded into coursework) |
+| CANN Integration Scope | 2–3 class-hour special topic (●) + five section-level expansions | 2–3 class-hour special topic (●) + Module 8 deep integration (◐) + five section-level expansions + tiered lab alignment |
 
 ---
 
-## 三、前置内容
+## 2. Course Objectives and Content Planning
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Three-Dimensional Objectives (Special Topic Objectives Supporting Both Syllabi)
 
-| 类别 | 要求 |
-|------|------|
-| 计组主体 | 五大部件、存储层次、指令系统、控制器、总线与 DMA 已讲完——专题方能把全课知识在 NPU 上"重演"一遍（专题插入位置见第四章教学安排表） |
-| 编程语言 | C 语言基本语法（读 Add 算子代码需指针与内存布局概念） |
-| 数学基础 | 矩阵乘法 |
+| Dimension | Achievement Requirements | Supported Course Objectives / Indicators |
+|-----------|--------------------------|------------------------------------------|
+| **Knowledge Objectives** | ① Understand AI workload characteristics and architectural evolution logic (CPU → GPU → NPU), and quantitatively and qualitatively compare the three architectures by workload profile; ② Master foundational concepts of the Da Vinci NPU architecture (three compute engines / multi-level memory / data movement / interconnects), and understand how the five classic hardware components are reorganized in a domain-specific processor | Course Objective 3 (Architecture Analysis and Selection) / 4.2; Course Objective 1 (Expanded Hardware Organization Knowledge, including "Parallel Processing Mechanisms" in the Future School track) / 1.3 |
+| **Skill Objectives** | ① Read and comprehend simple Ascend C vector operator code, understanding the optimization principles of tiling and double-buffered pipelining; ② Develop preliminary analysis skills following the "performance metrics → bottleneck identification → optimization verification" loop (`msprof` profiling closed loop) | Course Objectives 3/4 (Extension of Analysis, Design, and Experimental Skills) / 4.2 |
+| **Literacy Objectives** | Through understanding the Ascend full stack (Chip → CANN → Ascend C), appreciate the domestic AI computing industry ecosystem and pathways to technological self-reliance (**directly hits Objective 2 of the Future School edition on addressing technological bottlenecks and self-reliance**; reinforces Item 1 of curriculum ethics on domestic computing lineage in both tracks) | Course Objective 2 (Literature Research and Application Case Analysis) / 4.1 |
 
-### 3.2 领域前置（无硬性要求）
+### 2.2 Graduate Competency Profile
 
-- 无 AI / 大模型背景要求——专题课时 1 从负载画像讲起；
-- 建议专题课前预习 [quick_start/cann_basics](../../quick_start/cann_basics/)（`02_what_is_npu`、`03_what_is_cann`，约 30 分钟），建立 NPU/CANN 基本词汇。
+Upon completing this course (including the special topic), students will be able to:
 
-### 3.3 环境前置
+- **Map concepts**: Map the five classic components of computer organization onto an NPU — array multiplier ↔ Cube systolic array, registers/Cache/main memory ↔ L0/L1/UB/GM, DMA ↔ three-tier MTE data movement;
+- **Quantify performance**: Evaluate an NPU using TOPS / TOPS·W⁻¹ / memory bandwidth, use the Roofline model to determine whether a GEMM workload is compute-bound or memory-bound, and compute the maximum resident tile size during tiling;
+- **Read kernel code**: Read an Add-style vector operator kernel function, annotating the memory hierarchy levels traversed by data and the hardware unit driven at each step;
+- **Articulate trade-offs**: Explain the workload suitability of the two architectural philosophies: "hardware-managed Cache vs. software-managed UB."
 
-- 课堂讲授 + 互动为主，无上机硬性要求；
-- 可选实验（E1–E3）需：CANNLab 云端开发环境（浏览器访问，推荐）或本地已部署 CANN 8.5.0+ 的昇腾开发环境（Atlas A2/A3 系列）。
+### 2.3 Course Content Plan (Traditional Core of Both Tracks + New Special Topic)
 
----
-
-## 四、教学安排与理论讲义（PPT）（两版并行：传统主体 + 新增专题）
-
-**2024 版（18 模块 64 学时，新增专题插入模块 13 之后、实验一之前）**
-
-| 序号 | 知识模块 | 核心教学内容 | 学时 | 教材 PPT |
-|------|---------|-------------|------|---------|
-| 1 | 计算机系统概论 | 软硬件逻辑等价性、冯·诺依曼体系结构、性能指标（吞吐量/响应时间/CPI/MIPS） | 4 | 沿用课程现有讲义 |
-| 2 | 数据表示 | 定点/浮点表示、IEEE 754、机器校验码 | 2 | 沿用课程现有讲义 |
-| 3 | 定点运算器设计与实现 | 加减法电路、阵列乘除法、运算器数据通路 | 4 | 沿用课程现有讲义 |
-| 4 | 浮点运算 | 浮点加减/乘除方法与运算器 | 2 | 沿用课程现有讲义 |
-| 5 | 存储系统 | 存储器分类/扩展、大端小端与对齐、Cache 与虚拟存储器、双口 RAM、多模块交叉 | 9 | 沿用课程现有讲义 |
-| 6 | 指令系统 | 指令格式、寻址方式、RISC vs CISC、模型机指令设计 | 5 | 沿用课程现有讲义 |
-| 7 | 期中测试 | 基本概念 + 分层存储器/指令系统分析 | 2 | — |
-| 8 | 中央处理器组成与结构 | CPU 结构、指令执行过程、指令周期、时序产生器 | 5 | 沿用课程现有讲义 |
-| 9 | 控制器设计 | 微程序/硬布线控制器、RISC/CISC 特征、流水处理器 | 4 | 沿用课程现有讲义 |
-| 10 | 总线 | 总线仲裁、时序、现代总线结构 | 4 | 沿用课程现有讲义 |
-| 11 | 输入/输出系统 | 程序查询、中断、DMA、通道 | 5 | 沿用课程现有讲义 |
-| 12 | 显示器 | 外设概念、显示原理 | 1 | 沿用课程现有讲义 |
-| 13 | 外存储器原理 | 磁盘原理、信息格式、技术指标 | 1 | 沿用课程现有讲义 |
-| **★** | **新增专题：从 CPU 到 NPU——AI 算力底座与 Ascend C 实践**（● 主讲，一次课） | 三问递进：**① 算力之问**——大模型负载画像（矩阵乘 90%+ FLOPs、海量权重访存）、TOPS / TOPS·W⁻¹ 新指标、CPU 三面墙（晶体管分配 / 功耗墙 / 访存墙）、Flynn 分类落地（SISD → SIMD → SIMT → 达芬奇）、异构 SPMD（CPU 指挥、NPU 演奏）；**② 芯片之芯**——AI Core 三引擎（Cube 脉动阵列 ↔ 阵列乘法器极致化 / Vector / Scalar）、多级存储 L0 ↔ L1 ↔ UB ↔ GM（**Cache 硬件自动管理 vs UB 软件显式管理**）、MTE 三级搬运 / NDDMA / ND·NZ 布局、HCCS 与超节点、昇腾 950 SIMD/SIMT 双模演进；**③ 编程之道**——CANN 分层鸟瞰、SPMD 核函数、Add 矢量算子全流程、Tiling 分块 / 双缓冲流水 / msprof 优化闭环——把全课五大部件在 NPU 上"重演"一遍 | **2~3** | [npu_architecture_and_ascend_c_programming](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（64 页：Part 1"算力之问" / Part 2"芯片之芯" / Part 3"编程之道"与三问递进一一对应） |
-| 14~18 | 实验一~五 | 运算器（2）/ 双端口存储器（2）/ 数据通路（2）/ 微程序控制器（6）/ CPU 与中断（4） | 16 | 沿用现有实验 |
-
-**未来学院版（11 模块 80 学时，新增专题插入模块 8 之后）**
-
-| 序号 | 知识模块 | 核心教学内容 | 理论 | 实践 | 教材 PPT |
-|------|---------|-------------|------|------|---------|
-| 1 | 计算机系统概论 | 软硬件组成、层次结构（冯·诺依曼/逻辑等价/组织·结构·实现关系）、性能指标 | 5 | — | 沿用课程现有讲义 |
-| 2 | 数据表示与运算 | 数据表示与机器编码、定点/浮点运算方法与实现；**基础分析型实验**：运算器原理分析与测试 | 6 | 3 | 沿用课程现有讲义 |
-| 3 | 存储系统 | 多级存储系统、CPU 与主存连接、双口 RAM/多模块交叉、Cache 与虚存；**基础分析型实验**：数据通路原理分析与测试 | 8 | 3 | 沿用课程现有讲义 |
-| 4 | 指令系统 | 指令格式、寻址方式、精简指令系统计算机 | 4 | — | 沿用课程现有讲义 |
-| 5 | 中央处理器组成与结构 | CPU 结构与功能、指令执行、时序、微程序/硬布线控制器、流水技术、典型处理器；**综合分析型实验**：微程序控制器原理与机器指令执行 | 9 | 6 | 沿用课程现有讲义 |
-| 6 | 总线与部件互联 | 总线概念/指标、仲裁、定时与数据传送、现代总线结构与实例 | 4 | — | 沿用课程现有讲义 |
-| 7 | 输入/输出系统 | I/O 整体结构、接口端口、程序查询/中断/DMA/外围处理器 | 6 | — | 沿用课程现有讲义 |
-| **8** | **并行计算机体系结构** | **并行性基本概念与提高途径、单/多处理器系统并行性、多处理器分类、多线程与超线程、多核处理器及实例**（内嵌昇腾 AI Core 众核实例：24 AIC + 48 AIV、SPMD、核间同步，◐→● 约 1 学时） | **6** | — | 沿用课程现有讲义（对照卡：双缓冲流水 = 时间并行、众核阵列 = 空间并行） |
-| **★** | **新增专题：从 CPU 到 NPU——AI 算力底座与 Ascend C 实践**（● 主讲，一次课，模块 8 的当代延伸与全课收束） | 同 2024 版三问递进（算力之问 → 芯片之芯 → 编程之道） | **2~3** | — | 同 2024 版：[npu_architecture_and_ascend_c_programming](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（64 页，三篇一一对应） |
-| 9 | 自主进阶型实验（选做） | ARM64 位机器指令及汇编程序实验 | — | — | 沿用现有实验 |
-| 10 | 团队合作设计型实验 | 硬布线流水型控制器设计与实现 | 2 | — | 沿用现有实验 |
-| 11 | 团队合作创新型实验（选做） | 浮点 ALU / 流水 RISC/ARMv8/MIPS 处理器 / FPGA 计算机系统设计 | — | — | 沿用现有实验 |
-
-> **关键节点说明：**
-> - **专题三问递进与主讲义三篇一一对应**（Part 1"算力之问"→ 课时 1 / Part 2"芯片之芯"→ 课时 2 / Part 3"编程之道"→ 课时 3），按计组知识锚点裁剪使用即可；
-> - **专题前置条件**：五大部件、存储层次、指令系统、控制器、总线与 DMA 已讲完——专题把全课知识在 NPU 上"重演"一遍；未来学院版紧排模块 8 之后（NPU 众核 = 传统并行概念的当代延伸），设问衔接："通用多核已到功耗墙，AI 负载需要什么并行形态？"；
-> - **五处小节级轻量融入**穿插于传统模块（○/◐）：① 模块 1 指标表加行（TOPS / TOPS·W⁻¹、Amdahl NPU 例题、Host–HCCS–NPU 框图）；② 模块 2 低精度数系（FP16/BF16/INT8，IEEE 754 工程延伸，≈0.5 学时）；③ 模块 5/3 存储对照框（UB/L1/L0 ↔ 寄存器/Cache/主存、Tiling 局部性案例，≈0.5 学时）；④ 模块 9/5 流水扩充（达芬奇三引擎、双缓冲流水，≈0.5 学时）；⑤ 模块 11/7 DMA 案例（HCCS/PCIe 带宽、异步流 = DMA 当代版，≈0.5 学时）；
-> - **关联阅读锚点（未来学院版参考书）**：Hennessy《计算机组成与设计》"领域专用架构（DSA）"章节是 NPU 的学术谱系出处；CSAPP 第 6 章"存储器层次结构"与 UB/Cache 对照阅读；
-> - 专题课时 3 代码实操与 E3 加选实验衔接（见第五章）。
+| Component | Content | Key Deliverables |
+|-----------|---------|------------------|
+| Traditional Syllabus Core (both tracks, unchanged) | 18 modules in 2024 Edition / 11 modules in Future School Edition (see teaching schedules in Section 4) | Traditional homework, labs, and exams |
+| **New Special Topic: From CPU to NPU (● Core Lecture, 2–3 class hours)** | Three progressive questions: The Compute Question → Inside the Chip → The Art of Programming (see special topic row in Section 4) | Special topic homework + research study report |
+| Lightweight Integration (five section-level expansions + Module 8 deepening) | Additional metric rows / low-precision number systems / memory hierarchy comparison / pipeline expansion / DMA case study (see Key Notes in Section 4) | Integrated into regular lectures |
 
 ---
 
-## 五、每节课的实践内容（quick_start 跟练 ＋ 可选实验）
+## 3. Prerequisites
 
-> 实践分两层：**随课实践**（课堂演示 + quick_start Notebook，全体学生）与**可选加选实验**（E1–E3，2024 版计入作业通道；未来学院版走实验 40% 成绩通道，分层对接）。
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-### 5.1 专题随课实践（随三课时配对）
+| Category | Requirements |
+|----------|--------------|
+| Computer Organization Core | The five classic components, memory hierarchy, instruction set architecture, control unit, bus, and DMA must already be covered — so the special topic can "replay" the entire course on an NPU (see Section 4 schedules for insertion point) |
+| Programming Language | Basic C syntax (reading Add operator code requires familiarity with pointers and memory layout) |
+| Mathematics | Matrix multiplication |
 
-| 课时 | 实践主题 | 实践内容 | 实践路径 |
-|------|---------|---------|---------|
-| 课前 | NPU/CANN 词汇预习 | 硬件架构与软件栈认知（约 30 分钟） | [quick_start/cann_basics](../../quick_start/cann_basics/)（`02_what_is_npu`、`03_what_is_cann`） |
-| 1–2 | 课堂对照走读 | 主讲义内嵌小测验 / 小讨论页 + 计组知识锚点对照（阵列乘法器 → Cube 等） | 随主讲义 |
-| 3 | 代码演示跟练 | Add 矢量算子全流程演示（Host 初始化 → DataCopy 搬入 → 计算 → 搬出），学生对照标注存储层次 | 主讲义 Part 3 + 启航营 Add 素材 |
+### 3.2 Domain Prerequisites (None Mandatory)
 
-### 5.2 2024 版：固定五实验旁的可选加选
+- No prior background in AI or Large Language Models (LLMs) is required — Lecture Hour 1 of the special topic starts from workload profiling;
+- Students are encouraged to preview [quick_start/cann_basics](../../quick_start/cann_basics/) (`02_what_is_npu`, `03_what_is_cann`, ~30 minutes) before the special topic to build basic NPU/CANN vocabulary.
 
-| 实验 | 操作 | 验证知识点 | 难度 |
-|------|------|-----------|------|
-| E1 NPU 参数查询 | 运行时 API 查 AIC/AIV 核数、UB/L1/L0 容量 | 硬件资源配额（对照存储指标） | 易 |
-| E2 分层带宽基准 | 搬运 kernel 实测 GB/s 对比理论峰值 | 带宽墙（对照总线与 DMA） | 中 |
-| E3 首个 Ascend C 算子 | Add 矢量算子（启航营素材复用） | 数据通路在加速器上的形态 | 难 |
+### 3.3 Environment Prerequisites
 
-### 5.3 未来学院版：分层实验体系的 NPU 对照（走实验 40% 成绩通道）
-
-| 大纲实验层 | NPU 对照实验 | 定位对应 |
-|-----------|-------------|---------|
-| 基础分析型（运算器/数据通路原理分析与测试） | E1 NPU 参数查询 + quick_start `cann_basics` 在线 Notebook | 同为"分析型"：读架构、查参数、跑通认知实验 |
-| 综合分析型（微程序控制器原理与机器指令执行） | E3 Add 矢量算子（Ascend C）：读懂核函数完整执行流并跑通 | 同为"综合分析"：一个完整执行机制的首尾贯通 |
-| 自主进阶型·选做（ARM64 指令与汇编） | Matmul 高性能样例剖析：asc-devkit 仓 `matmul_basic_api_high_performance`，逐 SCENARIO 对比优化手法 | 同为"自主进阶"：指令级/优化级深潜 |
-| 团队合作创新型·选做（浮点 ALU/流水处理器/FPGA 系统） | 融合算子（Matmul+LeakyReLU）小队开发与判题 | 同为"团队创新"：3~4 人分工的工程实战 |
+- Primarily classroom lecture + interactive discussion; no mandatory lab machine requirement;
+- Optional labs (E1–E3) require either the CANNLab cloud development environment (browser-based, recommended) or a local Ascend development environment with CANN 8.5.0+ deployed (Atlas A2/A3 series).
 
 ---
 
-## 六、课后习题与作业
+## 4. Teaching Schedule and Lecture Slides (PPT) (Parallel Tracks: Traditional Core + New Special Topic)
 
-### 6.1 专题学生任务（对齐两版大纲"作业 / 研究性学习 / 实验"列）
+**2024 Edition (18 Modules, 64 Class Hours; New Special Topic Inserted After Module 13 and Before Lab 1)**
 
-| 任务类型 | 内容 | 说明 |
-|---------|------|------|
-| 作业 | ① CPU / GPU / NPU 架构特性对比表（计算单元/存储层次/管理方式/适用负载四行）；② 定量题：给定 NPU 峰值算力与内存带宽，用 Roofline 判断某 GEMM 负载属算力受限还是带宽受限；③ **代码分析题**：给一段 Add 算子核函数代码，标注数据流经的存储层次（GM→UB→Reg）、每步驱动的硬件单元（MTE/Vector/Scalar）；④ Tiling 计算题：给定 UB 容量与数据类型宽度，计算最大可驻留 tile 尺寸与循环次数 | 计入课后作业（两版各 10%） |
-| 研究性学习 | 调研一款国产 AI 处理器（昇腾/寒武纪/昆仑芯等），撰写 1 页架构分析报告（计算单元、存储层次、软件栈三要素）；**未来学院版可选深化**："算力自主可控"专题——昇腾全栈与国际 GPU 生态的对比分析，直接支撑目标 2 | 呼应课程目标 2 与立德树人国产化主线 |
-| 实验 | 见第五章分层对接（2024 版可选加选；未来学院版走实验成绩通道） | — |
+| No. | Knowledge Module | Core Teaching Content | Class Hours | Lecture Slides (PPT) |
+|-----|------------------|-----------------------|-------------|----------------------|
+| 1 | Overview of Computer Systems | Hardware-software logical equivalence, von Neumann architecture, performance metrics (throughput / response time / CPI / MIPS) | 4 | Existing course slides |
+| 2 | Data Representation | Fixed-point / floating-point representation, IEEE 754, machine error-checking codes | 2 | Existing course slides |
+| 3 | Fixed-Point ALU Design and Implementation | Addition/subtraction circuits, array multiplication/division, ALU datapath | 4 | Existing course slides |
+| 4 | Floating-Point Arithmetic | Floating-point addition/subtraction and multiplication/division methods and units | 2 | Existing course slides |
+| 5 | Memory System | Memory classification/expansion, endianness and alignment, Cache and virtual memory, dual-port RAM, multi-module interleaving | 9 | Existing course slides |
+| 6 | Instruction Set Architecture | Instruction formats, addressing modes, RISC vs. CISC, model machine instruction design | 5 | Existing course slides |
+| 7 | Midterm Exam | Fundamental concepts + hierarchical memory / ISA analysis | 2 | — |
+| 8 | CPU Organization and Structure | CPU structure, instruction execution flow, instruction cycle, timing generator | 5 | Existing course slides |
+| 9 | Control Unit Design | Microprogrammed / hardwired control units, RISC/CISC characteristics, pipelined processors | 4 | Existing course slides |
+| 10 | Bus Systems | Bus arbitration, timing, modern bus architectures | 4 | Existing course slides |
+| 11 | Input/Output System | Programmed I/O, interrupts, DMA, I/O channels | 5 | Existing course slides |
+| 12 | Display Devices | Peripheral concepts, display principles | 1 | Existing course slides |
+| 13 | Secondary Storage Principles | Magnetic disk principles, data formats, technical specifications | 1 | Existing course slides |
+| **★** | **New Special Topic: From CPU to NPU — AI Compute Foundations and Ascend C Practice** (● Core Lecture, 1 session) | Three progressive questions: **① The Compute Question** — LLM workload profile (matrix multiplication >90% FLOPs, massive weight memory access), new metrics TOPS / TOPS·W⁻¹, three CPU walls (transistor budget / power wall / memory wall), Flynn's taxonomy in practice (SISD → SIMD → SIMT → Da Vinci), heterogeneous SPMD (CPU conducts, NPU performs); **② Inside the Chip** — three AI Core engines (Cube systolic array ↔ extreme evolution of array multipliers / Vector / Scalar), multi-level memory L0 ↔ L1 ↔ UB ↔ GM (**hardware-managed Cache vs. software-managed UB**), three-tier MTE data movement / NDDMA / ND & NZ layouts, HCCS and SuperPod, Ascend 950 dual-mode SIMD/SIMT evolution; **③ The Art of Programming** — CANN layered overview, SPMD kernel functions, end-to-end Add vector operator workflow, tiling / double-buffered pipelining / `msprof` optimization closed loop — "replaying" all five classic hardware components on an NPU | **2–3** | [npu_architecture_and_ascend_c_programming](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (64 slides: Part 1 "The Compute Question" / Part 2 "Inside the Chip" / Part 3 "The Art of Programming" map 1-to-1 to the three progressive questions) |
+| 14–18 | Labs 1–5 | ALU (2) / Dual-Port Memory (2) / Datapath (2) / Microprogrammed Control Unit (6) / CPU and Interrupts (4) | 16 | Existing labs |
 
-### 6.2 考核建议
+**Future School Edition (11 Modules, 80 Class Hours; New Special Topic Inserted After Module 8)**
 
-- 期末考试综合类题目中占 5~10 分，题型池：① 概念对比题（Cache 硬件管理 vs UB 软件管理的负载适用性）；② 路径标注题（画出 GEMM 数据在 NPU 多级存储中的流转路径并标注各级管理主体）；③ **代码分析题（读不写）**：给一段含双缓冲的 Ascend C Tiling 代码，指出搬运与计算如何重叠、每一拍流水线上 MTE 与 Vector 各在做什么；
-- 专题报告/研究性学习：2024 版计入作业（10%）通道；未来学院版可计入**实验（40%）**通道（与教学班评价口径保持一致）。
+| No. | Knowledge Module | Core Teaching Content | Theory | Practice | Lecture Slides (PPT) |
+|-----|------------------|-----------------------|--------|----------|----------------------|
+| 1 | Overview of Computer Systems | Hardware/software composition, hierarchical structure (von Neumann / logical equivalence / organization–architecture–implementation), performance metrics | 5 | — | Existing course slides |
+| 2 | Data Representation and Arithmetic | Data representation and machine encoding, fixed-point / floating-point arithmetic methods and implementations; **Foundational Analysis Lab**: ALU principle analysis and testing | 6 | 3 | Existing course slides |
+| 3 | Memory System | Multi-level memory hierarchy, CPU–main memory interfacing, dual-port RAM / multi-module interleaving, Cache and virtual memory; **Foundational Analysis Lab**: Datapath principle analysis and testing | 8 | 3 | Existing course slides |
+| 4 | Instruction Set Architecture | Instruction formats, addressing modes, RISC | 4 | — | Existing course slides |
+| 5 | CPU Organization and Structure | CPU structure and function, instruction execution, timing, microprogrammed / hardwired control units, pipelining, representative processors; **Comprehensive Analysis Lab**: Microprogrammed control unit principles and machine instruction execution | 9 | 6 | Existing course slides |
+| 6 | Bus and Component Interconnects | Bus concepts/metrics, arbitration, timing and data transfer, modern bus architectures and case studies | 4 | — | Existing course slides |
+| 7 | Input/Output System | Overall I/O architecture, interface ports, programmed I/O / interrupts / DMA / peripheral processors | 6 | — | Existing course slides |
+| **8** | **Parallel Computer Architecture** | **Fundamental concepts and approaches to parallelism, single-/multi-processor parallelism, multiprocessor taxonomy, multithreading and hyper-threading, multicore processors and case studies** (embeds the Ascend AI Core many-core case study: 24 AIC + 48 AIV, SPMD, inter-core synchronization, ◐→● ~1 class hour) | **6** | — | Existing course slides (comparison card: double-buffered pipeline = temporal parallelism, many-core array = spatial parallelism) |
+| **★** | **New Special Topic: From CPU to NPU — AI Compute Foundations and Ascend C Practice** (● Core Lecture, 1 session; contemporary extension of Module 8 and capstone wrap-up) | Same three progressive questions as the 2024 Edition (The Compute Question → Inside the Chip → The Art of Programming) | **2–3** | — | Same as 2024 Edition: [npu_architecture_and_ascend_c_programming](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (64 slides, 1-to-1 three-part mapping) |
+| 9 | Autonomous Advanced Lab (Optional) | ARM64 machine instructions and assembly programming lab | — | — | Existing lab |
+| 10 | Team-Based Design Lab | Hardwired pipelined control unit design and implementation | 2 | — | Existing lab |
+| 11 | Team-Based Innovation Lab (Optional) | Floating-point ALU / pipelined RISC/ARMv8/MIPS processor / FPGA computer system design | — | — | Existing lab |
+
+> **Key Notes:**
+> - **1-to-1 mapping between the three progressive questions and the three parts of the primary slide deck** (Part 1 "The Compute Question" → Hour 1 / Part 2 "Inside the Chip" → Hour 2 / Part 3 "The Art of Programming" → Hour 3); trim as needed around computer organization anchor points;
+> - **Special topic prerequisites**: The five classic components, memory hierarchy, ISA, control unit, bus, and DMA must be completed first — allowing the special topic to "replay" the entire course on an NPU; in the Future School edition, it immediately follows Module 8 (NPU many-core = contemporary extension of traditional parallelism concepts), linked by the bridging question: *"General-purpose multicores have hit the power wall — what form of parallelism do AI workloads demand?"*;
+> - **Five section-level lightweight integrations** woven into traditional modules (○/◐): ① Module 1 metric table expansion (TOPS / TOPS·W⁻¹, Amdahl's Law NPU example, Host–HCCS–NPU block diagram); ② Module 2 low-precision number systems (FP16/BF16/INT8 as an engineering extension of IEEE 754, ≈0.5 class hours); ③ Module 5/3 memory comparison box (UB/L1/L0 ↔ registers/Cache/main memory, tiling locality case study, ≈0.5 class hours); ④ Module 9/5 pipeline expansion (Da Vinci three engines, double-buffered pipeline, ≈0.5 class hours); ⑤ Module 11/7 DMA case study (HCCS/PCIe bandwidth, asynchronous streams = modern DMA, ≈0.5 class hours);
+> - **Companion reading anchors (Future School reference books)**: The "Domain-Specific Architectures (DSA)" chapter in Hennessy's *Computer Organization and Design* provides the academic lineage of NPUs; Chapter 6 "The Memory Hierarchy" in CSAPP pairs directly with the UB vs. Cache comparison;
+> - Hour 3 hands-on code walkthrough connects directly to supplementary lab E3 (see Section 5).
 
 ---
 
-## 七、学习建议与落地建议
+## 5. Practical Content per Session (`quick_start` Guided Practice + Optional Labs)
 
-**学习建议（学生侧）**
+> Practice is organized into two tiers: **in-class practice** (live demonstration + `quick_start` Notebook, for all students) and **optional supplementary labs** (E1–E3; counted toward the homework track in the 2024 Edition, and mapped to the 40% lab grade track in the Future School Edition via tiered alignment).
 
-- **传统主体「筑基」**：计组的运算器 / 存储层次 / 流水线 / DMA 是专题的"锚点"——学到相应模块时留意 NPU 对照卡，专题课上它们会逐一"重演"；
-- **专题三问「递进」**：带着问题听——课时 1 问"为什么"（负载）、课时 2 问"是什么"（架构）、课时 3 问"怎么用"（编程）；每问都要能翻译回一条计组原理；
-- **动手优先**：课时 3 的 Add 算子跟练与 E3 加选实验是理解"UB 软件管理"的最短路径；
-- **学有余力**：完成可选实验后，可衔接 [01_bootcamp](../01_bootcamp/README.md) 启航营体系进入 Ascend C 算子开发实战。
+### 5.1 Special Topic In-Class Practice (Paired with the 3 Class Hours)
 
-**落地建议（教师侧）**
+| Class Hour | Practice Topic | Practice Content | Practice Path |
+|------------|----------------|------------------|---------------|
+| Pre-class | NPU/CANN vocabulary preview | Hardware architecture and software stack primer (~30 minutes) | [quick_start/cann_basics](../../quick_start/cann_basics/) (`02_what_is_npu`, `03_what_is_cann`) |
+| 1–2 | In-class comparative walkthrough | Embedded mini-quizzes / discussion slides in the primary deck + computer organization anchor mapping (array multiplier → Cube, etc.) | Embedded in primary slides |
+| 3 | Live code walkthrough | End-to-end Add vector operator demonstration (Host initialization → `DataCopy` load → compute → store), with students annotating memory hierarchy levels | Primary slides Part 3 + Bootcamp Add materials |
 
-- **试点次序**：未来学院版先行（学时 80、并行模块现成、目标 2 明文支撑、实验成绩通道 40%）→ 验证讲义与题库后向 2024 版及外校复制；两版共用同一套专题课件与素材，迁移零成本；
-- **教材席位**：第 7 版教材无 NPU/GPU 专章 = 空位；专题讲义可直接进入课程资源（对标 Kirk & Hwu 写 COD 附录路径），借 101 计划新编教材序列固化"达芬奇案例小节"；
-- **不强攻考点**：考研 408 不含 NPU；期末仅以 5~10 分综合题覆盖，主体以专题 + 研究性学习/分层实验进入；
-- **最小方案**：若学时紧张，可退化为 2 学时单讲版（课时 1 + 课时 2 合并精简），课时 3（编程之道）转为 Ascend C 讲义自学 + E3 加选实验 + 研究性报告。
+### 5.2 2024 Edition: Optional Supplementary Labs Alongside the Five Fixed Labs
+
+| Lab | Task | Verified Concept | Difficulty |
+|-----|------|------------------|------------|
+| E1 NPU Parameter Query | Use runtime APIs to query AIC/AIV core counts and UB/L1/L0 capacities | Hardware resource quotas (compared against memory specifications) | Easy |
+| E2 Hierarchical Bandwidth Benchmark | Run a data-movement kernel to measure actual GB/s vs. theoretical peak | Bandwidth wall (compared against bus and DMA) | Medium |
+| E3 First Ascend C Operator | Add vector operator (reusing Bootcamp materials) | Datapath realization on an accelerator | Hard |
+
+### 5.3 Future School Edition: NPU Alignment with the Tiered Lab System (40% Lab Grade Track)
+
+| Syllabus Lab Tier | NPU Counterpart Lab | Positioning Alignment |
+|-------------------|---------------------|-----------------------|
+| Foundational Analysis (ALU / datapath principle analysis and testing) | E1 NPU Parameter Query + `quick_start` `cann_basics` online Notebook | Same "analytical" tier: read architecture, query parameters, run foundational exploration |
+| Comprehensive Analysis (Microprogrammed control unit principles and machine instruction execution) | E3 Add Vector Operator (Ascend C): read through and execute a complete kernel execution flow | Same "comprehensive analysis" tier: end-to-end mastery of a complete execution mechanism |
+| Autonomous Advanced · Optional (ARM64 instructions and assembly) | High-performance Matmul case study dissection: `matmul_basic_api_high_performance` in `asc-devkit`, comparing optimization techniques across each `SCENARIO` | Same "autonomous advanced" tier: instruction-level and optimization-level deep dive |
+| Team-Based Innovation · Optional (Floating-point ALU / pipelined processor / FPGA system) | Team development and evaluation of a fused operator (`Matmul+LeakyReLU`) | Same "team innovation" tier: 3–4 person collaborative engineering project |
 
 ---
 
-## 八、进一步学习参考
+## 6. Post-Class Exercises and Assignments
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现（进阶实验 Matmul 样例来源） |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（对标/参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（专题实践载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+### 6.1 Special Topic Student Tasks (Aligned with the "Homework / Research Study / Lab" Columns in Both Syllabi)
+
+| Task Type | Content | Notes |
+|-----------|---------|-------|
+| Homework | ① CPU / GPU / NPU architectural comparison table (four rows: compute units / memory hierarchy / management model / target workloads); ② Quantitative problem: given NPU peak compute and memory bandwidth, use the Roofline model to determine whether a GEMM workload is compute-bound or memory-bound; ③ **Code analysis problem**: given an Add operator kernel function snippet, annotate the memory hierarchy levels traversed by data (`GM→UB→Reg`) and the hardware unit driven at each step (`MTE/Vector/Scalar`); ④ Tiling calculation problem: given UB capacity and data type width, compute the maximum resident tile size and loop iteration count | Counted toward post-class homework (10% in both editions) |
+| Research Study | Survey a domestic AI processor (Ascend / Cambricon / Kunlunxin, etc.) and write a 1-page architectural analysis report covering three elements: compute units, memory hierarchy, and software stack; **Future School optional deepening**: "Self-Reliant Computing Power" topic — comparative analysis of the Ascend full stack vs. international GPU ecosystems, directly supporting Course Objective 2 | Echoes Course Objective 2 and the domestic computing theme in curriculum ethics |
+| Labs | See Section 5 tiered alignment (optional supplementary in 2024 Edition; counted toward lab grade track in Future School Edition) | — |
+
+### 6.2 Assessment Recommendations
+
+- Allocate 5–10 points in the comprehensive question section of the final exam, drawing from the question pool: ① Concept comparison (workload suitability of hardware-managed Cache vs. software-managed UB); ② Data-path annotation (sketch GEMM data flow across the NPU multi-level memory hierarchy and label the managing entity at each level); ③ **Code analysis (read-only, no code writing)**: given an Ascend C tiling snippet with double buffering, identify how data movement and computation overlap and what MTE and Vector are doing in each pipeline cycle;
+- Special topic report / research study: counted toward the homework track (10%) in the 2024 Edition; may be counted toward the **lab track (40%)** in the Future School Edition (consistent with class evaluation policies).
+
+---
+
+## 7. Study Recommendations and Implementation Advice
+
+**Study Recommendations (For Students)**
+
+- **Build the foundation with the traditional core**: The ALU, memory hierarchy, pipeline, and DMA modules are the "anchors" for the special topic — pay attention to the NPU comparison cards as you learn each module, and watch them "replay" during the special topic;
+- **Follow the three progressive questions**: Listen with questions in mind — Hour 1 asks "Why" (workloads), Hour 2 asks "What" (architecture), and Hour 3 asks "How" (programming); translate each answer back to a computer organization principle;
+- **Hands-on first**: The Hour 3 Add operator walkthrough and supplementary lab E3 are the shortest path to understanding software-managed UB;
+- **Going further**: After completing the optional labs, transition to the [01_bootcamp](../01_bootcamp/README.md) Bootcamp track for hands-on Ascend C operator development.
+
+**Implementation Advice (For Instructors)**
+
+- **Pilot sequence**: Start with the Future School edition (80 class hours, existing parallel architecture module, explicit Objective 2 alignment, 40% lab grade track) → validate slides and question bank, then replicate to the 2024 Edition and external universities; both tracks share the exact same special topic slides and materials with zero migration cost;
+- **Textbook positioning**: The 7th edition textbook has no dedicated NPU/GPU chapter — leaving an open slot; the special topic slides can be directly added to course resources (mirroring how Kirk & Hwu contributed the GPU appendix to COD), and solidified as a "Da Vinci Case Study Section" via the 101 Plan new textbook series;
+- **Do not overload exam-driven content**: The National Postgraduate Entrance Examination (408) does not cover NPUs; keep final exam coverage to 5–10 points of comprehensive questions, with the main weight delivered via the special topic, research study, and tiered labs;
+- **Minimal fallback plan**: If class hours are tight, condense into a single 2-hour lecture (merging and streamlining Hours 1 and 2), and move Hour 3 (The Art of Programming) to self-study via the Ascend C slides + optional lab E3 + research report.
+
+---
+
+## 8. Further Reading and References
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| Ascend C API Implementation & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, operator reference implementations (source of the advanced lab Matmul sample) |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Domain Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (benchmarks / reference implementations) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (special topic practice platform) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook |

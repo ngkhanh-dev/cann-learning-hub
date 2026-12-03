@@ -1,158 +1,158 @@
-# 传统课程 · 《计算机网络》：课程大纲
+# Traditional Course · *Computer Networks*: Course Syllabus
 
-> 本文件为「计算机网络」（传统课程清单·课程十一，华东师范大学）**单课程落地文件**；总规划见本目录 [README.md](./README.md)。
-> 课程定位：**传统计算机网络课 + CANN 单元植入（M2，2 课时）**——传统五层体系主体不动，第 15 周植入「AI 集群通信」专题（2 课时 ●），把课程的核心计算能力（带宽/时延/吞吐量分析）直接迁移到分布式大模型训练/推理的通信分析；第三部分以通信分析型大作业收束。
-> 开课成本：仅 1 份 2 课时专题 PPT 待开发（开发需求见 4.2）；大作业为分析计算型，无强制硬件依赖，开课门槛低。
-
----
-
-## 一、课程基本信息
-
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | 计算机网络（Computer Networks） |
-| **课程类型** | 传统课程 · 专业必修/选修 |
-| **学时安排** | **48 学时**（16 周 × 3 学时）：第一部分 42 学时（第 1~14 周，传统计算机网络主体）＋ 第二部分 2 学时（第 15 周，CANN/AI 集群通信专题 ●）＋ 第三部分 4 学时（第 16 周，大作业答辩与课程总结） |
-| **授课对象** | 计算机科学/软件工程/人工智能相关专业本科生 |
-| **先修要求** | C 语言、数据结构、操作系统基础；了解计算机组成原理 |
-| **配套讲义** | 第一部分沿用现有计算机网络讲义；第二部分 1 份专题 PPT **待开发**（开发需求见 4.2） |
-| **实践平台** | 传统 socket 实验沿用；第二、三部分可选使用 CANNLab 云端环境（若有集群通信实践环境） |
-| **结业标准** | 期末考试 + 大作业：**分布式大模型通信分析报告**（作业 1 必选，见 6.2），把本课的带宽/时延/拓扑分析能力迁移到 AI 集群场景 |
+> This document is the **single-course implementation syllabus** for *Computer Networks* (Traditional Course List · Course 11, East China Normal University); see [README.md](./README.md) in this directory for the overall plan.
+> Course Positioning: **Traditional Computer Networks Course + CANN Module Embedding (M2, 2 Class Hours)** — The traditional five-layer protocol stack remains intact, with a special topic on "AI Cluster Communication" embedded in Week 15 (2 class hours ●), directly transferring the course's core quantitative analysis skills (bandwidth/latency/throughput analysis) to communication analysis in distributed LLM training and inference; Part III concludes with a communication-analysis capstone project.
+> Adoption Cost: Only 1 two-hour special-topic PPT deck needs to be developed (see Section 4.2 for requirements); the capstone project is analytical and calculation-based with no mandatory hardware dependency, resulting in a low barrier to adoption.
 
 ---
 
-## 二、课程目标与课程内容规划
+## I. Basic Course Information
 
-### 2.1 三维目标
-
-| 目标维度 | 达成要求 |
-|---------|---------|
-| **知识目标** | ① 掌握计算机网络五层体系结构、协议原理与核心算法（滑动窗口、路由、拥塞控制）；② 了解昇腾生态与 CANN 分层架构概貌；③ 理解分布式大模型训练/推理的通信模式（DP/TP/PP）、集合通信算法（AllReduce 环形算法）与物理承载（HCCS/RoCE/超节点） |
-| **能力目标** | ① 能完成传统网络的分析计算（时延/吞吐/滑窗/子网划分）；② 能对给定模型规模与并行策略推算通信量与同步时间（AllReduce 通信量推导）；③ 能基于拓扑与带宽对并行策略做定量的通信开销评估 |
-| **素养目标** | 建立「分层」与「端到端」两大思维，并能识别其在 AI 系统软件栈（CANN 分层）与 AI 集群（通信原语 → 集合通信库 → 物理网络）中的再现 |
-
-### 2.2 结业能力画像
-
-完成本课程后，学员将能够：
-
-- **算得出**：给定模型规模（如 70B、FP16）、并行策略（TP/DP/PP）与网络规格（带宽/时延），定量推算每步训练的通信量与同步时间下界；
-- **分得出**：用分层思维拆解一次 AllReduce：从集合通信原语到 HCCL 通信库再到 HCCS/RoCE 物理链路；
-- **比得出**：对比不同并行策略与拓扑（总线型/环形/树形超节点）的通信开销，给出选型建议；
-- **说得清**：为什么「大模型 = 网络重负载」——数据并行梯度同步、张量并行激活流转、PD 分离 KV 传输各自的通信画像。
-
-### 2.3 课程内容规划
-
-| 模块 | 周次 | 核心内容 | 关键产出 |
-|------|------|---------|---------|
-| 计算机网络基础（传统主体） | 第 1~14 周 | 沿用课程现有计算机网络教学大纲 | 传统作业 + socket 实验 |
-| **AI 集群通信专题（● 主讲）** | 第 15 周 | CANN 概览 → 大模型通信模式 → 集合通信算法与通信量计算 → 集群物理承载 | 通信量推导课堂练习 |
-| 大作业收束 | 第 16 周 | 分布式大模型通信分析报告答辩 | 结业大作业报告 |
+| Item | Details |
+|------|---------|
+| **Course Title** | Computer Networks |
+| **Course Type** | Traditional Course · Major Required / Elective |
+| **Hour Allocation** | **48 class hours** (16 weeks × 3 hours): Part I 42 hours (Weeks 1–14, traditional computer networks core) + Part II 2 hours (Week 15, CANN / AI Cluster Communication special topic ●) + Part III 4 hours (Week 16, capstone project defense and course wrap-up) |
+| **Target Audience** | Undergraduate students in Computer Science, Software Engineering, Artificial Intelligence, and related majors |
+| **Prerequisites** | C Programming, Data Structures, Operating Systems Fundamentals; familiarity with Computer Organization |
+| **Lecture Notes** | Part I retains existing Computer Networks lecture notes; Part II requires 1 special-topic PPT deck (**to be developed**; see Section 4.2 for requirements) |
+| **Practical Platform** | Traditional socket programming labs retained; Parts II and III may optionally use the CANNLab cloud environment (if a cluster communication lab environment is available) |
+| **Completion Criteria** | Final exam + Capstone Project: **Distributed LLM Communication Analysis Report** (Assignment 1 mandatory, see Section 6.2), transferring the course's bandwidth/latency/topology analysis skills to AI cluster scenarios |
 
 ---
 
-## 三、前置内容
+## II. Course Objectives and Content Plan
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Three-Dimensional Objectives
 
-| 类别 | 要求 |
-|------|------|
-| 编程语言 | C 语言（socket 实验需要） |
-| 基础课程 | 数据结构、操作系统（进程/线程/同步概念） |
-| 数学基础 | 基本代数运算与量级估算（通信量推导仅需乘除与求和） |
+| Dimension | Attainment Requirements |
+|-----------|-------------------------|
+| **Knowledge Objectives** | ① Master the five-layer computer network architecture, protocol principles, and core algorithms (sliding window, routing, congestion control); ② Gain an overview of the Ascend ecosystem and CANN layered architecture; ③ Understand communication patterns in distributed LLM training/inference (DP/TP/PP), collective communication algorithms (Ring AllReduce), and physical interconnects (HCCS/RoCE/SuperPod) |
+| **Ability Objectives** | ① Perform quantitative analysis and calculations for traditional networks (latency/throughput/sliding window/subnetting); ② Derive communication volume and synchronization time for given model scales and parallelism strategies (AllReduce communication volume derivation); ③ Conduct quantitative communication overhead evaluations of parallelism strategies based on network topology and bandwidth |
+| **Literacy Objectives** | Cultivate "layered" and "end-to-end" engineering mindsets, and recognize their reappearance in the AI system software stack (CANN layers) and AI clusters (communication primitives → collective communication library → physical network) |
 
-### 3.2 领域前置（建议完成）
+### 2.2 Graduate Competency Profile
 
-- 第 15 周专题前，建议预习 cann-learning-hub 的 `quick_start/cann_basics` 章节（昇腾生态与 CANN 软件栈概貌，约 30 分钟）；
-- 了解深度学习「训练 = 前向 + 反向 + 参数更新」的基本概念即可，不要求编程经验。
+Upon completing this course, students will be able to:
 
-### 3.3 环境前置
+- **Calculate**: Given a model scale (e.g., 70B, FP16), parallelism strategy (TP/DP/PP), and network specifications (bandwidth/latency), quantitatively derive the communication volume and lower bound on synchronization time per training step;
+- **Decompose**: Apply layered thinking to break down a single AllReduce operation — from collective communication primitives to the HCCL collective communication library down to HCCS/RoCE physical links;
+- **Compare**: Contrast the communication overhead of different parallelism strategies and topologies (bus / ring / tree SuperPod) and provide selection recommendations;
+- **Explain**: Articulate why "LLMs = network-heavy workloads" — detailing the distinct communication profiles of gradient synchronization in data parallelism, activation exchange in tensor parallelism, and KV Cache transfer in Prefill/Decode (PD) disaggregation.
 
-- 传统实验：Linux + C socket 编程环境（沿用课程现有配置）；
-- 第二、三部分（可选）：CANNLab 云端开发环境；集群通信实测作业仅在具备多卡环境时选做（见 6.2 作业 2）。
+### 2.3 Course Content Plan
 
----
-
-## 四、教学安排与理论讲义（PPT）
-
-### 4.1 第一部分：传统计算机网络（42 学时，第 1~14 周，主体保留）
-
-沿用课程现有计算机网络教学大纲（概述与分层、物理层、数据链路层、网络层、传输层、应用层、安全与无线等），本方案不改动其内容。
-
-> **融入方式（换芯不换课）**：第一部分仅在个别知识点埋 ○/◐ 级对照句（分层 ↔ CANN 软件栈、滑窗 ↔ 通信重叠、拥塞控制 ↔ 集合通信），不占学时；「性能指标」一章是专题课计算工具的伏笔——带宽、时延、BDP 三件套将在第 15 周直接用于集群分析。
-
-### 4.2 第二部分：AI 集群通信专题（2 学时，第 15 周 ● 主讲）
-
-> 对应总规划「CANN 基础介绍与通信编程介绍」；专题名建议：**《当大模型遇上计算机网络：AI 集群的通信原理》**。
-
-| 时段 | 内容要点 | 教学法 |
-|------|---------|--------|
-| 0~25' | **CANN 基础介绍**：昇腾生态全景；CANN 分层架构（对上承接框架 / 对下释放算力）；通信编程概貌（asc-comm 原语、HCCL 集合通信库） | 讲授 |
-| 25'~55' | **大模型为什么是「网络重负载」**：训练三阶段通信画像——数据并行（梯度 AllReduce）、张量并行（激活 AllReduce/AllGather）、流水并行（点对点发送）；推理 PD 分离（KV Cache 跨机传输） | 讲授 + 通信模式图 |
-| 55'~85' | **集合通信算法：本课的计算题主场**：AllReduce 环形算法逐步推导——两阶段（Reduce-Scatter + All-Gather）、每卡发送量 2·(N-1)/N·V、时间下界；对照总线/树形算法；**课堂练习**：70B 模型 FP16 梯度在 8 卡 100Gbps 环上的同步时间（本课传统计算题的 AI 升级版） | 推导 + 课堂练习 |
-| 85'~110' | **物理承载与产业案例**：卡内（HCCS 片间互联）→ 跨机（RoCE/RDMA）→ 超节点；带宽/时延/BDP 三指标在集群的尺度的重现；通信编程一瞥（asc-comm 双边/单边语义、PyTorch 分布式与 HCCL 的分层位置） | 讲授 + 对照表收束 |
-
-**PPT 开发需求（1 份，约 40 页）：**
-
-### 4.3 第三部分：大作业（4 学时，第 16 周）
-
-| 周次 | 主题 | 说明 |
-|------|------|------|
-| 16 | 大作业答辩 + 课程总结 | 结业大作业见 6.2；总结课用「分层思维」串联：从五层协议到 CANN 软件栈再到 AI 集群通信栈 |
+| Module | Weeks | Core Content | Key Deliverables |
+|--------|-------|--------------|------------------|
+| Computer Networks Fundamentals (Traditional Core) | Weeks 1–14 | Retain the existing Computer Networks teaching syllabus | Traditional homework + socket labs |
+| **AI Cluster Communication Special Topic (● Core Lecture)** | Week 15 | CANN overview → LLM communication patterns → Collective communication algorithms & volume calculation → Cluster physical interconnects | In-class communication volume derivation exercise |
+| Capstone Project Wrap-Up | Week 16 | Distributed LLM Communication Analysis Report defense | Final capstone project report |
 
 ---
 
-## 五、每节课的实践内容
+## III. Prerequisites
 
-> 第一部分 socket 实验沿用课程现有安排；第二部分专题课以课堂推导练习为主（见 4.2）；第三部分大作业为分析计算型，无强制上机环节。**集群通信实测实践待定**——具备多卡环境（Atlas A2/A3 集群或 CANNLab 多卡实例）时，可选做：
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-| 实践 | 内容 | 环境要求 | 状态 |
-|------|------|---------|------|
-| AllReduce 实测 | 基于 HCCL/分布式接口跑 Ring-AllReduce，实测时间随卡数扩展曲线，与理论推导对账 | 多卡昇腾环境 | 待定（具备环境时开设） |
+| Category | Requirements |
+|----------|--------------|
+| Programming Language | C language (required for socket labs) |
+| Foundational Courses | Data Structures, Operating Systems (processes/threads/synchronization concepts) |
+| Mathematics | Basic algebra and order-of-magnitude estimation (communication volume derivation requires only multiplication, division, and summation) |
 
----
+### 3.2 Domain Prerequisites (Recommended)
 
-## 六、课后习题与作业
+- Before the Week 15 special topic, students are recommended to preview the `quick_start/cann_basics` section of cann-learning-hub (overview of the Ascend ecosystem and CANN software stack, ~30 minutes);
+- Only a conceptual understanding of deep learning ("training = forward pass + backward pass + parameter update") is needed; no prior AI programming experience is required.
 
-### 6.1 专题课课后习题（在线题库/纸质作业）
+### 3.3 Environment Prerequisites
 
-| 习题 | 考查点 |
-|------|--------|
-| CANN 分层架构配对题 | 分层思想的迁移（对应第 1 周知识） |
-| 并行策略 ↔ 通信原语配对 | DP→AllReduce、TP→AllGather/ReduceScatter、PP→Send/Recv、PD→KV 传输 |
-| AllReduce 通信量计算题（2~3 道） | 环形算法发送量/时间下界推导 |
-| BDP 与流水化分析题 | 带宽时延积在集群通信的应用 |
-
-### 6.2 结业大作业（三档）
-
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| **作业 1** | **必选** | **分布式大模型通信分析报告**：给定模型规模（如 70B/FP16）、并行策略组合与集群拓扑（卡数/带宽/时延），定量推算：单步训练通信量、各类通信时间下界、通信占总步时比例；给出并行策略与拓扑的选型建议 | 计算正确性 + 分析完整性 + 结论合理性 |
-| **作业 2** | 可选 | **AllReduce 实测对账**（需多卡环境）：实测同步时间 vs 理论下界，解释差距来源（协议开销/拓扑凹陷/竞争） | 实测数据 + 归因分析 |
-| **作业 3** | 可选加分 | **论述：PD 分离对网络的需求**——Prefill/Decode 分离架构下 KV Cache 跨机传输的带宽与时延需求分析，展望超节点/新互联的价值 | 论述深度 |
-
-### 6.3 考核建议（参考，具体由任课教师确定）
-
-| 考核项 | 占比 | 说明 |
-|--------|------|------|
-| 平时作业 + 实验（传统） | 30% | 沿用课程现有安排 |
-| 期末考试（传统） | 50% | 可含 1 道 AI 集群通信计算题（对应专题课） |
-| 结业大作业 | 20% | 作业 1 必选；作业 2/3 加分最高 10% |
+- Traditional labs: Linux + C socket programming environment (retaining existing course setup);
+- Parts II & III (optional): CANNLab cloud development environment; empirical cluster communication benchmarking is optional and only assigned when a multi-card environment is available (see Section 6.2, Assignment 2).
 
 ---
 
-## 七、学习建议
+## IV. Teaching Schedule and Lecture Notes (PPT)
 
-- **第一部分「打地基」**：性能指标（带宽/时延/BDP）、滑动窗口、拥塞控制三章是第 15 周专题的直接工具，务必学扎实——专题课的每个 AI 概念都能回链到某章传统知识；
-- **第二部分「迁移」**：专题课不引入新的网络原理，只引入新的负载（大模型）——听课时主动做「旧知识 ↔ 新场景」连线（如滑窗 ↔ 通信计算重叠、分层 ↔ CANN 软件栈）；
-- **第三部分「合流」**：大作业是一道「放大版的传统计算题」：数据对象从报文变成梯度/激活/KV Cache，方法完全不变；建议手推一遍环形 AllReduce 再动笔；
-- **延伸方向**：对本专题感兴趣的同学，可继续学习 CANN 通信编程（asc-comm 原语）与 HCCL 集合通信库实践（见参考资料）。
+### 4.1 Part I: Traditional Computer Networks (42 Hours, Weeks 1–14, Core Preserved)
+
+Retains the existing Computer Networks teaching syllabus (Overview & Layering, Physical Layer, Data Link Layer, Network Layer, Transport Layer, Application Layer, Network Security & Wireless, etc.) without modifying its content.
+
+> **Integration Approach ("Upgrading the Core Without Replacing the Course")**: Part I only embeds ○/◐-level comparative remarks at selected knowledge points (Layering ↔ CANN software stack, Sliding Window ↔ Communication-computation overlap, Congestion Control ↔ Collective communication) without consuming extra class hours; the "Performance Metrics" chapter foreshadows the quantitative tools for the special topic — the bandwidth, latency, and Bandwidth-Delay Product (BDP) trio will be directly applied to cluster analysis in Week 15.
+
+### 4.2 Part II: AI Cluster Communication Special Topic (2 Hours, Week 15 ● Core Lecture)
+
+> Corresponds to "Introduction to CANN Basics and Communication Programming" in the overall plan; suggested topic title: ***When LLMs Meet Computer Networks: Communication Principles of AI Clusters***.
+
+| Time Slot | Key Content Points | Pedagogy |
+|-----------|--------------------|----------|
+| 0–25' | **CANN Fundamentals**: Ascend ecosystem panorama; CANN layered architecture (supporting frameworks above / unleashing hardware compute below); overview of communication programming (`asc-comm` primitives, HCCL collective communication library) | Lecture |
+| 25'–55' | **Why LLMs Are "Network-Heavy Workloads"**: Communication profiles across three training dimensions — Data Parallelism (gradient AllReduce), Tensor Parallelism (activation AllReduce/AllGather), Pipeline Parallelism (point-to-point Send/Recv); inference PD disaggregation (cross-node KV Cache transfer) | Lecture + communication pattern diagrams |
+| 55'–85' | **Collective Communication Algorithms: The Quantitative Core of This Course**: Step-by-step derivation of Ring AllReduce — two phases (Reduce-Scatter + All-Gather), per-card send volume `2·(N-1)/N·V`, and time lower bound; comparison with bus/tree algorithms; **In-Class Exercise**: Synchronization time of 70B FP16 gradients on an 8-card 100 Gbps ring (the AI-era upgrade to traditional networking calculation problems) | Derivation + in-class exercise |
+| 85'–110' | **Physical Interconnects and Industry Case Studies**: Intra-node (HCCS chip-to-chip interconnect) → Inter-node (RoCE/RDMA) → SuperPod; reappearance of bandwidth, latency, and BDP at cluster scale; a glimpse of communication programming (`asc-comm` two-sided/one-sided semantics, layered positioning of PyTorch Distributed and HCCL) | Lecture + comparison table wrap-up |
+
+**PPT Development Requirement (1 deck, ~40 slides):**
+
+### 4.3 Part III: Capstone Project (4 Hours, Week 16)
+
+| Week | Topic | Description |
+|------|-------|-------------|
+| 16 | Capstone Project Defense + Course Summary | See Section 6.2 for the capstone project; the summary lecture connects the entire course via "layered thinking": from the five-layer protocol stack to the CANN software stack and the AI cluster communication stack |
 
 ---
 
-## 八、进一步学习参考
+## V. Per-Session Practical Content
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程（`quick_start/cann_basics` 为专题课前置预习材料） |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 通信编程（asc-comm 原语）相关章节 |
+> Part I retains existing socket lab arrangements; Part II focuses on in-class derivation exercises (see Section 4.2); Part III's capstone project is analytical and calculation-based with no mandatory hands-on lab component. **Empirical cluster communication benchmarking is TBD** — when a multi-card environment (Atlas A2/A3 cluster or CANNLab multi-card instance) is available, the following optional lab may be offered:
+
+| Practice | Content | Environment Requirement | Status |
+|----------|---------|-------------------------|--------|
+| AllReduce Empirical Benchmark | Run Ring-AllReduce via HCCL / distributed APIs, measure scaling curves of execution time vs. card count, and reconcile against theoretical derivations | Multi-card Ascend environment | TBD (offered when hardware is available) |
+
+---
+
+## VI. Exercises and Assignments
+
+### 6.1 Special-Topic Post-Class Exercises (Online Question Bank / Written Homework)
+
+| Exercise | Assessment Focus |
+|----------|------------------|
+| CANN Layered Architecture Matching | Transfer of layered thinking (mapped to Week 1 concepts) |
+| Parallelism Strategy ↔ Communication Primitive Matching | DP → AllReduce, TP → AllGather/ReduceScatter, PP → Send/Recv, PD → KV transfer |
+| AllReduce Communication Volume Problems (2–3 problems) | Derivation of send volume and time lower bound for Ring AllReduce |
+| BDP and Pipelining Analysis | Application of Bandwidth-Delay Product in cluster communication |
+
+### 6.2 Final Capstone Project (Three Tiers)
+
+| Assignment | Tier | Content | Assessment Criteria |
+|------------|------|---------|---------------------|
+| **Assignment 1** | **Mandatory** | **Distributed LLM Communication Analysis Report**: Given a model scale (e.g., 70B/FP16), parallelism strategy combination, and cluster topology (card count / bandwidth / latency), quantitatively derive: per-step training communication volume, lower bounds for each communication type, and communication share of total step time; provide parallelism strategy and topology selection recommendations | Calculation accuracy + analytical completeness + soundness of conclusions |
+| **Assignment 2** | Optional | **AllReduce Empirical Reconciliation** (requires multi-card environment): Compare measured synchronization time vs. theoretical lower bound, explaining sources of discrepancy (protocol overhead / topology bottlenecks / contention) | Empirical data + root-cause attribution |
+| **Assignment 3** | Optional Bonus | **Essay: Network Demands of PD Disaggregation** — Analyze bandwidth and latency requirements of cross-node KV Cache transfer under Prefill/Decode disaggregated architectures, and evaluate the value of SuperPods and emerging interconnects | Depth of analysis |
+
+### 6.3 Assessment Recommendations (Reference; Finalized by Instructor)
+
+| Assessment Component | Weight | Notes |
+|----------------------|--------|-------|
+| Regular Homework + Labs (Traditional) | 30% | Retain existing course arrangement |
+| Final Exam (Traditional) | 50% | May include 1 AI cluster communication calculation problem (mapped to the special topic) |
+| Final Capstone Project | 20% | Assignment 1 mandatory; Assignments 2/3 up to 10% bonus |
+
+---
+
+## VII. Study Recommendations
+
+- **Part I — "Building the Foundation"**: Performance metrics (bandwidth/latency/BDP), sliding window, and congestion control are the direct analytical tools for the Week 15 special topic — master them thoroughly, as every AI concept in the special topic links back to a traditional chapter;
+- **Part II — "Transfer"**: The special topic introduces no new networking principles, only a new workload (LLMs) — actively connect "old knowledge ↔ new scenarios" during lectures (e.g., sliding window ↔ communication-computation overlap, layering ↔ CANN software stack);
+- **Part III — "Synthesis"**: The capstone project is a "scaled-up traditional networking calculation problem": the data objects change from packets to gradients/activations/KV Cache, while the methodology remains identical; derive Ring AllReduce by hand before writing the report;
+- **Extended Directions**: Students interested in this topic can continue studying CANN communication programming (`asc-comm` primitives) and HCCL collective communication library practice (see References).
+
+---
+
+## VIII. Further Reading and References
+
+| Resource | Link | Purpose |
+|----------|------|---------|
+| CANN Community Portal | <https://gitcode.com/cann> | CANN open-source community for all code and documentation |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials (`quick_start/cann_basics` serves as pre-study material for the special topic) |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Chapters on communication programming (`asc-comm` primitives) |

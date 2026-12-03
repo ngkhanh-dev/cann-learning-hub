@@ -1,188 +1,188 @@
-# 《深度学习》课程大纲
+# Deep Learning Syllabus
 
 ---
 
-## 一、课程基本信息
+## 1. Course Information
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 深度学习 |
-| **课程类型** | 应用核心课·技术型（专业选修，待排课，建议 16 周） |
-| **学时安排** | **建议 32–48 学时**（理论 16–24 ＋ 实践 16–24），8 讲（每讲 2h 理论 + 2h 实践起步）＋ 结业大作业 |
-| **授课对象** | 计算机/人工智能相关专业本科高年级、研究生；希望系统掌握深度学习理论与 NPU 实践的工程师 |
-| **先修要求** | Python 编程能力；线性代数与概率论基础；基本机器学习概念 |
-| **配套讲义** | 8 讲 PPT（每章对应一讲），讲义建设中 |
-| **实践平台** | PyTorch ＋ torch_npu ＋ cann-learning-hub（教程跟练）＋ CANNJudge（判题型自动评测） |
-| **课程定位** | 深度学习核心技术课程，覆盖从机器学习基础到 CNN/RNN/Transformer、从图像到文本到强化学习的完整知识体系，全部实践基于昇腾 NPU 环境 |
-| **结业标准** | 通过各章 CANNJudge 判题；提交深度学习应用项目结业大作业并通过答辩 |
+| **Course title** | Deep Learning |
+| **Course type** | Core applied technical course (major elective, scheduling pending, recommended duration of 16 weeks) |
+| **Contact hours** | **32–48 hours recommended** (16–24 theory and 16–24 practice), with eight lectures (starting at 2 hours of theory and 2 hours of practice each) and a capstone project |
+| **Audience** | Upper-level undergraduate and graduate students in computing, AI, and related disciplines, and engineers seeking a systematic grounding in deep learning theory and NPU practice |
+| **Prerequisites** | Python programming, introductory linear algebra and probability, and basic machine learning concepts |
+| **Course slides** | Eight slide decks, one per chapter, currently in development |
+| **Practice platform** | PyTorch, torch_npu, cann-learning-hub for guided practice, and CANNJudge for automated grading |
+| **Course scope** | Core deep learning techniques, from machine learning foundations to CNNs, RNNs, and Transformers, and from vision to text and reinforcement learning. All labs use an Ascend NPU environment. |
+| **Completion requirements** | Pass the CANNJudge exercises for each chapter, submit a deep learning application as a capstone project, and pass its defense. |
 
 ---
 
-## 二、课程目标与课程内容规划
+## 2. Learning Objectives and Course Plan
 
-### 2.1 三维目标
+### 2.1 Learning Objectives
 
-| 目标维度 | 达成要求 |
+| Objective | Expected outcome |
 |---------|---------|
-| **知识目标** | ① 阐述机器学习与深度学习的基本概念、发展脉络与数学基础；② 掌握卷积神经网络（CNN）的原理与经典架构，理解图像分类、目标检测等视觉任务；③ 理解循环神经网络（RNN/LSTM）与 Transformer 架构，掌握自然语言处理核心方法；④ 掌握监督学习的训练优化方法（优化器、正则化、数据增强）与强化学习基础；⑤ 理解生成模型（GAN/VAE）的原理与应用 |
-| **能力目标** | ① 实现经典深度学习模型（CNN/RNN/Transformer）并在 NPU 环境中完成训练与推理；② 完成图像分类、目标检测、文本分类等典型任务的端到端实践；③ 优化模型训练过程（优化器、正则化、数据增强）；④ 应用强化学习方法解决简单控制任务，理解 RLHF 等对齐技术；⑤ 部署训练好的模型到 NPU 环境并完成推理验证与性能测试 |
-| **素养目标** | 建立深度学习系统思维（数据、模型、训练、推理全流程思考）；培养实验设计与分析能力（实验验证假设、分析结果、优化模型）；具备技术选型能力（根据任务特点选择架构与训练策略） |
+| **Knowledge** | ① Explain the concepts, development, and mathematical foundations of machine learning and deep learning. ② Understand CNN principles and classical architectures and vision tasks such as image classification and object detection. ③ Understand RNN/LSTM and Transformer architectures and core natural language processing methods. ④ Understand supervised training optimization through optimizers, regularization, and data augmentation, as well as reinforcement learning fundamentals. ⑤ Explain GAN and VAE principles and applications. |
+| **Practical skills** | ① Implement classical CNN, RNN, and Transformer models and train them and run inference on an NPU. ② Complete end-to-end image classification, object detection, and text classification tasks. ③ Improve training through optimizer selection, regularization, and data augmentation. ④ Apply reinforcement learning to simple control tasks and understand alignment techniques such as RLHF. ⑤ Deploy trained models on an NPU and validate and benchmark inference. |
+| **Professional practice** | Reason across the deep learning workflow from data and modeling to training and inference. Design experiments to test hypotheses, analyze results, and improve models. Select architectures and training strategies based on the task. |
 
-### 2.2 结业能力画像
+### 2.2 Competencies at Completion
 
-完成本课程后，学员将能够：
+By the end of the course, learners will be able to:
 
-- **讲得透**：CNN/RNN/Transformer 的原理、经典架构与适用任务
-- **写得出**：经典深度学习模型的独立实现，在 NPU 上完成训练与推理
-- **调得优**：选择合适的优化器、正则化与数据增强，优化训练收敛与泛化
-- **测得准**：设计评估方案，正确使用准确率、mAP、FID 等指标分析模型
-- **部得署**：将模型部署到 NPU 环境，完成推理验证与性能测试
+- **Explain architectures**: Describe how CNNs, RNNs, and Transformers work, identify their classical architectures, and choose suitable tasks.
+- **Implement models**: Independently implement classical deep learning models and train them and run inference on an NPU.
+- **Tune training**: Choose optimizers, regularization, and augmentation to improve convergence and generalization.
+- **Evaluate models**: Design an evaluation and apply metrics such as accuracy, mAP, and FID correctly.
+- **Deploy models**: Deploy models to an NPU environment, validate inference, and run performance tests.
 
-### 2.3 课程内容规划
+### 2.3 Course Plan
 
-| 模块 | 讲次 | 核心内容 | 关键产出 | 原子课映射 |
+| Module | Lecture | Core topics | Deliverable | Atomic lesson mapping |
 |------|------|---------|---------|-----------|
-| ML/DL 导论 | 第 1 讲 | 机器学习基本概念；深度学习发展脉络；神经网络数学基础；PyTorch 与 torch_npu 快速入门 | NPU 训练收敛题 | L1-25~26 |
-| 图像分类 | 第 2 讲 | CNN 基础；经典架构（LeNet/AlexNet/VGG/ResNet）；迁移学习；数据增强 | 自定义数据集图像分类 | L1-27 |
-| 目标检测 | 第 3 讲 | 两阶段检测（Faster R-CNN）；单阶段检测（YOLO/SSD）；NMS；mAP 评估；NPU 检测推理部署 | 检测部署应用 | L1-02 |
-| 卷积网络 | 第 4 讲 | 感受野与卷积原理；网络设计原则；轻量化网络（MobileNet 等）；注意力机制；NPU 卷积加速 | 自定义 backbone 设计 | L1-27（深入） |
-| 监督学习 | 第 5 讲 | 损失函数设计；优化器深入；学习率调度；正则化；训练技巧；NPU 训练优化 | 训练优化挑战 | L1-26/30 |
-| 强化学习 | 第 6 讲 | MDP 与值函数/策略梯度方法（Q-Learning/PPO）；深度强化学习；RLHF | LLM 对齐小实验 | L1-20（节选）＋ 通用 RL |
-| 自然语言处理 | 第 7 讲 | 词嵌入；RNN/LSTM；Seq2Seq 与注意力；Transformer；预训练模型（BERT/GPT） | 文本生成任务 | L1-14/28/29 |
-| RNN/GAN | 第 8 讲 | 序列建模深入；GAN 原理与训练（DCGAN/WGAN-GP）；VAE；自回归生成；生成模型评估 | 生成模型优化 | L1-28/10 |
+| Introduction to ML/DL | 1 | Machine learning concepts, history of deep learning, mathematics of neural networks, and a PyTorch and torch_npu quick start | NPU training convergence exercise | L1-25–26 |
+| Image classification | 2 | CNN fundamentals, LeNet/AlexNet/VGG/ResNet, transfer learning, and data augmentation | Image classification on a custom dataset | L1-27 |
+| Object detection | 3 | Two-stage detection (Faster R-CNN), single-stage detection (YOLO/SSD), NMS, mAP evaluation, and NPU deployment for detection inference | Deployed detection application | L1-02 |
+| Convolutional networks | 4 | Receptive fields and convolution, network design, lightweight networks such as MobileNet, attention, and NPU convolution acceleration | Custom backbone design | L1-27 (advanced) |
+| Supervised learning | 5 | Loss design, advanced optimizers, learning-rate scheduling, regularization, training techniques, and NPU training optimization | Training optimization challenge | L1-26/30 |
+| Reinforcement learning | 6 | MDPs, value-function and policy-gradient methods (Q-learning/PPO), deep reinforcement learning, and RLHF | Small LLM alignment experiment | L1-20 (selected material) and general RL |
+| Natural language processing | 7 | Word embeddings, RNN/LSTM, Seq2Seq and attention, Transformers, and pretrained models (BERT/GPT) | Text generation task | L1-14/28/29 |
+| RNNs and GANs | 8 | Advanced sequence modeling, GAN principles and training (DCGAN/WGAN-GP), VAEs, autoregressive generation, and generative model evaluation | Generative model optimization | L1-28/10 |
 
 ---
 
-## 三、前置内容
+## 3. Prerequisites
 
-### 3.1 知识前置（硬性要求）
+### 3.1 Required Knowledge
 
-| 类别 | 要求 |
+| Category | Requirement |
 |------|------|
-| 编程语言 | Python **较熟练**（函数、类、NumPy；PyTorch 基础更好） |
-| 数学基础 | 线性代数（矩阵运算、特征值）与概率论基础（概率分布、期望） |
-| 领域基础 | 基本机器学习概念（训练/验证/测试、过拟合/欠拟合） |
+| Programming | **Working proficiency** in Python functions, classes, and NumPy. Introductory PyTorch is helpful. |
+| Mathematics | Linear algebra (matrix operations and eigenvalues) and introductory probability (distributions and expectation) |
+| Domain knowledge | Basic machine learning concepts, including training, validation, testing, overfitting, and underfitting |
 
-### 3.2 领域前置（建议完成）
+### 3.2 Recommended Background
 
-- 课前完成 PyTorch 官方入门教程（张量操作、autograd、nn.Module）；
-- 课程四《数据科学》第 5~6 章（机器学习、神经网络）为基础者可直接进阶本课程。
+- Complete the official PyTorch introductory tutorials on tensor operations, autograd, and nn.Module before class.
+- Learners familiar with Chapters 5–6 of Course 4, Data Science (machine learning and neural networks), can proceed directly to this course.
 
-### 3.3 环境前置
+### 3.3 Environment
 
-- **在线环境（推荐）**：CANNLab 云端开发环境（NPU 训练与推理）；
-- **本地环境（可选）**：已部署 CANN 的昇腾开发环境；大部分 PyTorch 代码可先在 CPU 上验证正确性，有环境时切换 NPU。
+- **Online (recommended)** — CANNLab cloud development environment for NPU training and inference.
+- **Local (optional)** — An Ascend development environment with CANN installed. Most PyTorch code can be checked for correctness on a CPU before switching to an NPU when one is available.
 
 ---
 
-## 四、教学安排与理论讲义（PPT）（8 讲，建议 16 周内安排）
+## 4. Teaching Schedule and Lecture Slides (8 Lectures, Recommended Within 16 Weeks)
 
-> 讲义题目与课程大纲中课程内容保持一致，存放在课程对应的 ppt 目录下；本课程讲义建设中，完成后替换「讲义建设中」标注。
+> Slide titles match the course topics and are stored in the corresponding PPT directory. The in-development labels will be updated when the slides are ready.
 
-| 讲次 | 主题 | 内容要点 | 教材 PPT |
+| Lecture | Topic | Key concepts | Slides |
 |------|------|---------|---------|
-| 第 1 讲 | 机器学习与深度学习导论 | 机器学习基本概念（监督/无监督/强化学习）；深度学习发展脉络（从感知机到深度网络）；神经网络数学基础（线性代数、微积分、概率）；深度学习框架入门（PyTorch 基础）；NPU 环境搭建与 torch_npu 快速入门；训练与推理的基本流程 | 2h+2h 起步, 讲义建设中 |
-| 第 2 讲 | 图像分类 | 图像分类任务概述；卷积神经网络基础（卷积、池化、激活函数）；经典 CNN 架构（LeNet/AlexNet/VGG/ResNet）；迁移学习与预训练模型；数据增强方法；评估指标（准确率、混淆矩阵）；NPU 图像分类训练与推理 | 2h+2h 起步, 讲义建设中 |
-| 第 3 讲 | 目标检测 | 目标检测任务概述（检测 vs 分类）；两阶段检测（R-CNN/Fast R-CNN/Faster R-CNN）；单阶段检测（YOLO/SSD）；Anchor 机制与 Anchor-Free；非极大值抑制（NMS）；评估指标（mAP、IoU）；NPU 目标检测推理与部署 | 2h+2h 起步, 讲义建设中 |
-| 第 4 讲 | 卷积网络 | 卷积原理深入（感受野、参数共享、平移不变性）；网络设计原则（深度/宽度/分辨率权衡）；轻量化网络（MobileNet/ShuffleNet/EfficientNet）；注意力机制（SE/CBAM/Self-Attention）；特征金字塔（FPN）与多尺度检测；CNN 可视化与可解释性；NPU 卷积加速原理 | 2h+2h 起步, 讲义建设中 |
-| 第 5 讲 | 监督学习 | 损失函数设计（分类/回归/自定义损失）；优化器深入（SGD/Momentum/Adam/AdamW/Lion）；学习率调度（Step/Cosine/Warmup）；正则化（L1/L2/Dropout/Weight Decay）；数据增强（几何/色彩/Mixup/Cutout）；训练技巧（梯度累积、裁剪、混合精度）；NPU 训练优化实践 | 2h+2h 起步, 讲义建设中 |
-| 第 6 讲 | 强化学习 | 强化学习基础（MDP、状态、动作、奖励、策略、价值函数）；值函数方法（Q-Learning、SARSA）；策略梯度方法（REINFORCE、PPO）；深度强化学习（DQN、Actor-Critic）；游戏/机器人应用；大模型对齐中的强化学习（RLHF、RLAIF）；NPU 强化学习训练支持 | 2h+2h 起步, 讲义建设中 |
-| 第 7 讲 | 自然语言处理 | NLP 基础（文本预处理、分词、词嵌入）；循环神经网络（RNN/LSTM/GRU）与序列建模；Seq2Seq 模型与注意力机制；Transformer 架构（自注意力、多头注意力、位置编码）；预训练语言模型（BERT/GPT）；典型任务（文本分类、命名实体识别、机器翻译、文本生成）；NPU NLP 任务训练与推理 | 2h+2h 起步, 讲义建设中 |
-| 第 8 讲 | RNN/GAN | 序列建模深入（长序列挑战、梯度消失/爆炸、LSTM 门控）；生成模型概述（显式/隐式）；生成对抗网络（GAN）原理与训练难点（DCGAN/WGAN-GP/StyleGAN）；变分自编码器（VAE）；自回归生成模型；生成模型评估（FID/IS）；NPU 生成模型训练与推理；与《生成式 AI》课程的衔接 | 2h+2h 起步, 讲义建设中 |
+| 1 | Introduction to machine learning and deep learning | Supervised, unsupervised, and reinforcement learning. Development from perceptrons to deep networks. Linear algebra, calculus, and probability for neural networks. PyTorch fundamentals, NPU setup, a torch_npu quick start, and basic training and inference workflows. | Starts at 2h + 2h, slides in development |
+| 2 | Image classification | Classification tasks, convolution, pooling and activation functions, LeNet/AlexNet/VGG/ResNet, transfer learning and pretrained models, data augmentation, accuracy and confusion matrices, and NPU training and inference. | Starts at 2h + 2h, slides in development |
+| 3 | Object detection | Detection versus classification. Two-stage detectors (R-CNN/Fast R-CNN/Faster R-CNN), single-stage detectors (YOLO/SSD), anchor-based and anchor-free methods, non-maximum suppression (NMS), mAP and IoU, and NPU inference and deployment. | Starts at 2h + 2h, slides in development |
+| 4 | Convolutional networks | Receptive fields, parameter sharing, and translation invariance. Trade-offs among depth, width, and resolution. Lightweight networks (MobileNet/ShuffleNet/EfficientNet), attention (SE/CBAM/self-attention), feature pyramid networks (FPN) and multiscale detection, CNN visualization and interpretability, and NPU convolution acceleration. | Starts at 2h + 2h, slides in development |
+| 5 | Supervised learning | Classification, regression, and custom losses. SGD, momentum, Adam, AdamW, and Lion. Step and cosine schedules and warmup. L1/L2 regularization, dropout, and weight decay. Geometric and color augmentation, Mixup, and Cutout. Gradient accumulation, gradient clipping, mixed precision, and hands-on NPU training optimization. | Starts at 2h + 2h, slides in development |
+| 6 | Reinforcement learning | MDPs, states, actions, rewards, policies, and value functions. Value-based methods (Q-learning, SARSA), policy-gradient methods (REINFORCE, PPO), and deep RL (DQN, actor–critic). Applications in games and robotics, large-model alignment (RLHF, RLAIF), and support for RL training on NPUs. | Starts at 2h + 2h, slides in development |
+| 7 | Natural language processing | Text preprocessing, tokenization, and embeddings. RNN/LSTM/GRU sequence modeling, Seq2Seq and attention, Transformer self-attention, multi-head attention, and positional encoding. Pretrained language models (BERT/GPT). Text classification, named entity recognition, translation, and text generation. NPU training and inference for NLP. | Starts at 2h + 2h, slides in development |
+| 8 | RNNs and GANs | Long-sequence challenges, vanishing and exploding gradients, and LSTM gates. Explicit and implicit generative models. GAN principles and training challenges (DCGAN/WGAN-GP/StyleGAN), VAEs, autoregressive models, evaluation with FID and Inception Score, NPU training and inference, and preparation for Generative AI. | Starts at 2h + 2h, slides in development |
 
 ---
 
-## 五、每节课的实践内容（CANN-Learning-Hub 承载）
+## 5. Practical Work by Lecture (CANN Learning Hub)
 
-> 每讲实践由 cann-learning-hub 的跟练 Notebook 承载，与理论课配对，按「跟练 → 变体改造 → 独立实现 → 判题」推进；实践路径链接待平台上线后补充。
+> Each lecture is paired with a guided notebook in cann-learning-hub. The sequence is guided practice → adaptation → independent implementation → automated grading. Practice links will be added when the platform launches.
 
-| 讲次 | 实践主题 | 实践内容 | 实践路径（cann-learning-hub） |
+| Lecture | Practice topic | Tasks | Practice path (cann-learning-hub) |
 |------|---------|---------|------------------------------|
-| 第 1 讲 | NPU 训练首跑 | **易**：在 NPU 上完成 PyTorch HelloWorld，训练简单 MLP；**中**：将 CPU/GPU 训练代码切换为 NPU 环境，对比训练速度；**难**：调整超参数使模型在指定数据集上达到目标精度 | `quick_start/cann_basics` |
-| 第 2 讲 | 图像分类 | **易**：MNIST 手写数字分类跟练，在 NPU 上训练 LeNet；**中**：CIFAR-10 变体——使用 ResNet 进行图像分类并对比不同架构性能；**难**：自定义数据集图像分类（数据管线＋数据增强＋目标精度） | `tutorials/image_classification` |
-| 第 3 讲 | 目标检测 | **易**：使用预训练 YOLO 模型在 NPU 上进行检测推理；**中**：对比不同检测模型（YOLO/SSD/Faster R-CNN）的精度与速度；**难**：将检测模型部署到 NPU 环境并优化推理延迟，完成端到端检测应用 | `tutorials/object_detection` |
-| 第 4 讲 | 卷积网络分析 | **易**：加载预训练 ResNet 分析各层特征图；**中**：实现 MobileNet 并与 ResNet 对比参数量与推理速度；**难**：针对特定任务设计高效网络架构，在精度与速度间取得平衡 | `tutorials/image_classification`（网络设计章节） |
-| 第 5 讲 | 训练优化 | **易**：在相同任务上对比 SGD/Adam/AdamW 的收敛速度与最终精度；**中**：对比 Dropout/Weight Decay/数据增强对过拟合的影响；**难**：在限定 epoch 内达到目标精度，综合运用多种训练技巧 | `tutorials/image_classification`（训练优化章节） |
-| 第 6 讲 | 强化学习 | **易**：使用 DQN 或 PPO 解决 CartPole 控制任务；**中**：对比 Q-Learning 与策略梯度方法在不同任务上的表现；**难**：理解 RLHF 流程，使用小模型进行简单对齐实验 | `tutorials/reinforcement_learning` |
-| 第 7 讲 | 自然语言处理 | **易**：使用 LSTM 或 BERT 在 NPU 上完成文本分类；**中**：从零实现 Transformer Encoder 并对比不同架构性能；**难**：实现 Seq2Seq 或 GPT 类模型完成文本生成并优化推理速度 | `tutorials/nlp` |
-| 第 8 讲 | 生成模型 | **易**：使用 RNN/LSTM 生成文本或音乐序列；**中**：实现 DCGAN 在 CIFAR-10 或自定义数据集上训练生成模型；**难**：改进 GAN 训练稳定性或实现 VAE/GAN 混合模型，评估生成质量 | `tutorials/gan` |
+| 1 | First NPU training run | **Easy**: Run a PyTorch Hello World example on an NPU and train a simple MLP. **Intermediate**: Port CPU/GPU training code to an NPU and compare training speed. **Advanced**: Tune hyperparameters to achieve the target accuracy on a specified dataset. | `quick_start/cann_basics` |
+| 2 | Image classification | **Easy**: Follow the MNIST example and train LeNet on an NPU. **Intermediate**: Adapt the task to CIFAR-10 using ResNet and compare architectures. **Advanced**: Classify images on a custom dataset using a data pipeline and augmentation, and meet the target accuracy. | `tutorials/image_classification` |
+| 3 | Object detection | **Easy**: Run inference with a pretrained YOLO model on an NPU. **Intermediate**: Compare YOLO, SSD, and Faster R-CNN for accuracy and speed. **Advanced**: Deploy a detector to an NPU and optimize inference latency in an end-to-end application. | `tutorials/object_detection` |
+| 4 | Convolutional network analysis | **Easy**: Load a pretrained ResNet and inspect layer feature maps. **Intermediate**: Implement MobileNet and compare its parameter count and inference speed with ResNet. **Advanced**: Design an efficient network for a particular task and balance accuracy against speed. | Network design chapter of `tutorials/image_classification` |
+| 5 | Training optimization | **Easy**: Compare SGD, Adam, and AdamW on the same task for convergence speed and final accuracy. **Intermediate**: Compare the effects of dropout, weight decay, and augmentation on overfitting. **Advanced**: Combine training techniques to achieve the target accuracy within the epoch limit. | Training optimization chapter of `tutorials/image_classification` |
+| 6 | Reinforcement learning | **Easy**: Solve CartPole with DQN or PPO. **Intermediate**: Compare Q-learning and policy-gradient methods across tasks. **Advanced**: Study the RLHF workflow and run a simple alignment experiment with a small model. | `tutorials/reinforcement_learning` |
+| 7 | Natural language processing | **Easy**: Classify text on an NPU with LSTM or BERT. **Intermediate**: Implement a Transformer encoder from scratch and compare architectures. **Advanced**: Implement a Seq2Seq or GPT-style model for text generation and optimize inference speed. | `tutorials/nlp` |
+| 8 | Generative models | **Easy**: Generate text or music sequences with an RNN or LSTM. **Intermediate**: Implement DCGAN and train it on CIFAR-10 or a custom dataset. **Advanced**: Stabilize GAN training or implement a hybrid VAE/GAN and evaluate generation quality. | `tutorials/gan` |
 
 ---
 
-## 六、课后习题与作业（CANNJudge 承载）
+## 6. Exercises and Assignments (CANNJudge)
 
-> 课后习题用于每讲结束后的即时巩固（在线题库 / 判题），小作业用于实践产出验收（判题型，易=跟练跑通 / 中=变体改造 / 难=独立实现）；结业大作业为课程最终产出。**当前各讲课后习题、小作业及结业判题作业的 CANNJudge 题目链接均缺失**，待平台上线后补充（各讲缺失状态见 6.1「CANNJudge 链接」列）。
+> After each lecture, learners reinforce the material using an online question bank or automated grading. Short assignments assess practical outcomes at three levels: guided execution, adaptation, and independent implementation. The capstone is the final course deliverable. **All CANNJudge links for exercises, short assignments, and the capstone are pending** and will be added when the platform launches. See the last column in Section 6.1.
 
-### 6.1 每讲课后习题与小作业
+### 6.1 Exercises and Short Assignments by Lecture
 
-> 「作业参考资源」列基于各讲内容标注具体参考来源，**并非全部位于同一仓库**：无前缀相对路径位于 CANN asc-devkit 仓 `examples/` 目录（<https://gitcode.com/cann/asc-devkit/tree/master/examples>，主要为算子开发类作业）；`learning-hub:` 前缀路径位于 cann-learning-hub 教程仓（<https://gitcode.com/cann/cann-learning-hub/>，主要为训推、工具链与教程类作业）；无参考资源的作业标 `—`。
+> Assignment references come from multiple repositories. Relative paths without a prefix refer to the CANN asc-devkit examples directory (<https://gitcode.com/cann/asc-devkit/tree/master/examples>), primarily for operator development. Paths prefixed with `learning-hub:` refer to the cann-learning-hub repository (<https://gitcode.com/cann/cann-learning-hub/>), primarily for training, inference, toolchains, and tutorials. Assignments without a reference use an em dash.
 
-| 讲次 | 课后习题（CANNJudge 在线题库） | 小作业（CANNJudge 判题） | 作业参考资源 | CANNJudge 链接 |
+| Lecture | Exercises (CANNJudge question bank) | Short assignment (CANNJudge grading) | Assignment reference | CANNJudge link |
 |------|------------------------------|------------------------|-------------|---------------|
-| 第 1 讲 | ML/DL 基本概念与数学基础题 | 训练收敛题：调参使模型达到目标精度 | learning-hub: `quick_start/cann_basics` | 待补充 |
-| 第 2 讲 | CNN 架构与迁移学习概念题 | 自定义数据集图像分类（数据管线＋增强＋目标精度） | learning-hub: `tutorials/image_classification` | 待补充 |
-| 第 3 讲 | 检测算法与 mAP 评估概念题 | 检测部署题：NPU 部署优化推理延迟，端到端应用 | learning-hub: `tutorials/object_detection` | 待补充 |
-| 第 4 讲 | 感受野与轻量化网络设计题 | 自定义 backbone 设计（精度与速度平衡） | learning-hub: `tutorials/image_classification`（网络设计章节） | 待补充 |
-| 第 5 讲 | 优化器与正则化方法题 | 训练优化挑战：限定 epoch 达标，综合训练技巧 | learning-hub: `tutorials/image_classification`（训练优化章节） | 待补充 |
-| 第 6 讲 | MDP 与策略梯度概念题 | LLM 对齐实践：RLHF 流程小模型对齐实验 | learning-hub: `tutorials/reinforcement_learning` | 待补充 |
-| 第 7 讲 | Transformer 架构概念题 | 机器翻译/文本生成（Seq2Seq 或 GPT 类＋推理优化） | learning-hub: `tutorials/nlp` | 待补充 |
-| 第 8 讲 | GAN/VAE 原理概念题 | 生成模型优化：GAN 稳定性改进或混合模型，评估生成质量 | learning-hub: `tutorials/gan` | 待补充 |
+| 1 | Basic ML/DL concepts and mathematics | Training convergence: tune a model to reach the target accuracy | learning-hub: `quick_start/cann_basics` | Pending |
+| 2 | CNN architectures and transfer learning | Build a data pipeline and apply augmentation to meet the target accuracy on a custom classification dataset | learning-hub: `tutorials/image_classification` | Pending |
+| 3 | Detection algorithms and mAP | Deploy an end-to-end detector on an NPU and optimize inference latency | learning-hub: `tutorials/object_detection` | Pending |
+| 4 | Receptive fields and lightweight network design | Design a custom backbone and balance accuracy against speed | learning-hub: network design chapter of `tutorials/image_classification` | Pending |
+| 5 | Optimizers and regularization | Use multiple training techniques to meet the accuracy target within the epoch limit | learning-hub: training optimization chapter of `tutorials/image_classification` | Pending |
+| 6 | MDPs and policy gradients | Run a small-model alignment experiment using the RLHF workflow | learning-hub: `tutorials/reinforcement_learning` | Pending |
+| 7 | Transformer architecture | Implement machine translation or text generation with Seq2Seq or a GPT-style model and optimize inference | learning-hub: `tutorials/nlp` | Pending |
+| 8 | GAN and VAE principles | Improve GAN stability or build a hybrid model and evaluate generation quality | learning-hub: `tutorials/gan` | Pending |
 
-### 6.2 结业大作业（大作业）
+### 6.2 Capstone Project
 
-| 作业 | 档位 | 内容 | 考核点 |
+| Assignment | Status | Description | Grading criteria |
 |------|------|------|--------|
-| **结业大作业** | **必选** | 深度学习应用项目：基于昇腾 NPU 完成模型训练、推理部署与优化 | 选题价值 20% ＋ 技术实现 40% ＋ 性能优化 20% ＋ 展示答辩 20% |
+| **Capstone project** | **Required** | Build a deep learning application on Ascend NPUs, including training, inference deployment, and optimization. | Topic relevance 20%, technical implementation 40%, performance optimization 20%, presentation and defense 20% |
 
-**选题方向：**
+**Suggested project areas**
 
-| 方向 | 内容 |
+| Area | Example topics |
 |------|------|
-| 计算机视觉应用 | 图像分类系统、目标检测应用、图像分割项目 |
-| 自然语言处理应用 | 文本分类器、情感分析系统、简单聊天机器人 |
-| 强化学习应用 | 游戏 AI、机器人控制任务 |
-| 生成模型应用 | 图像生成、风格迁移、文本生成 |
+| Computer vision | Image classification, object detection, image segmentation |
+| Natural language processing | Text classifiers, sentiment analysis, simple chatbots |
+| Reinforcement learning | Game AI, robot control |
+| Generative modeling | Image generation, style transfer, text generation |
 
 ---
 
-## 七、学习建议
+## 7. Study Guidance
 
-### 7.1 学习节奏
+### 7.1 Suggested Pace
 
-- **基础层（第 1 讲）**：建立深度学习基础认知与 NPU 环境，重点掌握 PyTorch 基本操作与训练流程
-- **视觉层（第 2~4 讲）**：深入学习 CNN 与计算机视觉任务（分类→检测→网络设计），这是课程的核心部分之一
-- **训练层（第 5~6 讲）**：掌握监督学习的训练优化方法与强化学习基础，理解如何让模型训练得更快更好
-- **语言层与生成层（第 7~8 讲）**：学习 NLP 与序列建模、生成模型，为《生成式 AI》课程奠定基础
-- 每讲理论学习后立即完成对应实践；全部实践基于 NPU 环境（torch_npu 一行代码切换后端）
+- **Foundations (Lecture 1)** — Learn deep learning fundamentals, set up the NPU environment, and practice basic PyTorch operations and the training workflow.
+- **Vision (Lectures 2–4)** — Study CNNs and progress from image classification to object detection and network design.
+- **Training (Lectures 5–6)** — Study supervised training optimization and reinforcement learning to improve training speed and quality.
+- **Language and generation (Lectures 7–8)** — Study NLP, sequence modeling, and generative models in preparation for Generative AI.
+- Complete the lab immediately after each lecture. All labs use an NPU environment, with torch_npu enabling a one-line backend switch.
 
-### 7.2 成功要素
+### 7.2 Keys to Success
 
-1. **从跟练到独立实现**：每讲实践按「易→中→难」递进，不要停留在跟练
-2. **实验记录形成习惯**：记录每次超参调整与架构改动的实验结果，培养实验设计与分析能力
-3. **结业项目尽早选题**：建议第 6 周起选题，第 10 周完成项目原型，第 12~14 周优化完善，第 15~16 周答辩
-4. **CPU 验证＋NPU 训练**：代码先在 CPU 验证正确性，再切换 NPU 获取性能
-5. **数学遇到问题及时查**：课程用直观方式解释核心原理，实践环节注重工程实现
+1. **Progress from guided work to independent implementation**. Work through all three difficulty levels for each lab.
+2. **Keep experiment records**. Record results after changing hyperparameters or architectures to build experimental design and analysis skills.
+3. **Choose a capstone topic early**. Start choosing in Week 6, complete the prototype in Week 10, refine it in Weeks 12–14, and defend it in Weeks 15–16.
+4. **Validate on CPU and train on NPU**. Check correctness on CPU before switching to NPU for performance.
+5. **Review mathematics as needed**. The course explains core principles intuitively, and labs emphasize engineering implementation.
 
-### 7.3 后续学习路径
+### 7.3 Further Study
 
-完成本课程后，可根据兴趣选择深入方向：
+After completing the course, learners can pursue the following paths:
 
-| 方向 | 推荐路径 | 目标 |
+| Area | Recommended path | Goal |
 |------|---------|------|
-| **生成式 AI** | 衔接课程六《生成式 AI》：LLM、扩散模型、RAG/Agent、分布式并行 | 大模型全栈能力 |
-| **算子开发** | 衔接课程一/课程三：Ascend C 算子编程与性能优化 | 软硬协同优化能力 |
-| **NPU 部署工程** | ATC/MindIE 推理部署、量化与服务化 | 推理工程师方向 |
-| **前沿论文** | 精读经典论文（ResNet/YOLO/Transformer/BERT/GPT）并复现 | 研究能力 |
+| **Generative AI** | Continue to Course 6, Generative AI, covering LLMs, diffusion models, RAG and agents, and distributed parallelism | End-to-end large-model skills |
+| **Operator development** | Continue to Courses 1 and 3 for Ascend C operator programming and performance optimization | Hardware–software co-optimization |
+| **NPU deployment engineering** | Study ATC/MindIE deployment, quantization, and inference serving | Inference engineering skills |
+| **Research papers** | Read and reproduce foundational work on ResNet, YOLO, Transformer, BERT, and GPT | Research skills |
 
 ---
 
-## 八、进一步学习参考
+## 8. Further Reading
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| PyTorch 官方文档 | <https://pytorch.org> | 框架学习与 API 查询 |
-| 教材《深度学习》（花书）/《动手学深度学习》 | <https://www.deeplearningbook.org>、<https://zh.d2l.ai> | 深度学习理论与动手实践教材 |
+| CANN community | <https://gitcode.com/cann> | Open-source CANN code and documentation |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN operator sample repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference implementations of operators across domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and notebook exercises for practical assignments |
+| Official PyTorch documentation | <https://pytorch.org> | Framework tutorials and API reference |
+| *Deep Learning* and *Dive into Deep Learning* | <https://www.deeplearningbook.org>, <https://zh.d2l.ai> | Deep learning theory and hands-on practice |

@@ -1,4 +1,4 @@
-10.02 课后练习答案
-1. m_new=max(m_old,max(s))，将旧指数基准从 m_old 改为 m_new，旧 l 与 acc 均乘 exp(m_old-m_new)，再加新块贡献。初始化/全遮蔽分支须防止 -inf-(-inf)。
-2. 每 batch，4096²×4B=64 MiB，S_mat 写一次读三次共 256 MiB；Flash 的 S_mat 不落 GM，这部分流量为 0。P 流量应另列。Q/K/V/O 各一次约 2 MiB 只是理想下界，多个 Q 块会重读 K/V，不能当实测或完整算法流量。
-3. FP32 能降低跨块累加的舍入和范围风险，但不保证任何输入都满足阈值。FP16 p 转换是另一误差源，须分别分析并验收。
+10.02 Exercise Answers
+1. m_new = max(m_old, max(s)). Shifting the previous exponential baseline from m_old to m_new multiplies both the old l and acc by exp(m_old - m_new), then adds the contribution of the new block. Initialization and all-masked branches must guard against -inf - (-inf).
+2. Per batch, 4096² × 4 B = 64 MiB; writing S_mat once and reading it three times totals 256 MiB. In FlashAttention, S_mat is never materialized in Global Memory (GM), so this traffic is 0. P traffic should be accounted for separately. Reading/writing Q/K/V/O once each (~2 MiB total) is only an ideal lower bound; multiple Q blocks reload K/V, so it must not be treated as measured traffic or complete algorithmic traffic.
+3. FP32 reduces rounding and dynamic-range risks in cross-block accumulation, but does not guarantee that every input meets the threshold. Casting p to FP16 is a separate error source that must be analyzed and validated independently.

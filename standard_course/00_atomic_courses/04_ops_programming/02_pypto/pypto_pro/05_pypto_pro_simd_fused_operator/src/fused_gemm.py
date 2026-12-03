@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 5 章：单组 MIX 的 Bias/GELU 融合与单槽、双槽交接参考。
+"""Chapter 5: Bias/GELU fusion and single-slot/two-slot handoff reference for a single MIX group.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This round only performed source-code and static checks; no device pass or performance conclusions yet.
 """
 
 import logging
@@ -128,7 +128,7 @@ def gemm_bias(
             pl.system.wait_cross_core(pipe=pl.PipeType.MTE2, event_id=slot)
             pl.load(tx, workspace, [slot, sub * 64, 0])
             pl.load(bias_tile, bias, [0, col])
-            pl.neg(bias_tile, bias_tile)  # 仅修改 UB Tile，GM 中的 bias 不变
+            pl.neg(bias_tile, bias_tile)  # Modifies only the UB Tile; bias in GM remains unchanged
             pl.expand_sub(ty, tx, bias_tile, dim=1)  # tx - (-bias)
             # Bias-only result stays in ty.
             pl.store(out, ty, [row, col])
@@ -208,7 +208,7 @@ def gemm_gelu_serial(
             pl.system.wait_cross_core(pipe=pl.PipeType.MTE2, event_id=slot)
             pl.load(tx, workspace, [slot, sub * 64, 0])
             pl.load(bias_tile, bias, [0, col])
-            pl.neg(bias_tile, bias_tile)  # 仅修改 UB Tile，GM 中的 bias 不变
+            pl.neg(bias_tile, bias_tile)  # Modifies only the UB Tile; bias in GM remains unchanged
             pl.expand_sub(ty, tx, bias_tile, dim=1)  # tx - (-bias)
             gelu_vf(ty, tx)
             pl.store(out, tx, [row, col])
@@ -288,7 +288,7 @@ def gemm_gelu_double(
             pl.system.wait_cross_core(pipe=pl.PipeType.MTE2, event_id=slot)
             pl.load(tx, workspace, [slot, sub * 64, 0])
             pl.load(bias_tile, bias, [0, col])
-            pl.neg(bias_tile, bias_tile)  # 仅修改 UB Tile，GM 中的 bias 不变
+            pl.neg(bias_tile, bias_tile)  # Modifies only the UB Tile; bias in GM remains unchanged
             pl.expand_sub(ty, tx, bias_tile, dim=1)  # tx - (-bias)
             gelu_vf(ty, tx)
             pl.store(out, tx, [row, col])

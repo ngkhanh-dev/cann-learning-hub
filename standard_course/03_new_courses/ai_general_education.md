@@ -1,150 +1,150 @@
-# 三个问题，看懂 AI——人工智能通识三讲：从大模型到智能算力 · 课程大纲
+# Understanding AI in Three Questions — Three Lectures on General AI Education: From LLMs to Intelligent Computing Power · Course Syllabus
 
-> 本文件为面向**大一新生**的 AI 通识课（3 讲 × 45 分钟）单课程落地文件；课程体系总览见本目录 [README.md](./README.md)。
-> 设计原则：**以问题为驱动**（参考业界导论课最佳实践：认知冲突开场、问题链推进、每讲"一句话带走"）、**零门槛**（无需编程与高数基础，类比优先、全课只出现一个"公式"）、**讲间留悬念**（三讲构成一条完整问题主线）。
-> 定位：整个 CANN 课程体系的**最轻量入口**——先修无需任何基础，出口衔接 cann_basics 自学课程与启航营。
+> This document is the standalone syllabus for the **first-year undergraduate** General AI Education course (3 lectures × 45 minutes); for an overview of the full curriculum, see [README.md](./README.md) in this directory.
+> Design Principles: **Problem-Driven** (inspired by best practices in introductory courses: discrepant-event openings, progressive question chains, and a one-sentence takeaway per lecture), **Zero Barrier** (no programming or advanced math required; analogy-first, with only a single "formula" in the entire course), and **Cliffhangers Between Lectures** (all three lectures form one cohesive narrative arc).
+> Positioning: The **lightest-weight entry point** into the entire CANN curriculum — zero prerequisites to enter, leading directly into the `cann_basics` self-study course and the Launchpad Bootcamp.
 
 ---
 
-## 一、课程基本信息
+## 1. Basic Course Information
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 三个问题，看懂 AI——人工智能通识三讲：从大模型到智能算力 |
-| **课程类型** | 高校通识课 / 新生研讨课 / 新生导论讲座（面向大一新生，不分专业） |
-| **学时安排** | 3 讲 × 45 分钟 ≈ 2.25 小时（课堂讲授 + 互动 + 课后轻量体验；可每周 1 讲 × 3 周，亦可单次讲座连排） |
-| **授课对象** | 大一新生（全体专业），零基础 |
-| **先修要求** | 无——无需编程、无需高等数学，高中数学与日常 AI 工具使用经验即可 |
-| **配套课件** | 复用 [cann_basics 精简版课件](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics_light.pptx)（1h 版按三讲切分；需要更多素材可从 [完整版](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx) 2h 版裁剪） |
-| **实践平台** | 课后轻量体验：cann-learning-hub 在线 Notebook（浏览器直接运行，无需本地环境与 NPU 硬件） |
-| **结业标准** | 完成 3 讲课堂互动（门票卡 / 竞猜 / 一分钟纸）＋ 至少 1 次课后 Notebook 体验 |
+| **Course Title** | Understanding AI in Three Questions — Three Lectures on General AI Education: From LLMs to Intelligent Computing Power |
+| **Course Type** | University General Education / Freshman Seminar / Freshman Orientation Lecture (for first-year undergraduates across all majors) |
+| **Credit Hours** | 3 lectures × 45 minutes ≈ 2.25 hours (in-class lectures + interactive activities + lightweight post-class hands-on experience; deliverable as 1 lecture/week over 3 weeks, or consecutively in a single session) |
+| **Target Audience** | First-year undergraduates (all majors), zero background required |
+| **Prerequisites** | None — no programming or advanced mathematics required; high school math and everyday familiarity with AI tools suffice |
+| **Companion Slides** | Reuses the [abridged `cann_basics` slide deck](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics_light.pptx) (1h version split across three lectures; additional material can be adapted from the [full 2h version](../00_atomic_courses/02_framework/01_overview/artificial_intelligence_basics.pptx)) |
+| **Practice Platform** | Lightweight post-class hands-on experience: online Notebooks on `cann-learning-hub` (run directly in the browser; no local setup or NPU hardware required) |
+| **Completion Criteria** | Complete in-class interactive activities across all 3 lectures (exit ticket / quiz / one-minute paper) + at least 1 post-class Notebook experience |
 
 ---
 
-## 二、设计理念与问题主线
+## 2. Design Philosophy and Guiding Question Arc
 
-### 2.1 问题主线（三问递进）
+### 2.1 Guiding Question Arc (Three Progressive Questions)
 
-三讲由一条递进的核心问题链贯穿——**从 AI 的来龙去脉出发，走进大模型内部，最终落到算力底座**：
+All three lectures are threaded together by a progressive chain of core questions — **starting from the origins of AI, stepping inside Large Language Models (LLMs), and landing on the computing foundation**:
 
 ```
-第 1 讲「AI 是怎么一步步走到今天的？」  → 人工智能的来龙去脉与演进到大模型（历史之问）
-第 2 讲「大模型到底在算什么？」        → 大模型是什么、在算什么（本质之问）
-第 3 讲「大模型的算力谁来支撑？」      → NPU 与 CANN 如何支撑人工智能算力（支撑之问）
+Lecture 1: "How did AI get to where it is today?"       → Origins and evolution of AI into LLMs (The Question of History)
+Lecture 2: "What is an LLM actually computing?"         → What LLMs are and what they compute (The Question of Essence)
+Lecture 3: "What powers the compute behind LLMs?"       → How NPUs and CANN power AI compute (The Question of Foundation)
 ```
 
-> 问题闭环：故事从算法史开始（第 1 讲），在模型里到达高潮（第 2 讲），最终由软硬协同收束（第 3 讲）——回到软件（CANN）完成叙事闭环。
+> Narrative Closure: The story opens with algorithmic history (Lecture 1), peaks inside the model itself (Lecture 2), and resolves through hardware-software co-design (Lecture 3) — returning to software (CANN) to close the narrative loop.
 
-### 2.2 业界最佳实践落地
+### 2.2 Adoption of Pedagogical Best Practices
 
-| 实践来源 | 本课程落地方式 |
+| Pedagogical Source | Implementation in This Course |
 |---------|--------------|
-| 问题式学习（PBL） | 每讲以一个**核心问题**命名并贯穿；知识为回答问题而出现，不做知识罗列 |
-| 认知冲突开场（discrepant event） | 每讲前 5 分钟用竞猜 / 游戏制造"原来如此"时刻（如：猜下一个字、笔记本训练 GPT-3 要多久） |
-| 叙事化历史（Sandel / CS50 风格） | 第 1 讲把七十年 AI 史讲成一部"三起两落"的剧情片：每个转折都由一个具体困境触发 |
-| 直觉优先（Ng / Li 风格导论课） | 类比优先、去公式化：全课唯一"公式"是 `y = f(x)`；神经元=大脑比喻、训练=学骑车、CANN=翻译官+管家 |
-| 互动工具箱（CS50 式课堂） | 数量级竞猜、举手投票、白板共创、Think-Pair-Share、一分钟纸 / 门票卡，每讲 ≥ 2 次互动 |
-| 每讲一个带走物（takeaway） | 每讲结尾"一句话带走"+ 下讲悬念；第 3 讲以一分钟纸回收全部问题链 |
-| 螺旋式课程（Bruner） | 概念反复回访：第 1 讲埋下的"函数"在第 2 讲变大（概率计算器）、在第 3 讲被算力约束 |
+| Problem-Based Learning (PBL) | Each lecture is named after and anchored by one **core question**; concepts are introduced only to answer that question rather than as a dry catalog of facts |
+| Discrepant-Event Opening | The first 5 minutes of every lecture use a poll or game to trigger an "aha!" moment (e.g., guessing the next word, estimating how long a laptop would take to train GPT-3) |
+| Narrative History (Sandel / CS50 style) | Lecture 1 tells 70 years of AI history as a dramatic "three waves and two winters" story, where every turning point is triggered by a concrete bottleneck |
+| Intuition First (Ng / Li introductory style) | Analogy-first and formula-free: the only "formula" in the entire course is `y = f(x)`; neurons = brain analogy, training = learning to ride a bike, CANN = translator + butler |
+| Interactive Toolkit (CS50-style classroom) | Order-of-magnitude polls, show-of-hands voting, whiteboard co-creation, Think-Pair-Share, one-minute papers / exit tickets — at least 2 interactive moments per lecture |
+| One Takeaway per Lecture | Every lecture ends with a "one-sentence takeaway" + a cliffhanger for the next lecture; Lecture 3 closes the entire question chain with a one-minute paper |
+| Spiral Curriculum (Bruner) | Key concepts are revisited at deeper levels: the "function" introduced in Lecture 1 scales up in Lecture 2 (a probability calculator) and meets hardware compute limits in Lecture 3 |
 
 ---
 
-## 三、课程目标
+## 3. Course Objectives
 
-| 目标维度 | 达成要求 |
+| Objective Dimension | Expected Outcomes |
 |---------|---------|
-| **知识目标** | ① 能讲清人工智能的来龙去脉：什么是 AI、规则驱动到数据驱动的转变、三次浪潮如何演进到大模型；② 能解释大模型"预测下一个 token"的工作原理与巨大计算量；③ 能说出 NPU 为什么快（专用 / 并行 / 三核异构）与 CANN 作为软件栈的角色 |
-| **能力目标** | 能用课堂类比（概率计算器 / 全能教授 / 店长与后厨 / 翻译官）向室友讲清楚"AI 怎么来的""大模型在算什么""算力谁来支撑" |
-| **素养目标** | 建立「AI = 算法 × 算力 × 软件栈」的全栈观；消除"AI = 魔法 / AI = 遥不可及"两种迷思，激发进一步学习兴趣 |
+| **Knowledge Objectives** | ① Clearly explain the origins and evolution of AI: what AI is, the shift from rule-driven to data-driven paradigms, and how three waves led to LLMs; ② Explain how LLMs work via "next-token prediction" and why they require massive computation; ③ Explain why NPUs are fast (specialized / parallel / three-unit heterogeneous architecture) and the role of CANN as the software stack |
+| **Skill Objectives** | Use classroom analogies (probability calculator / generalist professor / restaurant manager & wok kitchen / translator) to clearly explain to a roommate "where AI came from," "what LLMs compute," and "what powers their compute" |
+| **Competency Objectives** | Establish a full-stack perspective of **"AI = Algorithms × Compute × Software Stack"**; dispel the twin myths that "AI is magic" or "AI is unreachable," sparking curiosity for deeper study |
 
 ---
 
-## 四、课程安排总览（3 讲 × 45 分钟）
+## 4. Course Schedule Overview (3 Lectures × 45 Minutes)
 
-| 讲次 | 核心问题 | 覆盖知识点（对应概要） | 主要互动 | 一句话带走 |
+| Lecture | Core Question | Topics Covered (Corresponding Summary) | Primary Interactions | One-Sentence Takeaway |
 |------|---------|----------------------|---------|-----------|
-| 第 1 讲 | AI 是怎么一步步走到今天的？ | **人工智能的来龙去脉**：到底什么是人工智能、如何演进到大模型 | 场景竞猜、时间轴走读、数量级竞猜 | 七十年 AI 史 = 从教机器规则到让机器自己学习 |
-| 第 2 讲 | 大模型到底在算什么？ | **什么是大模型、大模型在算什么** | 全场"猜下一个字"、token 白板共创 | 大模型是一台吃算力的概率机器 |
-| 第 3 讲 | 大模型的算力谁来支撑？ | **NPU 和 CANN 如何支撑人工智能算力** | 数量级竞猜、现场演示、一分钟纸 | AI = 算法 × 算力 × 软件栈，缺一不可 |
+| Lecture 1 | How did AI get to where it is today? | **Origins and Evolution of AI**: What AI truly is and how it evolved into LLMs | Scenario poll, timeline walkthrough, order-of-magnitude guess | 70 years of AI history = shifting from teaching machines rules to letting machines learn on their own |
+| Lecture 2 | What is an LLM actually computing? | **What LLMs Are and What They Compute** | All-class "guess the next word", whiteboard token co-creation | An LLM is a compute-hungry probability machine |
+| Lecture 3 | What powers the compute behind LLMs? | **How NPUs and CANN Support AI Computing Power** | Order-of-magnitude guess, live demo, one-minute paper | AI = Algorithms × Compute × Software Stack — all three are indispensable |
 
 ---
 
-## 五、分讲详案
+## 5. Detailed Lecture Plans
 
-### 第 1 讲｜人工智能的来龙去脉：到底什么是 AI，如何演进到大模型？（45'）
+### Lecture 1 | Origins and Evolution of AI: What Is AI, and How Did It Evolve into LLMs? (45')
 
-| 时段 | 环节 | 要点 | 互动设计 |
+| Time | Segment | Key Points | Interactive Design |
 |------|------|------|---------|
-| 0–5' | 开场竞猜「哪个是 AI？」 | 四个场景：抖音推荐 / 人脸解锁 / ChatGPT / 计算器——哪个是 AI？→ 全都是；但计算器引出关键分野：**规则写死的程序 vs 从数据里学出来的程序** | 🗳️ 举手投票 |
-| 5–17' | 问题一：到底什么是人工智能？ | 1950 图灵之问「机器能思考吗」与图灵测试；AI ⊃ 机器学习 ⊃ 深度学习三层同心圆；规则驱动 vs 数据驱动对照（手写数字识别：人写规则必然失败 → 机器看十万张例子学会）；**模型 = 函数 `y = f(x)`**（全课唯一公式），训练 = 不断调参数（学骑车比喻） | 苏格拉底追问链 |
-| 17–31' | 问题二：AI 是如何一步步演进的？ | 三次浪潮与两次寒冬时间轴：① 符号主义（1950s–80s，人写规则，专家系统撞墙入冬）；② 统计机器学习（1990s–2010s，从数据学统计规律）；③ 深度学习（2012 ImageNet 时刻翻盘）——神经元 / 神经网络（模仿大脑的函数叠罗汉）、"深度" = 层数多；成功三要素：**数据（教材）× 算法（教法）× 算力（教室）** | 时间轴走读：每个转折先给困境再给突破 |
-| 31–42' | 问题三：如何演进到大模型？ | 深度学习的瓶颈：一个任务一套标注数据，学一个会一个；**预训练革命**：让模型自己"读书"——2017 Transformer（注意力 = 自动划重点，只讲直觉）→ 2018 GPT → 2020 GPT-3（1750 亿参数，数量级竞猜：vs 人脑约百万亿突触连接）→ 2022 ChatGPT 出圈；Scaling Law 一句话：规模越大能力越强 | 🗳️ 数量级竞猜 |
-| 42–45' | 收束 + 悬念 | 一句话带走：「七十年 AI 史 = 从教机器规则，到让机器自己学习」；悬念：读了半个互联网的 GPT-3，脑子里到底在算什么？→ 下讲解剖 | ✍️ 门票卡：写下一个没听懂的词 |
+| 0–5' | Opening Poll: "Which One Is AI?" | Four scenarios: TikTok recommendations / Face unlock / ChatGPT / Calculator — which ones are AI? → All of them in a broad sense, but the calculator highlights the crucial divide: **hard-coded rule programs vs. programs learned from data** | 🗳️ Show-of-hands poll |
+| 5–17' | Question 1: What Is Artificial Intelligence? | Turing's 1950 question "Can machines think?" and the Turing Test; concentric circles `AI ⊃ Machine Learning ⊃ Deep Learning`; rule-driven vs. data-driven contrast (handwritten digit recognition: human rules inevitably fail → machines learn from 100,000 examples); **Model = Function `y = f(x)`** (the only formula in the course), Training = iteratively tuning parameters (learning-to-ride-a-bike analogy) | Socratic questioning chain |
+| 17–31' | Question 2: How Did AI Evolve Step by Step? | Timeline of three waves and two AI winters: ① Symbolism (1950s–80s: human-authored rules; expert systems hit a wall → winter); ② Statistical Machine Learning (1990s–2010s: learning statistical patterns from data); ③ Deep Learning (2012 ImageNet breakthrough) — neurons / neural networks (stacked functions inspired by the brain), "deep" = many layers; three pillars of success: **Data (textbook) × Algorithms (teaching method) × Compute (classroom)** | Timeline walkthrough: present the bottleneck before each breakthrough |
+| 31–42' | Question 3: How Did It Evolve into LLMs? | Bottleneck of classic deep learning: one labeled dataset per task, learning one skill at a time; **Pre-training revolution**: letting models "read" on their own — 2017 Transformer (Attention = automatic highlighting, intuition only) → 2018 GPT → 2020 GPT-3 (175B parameters; order-of-magnitude poll vs. ~100 trillion synapses in the human brain) → 2022 ChatGPT breakout; Scaling Laws in one sentence: larger scale yields stronger capabilities | 🗳️ Order-of-magnitude poll |
+| 42–45' | Wrap-Up + Cliffhanger | One-sentence takeaway: "70 years of AI history = shifting from teaching machines rules to letting machines learn on their own." Cliffhanger: Having read half the internet, what is actually happening inside GPT-3's "brain"? → Dissected next lecture | ✍️ Exit ticket: write down one term that wasn't clear |
 
-**课后轻量体验：** [01_ai_basics.ipynb](../../quick_start/cann_basics/01_ai_basics.ipynb) 前半（AI 发展历程 / AI·ML·DL / 模型 / 训练与推理），在线运行即可——内容与本讲"来龙去脉"逐段对应。
+**Lightweight Post-Class Experience:** First half of [01_ai_basics.ipynb](../../quick_start/cann_basics/01_ai_basics.ipynb) (AI history / AI·ML·DL / models / training & inference), runnable online — maps section-by-section to this lecture.
 
-### 第 2 讲｜什么是大模型，大模型在算什么？（45'）
+### Lecture 2 | What Is an LLM, and What Is It Actually Computing? (45')
 
-| 时段 | 环节 | 要点 | 互动设计 |
+| Time | Segment | Key Points | Interactive Design |
 |------|------|------|---------|
-| 0–5' | 开场游戏「猜下一个字」 | 「今天天气真＿＿」「我去食堂吃＿＿」全场齐喊答案 → **人脑也在预测下一个词**；ChatGPT 玩的就是同款游戏，只是玩了亿万次 | 🗳️ 全场齐答 |
-| 5–16' | 问题一：什么是大模型？ | 上讲悬念接续——"大"在哪三处：**数据大**（数万亿 token 语料）、**参数大**（千亿级）、**算力大**（千卡集群训练数月）；参数 = 模型从语料里记下的"规律"；Transformer 注意力 = 自动划重点（回访第 1 讲，仍只讲直觉） | 复习式提问 |
-| 16–30' | 问题二：大模型在算什么？ | 本质 = **概率计算器**：每生成一个字 = 预测「下一个 token 的概率分布」再掷骰子挑选；token 切分游戏（一句话怎么切词）；一次回答 = 成千上万轮「矩阵乘法 + 概率选择」；训练 = 在海量文本上做万亿道"完形填空" | 白板共创 token 切分 |
-| 30–40' | 亲眼看见概率 | 演示 / 视频：大模型逐字"蹦字"输出——那就是一个一个 token 在生成；彩蛋：同一问题问两遍答案不同（因为每次都在"掷骰子"）；算力账单（量级）：单次大模型训练 = 千卡级集群 × 数月 × 百万度级耗电 | 🔬 现场演示 |
-| 40–45' | 收束 + 悬念 | 一句话带走：「大模型 = 一台吃算力的概率机器」；悬念：这张算力账单，你手里的 CPU 买得起单吗？谁来养活它？→ 下讲 | ✍️ 门票卡 |
+| 0–5' | Opening Game: "Guess the Next Word" | "Today's weather is so ___", "I'm heading to the cafeteria to eat ___" — the whole class shouts out answers → **The human brain predicts the next word too**; ChatGPT plays the exact same game, just billions of times over | 🗳️ Full-class call-and-response |
+| 5–16' | Question 1: What Is an LLM? | Picking up the cliffhanger — the three dimensions of "Large": **Large Data** (trillions of tokens), **Large Parameters** (hundreds of billions), **Large Compute** (thousands of accelerators training for months); parameters = "patterns" memorized from the corpus; Transformer Attention = automatic highlighting (revisiting Lecture 1, still intuition-only) | Review-style questioning |
+| 16–30' | Question 2: What Is an LLM Computing? | Essence = **Probability Calculator**: generating each word = predicting the "probability distribution of the next token" and rolling a weighted die to sample; tokenization game (how a sentence is split into tokens); a single response = thousands of rounds of "matrix multiplication + probabilistic sampling"; training = solving trillions of "fill-in-the-blank" exercises on massive text corpora | Whiteboard co-creation of token splitting |
+| 30–40' | Seeing Probability in Action | Live demo / video: watching an LLM stream output word by word — that is token-by-token generation; Easter egg: asking the exact same question twice yields different answers (because it "rolls the die" each time); the compute bill (order of magnitude): one LLM training run = thousand-card cluster × months × millions of kWh | 🔬 Live demonstration |
+| 40–45' | Wrap-Up + Cliffhanger | One-sentence takeaway: "An LLM = a compute-hungry probability machine." Cliffhanger: Can the CPU in your laptop foot this compute bill? What actually feeds it? → Next lecture | ✍️ Exit ticket |
 
-**课后轻量体验：** [01_ai_basics.ipynb](../../quick_start/cann_basics/01_ai_basics.ipynb) 后半（常见架构 / 计算图 / 算子 / 张量）；用任意大模型 App 完成一次对话，观察"逐字生成"节奏并数一秒大约蹦几个字。
+**Lightweight Post-Class Experience:** Second half of [01_ai_basics.ipynb](../../quick_start/cann_basics/01_ai_basics.ipynb) (common architectures / computation graphs / operators / tensors); have a conversation with any LLM app, observe the "word-by-word" streaming cadence, and count roughly how many words appear per second.
 
-### 第 3 讲｜NPU 与 CANN：谁来支撑人工智能算力？（45'）
+### Lecture 3 | NPUs and CANN: What Powers AI Computing? (45')
 
-| 时段 | 环节 | 要点 | 互动设计 |
+| Time | Segment | Key Points | Interactive Design |
 |------|------|------|---------|
-| 0–5' | 开场竞猜「你的笔记本训练 GPT-3 要多久」 | 选项竞猜：数月 / 数年 / 数十年 / 上万年？→ 揭晓：**上万年级**（认知冲击）；而千卡集群只需数月——差距来自哪里？ | 🗳️ 竞猜抢答 |
-| 5–15' | 问题一：为什么通用 CPU 养不起大模型？ | CPU = 全能教授（什么都会，但每门课都不是最快）；大模型负载画像——计算高度重复，核心是海量的矩阵乘与向量运算；CPU 三重困境：通用核数量少（几十个 vs 加速器成百上千计算单元）、为通用逻辑而非大规模并行设计、算力 / 功耗比低（功耗墙） | CPU vs 加速器对比表 |
-| 15–27' | 问题二：NPU 为什么快？ | 术业有专攻：餐馆比喻（CPU = 店长管全局调度，NPU = 后厨大灶管爆炒）；**异构计算** = Host / Device 分工，CPU 与 NPU 各干擅长的事；NPU 内部一瞥：达芬奇架构三核异构（Cube 矩阵单元 = 磨盘 / Vector 矢量单元 = 排刀 / Scalar 标量单元 = 主厨）＋多核大规模并行；GPU 与 NPU 一句话对照（都做并行，NPU 为 AI 负载更专用） | 类比 + 架构图 |
-| 27–40' | 问题三：CANN 如何支撑算力？ | 光有芯片不够——NPU 听不懂 PyTorch，需要"翻译官 + 管家"；**CANN = 昇腾 NPU 的异构计算软件栈**（生态位对标 CUDA）；分层一图：框架适配（torch_npu 等）→ 图引擎 → 算子库 → Ascend C → 编译器 / 运行时 / 驱动；"一行代码的旅程"：`import torch_npu` 一行改动，既有 PyTorch 代码自动跑在 NPU 上；演示 / 视频：同一矩阵乘 CPU vs NPU 性能对比 | 🔬 现场演示 |
-| 40–45' | 全课收束 | 三问回收：AI 怎么来的（七十年演进）→ 大模型在算什么（概率机器）→ 算力谁来支撑（NPU 硬件 + CANN 软件栈）；金句：**「AI = 算法 × 算力 × 软件栈，三者缺一不可」**；学习出口：cann_basics 自学课 → 启航营 → 学分课程体系 | ✍️ 一分钟纸：写下最想继续了解的一个问题 |
+| 0–5' | Opening Poll: "How Long Would Your Laptop Take to Train GPT-3?" | Multiple-choice guess: months / years / decades / tens of thousands of years? → Reveal: **tens of thousands of years** (cognitive shock); yet a thousand-card cluster takes only months — where does the gap come from? | 🗳️ Rapid-fire poll |
+| 5–15' | Question 1: Why Can't General-Purpose CPUs Sustain LLMs? | CPU = generalist professor (knows every subject, but isn't the fastest at any single one); LLM workload profile — highly repetitive compute dominated by massive matrix multiplications and vector operations; three CPU bottlenecks: few general-purpose cores (dozens vs. hundreds/thousands of compute units in accelerators), designed for general control logic rather than massive parallelism, low compute-to-power ratio (power wall) | CPU vs. accelerator comparison table |
+| 15–27' | Question 2: Why Are NPUs Fast? | Specialization matters: restaurant analogy (CPU = floor manager handling global scheduling; NPU = back-kitchen wok station built for high-throughput stir-frying); **Heterogeneous Computing** = Host / Device division of labor where CPU and NPU each do what they do best; peek inside the NPU: Da Vinci architecture with three heterogeneous compute units (Cube Unit = millstone / Vector Unit = gang-knife / Scalar Unit = head chef) + massive multi-core parallelism; one-sentence GPU vs. NPU comparison (both excel at parallelism; NPUs are even more specialized for AI workloads) | Analogy + architecture diagram |
+| 27–40' | Question 3: How Does CANN Power the Compute? | Silicon alone isn't enough — NPUs don't speak PyTorch; they need a "translator + butler"; **CANN = the heterogeneous computing software stack for Ascend NPUs** (analogous in ecosystem role to CUDA); single-diagram stack overview: framework adaptation (`torch_npu`, etc.) → graph engine → operator libraries → Ascend C → compiler / runtime / driver; "Journey of a Single Line of Code": adding `import torch_npu` runs existing PyTorch code automatically on NPU; demo / video: CPU vs. NPU performance comparison on the same matrix multiplication | 🔬 Live demonstration |
+| 40–45' | Course Wrap-Up | Closing the three-question loop: Where AI came from (70-year evolution) → What LLMs compute (probability machine) → What powers their compute (NPU hardware + CANN software stack); Golden takeaway: **"AI = Algorithms × Compute × Software Stack — all three are indispensable."** Next steps: `cann_basics` self-study course → Launchpad Bootcamp → credit-bearing curriculum | ✍️ One-minute paper: write down one question you most want to explore next |
 
-**课后轻量体验（任选其一）：** [02_what_is_npu.ipynb](../../quick_start/cann_basics/02_what_is_npu.ipynb) / [03_what_is_cann.ipynb](../../quick_start/cann_basics/03_what_is_cann.ipynb) / [04_npu_practice.ipynb](../../quick_start/cann_basics/04_npu_practice.ipynb)（在线 Notebook，无需本地环境）。
+**Lightweight Post-Class Experience (choose any one):** [02_what_is_npu.ipynb](../../quick_start/cann_basics/02_what_is_npu.ipynb) / [03_what_is_cann.ipynb](../../quick_start/cann_basics/03_what_is_cann.ipynb) / [04_npu_practice.ipynb](../../quick_start/cann_basics/04_npu_practice.ipynb) (online Notebooks, no local environment required).
 
 ---
 
-## 六、课后体验与作业（轻量，cann-learning-hub 承载）
+## 6. Post-Class Hands-On Experience and Assignments (Lightweight, Hosted on `cann-learning-hub`)
 
-| 讲次 | 体验内容 | 路径（cann-learning-hub） | 预计用时 |
+| Lecture | Hands-On Activity | Path (`cann-learning-hub`) | Estimated Time |
 |------|---------|--------------------------|---------|
-| 第 1 讲 | AI 来龙去脉互动复习（发展历程 / AI·ML·DL / 模型 / 训练与推理） | `quick_start/cann_basics/01_ai_basics.ipynb`（前半） | 15~20 min |
-| 第 2 讲 | 常见架构 / 计算图 / 算子 / 张量；任意大模型 App 对话观察 | `quick_start/cann_basics/01_ai_basics.ipynb`（后半） | 15~20 min |
-| 第 3 讲 | NPU 与 CANN 初探 / NPU 上手实践（四道递进体验题） | `quick_start/cann_basics/02_what_is_npu.ipynb`、`03_what_is_cann.ipynb`、`04_npu_practice.ipynb` | 20~30 min |
+| Lecture 1 | Interactive review of AI origins & evolution (history / AI·ML·DL / models / training & inference) | `quick_start/cann_basics/01_ai_basics.ipynb` (first half) | 15–20 min |
+| Lecture 2 | Common architectures / computation graphs / operators / tensors; observe streaming in any LLM app | `quick_start/cann_basics/01_ai_basics.ipynb` (second half) | 15–20 min |
+| Lecture 3 | First look at NPUs & CANN / hands-on NPU practice (four progressive exercises) | `quick_start/cann_basics/02_what_is_npu.ipynb`, `03_what_is_cann.ipynb`, `04_npu_practice.ipynb` | 20–30 min |
 
-> 体验作业不要求编程——Notebook 可直接在线运行，重在"亲手看见"第 3 讲的加速效果。完成任一次并提交一句话感想即达标。
+> No programming is required for the hands-on activities — Notebooks run directly online, focusing on "seeing with your own eyes" the acceleration demonstrated in Lecture 3. Completing any one activity and submitting a one-sentence reflection meets the requirement.
 
-**考核建议（参考，由任课教师确定）：** 课堂互动（门票卡 / 竞猜 / 一分钟纸，三讲各 1 次）50% + 课后体验（至少 1 次，提交一句话感想）50%；通识课不计失败，重在参与。
-
----
-
-## 七、学习出口与课程衔接
-
-完成本课程后的推荐路径：
-
-```
-AI 通识课（本课程，2.25h，建立全景认知）
-  → quick_start/cann_basics 完整自学课（4 个 Notebook + 2h 课件，零基础）
-    → 启航营（一天 / 两天 / 8 次课，动手开发第一个算子）
-      → 新增课程体系（数据科学 / 深度学习 / 生成式 AI / 加速计算等学分课）
-```
-
-- 与 **cann_basics** 的衔接：本课程三讲即 cann_basics 四个 Notebook 的"讲座版导读"，课后体验直接复用其内容；
-- 与 **启航营** 的衔接：第 3 讲 NPU / CANN 内容为启航营第 1 讲（昇腾 AI 产业生态与 CANN 架构基础）的轻量预演；
-- 与 **传统课程** 的衔接：第 1 讲 AI 演进史可衔接《深度学习》课程导论，第 3 讲体系结构内容可衔接计算机组成原理 / 体系结构课的 CANN 融入单元。
+**Suggested Assessment (for instructor reference):** In-class participation (exit ticket / poll / one-minute paper, 1 per lecture) 50% + post-class experience (at least 1 activity with a one-sentence reflection) 50%; pass/participation-oriented grading as a general education course.
 
 ---
 
-## 八、进一步学习参考
+## 7. Next Steps and Curriculum Progression
 
-| 资源 | 链接 | 用途 |
+Recommended learning path after completing this course:
+
+```
+General AI Education (this course, 2.25h — build panoramic understanding)
+  → quick_start/cann_basics full self-study course (4 Notebooks + 2h slides, zero prerequisites)
+    → Launchpad Bootcamp (1-day / 2-day / 8-session — build your first operator hands-on)
+      → New Curriculum System (credit courses: Data Science / Deep Learning / Generative AI / Accelerated Computing)
+```
+
+- **Alignment with `cann_basics`**: These three lectures serve as a "lecture-style guided tour" of the four `cann_basics` Notebooks, and post-class activities directly reuse their content.
+- **Alignment with Launchpad Bootcamp**: Lecture 3's NPU and CANN material acts as a lightweight preview of Bootcamp Lecture 1 (Ascend AI industry ecosystem and CANN architecture fundamentals).
+- **Alignment with Traditional Courses**: Lecture 1's AI evolution history connects naturally into the introduction of a *Deep Learning* course, while Lecture 3's architecture content connects into CANN-integrated modules within *Computer Organization* / *Computer Architecture*.
+
+---
+
+## 8. Further Learning References
+
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 基础知识课程（cann_basics） | [quick_start/cann_basics](../../quick_start/cann_basics) | 零基础图文 + Notebook 自学课（本课程课后体验载体） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与在线 Notebook |
-| 启航营课程 | [01_bootcamp](../01_bootcamp) | 一天 / 两天 / 8 次课动手训练营 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 进阶：编程模型与最佳实践 |
+| CANN Basics Course (`cann_basics`) | [quick_start/cann_basics](../../quick_start/cann_basics) | Zero-prerequisite illustrated + Notebook self-study course (post-class activity host for this course) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and online Notebooks |
+| Launchpad Bootcamp Courses | [01_bootcamp](../01_bootcamp) | 1-day / 2-day / 8-session hands-on bootcamps |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Advanced: programming model and best practices |

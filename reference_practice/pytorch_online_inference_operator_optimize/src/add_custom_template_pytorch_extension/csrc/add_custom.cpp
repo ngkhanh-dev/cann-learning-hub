@@ -12,19 +12,19 @@
 #include "function.h"
 using variable_list = std::vector<at::Tensor>;
 
-// 为NPU设备注册前向实现
+// Register the forward implementation for NPU devices.
 at::Tensor add_custom_impl_npu(const at::Tensor& self, const at::Tensor& other) {
-    // 创建输出内存
+    // Allocate the output tensor.
     at::Tensor result = at::empty_like(self);
 
-    // 调用aclnn接口计算
+    // Compute the result through the aclnn API.
     EXEC_NPU_CMD(aclnnAddCustomTemplate, self, other, result);
     return result;
 }
 
 
-// 为NPU设备注册前反向实现
-// NPU设备在pytorch 2.1及以上版本使用的设备名称是PrivateUse1，在2.1以下版本用的是XLA，如果是2.1以下版本PrivateUse1需要改成XLA
+// Register the forward and backward implementations for NPU devices.
+// The NPU dispatch key is PrivateUse1 in PyTorch 2.1 and later. Use XLA for earlier versions.
 TORCH_LIBRARY_IMPL(myops, PrivateUse1, m) {
     m.impl("add_custom", &add_custom_impl_npu);
 }

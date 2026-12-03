@@ -1,8 +1,8 @@
-# 第 2 章示例与优化记录
+# Chapter 2 Examples and Optimization Notes
 
-补充动态维覆盖、pitched 视图地址、缓冲区间和四类跨轮依赖；正文增加完整预取缩放 Kernel 与校验，实践提供三个独立实现。
+Added coverage for dynamic dimensions, pitched view addresses, buffer ranges, and four types of cross-iteration dependencies; the main text adds a complete prefetch scaling kernel with verification, and the practice section provides three standalone implementations.
 
-源码依据（相对 PyPTO 仓，基线 eb60d7b）：
+Source code references (relative to the PyPTO repository, baseline `eb60d7b`):
 
 - `python/pypto_pro/language/_api.py`
 - `docs/zh/guide/programming_guide/pro/development/tile_creation_and_operations.md`

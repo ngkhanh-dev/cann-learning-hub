@@ -1,209 +1,209 @@
-# 《数字系统设计》课程大纲
+# *Digital System Design* Course Syllabus
 
-> 本文件为《数字系统设计》课**单课程落地文件**（传统课程目录·数字系统设计）；总规划见本目录 [README.md](./README.md)。
-> **课程定位**：数字系统设计课程的 DNN 加速融入版——第一部分以**硬件视角**讲透 DNN 算法与量化（每个算法都回答"它要硬件做什么"），第二部分用 **Ascend C 在 NPU 上兑现算法收益**（矩阵编程 → 卷积与注意力 → 量化加速），第三部分以 `quant_matmul` 结业大作业收口。算法选硬件、硬件反哺算法的**协同设计观**贯穿全程。
-> **三部分结构**：第一部分 DNN 算法基础与量化（4 次课 × 3 课时）→ **第二部分 Ascend C 加速 DNN 核心计算（3 次课 × 3 课时 = 9 课时）**：Tensor API 矩阵编程 → 量化（含 **NPU 量化详细介绍与 fp4 实践案例**，铺垫结业 `quant_matmul`）→ 卷积与注意力（含 **NPU 卷积详细介绍**）→ 第三部分实践与内容拓展。
-> **课程衔接**：建议先修《现代体系结构》（提供 NPU 架构背景）；本课程独立成纲、自身闭环。第二部分参考讲义为 [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) 三份 PPT 与 [01_ascendc](../00_atomic_courses/04_ops_programming/01_ascendc/) 原子课程。
-
----
-
-## 一、课程基本信息
-
-| 项目 | 内容 |
-|------|------|
-| **课程名称** | 数字系统设计（DNN 算法与昇腾加速融入版） |
-| **课程类型** | 传统课程 · 本科专业课 |
-| **学时安排** | 按课程原有学时执行；其中**第一部分 12 课时（4 次 × 3 课时）＋ 第二部分 9 课时（3 次 × 3 课时）**，第三部分建议 6 课时以上（含课后实践） |
-| **授课对象** | 已修数字逻辑与 Verilog HDL 的本科学生 |
-| **先修要求** | 数字逻辑（组合 / 时序电路、FSM）；C/C++ 基础（第二部分 Ascend C 编程）；矩阵乘法 |
-| **建议先修** | 《现代体系结构》（提供 DNN 负载与 NPU 架构的宏观背景，非硬性依赖） |
-| **配套讲义** | 第一、三部分沿用课程现有讲义；第二部分参考 [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) 三份讲义与 [01_ascendc/a2a3](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/) 原子课程（矩阵 / 融合算子章节） |
-| **实践平台** | 课程现有 EDA 环境（Verilog 功能仿真，第三部分选做）；第二部分跟练用 cann-learning-hub 在线 Notebook（浏览器即用）；独立实现与判题用 CANNLab ＋ CANNJudge（题目链接待平台上线补充） |
-| **结业标准** | 三份课堂产出物（Tiling 账本 / 卷积改造实验记录 / 量化预演笔记）＋ **`quant_matmul` 结业大作业**（CANNJudge 判题通过 ＋ 微结构剖析报告）＋ 期末考试（含 CANN 综合题 5~10 分） |
+> This document is the **single-course implementation file** for *Digital System Design* (Traditional Courses Directory · Digital System Design); for the overall plan, see [README.md](./README.md) in this directory.
+> **Course Positioning**: A DNN-acceleration-integrated edition of *Digital System Design* — Part 1 thoroughly explains DNN algorithms and quantization from a **hardware perspective** (every algorithm answers "what does it demand from hardware?"); Part 2 **realizes algorithmic gains on an NPU using Ascend C** (matrix programming → quantization acceleration → convolution and attention); Part 3 culminates in the `quant_matmul` capstone project. A **hardware–software co-design mindset** (algorithms select hardware; hardware informs algorithms) runs throughout the course.
+> **Three-Part Structure**: Part 1: DNN Algorithm Fundamentals and Quantization (4 sessions × 3 class hours) → **Part 2: Accelerating Core DNN Computations with Ascend C (3 sessions × 3 class hours = 9 class hours)**: Tensor API matrix programming → quantization (including **in-depth NPU quantization and an `fp4` practical case study**, paving the way for the `quant_matmul` capstone) → convolution and attention (including **in-depth NPU convolution**) → Part 3: Practice and Advanced Extensions.
+> **Course Articulation**: *Modern Computer Architecture* is recommended as a prior course (providing NPU architectural background), though this course is self-contained and closed-loop. Reference slides for Part 2 are the three slide decks in [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) and the atomic course in [01_ascendc](../00_atomic_courses/04_ops_programming/01_ascendc/).
 
 ---
 
-## 二、课程目标与课程内容规划
+## 1. Basic Course Information
 
-### 2.1 三维目标
-
-| 目标维度 | 达成要求 |
-|---------|---------|
-| **知识目标** | ① 掌握 DNN 基础架构与计算特征（算子族、计算密度、算力 vs 访存）；② 掌握 CNN 与 Transformer 的算法细节及各自硬件诉求；③ 掌握 DNN 量化原理（per-channel / MX 缩放、QAT / PTQ）与模型压缩方法（剪枝 / 蒸馏 / 硬件感知优化）；④ 掌握 Ascend C Tensor API 矩阵编程模型与 NPU 上卷积、注意力、量化的加速原理 |
-| **能力目标** | ① 能定量估算 DNN 计算量 / 访存量与量化收益（Roofline 直觉、位宽红利）；② 能基于 Tensor API 独立实现矩阵算子（GEMM）并在其上完成卷积、量化矩阵乘实现与改造；③ 能用 Tiling / 布局 / 融合手段优化算子，并用 profiling 数据与微结构原理解释每一处变化 |
-| **素养目标** | 建立"算法 → 硬件"协同设计观：算法选择决定硬件效率、硬件特性反哺算法选择；具备"先算账、再动手"的定量工程习惯 |
-
-### 2.2 结业能力画像
-
-完成本课程后，学生将能够：
-
-- **算得清**：给定一个 DNN 模型，估算其计算量、访存量与 INT8 量化的收益（第一部分方法）；
-- **讲得透**：说清 CNN / Transformer / 量化各自的算法原理与对 NPU 的核心诉求（局部复用、全局注意力、缩放因子通路）；
-- **编得出**：基于 Ascend C Tensor API 独立实现 GEMM，并扩展完成卷积与量化矩阵乘（`quant_matmul`）；
-- **优化得动**：通过 Tiling / 布局 / 融合改造算子性能，每一步都有 profiling 数据与原理依据；
-- **衔接得上**：从算法课的知识到大作业的工程闭环，一路有产出物为证。
-
-### 2.3 课程内容规划（三部分）
-
-| 部分 | 学时 | 内容 | 关键产出 |
-|------|------|------|---------|
-| **第一部分：DNN 算法基础与量化** | 12 课时（4×3） | 第 1 次 DNN 基础架构与计算特征 → 第 2 次 CNN 与 Transformer 算法细节 → 第 3 次 DNN 量化原理 → 第 4 次 DNN 模型压缩与硬件感知优化 | 算子-硬件诉求对照表 |
-| **第二部分：Ascend C 加速 DNN 核心计算** | **9 课时（3×3）** | 第 5 次 **Tensor API 矩阵编程（详细介绍）** → 第 6 次 **量化加速（NPU 量化详细介绍 + fp4 量化实践案例，铺垫结业 `quant_matmul`）** → 第 7 次 **卷积与注意力加速（NPU 卷积详细介绍）** | 三份课堂产出物 |
-| **第三部分：实践与内容拓展** | 建议 6 课时+ | **`quant_matmul` 结业大作业**（开发 → 剖析 → 可选集成与优化）；Verilog 辅助建模（过程性选做）；拓展专题 | `quant_matmul` 大作业产出 |
+| Item | Content |
+|------|---------|
+| **Course Title** | Digital System Design (DNN Algorithms & Ascend Acceleration Integrated Edition) |
+| **Course Type** | Traditional Course · Undergraduate Major Course |
+| **Class Hours** | Follows the original course credit hours; **Part 1: 12 class hours (4 × 3 hours) + Part 2: 9 class hours (3 × 3 hours)**; Part 3: 6+ class hours recommended (including out-of-class practice) |
+| **Target Audience** | Undergraduate students who have completed Digital Logic and Verilog HDL |
+| **Prerequisites** | Digital logic (combinational / sequential circuits, FSM); C/C++ fundamentals (for Part 2 Ascend C programming); matrix multiplication |
+| **Recommended Prior Course** | *Modern Computer Architecture* (provides macro-level background on DNN workloads and NPU architecture; not a strict dependency) |
+| **Course Slides** | Parts 1 and 3 use existing course slides; Part 2 references the three slide decks in [05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) and the atomic course in [01_ascendc/a2a3](../00_atomic_courses/04_ops_programming/01_ascendc/a2a3/) (matrix / fused operator chapters) |
+| **Practice Platform** | Existing course EDA environment (Verilog functional simulation, optional in Part 3); Part 2 guided practice uses `cann-learning-hub` online Notebooks (browser-ready); independent implementation and automated grading use CANNLab + CANNJudge (problem links to be added upon platform launch) |
+| **Completion Criteria** | Three in-class deliverables (Tiling Ledger / Quantization Rehearsal Notes / Convolution Modification Lab Log) + **`quant_matmul` Capstone Project** (passing CANNJudge evaluation + microarchitectural profiling report) + Final Exam (including 5–10 points of comprehensive CANN questions) |
 
 ---
 
-## 三、前置内容
+## 2. Course Objectives and Content Planning
 
-### 3.1 知识前置（硬性要求）
+### 2.1 Three-Dimensional Objectives
 
-| 类别 | 要求 |
-|------|------|
-| 数字系统基础 | 组合 / 时序逻辑、有限状态机（FSM）、数据通路 + 控制器设计方法学 |
-| 编程语言 | C/C++ 基础（指针、结构体、模板初步——第二部分 Ascend C 编程需要）；Verilog 基础（第三部分选做建模需要） |
-| 数学基础 | 矩阵乘法与分块思想、基本概率概念（量化章节涉及分布） |
+| Dimension | Achievement Requirements |
+|-----------|--------------------------|
+| **Knowledge Objectives** | ① Master foundational DNN architectures and computational characteristics (operator families, arithmetic intensity, compute-bound vs. memory-bound); ② Master the algorithmic details and distinct hardware demands of CNNs and Transformers; ③ Master DNN quantization principles (per-channel / MX scaling, QAT / PTQ) and model compression methods (pruning / distillation / hardware-aware optimization); ④ Master the Ascend C Tensor API matrix programming model and acceleration principles for convolution, attention, and quantization on NPUs |
+| **Skill Objectives** | ① Quantitatively estimate DNN compute volume / memory traffic and quantization gains (Roofline intuition, bit-width dividends); ② Independently implement a matrix operator (GEMM) using the Tensor API and extend it to implement and modify convolution and quantized matrix multiplication; ③ Optimize operators via tiling, data layout, and fusion, and explain every performance change using profiling data and microarchitectural principles |
+| **Literacy Objectives** | Establish an "Algorithm → Hardware" co-design mindset: algorithmic choices determine hardware efficiency, and hardware characteristics feed back into algorithmic design; cultivate a quantitative engineering habit of "calculate first, code second" |
 
-### 3.2 领域前置（无硬性要求）
+### 2.2 Graduate Competency Profile
 
-- 无 AI 背景要求——第一部分从 DNN 基础讲起；
-- 建议课前浏览 [cann-learning-hub 快速入门](https://gitcode.com/cann/cann-learning-hub/) 的 `quick_start/cann_basics`（`02_what_is_npu`、`03_what_is_cann`，约 30 分钟），建立 NPU / CANN 基本词汇。
+Upon completing this course, students will be able to:
 
-### 3.3 环境前置
+- **Calculate accurately**: Given a DNN model, estimate its FLOPs, memory traffic, and INT8 quantization gains (Part 1 methodology);
+- **Explain thoroughly**: Articulate the algorithmic principles of CNNs, Transformers, and quantization alongside their core demands on an NPU (local data reuse, global attention, scale-factor datapaths);
+- **Implement independently**: Write GEMM from scratch using the Ascend C Tensor API, and extend it to convolution and quantized matrix multiplication (`quant_matmul`);
+- **Optimize systematically**: Improve operator performance via tiling, layout transformation, and fusion, backing every step with profiling data and architectural reasoning;
+- **Close the loop**: Connect algorithmic theory directly to capstone engineering delivery, supported by tangible artifacts at every stage.
 
-- 第二部分跟练实践：浏览器访问 cann-learning-hub 在线 Notebook 即可；
-- **第二部分独立实现与结业大作业 `quant_matmul`**：CANNLab 云端开发环境（浏览器访问，推荐）或本地已部署 CANN 8.5.0+ 的昇腾开发环境（Atlas A2/A3 系列）；判题由 CANNJudge 承载（题目链接待平台上线补充）；
-- Verilog 辅助建模（第三部分选做）：课程现有 EDA 环境。
+### 2.3 Course Content Plan (Three Parts)
 
----
-
-## 四、教学安排
-
-### 第一部分：DNN 算法基础与量化（12 课时 · 4 次课，硬件视角）
-
-> 本部分定位：**给数字系统设计学生的算法课**——每个算法主题都落到"它要硬件做什么"。
-
-#### 第 1 次课：DNN 基础架构与计算特征（3 课时）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | DNN 在算什么？为什么它对硬件提出了全新要求？ |
-| **课时 1：从神经元到深度网络** | 神经元与 MLP、激活函数、反向传播的直觉（不推完整公式）；训练与推理的计算差异 |
-| **课时 2：算子族与计算特征** | 算子分类（MatMul / 矢量 / 归约 / Elementwise）；计算密度、算力受限 vs 访存受限——Roofline 直觉 |
-| **课时 3：数据流与复用** | 权重 / 激活 / 梯度的数据量级；批处理与数据复用——为 NPU 数据通路设计埋伏笔 |
-| **课堂互动与产出** | 小组完成一张《算子-硬件诉求对照表》：第一部分结束时的累积产出物（每次课补充） |
-
-#### 第 2 次课：CNN 与 Transformer 的算法细节（3 课时）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 两代主流网络的算法细节，各自向硬件要什么？ |
-| **课时 1：CNN 细节** | 卷积 / 池化 / BN、感受野与多层堆叠；im2col：卷积如何化为 GEMM |
-| **课时 2：Transformer 细节** | QKV 注意力与多头机制、残差与 LayerNorm、KV Cache、MoE 概览 |
-| **课时 3：计算结构对比** | 局部窗口复用（CNN）vs 全局注意力（Transformer）；Prefill / Decode 两阶段的算力-访存特征——各自对 NPU 的核心诉求 |
-| **课堂互动与产出** | 补充《算子-硬件诉求对照表》（卷积 / 注意力两列） |
-
-#### 第 3 次课：DNN 量化原理（3 课时）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 少几位比特，精度损失多少、收益多大？ |
-| **课时 1：数值表示与定点化** | FP32 / FP16 / BF16 / INT8 / FP8：动态范围与精度的权衡；定点化直觉 |
-| **课时 2：量化方法** | per-tensor / per-channel、对称 / 非对称量化；校准与量化误差、PTQ vs QAT |
-| **课时 3：缩放因子与块量化** | MX 块量化（每 32 元素共享 scale）——为第二部分 NPU MX 矩阵计算埋伏笔；量化收益的电路直觉：位宽减半 ≈ 面积功耗约降 1/4 |
-| **课堂互动与产出** | 手算一个 per-channel 量化例子并估计误差上界 |
-
-#### 第 4 次课：DNN 模型压缩与硬件感知优化（3 课时）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 压缩-精度-延迟三角，怎么权衡？ |
-| **课时 1：压缩方法族** | 剪枝（非结构化 / 结构化）、知识蒸馏、低秩分解——各自的硬件可兑现性 |
-| **课时 2：量化感知训练与混合精度** | QAT 流程、敏感层分析、精度-压缩率权衡 |
-| **课时 3：硬件感知优化** | 硬件感知 NAS 一瞥；压缩-精度-延迟三角的决策框架——收口："压缩收益要在真实硬件上兑现，怎么兑现？看第二部分" |
-| **课堂互动与产出** | 完成《算子-硬件诉求对照表》终版（含量化行），作为第二部分的输入 |
-
-### 第二部分：Ascend C 加速 DNN 核心计算（9 课时 · 3 次课详案）
-
-> 三次课递进：**矩阵编程（Tensor API 工具基座）→ 量化（矩阵的低比特变体＋大作业预演）→ 卷积与注意力（矩阵在网络结构上的应用）**；第一部分的《算子-硬件诉求对照表》在每次课被逐行"兑现"。
-
-#### 第 5 次课：Ascend C Tensor API 矩阵编程（3 课时 · 详细介绍）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 怎么用 Tensor API 亲手把矩阵计算交给 Cube？ |
-| **课时 1：Tensor 编程范式** | 异构编程模型（Host / Device、核函数定义与调用）；**Tensor 为一等公民**：GlobalTensor / LocalTensor（GM 与片上存储的张量视图）、DataCopy 数据搬运、Tensor API 编程的典型流程 |
-| **课时 2：Layout 与矩阵数据布局编程** | Layout 抽象与布局代数（解耦 / 组合 / 移植）；NZ / ZZ 分形布局的 Tensor 视角；用 Tensor API 组织矩阵搬运（Nd2Nz DataCopy）——**Cube 数据通路（GM→L1→L0A/L0B→L0C→GM）逐段亲手编排** |
-| **课时 3：矩阵计算编程实践 ＋ SIMD/SIMT 混合编程介绍** | 基于 Tensor API 手写 GEMM 核心流程：分块搬运 → 分形加载 → 矩阵计算 → 结果写回；Tiling 切分与多核均衡；GEMM 跟练 → 独立实现（在线 Notebook）；**SIMD/SIMT 混合编程介绍**——AIV 侧 Vector Function 编程形态、SIMD 与 SIMT 协同的典型场景 |
-| **课堂互动与产出** | **《我的第一个矩阵算子》＋ Tiling 账本**（选型理由 + 估算数据 + 实测对照）；组间对比"谁的 Tiling 更接近理论搬运量" |
-
-#### 第 6 次课：Ascend C 加速 DNN 核心计算——量化（3 课时 · NPU 量化详细介绍）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 第一部分学的量化原理，落到 NPU 算子上怎么做、怎么快？ |
-| **课时 1：NPU 量化详解 I——数据通路** | int8 分形布局、per-channel / MX 缩放因子的 Cube 支持（呼应第一部分第 3 次课 MX 原理）；量化-计算-反量化的融合形态 |
-| **课时 2：NPU 量化详解 II——量化矩阵乘案例拆解** | 量化数据布局、scale 因子的数据通路、Mmad 组织与反量化融合——**结业大作业 `quant_matmul` 的完整预演** |
-| **课时 3：fp4 量化实践案例** | FP4 低比特格式与块缩放（MXFP4）；昇腾低比特格式演进（INT8 → HiF8 → FP4）；fp4 量化推理实践案例（结合 [cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) 低比特部署样例）；int8 / fp16 / fp4 性能对比——用第一部分"位宽红利"定量解释 |
-| **课堂互动与产出** | **《量化算子预演笔记》**（数据通路图 + 多精度对比数据）——直接衔接结业大作业 |
-
-#### 第 7 次课：Ascend C 加速 DNN 核心计算——卷积与注意力（3 课时 · NPU 卷积详细介绍）
-
-| 项目 | 内容 |
-|------|------|
-| **核心问题** | 第一部分画的卷积 / 注意力数据流，在 NPU 上怎么落地？ |
-| **课时 1：NPU 卷积详解 I——Cube 映射** | im2col+GEMM 路线（展开开销 vs 复用收益）vs 直接卷积（分形供给）；卷积参数（N/C/H/W/K）到 Tiling 的映射 |
-| **课时 2：NPU 卷积详解 II——案例与优化** | 真实 Conv2D 算子剖析：多核均衡、双缓冲、Bank 供给；卷积跟练 → **改造实验**（调 Tiling / 对比布局），记录性能变化并用原理解释 |
-| **课时 3：注意力加速** | QKV = Batch MatMul、Softmax 归约的 Vector 通路；FlashAttention 融合思想：分块在线 softmax，减少 HBM 读写——融合是 NPU 上注意力加速的主线 |
-| **课堂互动与产出** | **《卷积改造实验记录》**（"参数—性能—原理"三栏对照表，至少 3 组实验） |
-
-### 第三部分：实践与内容拓展（建议 6 课时+）
-
-| 模块 | 内容 | 产出 |
-|------|------|------|
-| **`quant_matmul` 结业大作业**（核心） | 开发与 **Qwen3-1.7B 大模型匹配**的量化矩阵乘算子 `quant_matmul`：功能跑通（判题）→ 微结构剖析 → 可选 PyTorch 集成与持续优化（详见第五章） | 大作业各档产出 |
-| Verilog 辅助建模（过程性练习，选做） | 可选用 Verilog 建模 `quant_matmul` 的关键数据通路（int8 MAC 通路 / 量化 scale 处理 / 双缓冲），作为微结构剖析报告的电路层佐证 | 仿真波形（选做） |
-| 拓展专题（选做） | 超节点互联 / FPGA 原型验证 / 低比特电路（HiF8 / MX）综述，任选其一 | 专题报告 |
+| Part | Class Hours | Content | Key Deliverables |
+|------|-------------|---------|------------------|
+| **Part 1: DNN Algorithm Fundamentals and Quantization** | 12 hours (4 × 3) | Session 1: DNN Base Architectures & Compute Characteristics → Session 2: CNN & Transformer Algorithmic Details → Session 3: DNN Quantization Principles → Session 4: DNN Model Compression & Hardware-Aware Optimization | Operator–Hardware Demand Mapping Table |
+| **Part 2: Accelerating Core DNN Computations with Ascend C** | **9 hours (3 × 3)** | Session 5: **Tensor API Matrix Programming (In-Depth)** → Session 6: **Quantization Acceleration (In-Depth NPU Quantization + `fp4` Quantization Case Study, Paving the Way for `quant_matmul`)** → Session 7: **Convolution & Attention Acceleration (In-Depth NPU Convolution)** | Three in-class deliverables |
+| **Part 3: Practice and Advanced Extensions** | 6+ hours recommended | **`quant_matmul` Capstone Project** (development → profiling → optional integration and optimization); Verilog auxiliary modeling (formative optional); advanced special topics | `quant_matmul` capstone deliverables |
 
 ---
 
-## 五、结业作业
+## 3. Prerequisites
 
-### 5.1 结业大作业：`quant_matmul`（参考启航营两周课程结业结构 · 单算子）
+### 3.1 Knowledge Prerequisites (Mandatory)
 
-> 大作业选定与 **Qwen3-1.7B 大模型匹配**的矩阵算子 **`quant_matmul`**（量化矩阵乘：低比特 A/B 矩阵 + 缩放因子）——它是本课知识的"会师点"：**量化原理**（第一部分第 3~4 次课）、**Tensor API 矩阵编程**（第 5 次课）、**量化数据通路与 fp4 案例**（第 6 次课完整预演）。作业结构参考 [启航营（两周）](../01_bootcamp/syllabus_two_weeks_bootcamp.md) 结业大作业（双算子版），本课**只保留 `quant_matmul` 单算子**，并增设数字系统设计特色考核（第二部分微结构剖析）。
+| Category | Requirements |
+|----------|--------------|
+| Digital Systems Fundamentals | Combinational / sequential logic, Finite State Machines (FSM), datapath + controller design methodology |
+| Programming Languages | C/C++ basics (pointers, structs, introductory templates — needed for Part 2 Ascend C programming); Verilog basics (needed for optional Part 3 modeling) |
+| Mathematics | Matrix multiplication and blocking/tiling concepts; basic probability (distributions in quantization) |
 
-| 作业 | 档位 | 内容 | 考核点 |
-|------|------|------|--------|
-| 三份课堂产出物 | **必选**（当堂） | Tiling 账本（第 5 次）、量化预演笔记（第 6 次）、卷积改造实验记录（第 7 次） | 实现正确性与"参数—性能—原理"对照解释 |
-| **大作业 · 第一部分 功能跑通** | **必选** | 开发与 **Qwen3-1.7B 大模型匹配**的 **`quant_matmul`** —— 功能跑通 | CANNJudge 判题通过（正确性 + 性能不低于参考 80%） |
-| **大作业 · 第二部分 微结构剖析** | **必选**（本课特色） | 剖析 `quant_matmul`：int8 量化数据布局与分形组织、缩放因子的数据通路、Mmad 组织与 UB Bank 搬运、双缓冲使能情况（msprof 流水图佐证）；可用 Verilog 辅助建模关键通路 | 剖析报告的电路层准确性与证据完整性（波形 / 流水图 / 指令流） |
-| 大作业 · 第三部分 PyTorch 集成 | 可选加分 | 将 `quant_matmul` **接入 PyTorch 模型**（Qwen3-1.7B 匹配） | 单算子调用正确性 + 入图端到端验证 |
-| 大作业 · 第四部分 持续优化 | 可选加分 | **持续优化** `quant_matmul`，提升推理性能 | 性能提升幅度 + 优化路径剖析（profiling 数据 + 改动说明；**每项优化须注明对应的原理依据**，如双缓冲 → 流水重叠、量化布局 → Bank 供给、位宽 → 带宽减半） |
-| 期末考试综合题 | **必选** | 5~10 分：量化误差分析题、Tiling 选择分析题、卷积 Cube 映射题、微结构与流水图对应题（读图不写码） | 数字系统设计知识与 CANN 融合 |
+### 3.2 Domain Prerequisites (None Mandatory)
 
-> **开发支撑**：课内已完成三级铺垫——第 5 次课 Matmul 独立实现 → 第 6 次课量化矩阵乘完整预演与 fp4 量化实践案例 → 第 7 次课卷积改造实验，结业大作业可直接进入独立开发与剖析；课外补充路径：`quick_start/first_custom_operator`（第一个自定义算子）→ [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) `tutorials/ascendc_operator_development_light` 矩阵算子章节。
+- No prior AI background is required — Part 1 begins from DNN fundamentals;
+- Students are encouraged to browse `quick_start/cann_basics` (`02_what_is_npu`, `03_what_is_cann`, ~30 minutes) in [cann-learning-hub Quick Start](https://gitcode.com/cann/cann-learning-hub/) before class to establish basic NPU/CANN vocabulary.
+
+### 3.3 Environment Prerequisites
+
+- Part 2 guided practice: Browser access to `cann-learning-hub` online Notebooks;
+- **Part 2 independent implementation and `quant_matmul` capstone**: CANNLab cloud development environment (browser-based, recommended) or a local Ascend development environment with CANN 8.5.0+ deployed (Atlas A2/A3 series); grading hosted on CANNJudge (problem links to be added upon platform launch);
+- Verilog auxiliary modeling (optional in Part 3): Existing course EDA environment.
+
+---
+
+## 4. Teaching Schedule
+
+### Part 1: DNN Algorithm Fundamentals and Quantization (12 Class Hours · 4 Sessions, Hardware Perspective)
+
+> Positioning of this part: **An algorithms module tailored for digital system design students** — every algorithmic topic lands on "what does it demand from hardware?"
+
+#### Session 1: DNN Base Architectures and Computational Characteristics (3 Class Hours)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | What is a DNN computing, and why does it impose fundamentally new demands on hardware? |
+| **Hour 1: From Neurons to Deep Networks** | Neurons and MLPs, activation functions, intuition behind backpropagation (without full derivations); computational differences between training and inference |
+| **Hour 2: Operator Families and Compute Profiles** | Operator taxonomy (MatMul / Vector / Reduction / Elementwise); arithmetic intensity, compute-bound vs. memory-bound — Roofline intuition |
+| **Hour 3: Dataflow and Reuse** | Data volume scales of weights / activations / gradients; batching and data reuse — foreshadowing NPU datapath design |
+| **In-Class Activity & Deliverable** | Teams start an *Operator–Hardware Demand Mapping Table*: cumulative deliverable for Part 1 (expanded each session) |
+
+#### Session 2: Algorithmic Details of CNNs and Transformers (3 Class Hours)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | What do the two generations of mainstream architectures each demand from hardware? |
+| **Hour 1: CNN Details** | Convolution / pooling / BatchNorm, receptive fields and multi-layer stacking; `im2col`: how convolution transforms into GEMM |
+| **Hour 2: Transformer Details** | QKV attention and multi-head mechanisms, residual connections and LayerNorm, KV Cache, MoE overview |
+| **Hour 3: Computational Structure Comparison** | Local window reuse (CNN) vs. global attention (Transformer); compute vs. memory characteristics of Prefill and Decode phases — distinct core demands on an NPU |
+| **In-Class Activity & Deliverable** | Expand the *Operator–Hardware Demand Mapping Table* (Convolution / Attention columns) |
+
+#### Session 3: DNN Quantization Principles (3 Class Hours)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | When reducing bit width, how much accuracy is lost and how much hardware efficiency is gained? |
+| **Hour 1: Number Representations and Fixed-Point Conversion** | FP32 / FP16 / BF16 / INT8 / FP8: trade-offs between dynamic range and precision; fixed-point intuition |
+| **Hour 2: Quantization Methods** | Per-tensor / per-channel, symmetric / asymmetric quantization; calibration and quantization error, PTQ vs. QAT |
+| **Hour 3: Scale Factors and Block Quantization** | MX block quantization (sharing a scale factor across every 32 elements) — foreshadowing Part 2 NPU MX matrix computation; circuit intuition for quantization gains: halving bit width ≈ reducing area and power to ~1/4 |
+| **In-Class Activity & Deliverable** | Hand-calculate a per-channel quantization example and estimate its error upper bound |
+
+#### Session 4: DNN Model Compression and Hardware-Aware Optimization (3 Class Hours)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | How do we navigate the compression–accuracy–latency trade-off triangle? |
+| **Hour 1: Compression Method Families** | Pruning (unstructured / structured), knowledge distillation, low-rank decomposition — hardware realizability of each method |
+| **Hour 2: Quantization-Aware Training and Mixed Precision** | QAT workflow, sensitive-layer analysis, accuracy vs. compression ratio trade-offs |
+| **Hour 3: Hardware-Aware Optimization** | A glimpse into hardware-aware NAS; decision framework for the compression–accuracy–latency triangle — wrap-up: *"Compression gains must be realized on real hardware — how? See Part 2."* |
+| **In-Class Activity & Deliverable** | Finalize the *Operator–Hardware Demand Mapping Table* (including quantization rows) as direct input to Part 2 |
+
+### Part 2: Accelerating Core DNN Computations with Ascend C (9 Class Hours · 3 Detailed Sessions)
+
+> Progression across the three sessions: **Matrix Programming (Tensor API foundation) → Quantization (low-bit matrix variant + capstone rehearsal) → Convolution & Attention (matrix applications in network structures)**; the Part 1 *Operator–Hardware Demand Mapping Table* is "realized" row by row across these sessions.
+
+#### Session 5: Ascend C Tensor API Matrix Programming (3 Class Hours · In-Depth)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | How do we use the Tensor API to explicitly orchestrate matrix computation on the Cube Unit? |
+| **Hour 1: Tensor Programming Paradigm** | Heterogeneous programming model (Host / Device, kernel function definition and launch); **Tensor as a first-class citizen**: `GlobalTensor` / `LocalTensor` (tensor views over GM and on-chip memory), `DataCopy` data movement, typical Tensor API programming workflow |
+| **Hour 2: Layout and Matrix Data Layout Programming** | Layout abstraction and layout algebra (decoupling / composition / portability); Tensor view of NZ / ZZ fractal layouts; organizing matrix transfers with Tensor API (`Nd2Nz DataCopy`) — **hands-on orchestration of every stage of the Cube datapath (`GM→L1→L0A/L0B→L0C→GM`)** |
+| **Hour 3: Matrix Computation Practice + SIMD/SIMT Hybrid Programming** | Hand-writing the core GEMM pipeline with Tensor API: tiled transfer → fractal load → matrix computation → result write-back; tiling and multi-core load balancing; GEMM guided practice → independent implementation (online Notebook); **SIMD/SIMT hybrid programming** — AIV-side Vector Function programming model and representative SIMD–SIMT collaboration scenarios |
+| **In-Class Activity & Deliverable** | ***My First Matrix Operator* + Tiling Ledger** (design rationale + theoretical estimates + measured comparison); inter-team comparison of "whose tiling comes closest to the theoretical data-transfer lower bound" |
+
+#### Session 6: Accelerating Core DNN Computations with Ascend C — Quantization (3 Class Hours · In-Depth NPU Quantization)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | How are the quantization principles from Part 1 implemented and accelerated in NPU operators? |
+| **Hour 1: In-Depth NPU Quantization I — Datapath** | `int8` fractal layout, Cube hardware support for per-channel / MX scale factors (echoing Part 1 Session 3 MX principles); fused quantization–computation–dequantization pattern |
+| **Hour 2: In-Depth NPU Quantization II — Quantized MatMul Case Dissection** | Quantized data layouts, scale-factor datapath, `Mmad` organization, and dequantization fusion — **a complete rehearsal for the `quant_matmul` capstone project** |
+| **Hour 3: `fp4` Quantization Practical Case Study** | Low-bit FP4 format and block scaling (MXFP4); evolution of Ascend low-bit formats (INT8 → HiF8 → FP4); `fp4` quantized inference case study (paired with low-bit deployment samples from [cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer)); `int8` / `fp16` / `fp4` performance comparison — quantitatively explained via Part 1 "bit-width dividends" |
+| **In-Class Activity & Deliverable** | ***Quantized Operator Rehearsal Notes*** (datapath diagram + multi-precision benchmark data) — feeds directly into the capstone project |
+
+#### Session 7: Accelerating Core DNN Computations with Ascend C — Convolution and Attention (3 Class Hours · In-Depth NPU Convolution)
+
+| Item | Content |
+|------|---------|
+| **Core Question** | How do the convolution and attention dataflows from Part 1 map onto an NPU? |
+| **Hour 1: In-Depth NPU Convolution I — Cube Mapping** | `im2col` + GEMM route (expansion overhead vs. reuse benefit) vs. direct convolution (fractal data feeding); mapping convolution parameters (`N/C/H/W/K`) onto tiling dimensions |
+| **Hour 2: In-Depth NPU Convolution II — Case Study and Optimization** | Dissecting a production `Conv2D` operator: multi-core load balancing, double buffering, UB Bank feeding; convolution guided practice → **modification lab** (tuning tiling / comparing layouts), recording performance deltas and explaining them from first principles |
+| **Hour 3: Attention Acceleration** | QKV as Batch MatMul, Vector datapath for Softmax reduction; FlashAttention fusion concept: tiled online softmax to minimize HBM reads/writes — fusion as the primary driver of attention acceleration on NPUs |
+| **In-Class Activity & Deliverable** | ***Convolution Modification Lab Log*** (three-column "Parameter — Performance — Principle" comparison table, at least 3 experimental configurations) |
+
+### Part 3: Practice and Advanced Extensions (6+ Class Hours Recommended)
+
+| Module | Content | Deliverable |
+|--------|---------|-------------|
+| **`quant_matmul` Capstone Project** (Core) | Develop a quantized matrix multiplication operator `quant_matmul` **matched to the Qwen3-1.7B LLM**: functional bring-up (automated grading) → microarchitectural profiling → optional PyTorch integration and continuous optimization (see Section 5) | Tiered capstone deliverables |
+| Verilog Auxiliary Modeling (Formative Exercise, Optional) | Optionally model key datapaths of `quant_matmul` in Verilog (`int8` MAC datapath / quantization scale handling / double buffering) as circuit-level evidence for the microarchitectural profiling report | Simulation waveforms (optional) |
+| Advanced Special Topics (Optional) | SuperPod interconnects / FPGA prototyping verification / survey of low-bit arithmetic circuits (HiF8 / MX) — choose one | Special topic report |
+
+---
+
+## 5. Capstone Project and Assessment
+
+### 5.1 Capstone Project: `quant_matmul` (Adapted from the Two-Week Bootcamp Capstone Structure · Single Operator)
+
+> The capstone targets **`quant_matmul`** (quantized matrix multiplication: low-bit A/B matrices + scale factors) **matched to the Qwen3-1.7B LLM** — the convergence point of the entire course: **quantization principles** (Part 1 Sessions 3–4), **Tensor API matrix programming** (Session 5), and **quantized datapath & `fp4` case study** (Session 6 full rehearsal). Its structure adapts the [Two-Week Bootcamp](../01_bootcamp/syllabus_two_weeks_bootcamp.md) capstone (dual-operator edition), **retaining only the single `quant_matmul` operator** while adding a Digital System Design signature requirement (Part 2 microarchitectural profiling).
+
+| Assignment | Tier | Content | Assessment Criteria |
+|------------|------|---------|---------------------|
+| Three In-Class Deliverables | **Mandatory** (in-class) | Tiling Ledger (Session 5), Quantization Rehearsal Notes (Session 6), Convolution Modification Lab Log (Session 7) | Implementation correctness and "Parameter — Performance — Principle" comparative explanation |
+| **Capstone · Part 1: Functional Bring-Up** | **Mandatory** | Develop **`quant_matmul`** **matched to Qwen3-1.7B** — achieve full functional correctness | Pass CANNJudge evaluation (correctness + performance ≥ 80% of reference) |
+| **Capstone · Part 2: Microarchitectural Profiling** | **Mandatory** (Course Signature) | Profile `quant_matmul`: `int8` quantized data layout and fractal organization, scale-factor datapath, `Mmad` scheduling and UB Bank transfers, double-buffering activation (evidenced by `msprof` pipeline traces); optional Verilog auxiliary modeling of key datapaths | Circuit-level accuracy and completeness of evidence in the profiling report (waveforms / pipeline traces / instruction streams) |
+| Capstone · Part 3: PyTorch Integration | Optional Bonus | **Integrate `quant_matmul` into a PyTorch model** (matched to Qwen3-1.7B) | Single-operator invocation correctness + end-to-end graph execution verification |
+| Capstone · Part 4: Continuous Optimization | Optional Bonus | **Continuously optimize** `quant_matmul` to improve inference performance | Speedup achieved + optimization path analysis (profiling data + change log; **every optimization must cite its underlying architectural principle**, e.g., double buffering → pipeline overlap, quantized layout → Bank feeding, bit-width reduction → halved bandwidth) |
+| Final Exam Comprehensive Questions | **Mandatory** | 5–10 points: quantization error analysis, tiling selection analysis, convolution Cube mapping, microarchitecture-to-pipeline-trace correspondence (diagram-reading, no code writing) | Integration of digital system design knowledge with CANN |
+
+> **Development Support**: Three progressive scaffolds are completed in class — Session 5 independent Matmul implementation → Session 6 full quantized MatMul rehearsal and `fp4` case study → Session 7 convolution modification lab — allowing students to move directly into independent capstone development and profiling; supplemental out-of-class path: `quick_start/first_custom_operator` → matrix operator chapters in [cann-learning-hub](https://gitcode.com/cann/cann-learning-hub/) `tutorials/ascendc_operator_development_light`.
 >
-> **与启航营衔接**：完成本课大作业（单算子 + 微结构剖析）者，已具备启航营结业产出的矩阵算子一半与全部硬件层理解，可衔接 [01_bootcamp](../01_bootcamp/README.md)（两周营）补齐 `add_rms_norm` 矢量算子与框架集成全流程。
+> **Articulation with Bootcamp**: Students who complete this capstone (single operator + microarchitectural profiling) already master the matrix-operator half of the Two-Week Bootcamp capstone plus full hardware-layer understanding, and can seamlessly enter [01_bootcamp](../01_bootcamp/README.md) (Two-Week Bootcamp) to complete the `add_rms_norm` vector operator and full framework integration workflow.
 
 ---
 
-## 六、学习建议
+## 6. Study Recommendations
 
-- **"翻译"习惯**：第一部分每个算法都问一句"它要硬件做什么"，并记入《算子-硬件诉求对照表》——第二部分每次课都在兑现这张表；
-- **第 5 次课是基座**：Tensor API 矩阵编程是量化与卷积、注意力加速的工具前提，GEMM 独立实现务必亲自完成，不要止步跟练；
-- **量化课早衔接大作业**：第 6 次课的量化矩阵乘预演与 fp4 案例即 `quant_matmul` 大作业的"彩排"，课上产出的数据通路图与多精度对比可直接用于大作业剖析报告；
-- **先算账、再动手**：Tiling 选型、量化收益先动笔估算，再用实测对照——两处差距正是理解硬件的入口；
-- **优化要有双证据**：每次性能改动都要"profiling 数据 + 原理依据"成对出现，形成"测量 → 分析 → 优化 → 验证"闭环；
-- **学有余力**：完成可选作业后，可衔接 [01_bootcamp](../01_bootcamp/README.md) 启航营进入 Ascend C 算子开发实战。
+- **Build the "translation" habit**: For every algorithm in Part 1, ask "what does it demand from hardware?" and record it in the *Operator–Hardware Demand Mapping Table* — every session in Part 2 cashes in rows of this table;
+- **Session 5 is the foundation**: Tensor API matrix programming is the tooling prerequisite for quantization, convolution, and attention acceleration; make sure to complete the independent GEMM implementation rather than stopping at the guided walkthrough;
+- **Connect quantization early to the capstone**: Session 6's quantized MatMul rehearsal and `fp4` case study are a dress rehearsal for `quant_matmul`; the datapath diagrams and multi-precision benchmarks produced in class feed directly into your capstone profiling report;
+- **Calculate first, code second**: Estimate tiling choices and quantization gains on paper before benchmarking — the gap between estimate and measurement is where true hardware understanding begins;
+- **Require dual evidence for optimization**: Pair every performance modification with both "profiling data + architectural principle" to form a closed "measure → analyze → optimize → verify" loop;
+- **Going further**: After completing optional assignments, continue to the [01_bootcamp](../01_bootcamp/README.md) Bootcamp for full-scale Ascend C operator engineering practice.
 
 ---
 
-## 七、进一步学习参考
+## 7. Further Reading and References
 
-| 资源 | 链接 | 用途 |
-|------|------|------|
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 第二部分跟练载体（quick_start 在线 Notebook） |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | Tensor API 文档、算子参考实现（卷积 / 量化样例素材） |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（拓展专题素材） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 软硬协同进阶阅读 |
+| Resource | Link | Purpose |
+|----------|------|---------|
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Part 2 guided practice platform (`quick_start` online Notebooks) |
+| Ascend C API Implementation & Samples | <https://gitcode.com/cann/asc-devkit> | Tensor API documentation, operator reference implementations (convolution / quantization sample materials) |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Operator Domain Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (advanced topic materials) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Advanced reading on hardware–software co-design |

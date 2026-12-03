@@ -1,3 +1,3 @@
-# 章节配图
+# Chapter Figures
 
-本章目前使用 Notebook 内的文本示意与表格。后续新增图片存放于此，并从 Notebook 使用相对路径引用。
+This chapter currently uses text diagrams and tables inside the Notebooks. Any newly added images will be stored here and referenced from the Notebooks via relative paths.

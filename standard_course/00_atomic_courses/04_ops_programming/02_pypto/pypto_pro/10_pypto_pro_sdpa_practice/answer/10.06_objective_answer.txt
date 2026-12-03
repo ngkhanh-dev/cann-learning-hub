@@ -1,5 +1,5 @@
-10.06 客观题答案
+10.06 Objective Question Answers
 
-1. m（行最大值）；l（指数和）；acc（输出累加）；exp(m_old - m_new)。
-2. B。Cube 产 s 块、Vector 消费的依赖是核间依赖（auto_mutex 只管核内 Tile 流水），需 set/wait_cross_core 或自动流水。
-3. 错。实现完全遮蔽块跳过后，第 i 个 Q 块只处理前 i+1 个 K 块，任务量呈三角分布。当前 GM 中转参考尚未做整块跳过，仍对全部 selected 块执行 QK/PV，不能直接套用这个工作量结论。
+1. m (row maximum); l (sum of exponentials); acc (output accumulation); exp(m_old - m_new).
+2. B. The dependency where Cube produces the s block and Vector consumes it is an inter-core dependency (auto_mutex only manages intra-core Tile pipelining), so set/wait_cross_core or automatic pipelining is required.
+3. False. After implementing full-masked block skipping, the i-th Q block only processes the first i+1 K blocks, resulting in a triangular workload distribution. The current GM-staged reference does not yet implement whole-block skipping and still executes QK/PV for all selected blocks, so this workload conclusion cannot be applied directly.

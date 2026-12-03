@@ -1,3 +1,3 @@
-# 第三部分：大模型算子开发与推理优化实践（8 学时，第 15–16 周）
+# Part 3: LLM Operator Development and Inference Optimization Practice (8 Hours, Weeks 15–16)
 
-> 结业大作业三项：作业 1（必选）开发 AddRmsNorm（矢量）+ QuantMatmul（矩阵）支持 Qwen3；作业 2（必选）替换 Qwen3 原算子并提交实训报告；作业 3（开源贡献）提交 PR 并被合并；`final_project.pptx` 为大作业讲义；任务说明见 [../syllabus.md](../syllabus.md) 3.3 节。
+> Three capstone project tasks: Task 1 (Mandatory) — develop `AddRmsNorm` (vector) + `QuantMatmul` (matrix) supporting Qwen3; Task 2 (Mandatory) — replace the original operators in Qwen3 and submit a lab report; Task 3 (Open-Source Contribution) — submit a PR and have it merged. `final_project.pptx` contains the capstone project slides; see Section 3.3 of [../syllabus.md](../syllabus.md) for task instructions.

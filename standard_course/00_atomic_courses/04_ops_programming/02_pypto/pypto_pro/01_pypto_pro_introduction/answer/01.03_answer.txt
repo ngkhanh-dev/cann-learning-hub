@@ -1,5 +1,5 @@
-01.03 课后练习答案
+01.03 Exercise Answers
 
-1. B。Cube 计算从 L0A Buffer 与 L0B Buffer 读取矩阵操作数，累加结果写入 L0C Buffer；数据路径为 GM → L1 → L0A/L0B → Cube → L0C → GM。
-2. MTE2（搬入）；MTE3（搬出）。AIV 的 GM 与 UB 搬运主要使用这两个搬运单元；Reg 计算另用 DMA 在 UB 与 Vector Register File 间搬运。
-3. 错。指令流与数据流不同：Scalar 发射任务后，各流水异步执行，源码顺序不等同于硬件完成顺序；消费方必须通过同步机制（如 auto_mutex 管理的依赖）等待生产方完成。
+1. B. Cube computation reads matrix operands from the L0A Buffer and L0B Buffer and writes accumulated results to the L0C Buffer; the data path is GM → L1 → L0A/L0B → Cube → L0C → GM.
+2. MTE2 (load/move-in); MTE3 (store/move-out). Data movement between GM and UB on the AIV primarily uses these two data transfer units; Reg computation additionally uses DMA to transfer data between UB and the Vector Register File.
+3. False. Instruction flow and data flow are distinct: once the Scalar Unit issues tasks, the pipelines execute asynchronously, so source-code order does not equate to hardware completion order; consumers must wait for producers to complete via synchronization mechanisms (such as dependencies managed by auto_mutex).

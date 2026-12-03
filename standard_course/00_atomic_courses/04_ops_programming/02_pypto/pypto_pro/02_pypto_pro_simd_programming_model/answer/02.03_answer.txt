@@ -1,5 +1,5 @@
-02.03 课后练习答案
+02.03 Exercise Answers
 
-1. Host；PyTorch（torch.randn/empty 等，在 NPU 设备上分配）。
-2. 错。make_tensor 只改变逻辑索引到 GM 地址的映射（stride 交换形成转置视图），不转置也不搬运原数据。
-3. 参考答案：总元素 8×256=2048=4×512，字节总数不变（2048×4=8192 字节）。视图写法：pl.make_tensor(ptr, [4, 512])（省略 stride 即连续行主序）。要点：只要元素总数与排布兼容，同一块内存可以有不同 shape 的视图。
+1. Host; PyTorch (e.g., `torch.randn` / `torch.empty`, allocated on the NPU device).
+2. False. `make_tensor` only changes the mapping from logical indices to Global Memory (GM) addresses (swapping strides produces a transposed view); it neither transposes nor moves the underlying data.
+3. Reference answer: Total elements = 8×256 = 2048 = 4×512, so the total byte count is unchanged (2048×4 = 8192 bytes). View syntax: `pl.make_tensor(ptr, [4, 512])` (omitting `stride` defaults to contiguous row-major layout). Key takeaway: as long as the total element count and memory layout are compatible, the same memory region can be viewed with different shapes.

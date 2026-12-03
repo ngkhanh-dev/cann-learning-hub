@@ -1,6 +1,6 @@
-08.02 课后练习答案
+08.02 Exercise Answers
 
-1. torch.npu.synchronize()（同步）；Kernel 下发是异步操作，不同步就读到的是未完成的输出（旧值/部分结果），会把"未完成"误判为"精度错误"。
-2. B。偶发错误 + 疑似越界的标准第一步是开 sanitizer（检出即修复，未检出再走 dump 复现路径）。
-3. 参考答案要点：torch.manual_seed(0)；固定 shape 构造输入；计算后与 golden 逐元素 diff，
-   用 isclose 的否定掩码找首个不匹配坐标，另外记录最大绝对/相对误差位置；这两个位置不一定相同，也不等于执行过程中最先出错的环节。结合核/Tile 边界追踪中间结果。
+1. torch.npu.synchronize() (synchronization). Kernel launch is asynchronous; reading the output without synchronizing retrieves incomplete data (stale values or partial results), causing an incomplete execution to be misdiagnosed as an accuracy error.
+2. B. For intermittent errors with suspected out-of-bounds access, the standard first step is to enable the sanitizer (fix immediately if detected; otherwise proceed to the dump-and-reproduce workflow).
+3. Key points for the reference answer: set torch.manual_seed(0); construct inputs with a fixed shape; perform an element-wise diff against the golden reference after computation;
+   use the negated mask of isclose to locate the first mismatched coordinate, and separately record the positions of the maximum absolute and relative numerical errors. These two positions are not necessarily the same, nor do they necessarily correspond to the first stage that failed during execution. Trace intermediate results along core/Tile boundaries.

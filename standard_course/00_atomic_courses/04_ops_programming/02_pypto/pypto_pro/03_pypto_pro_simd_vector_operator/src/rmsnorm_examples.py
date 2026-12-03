@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 3 章：同一 RMSNorm 规格的 Tile 与 VF 实现，以及数值边界验收。
+"""Chapter 3: Tile and VF implementations of the same RMSNorm specification, with numerical boundary verification.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This round performs only source-level and static checks; no device pass or performance conclusions yet.
 """
 
 import logging
@@ -61,19 +61,19 @@ def rms_tile(x: pl.Tensor[[8, 256], pl.DT_FP32], y: pl.Tensor[[8, 256], pl.DT_FP
         stat_dn = gd.current()
         stat_rm = gr.current()
         pl.load(tx, x, [0, 0])
-        pl.mul(sq, tx, tx)  # 平方
-        pl.sum(stat_dn, sq, tmp, dim=0)  # 行平方和 -> [8,1] DN
-        pl.div(stat_rm, stat_rm, 256.0)  # 行主序视图上除 N
-        pl.add(stat_rm, stat_rm, 1e-5)  # 加 eps
-        pl.rsqrt(stat_rm, stat_rm)  # 倒数标准差
-        pl.expand_mul(ty, tx, stat_dn, dim=0)  # 按行广播缩放
+        pl.mul(sq, tx, tx)  # Square
+        pl.sum(stat_dn, sq, tmp, dim=0)  # Row-wise sum of squares -> [8, 1] DN
+        pl.div(stat_rm, stat_rm, 256.0)  # Divide by N on the row-major view
+        pl.add(stat_rm, stat_rm, 1e-5)  # Add eps
+        pl.rsqrt(stat_rm, stat_rm)  # Reciprocal standard deviation
+        pl.expand_mul(ty, tx, stat_dn, dim=0)  # Row-wise broadcast scaling
         pl.store(y, ty, [0, 0])
 
 
 @pl.vector_function
 def rms_registers(tx, ty):
     mask = vf.create_mask(pattern=pl.MaskPattern.ALL, dtype=pl.DT_FP32)
-    inv_n = vf.full(0.00390625, mask, dtype=pl.DT_FP32)  # 1/256；VF 域内不做标量除法
+    inv_n = vf.full(0.00390625, mask, dtype=pl.DT_FP32)  # 1/256; avoid scalar division in the VF domain
     eps = vf.full(1e-5, mask, dtype=pl.DT_FP32)
     one = vf.full(1.0, mask, dtype=pl.DT_FP32)
     for row in pl.range(0, 8):
@@ -81,20 +81,20 @@ def rms_registers(tx, ty):
         x1 = vf.load_align(tx, [row, 64])
         x2 = vf.load_align(tx, [row, 128])
         x3 = vf.load_align(tx, [row, 192])
-        s0 = vf.mul(x0, x0, mask)  # 逐片段平方
+        s0 = vf.mul(x0, x0, mask)  # Segment-wise squaring
         s1 = vf.mul(x1, x1, mask)
         s2 = vf.mul(x2, x2, mask)
         s3 = vf.mul(x3, x3, mask)
-        s01 = vf.add(s0, s1, mask)  # 片段内累加
+        s01 = vf.add(s0, s1, mask)  # Intra-segment accumulation
         s23 = vf.add(s2, s3, mask)
         sums = vf.add(s01, s23, mask)
-        lane0 = vf.reduce_sum(sums, mask)  # 只有 lane 0 有效
-        total = vf.full(lane0, mask)  # 广播回全部 lane
+        lane0 = vf.reduce_sum(sums, mask)  # Only lane 0 is valid
+        total = vf.full(lane0, mask)  # Broadcast back to all lanes
         mean = vf.mul(total, inv_n, mask)
         stabilized = vf.add(mean, eps, mask)
         std = vf.sqrt(stabilized, mask)
         rstd = vf.div(one, std, mask)
-        y0 = vf.mul(x0, rstd, mask)  # 归一化
+        y0 = vf.mul(x0, rstd, mask)  # Normalization
         y1 = vf.mul(x1, rstd, mask)
         y2 = vf.mul(x2, rstd, mask)
         y3 = vf.mul(x3, rstd, mask)

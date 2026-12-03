@@ -1,3 +1,3 @@
-# 1.1 深度学习（L1-01~08，共 8 门）
+# 1.1 Deep Learning (L1-01~08, 8 Courses)
 
-> 子方向课件素材目录：课程大纲见 [总纲](../../README.md) 1.1 节，目录规划见 [directory.md](../../directory.md)；课程文件（Notebook）按规划落位于 `tutorials/`，本目录存放该方向配套课件素材。
+> Subtrack courseware material directory: see Section 1.1 of the [Master Syllabus](../../README.md) for course outlines and [directory.md](../../directory.md) for directory planning. Course files (Notebooks) are placed in `tutorials/` as planned; this directory stores supporting courseware materials for this subtrack.

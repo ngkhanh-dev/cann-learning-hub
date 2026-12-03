@@ -7,9 +7,9 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-"""第 11 章：独立稳定选择 Kernel 接第 10 章注意力；包含分层验收。
+"""Chapter 11: Standalone stable selection kernel chained into Chapter 10 attention, including tiered verification.
 
-在 Ascend 950 上运行。本轮仅做源码和静态检查，尚无设备通过或性能结论。
+Runs on Ascend 950. This iteration covers source-level and static checks only; no on-device pass or performance results are reported yet.
 """
 
 import argparse

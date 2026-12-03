@@ -1,253 +1,253 @@
-# 传统学科课程目录（Traditional Courses）
+# Traditional Courses Directory
 
-> **CANN/昇腾知识融入大学传统学分课程**——核心原则：**换芯不换课**，传统课程大纲主体不动，CANN 以"单元包 / 对照案例 / 实验替换"外挂式融入，教师零改造或低改造即可采用。
+> **Integrating CANN/Ascend knowledge into traditional university credit courses** — Core principle: **"Swap the chip, keep the course"**. The core syllabus of traditional courses remains unchanged; CANN is integrated in a plug-in manner via "module packs / comparative case studies / lab replacements", enabling instructors to adopt it with zero or minimal curriculum modification.
 
 ---
 
-## 一、课程清单
+## 1. Course Catalog
 
-| 传统课程 | 融入模式 | 交付形态 | 文件 |
+| Traditional Course | Integration Mode | Delivery Format | File |
 |---------|---------|---------|------|
-| **计算机组成原理 / 计算机组成与系统结构**（课程十四；2024 版 64 学时 + 未来学院版 80 学时，双版适配） | M2/M5 + 专题主讲 | 新增 2~3 学时专题"**从 CPU 到 NPU——AI 算力底座与 Ascend C 实践**"（●：算力之问 → 芯片之芯 → 编程之道，两版通用；理论讲义已就绪：[NPU 架构与 Ascend C 编程导论](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx)（64 页三篇），实践 quick_start）+ 五处小节扩充；未来学院版另享**模块 8 并行架构 × NPU 实例深化**与分层实验对接（试点首选） | [computer_organization.md](./computer_organization.md) |
-| **计算机体系结构**（本科高年级/研究生，13 次大课） | M2/M5 主讲融入 | "AI 时代的体系结构挑战"三幕剧三次主讲课（各 135 分钟） | [computer_architecture.md](./computer_architecture.md) |
-| **计算机体系结构与硬件安全**（天津大学网络空间安全拔尖创新班，64 学时 = 授课 48 + 实验 16） | M2 + 实验融入（**大纲原生内置**） | 体系结构 × 硬件安全双线课：**第 4 章"并行与异构计算"为 ● 昇腾/CANN 主讲章**（8 课时：AI 大模型诉求与 CPU 困境 → GPU/NPU 与 SPMD+SIMD/SIMT → **Ascend 950 架构设计** → CANN 异构计算架构 → Ascend C 算子编程（SIMD 为主、SIMT 为辅）→ 调试调优实践，约 6 学时主讲）＋ 第 7 章异构可信边界（◐）＋ **实验 1 昇腾运行基线与接口观测**（全程 CANN）＋ 实验 3 教学 AI 加速器 RTL 改进（NPU 缓冲/调度思想教学化） | [computer_architecture_and_hardware_security.md](./computer_architecture_and_hardware_security.md) |
-| **数字系统设计**（独立成纲，建议先修《现代体系结构》） | M2/M5 主讲融入（微结构层） | 三部分独立闭环：DNN 算法知识（硬件视角）→ **"结合 CANN 的数字系统设计"9 课时（3×3）**：算子→数据通路 / AI Core 微结构 RTL / CANN 工具链软硬闭环 → **`quant_matmul` 结业大作业**（参考启航营三档：判题跑通 + 微结构剖析[本课特色] + 可选 PyTorch 集成与持续优化） | [digital_system_design.md](./digital_system_design.md) |
-| **并行计算**（计算机类本科，学时暂定 42 = 授课 26 + 实验 16，对标 ECE408） | M2 + 实验融入（第四部分 ● 融入单元） | 传统并行主体（并行基础 / 并行算法 / OpenMP 共享存储 / MPI 消息传递）＋ **第四部分"面向 AI 的并行计算"● 昇腾/CANN 融入单元（第 6 章，暂定 2 课时：CPU 与 NPU 异构计算 → NPU 架构 → Ascend C 算子编程）**，主线为并行思想范式迁移（数据划分→Tiling / 通信计算重叠→双缓冲 / 归约→集合通信）；实验 3/4（NPU 认知 + Ascend C 算子开发调优，承载上机深度）＋ **"同一负载、四种范式"结业大作业**（串行→OpenMP→MPI→Ascend C）＋ CANNJudge 四档（`sigmoid` 必选入门 + `add_rms_norm` 功能/集成/优化三档可选，对齐启航营一天大作业） | [parallel_computing.md](./parallel_computing.md) |
-| **实时系统设计**（中国科学技术大学） | M2 单元植入 | 传统实时理论主体 + Ascend C 算子编程 6 次 × 3 课时（A2/A3 主线 + 950 新特性）+ 时延确定性分析大作业 | [real_time_system_design.md](./real_time_system_design.md) |
-| **计算机网络**（华东师范大学） | M2 单元植入 | "AI 集群通信"专题 2 学时 + 分布式大模型通信分析大作业 | [computer_network.md](./computer_network.md) |
-| **AI 芯片技术**（华东师范大学） | M2 主讲 + 实验融入 | 达芬奇架构实例解剖 3 学时 + CANN-Lab 双模实验（真板跑分/仿真解剖） | [ai_chip_technology.md](./ai_chip_technology.md) |
-| **人工智能通识课程**（课程十三） | ● 整课植入 | "从图灵到 CANN"4 学时通识讲座（75 页课件已就绪：AI 来龙去脉 → 大模型计算本质 → 昇腾 NPU/CANN 底座）+ quick_start 体验实践 | [ai_general_education.md](./ai_general_education.md) |
-| **CANN 基础介绍**（课程九；高校公选 / 新生研讨 / 企业入门培训，16 学时） | ● 整课复用 | 独立 CANN 入门课（非学科融入课）：4 次上课 × 4 课时，理论讲义、实践作业与 CANNJudge 判题**全部复用启航营两天营成熟素材**（生态架构 → 训推 → 矢量算子 → PyTorch/CANNBot），教师零改造开课；亦为 [AI 通识三讲](../03_new_courses/ai_general_education.md)（03_new_courses）的进阶出口 | [cann_basics_introduction.md](./cann_basics_introduction.md) |
-| **AI背后的中国芯——国产AI芯片与智能计算**（校企共建通识课，16 学时） | ● 整课共建（换芯不换课） | 四模块课序（AI 浪潮 → 算力底座 → 行业与格局 → 挑战未来）；第 5 次**"一键部署大模型"**高光实践（GitCode Notebook / ModelArts，零代码）；考核：参与 20 + 实践 30 + 产业短文 20 + 方案展示 30 | [chinas_chips_behind_ai.md](./chinas_chips_behind_ai.md) |
-| 其余学科方向（DL 系统 / 图像处理 / 编译 / OS / 嵌入式 / 数值 / 计算科学 / 数据科学 / HPC 等） | M2–M4 | 方向性规划（见第七章全学科覆盖总表） | 待立项后逐课建文 |
+| **Computer Organization / Computer Organization and System Architecture** (Course 14; 2024 Edition 64 credit hours + School of Future Technology Edition 80 credit hours, dual-edition adaptation) | M2/M5 + Featured Lecture | Added 2–3 credit-hour special topic **"From CPU to NPU: AI Computing Foundation and Ascend C Practice"** (●: The Computing Power Question → Inside the Chip → The Way of Programming, applicable to both editions; lecture slides ready: [NPU Architecture and Ascend C Programming Introduction](../00_atomic_courses/04_ops_programming/01_ascendc/npu_architecture_and_ascend_c_programming_introduction.pptx) (64 slides, three parts), hands-on `quick_start`) + five subsection expansions; the School of Future Technology edition additionally includes **Module 8 Parallel Architecture × NPU Case Study Deepening** and tiered lab alignment (top pilot choice) | [computer_organization.md](./computer_organization.md) |
+| **Computer Architecture** (Upper-division Undergraduate / Graduate, 13 lectures) | M2/M5 Core Lecture Integration | Three-Act Play "Architecture Challenges in the AI Era" across three main lectures (135 minutes each) | [computer_architecture.md](./computer_architecture.md) |
+| **Computer Architecture and Hardware Security** (Tianjin University Cyberspace Security Honors Class, 64 credit hours = 48 lecture + 16 lab) | M2 + Lab Integration (**Natively Built into Syllabus**) | Dual-track Architecture × Hardware Security course: **Chapter 4 "Parallel and Heterogeneous Computing" is a ● Ascend/CANN core lecture chapter** (8 class hours: LLM demands and CPU bottlenecks → GPU/NPU and SPMD+SIMD/SIMT → **Ascend 950 architecture design** → CANN heterogeneous computing architecture → Ascend C operator programming (SIMD-primary, SIMT-assisted) → debugging and tuning practice, ~6 credit hours of core lecture) + Chapter 7 heterogeneous trust boundaries (◐) + **Lab 1 Ascend Runtime Baseline and Interface Observation** (end-to-end CANN) + Lab 3 Educational AI Accelerator RTL Enhancement (pedagogical adaptation of NPU buffering/scheduling concepts) | [computer_architecture_and_hardware_security.md](./computer_architecture_and_hardware_security.md) |
+| **Digital System Design** (Standalone syllabus; *Modern Computer Architecture* recommended as prerequisite) | M2/M5 Core Lecture Integration (Microarchitecture Layer) | Three-part self-contained loop: DNN algorithm fundamentals (hardware perspective) → **"Digital System Design with CANN" 9 class hours (3×3)**: operators → datapath / AI Core microarchitecture RTL / CANN toolchain hardware-software closed loop → **`quant_matmul` capstone project** (aligned with Bootcamp three tiers: judge pass + microarchitecture analysis [course highlight] + optional PyTorch integration and continuous optimization) | [digital_system_design.md](./digital_system_design.md) |
+| **Parallel Computing** (CS Undergraduate, tentatively 42 credit hours = 26 lecture + 16 lab, benchmarked against ECE408) | M2 + Lab Integration (Part 4 ● Integration Unit) | Traditional parallel core (parallel fundamentals / parallel algorithms / OpenMP shared memory / MPI message passing) + **Part 4 "Parallel Computing for AI" ● Ascend/CANN Integration Unit (Chapter 6, tentatively 2 class hours: CPU-NPU heterogeneous computing → NPU architecture → Ascend C operator programming)**, centered on parallel paradigm transfer (data partitioning → tiling / computation-communication overlap → double buffering / reduction → collective communication); Labs 3/4 (NPU orientation + Ascend C operator development & tuning, carrying hands-on depth) + **"One Workload, Four Paradigms" capstone project** (Serial → OpenMP → MPI → Ascend C) + CANNJudge four tiers (`sigmoid` mandatory starter + `add_rms_norm` functionality/integration/optimization three optional tiers, aligned with the Bootcamp one-day capstone) | [parallel_computing.md](./parallel_computing.md) |
+| **Real-Time System Design** (University of Science and Technology of China) | M2 Unit Insertion | Traditional real-time theory core + Ascend C operator programming 6 sessions × 3 class hours (A2/A3 main track + 950 new features) + latency determinism analysis capstone project | [real_time_system_design.md](./real_time_system_design.md) |
+| **Computer Networks** (East China Normal University) | M2 Unit Insertion | "AI Cluster Communication" special topic (2 credit hours) + distributed LLM communication analysis capstone project | [computer_network.md](./computer_network.md) |
+| **AI Chip Technology** (East China Normal University) | M2 Core Lecture + Lab Integration | Da Vinci architecture case study dissection (3 credit hours) + CANN-Lab dual-mode lab (on-board benchmarking / simulation dissection) | [ai_chip_technology.md](./ai_chip_technology.md) |
+| **AI General Education** (Course 13) | ● Full-Course Insertion | "From Turing to CANN" 4-credit-hour general education lecture (75-slide deck ready: history of AI → computational essence of LLMs → Ascend NPU/CANN foundation) + `quick_start` hands-on experience | [ai_general_education.md](./ai_general_education.md) |
+| **CANN Basics Introduction** (Course 9; University General Elective / Freshman Seminar / Enterprise Onboarding, 16 credit hours) | ● Full-Course Reuse | Standalone CANN introductory course (non-embedded): 4 sessions × 4 class hours; lecture slides, hands-on assignments, and CANNJudge grading **entirely reuse mature materials from the two-day Bootcamp** (ecosystem architecture → training & inference → vector operators → PyTorch/CANNBot), enabling zero-modification adoption; also serves as the advanced continuation for [AI General Education in Three Lectures](../03_new_courses/ai_general_education.md) (`03_new_courses`) | [cann_basics_introduction.md](./cann_basics_introduction.md) |
+| **China's Chips Behind AI: Domestic AI Chips and Intelligent Computing** (University-Industry Co-Built General Education Course, 16 credit hours) | ● Full-Course Co-Creation (Swap the Chip, Keep the Course) | Four-module sequence (AI Wave → Computing Foundation → Industry & Landscape → Challenges & Future); Session 5 highlight lab **"One-Click LLM Deployment"** (GitCode Notebook / ModelArts, zero-code); Assessment: participation 20% + hands-on lab 30% + industry essay 20% + solution presentation 30% | [chinas_chips_behind_ai.md](./chinas_chips_behind_ai.md) |
+| Other Disciplinary Tracks (DL Systems / Image Processing / Compilers / OS / Embedded Systems / Numerical Analysis / Computational Science / Data Science / HPC, etc.) | M2–M4 | Directional roadmap (see Section 7 Cross-Disciplinary Coverage Matrix) | Individual course files to be created upon project approval |
 
 ---
 
-## 二、体系结构课三幕剧（核心交付，P0）
+## 2. Computer Architecture Three-Act Play (Core Deliverable, P0)
 
-> 三次主讲课嵌入体系结构课程第 9–11 课次，前接 Memory 章，后接 Interconnect 章，**从体系结构出发，最终回到体系结构**。
+> Three core lectures embedded in Lectures 9–11 of the Computer Architecture course, preceded by the Memory chapter and followed by the Interconnect chapter — **starting from computer architecture and ultimately returning to computer architecture**.
 
 ```
-第一幕·需求评审会（课次9）── 大模型负载画像 + Roofline + CPU→GPU SIMT 演进 + 「SIMT 是终点吗」辩论
-第二幕·方案评审会（课次10）── 达芬奇四维度应答：三核异构 / 存储层次 / 数据搬运 / 编程模型 + 乙方答辩
-第三幕·验收调优会（课次11）── 优化方法论四维度 + 病历诊断 + 超节点收束（衔接 Interconnect 章）
+Act 1 · Requirements Review (Lecture 9) ── LLM workload characterization + Roofline + CPU→GPU SIMT evolution + Debate: "Is SIMT the endgame?"
+Act 2 · Architecture Proposal Review (Lecture 10) ── Da Vinci four-dimensional response: 3-core heterogeneity / memory hierarchy / data movement / programming model + Vendor defense
+Act 3 · Acceptance & Performance Tuning (Lecture 11) ── Four-dimensional optimization methodology + Case diagnosis + Supernode wrap-up (bridging to Interconnect chapter)
 ```
 
-**三幕剧设计要点：**
+**Three-Act Play Design Highlights:**
 
-| 幕 | 角色代入 | 核心产出物 | 体系结构回归点 |
+| Act | Role-Play | Core Deliverable | Architectural Anchor |
 |----|---------|-----------|--------------|
-| 第一幕 | 学生 = 需求评审团 | 甲方需求清单（贴墙保留三节课） | 局部性 / Roofline / 延迟容忍 vs 消除 |
-| 第二幕 | 学生 = 乙方架构师 | 需求-方案对照表（逐条应答甲方需求） | 功能单元面积权衡 / 存储层次管理权 / DMA / 抽象层次代价 |
-| 第三幕 | 学生 = 性能医生 | 终章设计清单 + 优化诊断报告 | 剖析方法论 / 分块局部性 / 流水线 / AMAT 尺度扩展 |
+| Act 1 | Students = Requirements Review Board | Client Requirements Checklist (posted on the wall across all three lectures) | Locality / Roofline / Latency tolerance vs. latency elimination |
+| Act 2 | Students = Vendor Architects | Requirements-to-Design Mapping Table (point-by-point response to client requirements) | Functional unit area trade-offs / Memory hierarchy management ownership / DMA / Abstraction layer cost |
+| Act 3 | Students = Performance Doctors | Final Design Checklist + Optimization Diagnostic Report | Profiling methodology / Tiling locality / Pipelining / AMAT scale-out |
 
-**互动设计总览：** 结构化辩论（第一幕）、乙方答辩一分钟纸（第二幕）、病历诊断（第三幕）；三节课产出物形成"合同对照墙"（需求→方案→调优），可作为平时成绩依据。
+**Interactive Design Overview:** Structured debate (Act 1), vendor defense one-minute paper (Act 2), and case-chart diagnosis (Act 3). Deliverables across the three lectures form a "Contract Comparison Wall" (Requirements → Design → Tuning) that can be used as part of continuous assessment.
 
 ---
 
-## 三、实践融入（体系结构"测量仪"路线，加选不冲突 EDA）
+## 3. Practical Lab Integration (Architecture "Measurement Instrument" Track, Optional Add-On Without Conflicting with EDA)
 
-| 实验 | 操作 | 验证知识点 | 难度分层 |
+| Lab | Operation | Concept Verified | Difficulty Tier |
 |------|------|-----------|---------|
-| E1 NPU 参数查询 | 运行时 API 查 AIC/AIV/UB/L1/L0 | 硬件资源配额 | 易 |
-| E2 分层带宽基准 | 逐层实测 GB/s | 存储层次带宽金字塔 | 中 |
-| E3 Roofline 实测 | MatMul / Elementwise 实测 AI 值 | Roofline 模型 | 中 |
-| E4 融合收益 A/B | 分开跑 vs 开 GE 融合 | 融合访存收益 | 难 |
-| E5 Tiling 感知 | 双缓冲改单缓冲对比 | 流水线重叠 / 延迟隐藏 | 难 |
+| E1 NPU Parameter Query | Query AIC/AIV/UB/L1/L0 via runtime APIs | Hardware resource quotas | Easy |
+| E2 Hierarchical Bandwidth Benchmark | Measure GB/s level by level | Memory hierarchy bandwidth pyramid | Medium |
+| E3 Roofline Measurement | Measure Arithmetic Intensity (AI) for MatMul / Elementwise | Roofline model | Medium |
+| E4 Fusion Benefit A/B Test | Separate execution vs. GE graph fusion enabled | Memory access savings from operator fusion | Hard |
+| E5 Tiling Awareness | Compare double buffering vs. single buffering | Pipeline overlap / latency hiding | Hard |
 
 ---
 
-## 四、融入策略总纲
+## 4. Integration Strategy Overview
 
-> 面向传统课，主用以下四种"外挂式"模式：
+> For traditional courses, four primary "plug-in" integration modes are used:
 
-| 模式 | 在 CANN 落地中的用法 | 适用课程 |
+| Mode | Usage in CANN Adoption | Applicable Courses |
 |------|---------------------|---------|
-| **M2 单元植入** | 传统课内插入 1–3 个 NPU/CANN 单元（2–6 学时），本目录主要交付形态 | 体系结构、计组、编译、OS、HPC |
-| **M3 实验替换** | 课程主题不变，实验用 Ascend C 重做（换芯不换课） | 图像处理、数值分析 |
-| **M4 工具透明** | 课程不教 CANN，但训练/实验默认跑 NPU（torch_npu / MindIE） | DL 课、计算科学课 |
-| **M5 教材渗透** | 争取进入国内主流教材/讲义的 NPU 章节（101 计划 / 智能基座通道） | 计组、体系结构 |
+| **M2 Unit Insertion** | Insert 1–3 NPU/CANN units (2–6 credit hours) into a traditional course; primary delivery format in this directory | Computer Architecture, Computer Organization, Compilers, OS, HPC |
+| **M3 Lab Replacement** | Keep course topics unchanged; re-implement labs using Ascend C ("swap the chip, keep the course") | Image Processing, Numerical Analysis |
+| **M4 Transparent Tooling** | Do not explicitly teach CANN; run training/labs on NPU by default (`torch_npu` / MindIE) | Deep Learning, Computational Science |
+| **M5 Textbook Penetration** | Introduce NPU chapters into mainstream domestic textbooks/lecture notes (101 Plan / Intelligent Base channel) | Computer Organization, Computer Architecture |
 
-**融入节奏：**
-- 阶段一（1–8 周）：传统内容为主，NPU 以 ○ 提及 / ◐ 对照出现（心智铺垫）
-- 阶段二（9–11 周）：**CANN 主讲单元**（2~3 次课）
-- 深度标记：**● 主讲**（NPU/CANN 为该课核心）/ **◐ 辅助对照**（作为传统知识点的对照案例）/ **○ 提及**（一句话引用）
+**Integration Pacing:**
+- Phase 1 (Weeks 1–8): Traditional content predominates; NPU appears via ○ mentions / ◐ comparisons (conceptual priming).
+- Phase 2 (Weeks 9–11): **CANN Core Lecture Units** (2–3 sessions).
+- Depth Markers: **● Core Lecture** (NPU/CANN is the central focus of the session) / **◐ Comparative Reference** (used as a comparative case for traditional concepts) / **○ Mention** (brief one-sentence reference).
 
 ---
 
-## 五、主要课程 1：计算机组成原理（本科大二必修，48–64 学时）
+## 5. Flagship Course 1: Computer Organization (Required Sophomore Course, 48–64 Credit Hours)
 
-> **融入定位：M2/M5 轻量融入**——80% 传统大纲不动，CANN 以"一章新增 + 五处小节扩充"外挂式进入。
+> **Integration Positioning: M2/M5 Lightweight Integration** — 80% of the traditional syllabus remains untouched; CANN enters as a plug-in via "one new chapter + five subsection expansions".
 
-### 5.1 传统大纲主体（保留不变）
+### 5.1 Traditional Syllabus Core (Unchanged)
 
-| 章 | 学时 | 知识点（传统内容） |
+| Chapter | Credit Hours | Topics (Traditional Content) |
 |----|------|-------------------|
-| 第 1 章 计算机系统概论 | 4 | 冯·诺依曼结构、性能指标（主频/CPI/MIPS/FLOPS）、软硬件层次 |
-| 第 2 章 数据的表示与运算 | 12 | 定点/浮点、IEEE 754、补码运算、Booth 乘法、先行进位加法器 |
-| 第 3 章 存储系统 | 12 | SRAM/DRAM、Cache 三种映射/替换/写策略、虚存/TLB、RAID |
-| 第 4 章 指令系统 | 6 | 寻址方式、操作码扩展、RISC vs CISC |
-| 第 5 章 中央处理器 | 12 | 数据通路、硬布线/微程序、五级流水与冒险 |
-| 第 6 章 总线与 I/O | 6 | 总线仲裁/定时、中断、DMA |
-| 第 7 章 并行概述 | 4 | Flynn 分类、多处理机概念 |
+| Ch. 1 Overview of Computer Systems | 4 | Von Neumann architecture, performance metrics (clock rate/CPI/MIPS/FLOPS), hardware-software hierarchy |
+| Ch. 2 Data Representation and Arithmetic | 12 | Fixed-point/floating-point, IEEE 754, two's complement arithmetic, Booth multiplication, carry-lookahead adder |
+| Ch. 3 Memory Systems | 12 | SRAM/DRAM, Cache mapping/replacement/write policies, virtual memory/TLB, RAID |
+| Ch. 4 Instruction Set Architecture | 6 | Addressing modes, opcode extension, RISC vs. CISC |
+| Ch. 5 Central Processing Unit | 12 | Datapath, hardwired/microprogrammed control, 5-stage pipeline and hazards |
+| Ch. 6 Bus and I/O | 6 | Bus arbitration/timing, interrupts, DMA |
+| Ch. 7 Parallelism Overview | 4 | Flynn's taxonomy, multiprocessor concepts |
 
-### 5.2 CANN/NPU 融入点（外挂式，共 6–8 学时）
+### 5.2 CANN/NPU Integration Points (Plug-In, 6–8 Credit Hours Total)
 
-| 传统章 | NPU 融入内容 | 融入方式 | 深度 |
+| Traditional Chapter | NPU Integration Content | Integration Method | Depth |
 |--------|-------------|---------|------|
-| 第 1 章 性能指标 | NPU 的 TOPS / TOPS·W⁻¹（功耗效率）指标；Amdahl 定律 NPU 加速例题；异构系统框图（Host–HCCS–NPU） | 指标表加两行 + 一道例题 | ○ |
-| 第 2 章 数系 | AI 低精度数系（FP16/BF16/INT8）与训练/推理数值需求；昇腾 Cube 单元的矩阵运算（对标传统 ALU 演进） | "低精度数系"小节（1 学时） | ◐ |
-| 第 3 章 存储 | NPU 内存层次（UB/L1/L0 ↔ 寄存器/共享内存/Cache 对照）；Tiling 数据搬运作为局部性案例 | Cache 节末对照框（1 学时） | ◐ |
-| 第 5 章 流水线 | 达芬奇架构的 Cube/Vector/Scalar 三引擎与"多个功能单元并行"对照；双缓冲流水线 | 流水线章尾小节（1–2 学时） | ◐ |
-| 第 6 章 I/O | HCCS/PCIe 带宽与 Host-Device 拷贝开销；异步流（DMA 当代版） | DMA 节后案例（1 学时） | ○ |
-| **第 7 章 并行（重写）** | **"AI 处理器专节"**：Flynn 分类落地（NPU = SIMD/阵列机思想复兴）→ 达芬奇架构总览 → Ascend C 编程模型一瞥 | 整节重写（2–3 学时） | ● |
+| Ch. 1 Performance Metrics | NPU TOPS / TOPS·W⁻¹ (power efficiency) metrics; Amdahl's Law NPU acceleration example; heterogeneous system block diagram (Host–HCCS–NPU) | Add two rows to metrics table + one worked example | ○ |
+| Ch. 2 Number Systems | AI low-precision number formats (FP16/BF16/INT8) and training/inference numerical requirements; Ascend Cube Unit matrix operations (evolution from traditional ALU) | "Low-Precision Number Systems" subsection (1 credit hour) | ◐ |
+| Ch. 3 Memory | NPU memory hierarchy (UB/L1/L0 ↔ registers/shared memory/Cache comparison); tiling data movement as a locality case study | End-of-section Cache comparison box (1 credit hour) | ◐ |
+| Ch. 5 Pipelining | Da Vinci architecture's Cube/Vector/Scalar tri-engine vs. "multiple parallel functional units"; double-buffering pipeline | End-of-chapter pipeline subsection (1–2 credit hours) | ◐ |
+| Ch. 6 I/O | HCCS/PCIe bandwidth and Host-Device copy overhead; asynchronous streams (modern counterpart of DMA) | Post-DMA case study (1 credit hour) | ○ |
+| **Ch. 7 Parallelism (Rewritten)** | **"AI Processors Special Section"**: Flynn's taxonomy in practice (NPU = renaissance of SIMD/array processors) → Da Vinci architecture overview → glimpse of the Ascend C programming model | Full section rewrite (2–3 credit hours) | ● |
 
-### 5.3 实验融入（可选加选，不与 EDA 冲突）
+### 5.3 Lab Integration (Optional Add-On, Non-Conflicting with EDA)
 
-| 实验 | 操作 | 验证知识点 |
+| Lab | Operation | Concept Verified |
 |------|------|-----------|
-| NPU 参数查询 | 运行时 API 查 AIV/AIC 核数、UB 容量、L1/L0 大小 | 硬件资源配额 |
-| 带宽基准 | 简单搬运 kernel 实测 GB/s 对比理论峰值 | 带宽墙 |
-| 首个 Ascend C 算子 | Add 矢量算子（启航营素材复用） | 数据通路在加速器上的形态 |
+| NPU Parameter Query | Query AIV/AIC core count, UB capacity, and L1/L0 sizes via runtime APIs | Hardware resource quotas |
+| Bandwidth Benchmark | Simple data-movement kernel measuring actual GB/s vs. theoretical peak | Memory bandwidth wall |
+| First Ascend C Operator | Vector Add operator (reused from Bootcamp materials) | Datapath realization on an accelerator |
 
-### 5.4 落地建议
+### 5.4 Adoption Recommendations
 
-- **教材席位**：国内主流计组教材无 NPU/GPU 内容 = 空位；借 101 计划新编教材序列写入"达芬奇 NPU 案例小节"
-- **不强攻考点**：考研 408 不含 NPU，正课内容维持传统；NPU 单元以"专题讲座 / 加选实验"形态进入
-- **最小方案**：单讲版"NPU 概述"课件（2 学时，第 7 章位置），教师采用门槛最低
+- **Textbook Footprint**: Mainstream domestic Computer Organization textbooks lack NPU/GPU coverage, creating an open slot; leverage the 101 Plan new textbook series to embed a "Da Vinci NPU Case Study Subsection".
+- **Respecting Exam Scope**: The national graduate entrance exam (408) does not test NPU content, so core exam material stays traditional; NPU units enter as "special lectures / optional add-on labs".
+- **Minimal Adoption Package**: Single-lecture "NPU Overview" slide deck (2 credit hours, positioned in Chapter 7) — lowest adoption barrier for instructors.
 
 ---
 
-## 六、主要课程 2：计算机体系结构（本科高年级/研究生，13 次大课 × 135 分钟 ≈ 39 学时）
+## 6. Flagship Course 2: Computer Architecture (Upper-Division Undergraduate / Graduate, 13 Lectures × 135 Minutes ≈ 39 Credit Hours)
 
-> **融入定位：M2/M5 主讲融入**——CANN 内容在「AI 时代对架构的要求/演变」章节，2~3 次课，前接 Memory 章，后接 Interconnect 章。
+> **Integration Positioning: M2/M5 Core Lecture Integration** — CANN content sits in the "Architecture Requirements & Evolution in the AI Era" module (2–3 lectures), preceded by the Memory chapter and followed by the Interconnect chapter.
 
-### 6.1 学期排布总览（13 次大课）
+### 6.1 Semester Schedule Overview (13 Lectures)
 
-| 课次 | 模块 | 主题 | CANN 深度 |
+| Lecture | Module | Topic | CANN Depth |
 |------|------|------|----------|
-| 1 | Preliminaries | Intro（what is arch）+ Evaluation metrics | ○（性能指标引 NPU TOPS/W） |
-| 2 | Processor | In-order processor（五级流水回顾/单发射） | — |
-| 3 | Processor | Multithreading / Multiprocessing | ○（硬件多线程 vs NPU 多核协同） |
-| 4 | Processor | O3 Processor（Superscalar、乱序、预测） | ○（"NPU 为什么不需要 O3"伏笔） |
-| 5 | Memory | Cache I：组织、VIPT、替换策略 | — |
-| 6 | Memory | Cache II：prefetcher、predictor | ○（预取 vs NPU 显式 Tiling 搬运对照） |
-| 7 | Memory | Virtual Memory、TLB、PTW | — |
-| 8 | Memory | RAID、Cloud Storage、(Cache-Free System) | — |
-| **9** | **AI 时代的体系结构挑战** | **第一幕·需求评审会：大模型到底要什么（负载画像 + Roofline + CPU→GPU SIMT 演进 + 辩论）** | **●（CANN 主讲 1）** |
-| **10** | **AI 时代的体系结构挑战** | **第二幕·方案评审会：CANN/达芬奇如何接单（三核异构 / 存储 / 搬运 / 编程模型四维度）** | **●（CANN 主讲 2）** |
-| **11** | **AI 时代的体系结构挑战** | **第三幕·验收调优会：优化方法论四维度与体系结构回归（+ 超节点收束）** | **●（CANN 主讲 3）** |
-| 12 | Interconnect | NoC / CXL / RDMA / PCIe / HCCS | ◐（昇腾互联为案例之一） |
-| 13 | Misc | Security + Other fields（Cloud/quantum/unary）+ 课程总结 | ○（总结处回顾 DSA 叙事） |
+| 1 | Preliminaries | Intro (what is arch) + Evaluation metrics | ○ (Introduce NPU TOPS/W under performance metrics) |
+| 2 | Processor | In-order processor (5-stage pipeline review / single-issue) | — |
+| 3 | Processor | Multithreading / Multiprocessing | ○ (Hardware multithreading vs. NPU multi-core coordination) |
+| 4 | Processor | O3 Processor (Superscalar, out-of-order, branch prediction) | ○ (Foreshadowing: "Why NPU doesn't need O3") |
+| 5 | Memory | Cache I: organization, VIPT, replacement policies | — |
+| 6 | Memory | Cache II: prefetcher, predictor | ○ (Hardware prefetching vs. NPU explicit tiling data movement) |
+| 7 | Memory | Virtual Memory, TLB, PTW | — |
+| 8 | Memory | RAID, Cloud Storage, (Cache-Free System) | — |
+| **9** | **Architecture Challenges in the AI Era** | **Act 1 · Requirements Review: What Do LLMs Really Want? (Workload characterization + Roofline + CPU→GPU SIMT evolution + Debate)** | **● (CANN Core Lecture 1)** |
+| **10** | **Architecture Challenges in the AI Era** | **Act 2 · Architecture Proposal Review: How CANN/Da Vinci Answers the Call (4 Dimensions: 3-core heterogeneity / memory / data movement / programming model)** | **● (CANN Core Lecture 2)** |
+| **11** | **Architecture Challenges in the AI Era** | **Act 3 · Acceptance & Performance Tuning: Four-Dimensional Optimization Methodology and Return to Architecture (+ Supernode Wrap-Up)** | **● (CANN Core Lecture 3)** |
+| 12 | Interconnect | NoC / CXL / RDMA / PCIe / HCCS | ◐ (Ascend interconnect as one of the case studies) |
+| 13 | Misc | Security + Other fields (Cloud/quantum/unary) + Course Summary | ○ (Revisit DSA narrative in course wrap-up) |
 
-> **机动/裁剪**：若仅 12 次课，课次 8 与 13 各减一节；CANN 三次课可压缩为 2 次——课 1 = 需求评审 + 三核异构，课 2 = 存储/搬运/编程模型 + 优化回归 + 超节点收束；压缩版保留三幕剧框架与三次核心互动（辩论 / 乙方答辩 / 一分钟纸）。
+> **Flexibility / Trimming**: If only 12 lectures are available, trim one segment each from Lectures 8 and 13; the three CANN lectures can be compressed into 2 — Lecture 1 = Requirements Review + 3-core heterogeneity, Lecture 2 = Memory/Data Movement/Programming Model + Optimization Return + Supernode Wrap-Up. The compressed version retains the Three-Act Play structure and all three core interactive activities (debate / vendor defense / one-minute paper).
 
-### 6.2 三幕剧核心内容概要
+### 6.2 Three-Act Play Core Content Summary
 
-#### 第一幕·需求评审会（课次 9）
+#### Act 1 · Requirements Review (Lecture 9)
 
-**核心内容：**
-- 大模型负载画像：算子 DAG 四类（MatMul / Attention / Elementwise / Reduce）；存储特征（权重=常驻户 / 激活=快递 / KV Cache=长租客）；访存特征与 Roofline 现场手算
-- CPU 的困境：苏格拉底三连问（哪些模块在摸鱼 → 摸鱼的能裁吗 → 裁掉后谁来干活）；功耗墙与 Amdahl
-- CPU→GPU SIMT 演进：GPU 为图形而生的历史包袱变红利；SIMT 三件套（warp 锁步 / 海量线程容忍延迟 / 分支发散代价）；ILP 消除延迟 vs TLP 容忍延迟的哲学对照
-- 结构化辩论：「SIMT 是不是 AI 计算的终点？」（正方：生态壁垒/灵活性；反方：能效差/负载静态/专用单元出现）；教师裁决框架 = 负载确定性
+**Core Content:**
+- LLM workload characterization: four operator DAG categories (MatMul / Attention / Elementwise / Reduce); memory traits (weights = permanent residents / activations = express parcels / KV Cache = long-term tenants); memory access patterns and live hand-calculation of the Roofline model.
+- CPU's dilemma: three Socratic questions (Which modules are idling? → Can we cut the idling ones? → Who does the work after cutting them?); power wall and Amdahl's Law.
+- CPU→GPU SIMT evolution: GPU's graphics-born legacy turning into an AI dividend; SIMT trio (warp lockstep / massive multithreading for latency tolerance / branch divergence cost); philosophical contrast between ILP (eliminating latency) and TLP (tolerating latency).
+- Structured debate: "Is SIMT the endgame of AI computing?" (Pro: ecosystem moat / flexibility; Con: poor energy efficiency / static workloads / rise of specialized units); instructor verdict framework = workload determinism.
 
-**体系结构回归：** 局部性 / Roofline / 延迟容忍 vs 消除
+**Architectural Anchor:** Locality / Roofline / Latency tolerance vs. latency elimination
 
-#### 第二幕·方案评审会（课次 10）
+#### Act 2 · Architecture Proposal Review (Lecture 10)
 
-**核心内容：**
-- 需求-方案对照总表（上节课甲方需求清单逐条应答）
-- **维度一·计算单元**：三核异构 = 磨坊分工（Cube=磨盘 / Vector=排刀 / Scalar=主厨）；面积经济学竞猜（CPU/GPU/NPU 计算面积占比）；SIMD/SIMT 双模式 = "两个都要"的工程答案
-- **维度二·存储层次**：CPU Cache=自动挡 vs 达芬奇 UB/L1/L0=手动挡赛车；三机制去向对照表（硬件预取→软件 Tiling / 硬件替换→UB 复用规划 / 硬件一致性→同步原语）；`__gm__/__ubuf__` 地址空间限定符；双缓冲流水
-- **维度三·数据搬运**：对齐/非对齐（标准托盘 vs 零担）；ND/NZ Layout（分区编号货架）；NDDMA（会认路的老司机，多维搬运一次指令）
-- **维度四·编程模型**：多级 API = 同一底盘配不同变速箱（C API=手动挡赛车 / Tensor API=自动挡 / PyPTO·框架层=智能驾驶）；同一段 GELU 三种写法并排展示
-- 乙方答辩：一分钟纸验收（甲方需求→我的方案→最大疑问）
+**Core Content:**
+- Master Requirements-to-Design Mapping Table (responding item-by-item to the Client Requirements Checklist from the previous lecture).
+- **Dimension 1 · Compute Units**: 3-core heterogeneity = mill division of labor (Cube = millstone / Vector = parallel knives / Scalar = head chef); silicon area economics guessing game (compute area ratio across CPU/GPU/NPU); SIMD/SIMT dual-mode = the engineering answer of "having both".
+- **Dimension 2 · Memory Hierarchy**: CPU Cache = automatic transmission vs. Da Vinci UB/L1/L0 = manual-transmission race car; Three-Mechanism Migration Table (hardware prefetching → software tiling / hardware replacement → UB reuse planning / hardware coherence → synchronization primitives); `__gm__`/`__ubuf__` address space qualifiers; double-buffering pipeline.
+- **Dimension 3 · Data Movement**: Aligned vs. unaligned access (standard pallets vs. loose cargo); ND/NZ Layout (zoned & indexed shelving); NDDMA (a route-savvy driver performing multi-dimensional transfers in a single instruction).
+- **Dimension 4 · Programming Model**: Multi-tier APIs = same chassis paired with different transmissions (C API = manual race car / Tensor API = automatic / PyPTO & framework layer = autonomous driving); side-by-side comparison of three implementations of the same GELU operator.
+- Vendor defense: one-minute paper check-in (Client requirement → My design → Biggest open question).
 
-**体系结构回归：** 功能单元面积权衡 / 存储层次管理权转移 / DMA / 抽象层次与代价
+**Architectural Anchor:** Functional unit area trade-offs / Transfer of memory hierarchy management ownership / DMA / Abstraction layers and their costs
 
-#### 第三幕·验收调优会（课次 11）
+#### Act 3 · Acceptance & Performance Tuning (Lecture 11)
 
-**核心内容：**
-- 悬念回收：GELU 3ms vs 0.3ms 认知冲突；揭晓前两幕悬念
-- 优化方法论总纲：医生三问（哪里慢→为什么慢→开什么药）；msprof 剖析
-- **维度一·数据与任务规划**：Tiling 排班（tile 大小与 UB 容量权衡）；多核分块与负载均衡；PD 分离（Prefill=批量入住 / Decode=逐间服务）
-- **维度二·流水并行**：三重流水（MTE 搬运 / Cube·Vector 计算 / 输出回写）；通信计算重叠；流水线思想从指令级→数据块级→集群级的三次登场
-- **维度三·访存优化**：处方清单（能融合就融合 / 能对齐必对齐 / ND-NZ 让 DMA 认路 / KV 池化复用）
-- **维度四·计算优化**：标量优化 / Reg 矢量优化（VL=256B）/ 矩阵计算（Cube 分块）
-- 病历诊断：3 份病历（搬运墙 / 流水断裂 / 占用率低）→ 小组开诊断+药方 → 当堂揭晓
-- 单芯片极限与超节点：搬运墙能耗数据；175B 放不进单芯片 GM；超节点 HCCS 让"对端芯片 GM"成为存储层次第 N+1 层；模型切分（TP/PP/DP）= Tiling 思想的尺度重现；AllReduce 与 HCCL
-- 终章设计清单一分钟纸；金句收束："体系结构的演进 = 存储层次的持续重构：AI 让管理权流向软件（CANN），让层次跨出芯片（超节点/互联）"
+**Core Content:**
+- Cliffhanger payoff: cognitive dissonance of GELU taking 3ms vs. 0.3ms; resolving cliffhangers from Acts 1 and 2.
+- Optimization methodology overview: the performance doctor's three questions (Where is it slow? → Why is it slow? → What is the prescription?); `msprof` performance profiling.
+- **Dimension 1 · Data & Task Planning**: Tiling scheduling (trade-off between tile size and UB capacity); multi-core partitioning and load balancing; PD disaggregation (Prefill = batch check-in / Decode = room-by-room service).
+- **Dimension 2 · Pipeline Parallelism**: Triple-stage pipeline (MTE data movement / Cube·Vector compute / output write-back); communication-computation overlap; three appearances of the pipelining principle from instruction-level → data-block-level → cluster-level.
+- **Dimension 3 · Memory Access Optimization**: Prescription checklist (fuse whenever possible / align whenever possible / use ND-NZ so DMA knows the layout / KV pooling and reuse).
+- **Dimension 4 · Compute Optimization**: Scalar optimization / Reg vector optimization (VL=256B) / matrix computation (Cube tiling).
+- Case diagnosis: 3 patient charts (data movement wall / pipeline bubbles / low occupancy) → group diagnosis + prescription → live reveal in class.
+- Single-chip limits and supernodes: data movement energy breakdown; a 175B model cannot fit in a single chip's GM; supernode HCCS turns "peer chip GM" into Level N+1 of the memory hierarchy; model partitioning (TP/PP/DP) = the tiling principle reappearing at scale; AllReduce and HCCL.
+- Final Design Checklist one-minute paper; closing takeaway: "The evolution of computer architecture = the continuous reconstruction of the memory hierarchy: AI shifts management ownership to software (CANN) and extends hierarchy boundaries beyond a single chip (supernodes/interconnects)."
 
-**体系结构回归：** 剖析方法论 / 分块与局部性 / 流水线 / AMAT 尺度扩展
+**Architectural Anchor:** Profiling methodology / Tiling and locality / Pipelining / AMAT scale-out
 
-### 6.3 其余课次的 CANN 轻量融入点
+### 6.3 Lightweight CANN Integration Points in Other Lectures
 
-| 课次 | 融入点 | 手法 |
+| Lecture | Integration Point | Approach |
 |------|--------|------|
-| 1 | 性能指标加 TOPS·W⁻¹；Amdahl 例题用 NPU 数据 | ○ 提及 |
-| 3 | 硬件多线程（SMT）vs NPU 的核间流水（AIC/AIV 协同） | ○ 提及 |
-| 4 | "为什么 NPU 不需要乱序与分支预测"——静态图 + 显式调度消除不确定性 | ○ 提及 |
-| 6 | 硬件预取（CPU 隐式）vs Ascend C Tiling（软件显式）——同一问题的两种工业答案 | ◐ 对照 |
-| 12 | 互联案例：HCCS（片间）/RoCE（跨机）对照 NoC/CXL/RDMA 谱系；HCCL 集合通信展开 | ◐ 对照 |
-| 13 | 总结处回顾：本课 Cache/VM/流水线知识如何映射到达芬奇架构 | ○ 收束 |
+| 1 | Add TOPS·W⁻¹ to performance metrics; use NPU data in Amdahl's Law example | ○ Mention |
+| 3 | Hardware multithreading (SMT) vs. NPU inter-core pipelining (AIC/AIV coordination) | ○ Mention |
+| 4 | "Why NPU doesn't need out-of-order execution or branch prediction" — static graphs + explicit scheduling eliminate uncertainty | ○ Mention |
+| 6 | Hardware prefetching (CPU implicit) vs. Ascend C tiling (software explicit) — two industrial answers to the same problem | ◐ Comparison |
+| 12 | Interconnect case studies: HCCS (inter-chip) / RoCE (inter-node) mapped onto the NoC/CXL/RDMA spectrum; HCCL collective communication deep dive | ◐ Comparison |
+| 13 | Course wrap-up: how Cache/VM/pipelining concepts from this course map onto the Da Vinci architecture | ○ Wrap-up |
 
-### 6.4 考核融入
+### 6.4 Assessment Integration
 
-| 题型 | 考查概念 |
+| Question Type | Concept Assessed |
 |------|---------|
-| 概念辨析 | SIMT vs SIMD vs 达芬奇 Cube 阵列执行模型；"自动挡（CPU Cache）vs 手动挡（达芬奇 Tiling）"适用负载 |
-| 定量计算 | 算子 AI 值与 bound 判定；Amdahl + NPU 加速；Tiling 分块下 UB 复用次数与搬运量；环形 AllReduce 通信量 |
-| 代码分析（读不写） | 给一段 Ascend C Tiling 代码，标注数据流经的存储层 / 每条语句驱动的硬件单元 / 双缓冲位置 |
-| 病历诊断题 | 给一份剖析报告，要求"诊断→药方→预期收益"三段作答 |
-| 对比论述 | "GPU 的隐式硬件管理与 NPU 的显式软件管理是存储层次的两种哲学"——结合 Cache 章知识论述各自适用负载 |
-| 综合论述（终章大题） | "单芯片极限与超节点：多卡互联是存储层次的跨芯片扩展"——结合 AMAT 与三幕剧框架完整论述 |
+| Concept Differentiation | SIMT vs. SIMD vs. Da Vinci Cube array execution models; suitable workloads for "automatic transmission (CPU Cache) vs. manual transmission (Da Vinci tiling)" |
+| Quantitative Calculation | Operator Arithmetic Intensity (AI) and compute/memory-bound classification; Amdahl's Law + NPU speedup; UB reuse count and data movement volume under tiling; Ring AllReduce communication volume |
+| Code Analysis (Read-Only) | Given an Ascend C tiling snippet, annotate the memory hierarchy levels traversed, the hardware unit driven by each statement, and the double-buffering boundaries |
+| Case Diagnosis | Given a profiling report, provide a three-part response: "Diagnosis → Prescription → Expected Gain" |
+| Comparative Essay | "GPU's implicit hardware management and NPU's explicit software management represent two philosophies of memory hierarchy" — discuss suitable workloads using Cache chapter concepts |
+| Comprehensive Essay (Capstone Exam Question) | "Single-Chip Limits and Supernodes: Multi-Card Interconnect as a Cross-Chip Extension of the Memory Hierarchy" — construct a full argument integrating AMAT and the Three-Act Play framework |
 
-> CANN 总时长占比 ≈ 30%——始终作为"架构决策的软件面证据"出现：每次 CANN 亮相都先给体系结构问题、再给 CANN 应答，避免滑向软件介绍课。
+> Total CANN share ≈ 30% of course time — always presented as "software-side evidence of architectural decisions": every CANN appearance starts with an architectural question before presenting the CANN response, preventing the course from drifting into a software tutorial.
 
 ---
 
-## 七、全学科覆盖总表
+## 7. Cross-Disciplinary Coverage Matrix
 
-| # | 学科 | 课程 | 模式 | 主交付物 | 优先级 |
+| # | Discipline | Course | Mode | Primary Deliverable | Priority |
 |---|------|------|------|---------|--------|
-| 1 | 并行与异构计算 | 并行程序设计 / GPU 编程 | **M2** | 昇腾版主线课（对标 ECE408）+ 第四平台作业包 | P1 |
-| 2 | 并行与异构计算 | 深度学习系统 | **M2 变体** | NPU 后端单元包（对标 10-414） | **P0（增量赛道）** |
-| 3 | 图像处理/CV | 数字图像处理 | M3 | 图像算子实验替换包 | P1 |
-| 4 | 图像处理/CV | 计算机视觉 | M4 | torch_npu 默认环境 | P2 |
-| 5 | 机器学习/深度学习 | 机器学习 / 深度学习 | M4+M2 | 默认环境 + 性能讲次 | P2 |
-| 6 | 编译原理 | 编译原理 | M2 | 图编译器 IR 案例卡 | P2 |
-| 7 | 操作系统 | 操作系统 | M2 | 设备驱动 / 内存案例卡 | P3 |
-| 8 | 图形学 | 计算机图形学 | （叙事○） | 一句叙事（不投入） | P3 |
-| 9 | 嵌入式/机器人 | 嵌入式系统 / 机器人学 | M3/M4 | Atlas 开发板课程包 | P2 |
-| 10 | 数值分析 | 数值分析 / 数值线性代数 | M2/M3 | tiling GEMM 小节 + 对比实验 | P2 |
-| 11 | 计算科学 | 计算物理/化学/生信/CFD | M4 | 应用学科插件包（讲座+参考实现） | P2 |
-| 12 | 数据科学 | 数据科学导论 | M3 | "改一行 import"体验包 | P2 |
-| 13 | 高性能计算 | HPC / 并行计算导论 | M2 | 昇腾单元（算子+通信） | P2 |
-| — | 计组/体系结构 | 见第五/六章 | M2/M5 | 三次主讲课 + 计组单元包 | **P0** |
+| 1 | Parallel & Heterogeneous Computing | Parallel Programming / GPU Programming | **M2** | Ascend main-track edition (benchmarked against ECE408) + 4th-platform assignment pack | P1 |
+| 2 | Parallel & Heterogeneous Computing | Deep Learning Systems | **M2 Variant** | NPU backend module pack (benchmarked against 10-414) | **P0 (Greenfield Track)** |
+| 3 | Image Processing / CV | Digital Image Processing | M3 | Image operator lab replacement pack | P1 |
+| 4 | Image Processing / CV | Computer Vision | M4 | `torch_npu` default environment | P2 |
+| 5 | Machine Learning / Deep Learning | Machine Learning / Deep Learning | M4+M2 | Default environment + performance lecture | P2 |
+| 6 | Compilers | Compiler Principles | M2 | Graph compiler IR case study card | P2 |
+| 7 | Operating Systems | Operating Systems | M2 | Device driver / memory management case study card | P3 |
+| 8 | Computer Graphics | Computer Graphics | (Narrative ○) | Single-sentence narrative (no investment) | P3 |
+| 9 | Embedded Systems / Robotics | Embedded Systems / Robotics | M3/M4 | Atlas development board course pack | P2 |
+| 10 | Numerical Analysis | Numerical Analysis / Numerical Linear Algebra | M2/M3 | Tiling GEMM subsection + comparative lab | P2 |
+| 11 | Computational Science | Computational Physics / Chemistry / Bioinformatics / CFD | M4 | Applied-discipline plug-in pack (lecture + reference implementation) | P2 |
+| 12 | Data Science | Introduction to Data Science | M3 | "Change One Line of Import" experience pack | P2 |
+| 13 | High-Performance Computing | HPC / Introduction to Parallel Computing | M2 | Ascend unit (operators + communication) | P2 |
+| — | Computer Organization / Architecture | See Sections 5 & 6 | M2/M5 | Three core lectures + Computer Organization module pack | **P0** |
 
 ---
 
-## 八、落地路线（优先级）
+## 8. Implementation Roadmap (By Priority)
 
-1. **【P0】体系结构课三次主讲课**（课次 9/10/11，三幕剧结构）：完整课件三讲已就绪（[05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/) 三份 94/97/105 页）+ 互动素材包（辩论证据卡、三份病历、甲方需求清单/乙方答辩表/终章设计清单三张模板）+ 考题；核心产出图 = "三机制去向对照表"与"需求-方案对照总表"
-2. **【P0】DL 系统课"NPU 后端"单元包**：增量赛道，格局未定优先卡位
-3. **【P1】昇腾版并行编程主线课**：整学期方案 + CANNJudge 期末竞赛
-4. **【P1】计组"一讲版 NPU 概述"**：第 7 章位置 2 学时课件，最低采用门槛，随 101 计划教材推广
-5. **【P1】图像处理实验替换包**：Ascend C 卷积/直方图/中值滤波参考实现（M3 换芯不换课）
-6. **【P2】五类"卡片级/插件级"素材**：编译 IR 案例卡 + OS 驱动案例卡 + 数值 tiling GEMM 小节 + 应用学科插件包 + 数据科学"改一行 import"体验包
-7. **【P2】嵌入式 Atlas 开发板课程包**：对标 Jetson 的"设备即课程"路径 + 竞赛绑定
-8. **【P2】HPC 课昇腾单元**：算子全流程 + HCCL 通信的 4–6 学时标准单元
-9. **【P3】图形学叙事句 + CV/DL 默认环境**：零成本心智渗透项
+1. **[P0] Computer Architecture Three Core Lectures** (Lectures 9/10/11, Three-Act Play structure): complete 3-lecture slide decks ready ([05_npu_architecture](../00_atomic_courses/04_ops_programming/05_npu_architecture/), three decks of 94/97/105 slides) + interactive kit (debate evidence cards, three patient charts, and three templates: Client Requirements Checklist / Vendor Defense Sheet / Final Design Checklist) + exam bank; signature visual outputs = "Three-Mechanism Migration Table" and "Master Requirements-to-Design Mapping Table".
+2. **[P0] DL Systems Course "NPU Backend" Module Pack**: greenfield track; secure early positioning before the landscape solidifies.
+3. **[P1] Ascend Parallel Programming Main-Track Course**: full-semester curriculum + CANNJudge final competition.
+4. **[P1] Computer Organization "Single-Lecture NPU Overview"**: 2-credit-hour slide deck for Chapter 7; lowest adoption barrier, promoted alongside 101 Plan textbooks.
+5. **[P1] Image Processing Lab Replacement Pack**: Ascend C reference implementations for convolution / histogram / median filter (M3: swap the chip, keep the course).
+6. **[P2] Five "Card-Level / Plug-In-Level" Asset Packs**: compiler IR case card + OS driver case card + numerical tiling GEMM subsection + applied-discipline plug-in pack + data science "Change One Line of Import" experience pack.
+7. **[P2] Embedded Atlas Development Board Course Pack**: "device-as-a-course" pathway benchmarked against Jetson + competition alignment.
+8. **[P2] HPC Course Ascend Unit**: 4–6 credit-hour standard module covering end-to-end operator workflow + HCCL collective communication.
+9. **[P3] Graphics Narrative Line + CV/DL Default Environment**: zero-cost mindshare items.
 
 ---
 
-## 九、进一步学习参考
+## 9. Further Learning Resources
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（对标/参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| Ascend C API Implementations & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, and operator reference implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Domain Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Domain-specific operator implementation samples (benchmarks / reference implementations) |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (hands-on assignment platform) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Heterogeneous parallel programming textbook |

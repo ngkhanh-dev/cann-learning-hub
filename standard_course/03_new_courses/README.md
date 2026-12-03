@@ -1,299 +1,299 @@
-# CANN 新增课程汇总大纲
+# CANN New Courses Master Syllabus
 
-> 七门新增课程（六门系统课 + 一门零门槛通识入口课），由原子课程拼接而成，覆盖从 AI 计算架构到行业应用的完整学习路径。每门课程单独成文，关注前后章节连续性；除大作业外每章节配 CANN-Learning-Hub 与 CANN Judge 双平台练习。
+> Seven new courses (six systematic courses + one zero-prerequisite general education entry course), assembled from atomic courses to cover a complete learning path from AI computing architecture to industry applications. Each course is documented independently with careful attention to continuity across chapters; aside from capstone projects, every chapter is paired with dual-platform exercises on CANN-Learning-Hub and CANN Judge.
 
 ---
 
-## 一、课程体系总览
+## 1. Curriculum System Overview
 
-### 1.1 七门课程定位矩阵
+### 1.1 Positioning Matrix of the Seven Courses
 
-| # | 课程名称 | 学时 | 课程类型 | 适合人群 | 状态 |
+| # | Course Title | Credit Hours | Course Type | Target Audience | Status |
 |---|---------|------|---------|---------|------|
-| 一 | **AI 计算与神经网络计算架构实践** | 64（16 周） | 高校学分课·实践型 | 计算机/电子/自动化专业高年级本科生、研究生 | ✅ 已排课 |
-| 二 | **昇腾 AI 与复杂系统数据智能** | ≈32（16 周） | 高校学分课·行业综合型 | 数据科学/人工智能/行业应用方向学生 | ✅ 已排课 |
-| 三 | **加速计算** | 待排课 | 专业核心课·系统型 | 算子开发工程师、性能优化工程师、系统架构师 | 🆕 规划 |
-| 四 | **数据科学** | 待排课 | 应用基础课·通识型 | 数据分析师、算法工程师、跨领域转型开发者 | 🆕 规划 |
-| 五 | **深度学习** | 待排课 | 应用核心课·技术型 | 算法工程师、AI 应用开发者、研究生 | 🆕 规划 |
-| 六 | **生成式 AI** | 待排课 | 前沿应用课·专题型 | 大模型工程师、AIGC 应用开发者、技术研究者 | 🆕 规划 |
-| 七 | **三个问题，看懂 AI——人工智能通识三讲** | ≈2.25（3 讲 × 45 分钟） | 高校通识课·新生入口 | 大一新生（全体专业，零基础） | ✅ 已成文 |
+| 1 | **AI Computing and Neural Network Computing Architecture Practice** | 64 (16 weeks) | University Credit Course · Practical | Senior undergraduates and graduate students in CS / EE / Automation | ✅ Scheduled |
+| 2 | **Ascend AI and Complex System Data Intelligence** | ≈32 (16 weeks) | University Credit Course · Industry Comprehensive | Students in Data Science / AI / Industry Applications | ✅ Scheduled |
+| 3 | **Accelerated Computing** | TBD | Core Specialized Course · Systems | Operator development engineers, performance optimization engineers, system architects | 🆕 Planned |
+| 4 | **Data Science** | TBD | Applied Foundation Course · General | Data analysts, algorithm engineers, cross-domain developers | 🆕 Planned |
+| 5 | **Deep Learning** | TBD | Applied Core Course · Technical | Algorithm engineers, AI application developers, graduate students | 🆕 Planned |
+| 6 | **Generative AI** | TBD | Frontier Application Course · Special Topics | LLM engineers, AIGC application developers, technical researchers | 🆕 Planned |
+| 7 | **Understanding AI in Three Questions — Three Lectures on General AI Education** | ≈2.25 (3 lectures × 45 min) | University General Education · Freshman Entry | First-year undergraduates (all majors, zero prerequisites) | ✅ Completed |
 
 
-## 二、课程清单与详细信息
+## 2. Course Catalog and Details
 
-### 2.1 课程一：AI 计算与神经网络计算架构实践
+### 2.1 Course 1: AI Computing and Neural Network Computing Architecture Practice
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | AI 计算与神经网络计算架构实践 |
-| **学时安排** | 64 学时（16 周，第一部分 20 + 第二部分 36 + 第三部分 8，理论 28 + 实践 36） |
-| **课程类型** | 高校学分课·实践型 |
-| **适合人群** | 计算机/电子/自动化专业高年级本科生、研究生；希望系统掌握 AI 计算全栈的工程师 |
-| **先修要求** | 基本 Python/C++ 编程能力；线性代数基础；了解深度学习基本概念 |
-| **实践平台** | PyTorch + torch_npu + Ascend C + CANN Learning Hub + CANN Judge |
-| **课程大纲** | [ai_computing_and_neural_network_architecture_practice/syllabus.md](./ai_computing_and_neural_network_architecture_practice/syllabus.md) |
+| **Course Title** | AI Computing and Neural Network Computing Architecture Practice |
+| **Credit Hours** | 64 hours (16 weeks: Part 1 = 20h + Part 2 = 36h + Part 3 = 8h; Theory 28h + Practice 36h) |
+| **Course Type** | University Credit Course · Practical |
+| **Target Audience** | Senior undergraduates and graduate students in CS / EE / Automation; engineers seeking systematic mastery of the full AI computing stack |
+| **Prerequisites** | Basic Python/C++ programming skills; fundamentals of linear algebra; familiarity with basic deep learning concepts |
+| **Practice Platform** | PyTorch + torch_npu + Ascend C + CANN Learning Hub + CANN Judge |
+| **Course Syllabus** | [ai_computing_and_neural_network_architecture_practice/syllabus.md](./ai_computing_and_neural_network_architecture_practice/syllabus.md) |
 
-**课程结构（三部分）：**
+**Course Structure (Three Parts):**
 
-| 部分 | 主题 | 学时 | 核心内容 | 主要原子课 |
+| Part | Topic | Hours | Core Content | Primary Atomic Courses |
 |------|------|------|---------|-----------|
-| 第一部分 | AI 计算导论与大模型训推 | 20 | 昇腾生态与 CANN 架构、大模型训练（预训练/SFT/RL）、部署推理（Qwen3-1.7B）、调试调优与最佳实践（入图/PD 分离/KV 池化/自动融合） | L1-22~24、L1-27~30、L2-20~25、L2-29~30 |
-| 第二部分 | Ascend C 算子编程 | 36 | A2/A3 与 Ascend 950 双路线各 9 讲：编程模型、Memory/Reg 矢量、矩阵、融合算子、调试调优、PyTorch 单算子调用、图模式接入、Aclnn 工程化/SIMD&SIMT 高级编程、CANN Bot | L4-01~17 |
-| 第三部分 | 算子集成与端到端优化 | 8 | 大作业三项：AddRmsNorm+QuantMatmul 算子开发（支持 Qwen3）、Qwen3 算子替换与实训报告、开源贡献（PR 被合并） | L4-03/05、L4-14~15、L4-45 |
+| Part 1 | Introduction to AI Computing and LLM Training & Inference | 20 | Ascend ecosystem and CANN architecture, LLM training (pre-training / SFT / RL), deployment and inference (Qwen3-1.7B), debugging, performance tuning, and best practices (graph integration / PD disaggregation / KV pooling / automatic fusion) | L1-22~24, L1-27~30, L2-20~25, L2-29~30 |
+| Part 2 | Ascend C Operator Programming | 36 | Dual tracks for A2/A3 and Ascend 950 (9 lectures each): programming model, Memory/Reg vector operators, matrix operators, fused operators, debugging & performance tuning, PyTorch single-operator invocation, graph mode integration, Aclnn engineering / SIMD&SIMT advanced programming, CANN Bot | L4-01~17 |
+| Part 3 | Operator Integration and End-to-End Optimization | 8 | Three capstone tasks: AddRmsNorm + QuantMatmul operator development (supporting Qwen3), Qwen3 operator replacement and lab report, open-source contribution (merged PR) | L4-03/05, L4-14~15, L4-45 |
 
-**结业标准：** 完成三部分学习，通过各讲 CANN Judge 判题，提交结业大作业（作业 1 算子开发 + 作业 2 模型集成替换与实训报告，作业 3 开源贡献为加分项）并通过答辩。
+**Completion Criteria:** Complete all three parts, pass the CANN Judge automated grading for each lecture, submit the capstone project (Task 1: operator development + Task 2: model integration/replacement and lab report; Task 3: open-source contribution as bonus credit), and pass the final defense.
 
 ---
 
-### 2.2 课程二：昇腾 AI 与复杂系统数据智能
+### 2.2 Course 2: Ascend AI and Complex System Data Intelligence
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 昇腾 AI 与复杂系统数据智能 |
-| **学时安排** | ≈32 学时（16 周，必修 + 选修 + 大作业课后 8） |
-| **课程类型** | 高校学分课·行业综合型 |
-| **适合人群** | 数据科学/人工智能/行业应用方向学生；希望将 AI 技术应用于复杂系统的工程师 |
-| **先修要求** | Python 编程能力；基本机器学习/深度学习概念；了解行业数据特点 |
-| **实践平台** | PyTorch + torch_npu + MindIE + Ascend C + CANN Learning Hub |
-| **课程大纲** | [ascend_ai_and_complex_system_data_intelligence/syllabus.md](./ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
+| **Course Title** | Ascend AI and Complex System Data Intelligence |
+| **Credit Hours** | ≈32 hours (16 weeks: required + elective + 8 after-class hours for capstone project) |
+| **Course Type** | University Credit Course · Industry Comprehensive |
+| **Target Audience** | Students in Data Science / AI / Industry Applications; engineers applying AI techniques to complex systems |
+| **Prerequisites** | Python programming skills; basic machine learning / deep learning concepts; understanding of domain-specific data characteristics |
+| **Practice Platform** | PyTorch + torch_npu + MindIE + Ascend C + CANN Learning Hub |
+| **Course Syllabus** | [ascend_ai_and_complex_system_data_intelligence/syllabus.md](./ascend_ai_and_complex_system_data_intelligence/syllabus.md) |
 
-**课程结构（三部分）：**
+**Course Structure (Three Parts):**
 
-| 部分 | 主题 | 核心内容 | 主要原子课 |
+| Part | Topic | Core Content | Primary Atomic Courses |
 |------|------|---------|-----------|
-| 第一部分 | 大模型训练与推理（6 讲） | 昇腾生态与 CANN 架构、ATC 离线编译、大模型训练（SFT/RL）、部署推理（Qwen3-1.7B）、训推优化实践（入图优化、PD 分离 & KV 池化、算子自动融合训练） | L1-22~24、L1-27~30、L2-20~25、L2-29~30 |
-| 第二部分 | Ascend C 算子编程实践（必修 3 讲 + 选修） | 矢量算子编程概述、调试调优与最佳实践、PyTorch 单算子调用与入图；选修：Memory 矢量/矩阵/融合算子 | L4-01~14 |
-| 第三部分 | 结业大作业 | 作业 1（可选）昇腾 NPU 模型迁移与部署；作业 2（可选）开发 AddRmsNorm 或 QuantMatmul 算子（支持 Qwen3）；作业 3（开源贡献）向 CANN 社区提交 PR 并被合并 | 综合应用 |
+| Part 1 | LLM Training and Inference (6 lectures) | Ascend ecosystem and CANN architecture, ATC offline compilation, LLM training (SFT / RL), deployment and inference (Qwen3-1.7B), training & inference optimization practices (graph integration optimization, PD disaggregation & KV pooling, automatic operator fusion training) | L1-22~24, L1-27~30, L2-20~25, L2-29~30 |
+| Part 2 | Ascend C Operator Programming Practice (3 required lectures + electives) | Vector operator programming overview, debugging, tuning & best practices, PyTorch single-operator invocation and graph integration; Electives: Memory vector / matrix / fused operators | L4-01~14 |
+| Part 3 | Capstone Project | Task 1 (Optional): Model migration and deployment on Ascend NPU; Task 2 (Optional): Develop AddRmsNorm or QuantMatmul operator (supporting Qwen3); Task 3 (Open-Source Contribution): Submit a PR to the CANN community and have it merged | Comprehensive Application |
 
-**结业标准：** 完成必修学习，通过各讲 CANN Judge 判题，从作业 1/作业 2 中任选其一提交结业大作业并通过答辩（作业 3 开源贡献为加分项）。
+**Completion Criteria:** Complete all required coursework, pass CANN Judge grading for each lecture, select either Task 1 or Task 2 for the capstone project submission, and pass the defense (Task 3 open-source contribution counts as bonus credit).
 
 ---
 
-### 2.3 课程三：加速计算
+### 2.3 Course 3: Accelerated Computing
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 加速计算 |
-| **学时安排** | 待排课（建议 40 学时，16 周，10 讲） |
-| **课程类型** | 专业核心课·系统型 |
-| **适合人群** | 算子开发工程师、性能优化工程师、系统架构师；希望深入掌握异构计算底层技术的开发者 |
-| **先修要求** | C/C++ 编程能力；计算机组成原理基础；了解并行计算基本概念 |
-| **实践平台** | Ascend C + HCCL + Aclnn + AsNumpy + ATC/GE/AclGraph + CANN Learning Hub + CANN Judge |
-| **课程大纲** | [accelerated_computing.md](./accelerated_computing.md) |
+| **Course Title** | Accelerated Computing |
+| **Credit Hours** | TBD (Recommended: 40 hours, 16 weeks, 10 lectures) |
+| **Course Type** | Core Specialized Course · Systems |
+| **Target Audience** | Operator development engineers, performance optimization engineers, system architects; developers seeking deep mastery of low-level heterogeneous computing technologies |
+| **Prerequisites** | C/C++ programming skills; fundamentals of computer organization; basic concepts of parallel computing |
+| **Practice Platform** | Ascend C + HCCL + Aclnn + AsNumpy + ATC/GE/AclGraph + CANN Learning Hub + CANN Judge |
+| **Course Syllabus** | [accelerated_computing.md](./accelerated_computing.md) |
 
-**课程结构（概述 ＋ 三部分）：**
+**Course Structure (Overview + Three Parts):**
 
-| 模块 | 主题 | 核心内容 | 主要原子课 |
+| Module | Topic | Core Content | Primary Atomic Courses |
 |------|------|---------|-----------|
-| 概述 | 异构并行计算概述 | 异构计算原理与 NPU 架构、并行计算基础、CANN 三条加速路径全景 | L1-35 |
-| 第一部分 | 基于加速库如何快速实现加速 | C++ 并行算法库、AclNN 算子库、AsNumpy 计算加速、通信算子实现多卡与异构编程 | L3-01~07、L3-10~13 |
-| 第二部分 | 自主自定义算子实现加速 | Ascend C 算子编程（编程模型概述/SIMD/SIMT/SIMD&SIMT/最佳实践案例/通信算子/通算融合）、PyPTO 算子编程、CANNBot 开发算子 | L4-01~17、L4-31~35、L4-45~46 |
-| 第三部分 | 基于模型编译、转换与推理部署实现加速 | ATC 模型编译与优化、GE 图融合与优化、AclGraph 图优化、PyTorch 图模式优化、大模型推理优化最佳实践 | L2-23~25、L2-26~28、L3-03~05 |
+| Overview | Overview of Heterogeneous Parallel Computing | Heterogeneous computing principles and NPU architecture, parallel computing fundamentals, panoramic view of CANN's three acceleration paths | L1-35 |
+| Part 1 | Rapid Acceleration with Acceleration Libraries | C++ parallel algorithm libraries, AclNN operator library, AsNumpy compute acceleration, multi-card and heterogeneous programming with collective communication operators | L3-01~07, L3-10~13 |
+| Part 2 | Acceleration via Custom Operator Development | Ascend C operator programming (programming model overview / SIMD / SIMT / SIMD&SIMT / best practice case studies / communication operators / communication-computation fusion), PyPTO operator programming, operator development with CANNBot | L4-01~17, L4-31~35, L4-45~46 |
+| Part 3 | Acceleration via Model Compilation, Conversion, and Inference Deployment | ATC model compilation and optimization, GE graph fusion and optimization, AclGraph graph optimization, PyTorch graph mode optimization, LLM inference optimization best practices | L2-23~25, L2-26~28, L3-03~05 |
 
-**结业标准：** 通过各讲 CANN Judge 判题；结业大作业（算子极限优化竞赛）通过正确性门禁并提交优化报告；具备「用库 / 自研 / 部署优化」三路径工程决策能力。
+**Completion Criteria:** Pass CANN Judge grading for every lecture; pass the correctness gate in the capstone project (extreme operator optimization competition) and submit an optimization report; demonstrate engineering decision-making proficiency across the three paths ("library usage / custom development / deployment optimization").
 
 ---
 
-### 2.4 课程四：数据科学
+### 2.4 Course 4: Data Science
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 数据科学 |
-| **学时安排** | 待排课（建议 32–48 学时，16 周） |
-| **课程类型** | 应用基础课·通识型 |
-| **适合人群** | 数据分析师、算法工程师、跨领域转型开发者；希望系统掌握数据科学全流程的学习者 |
-| **先修要求** | 基本 Python 编程能力；统计学基础（可选） |
-| **实践平台** | Python + NumPy/pandas + scikit-learn + torch_npu + CANN Learning Hub |
-| **课程大纲** | [data_science.md](./data_science.md) |
+| **Course Title** | Data Science |
+| **Credit Hours** | TBD (Recommended: 32–48 hours, 16 weeks) |
+| **Course Type** | Applied Foundation Course · General |
+| **Target Audience** | Data analysts, algorithm engineers, cross-domain developers; learners seeking systematic mastery of the end-to-end data science workflow |
+| **Prerequisites** | Basic Python programming skills; fundamentals of statistics (optional) |
+| **Practice Platform** | Python + NumPy/pandas + scikit-learn + torch_npu + CANN Learning Hub |
+| **Course Syllabus** | [data_science.md](./data_science.md) |
 
-**课程结构（六模块）：**
+**Course Structure (Six Modules):**
 
-| 模块 | 主题 | 核心内容 | 主要原子课 |
+| Module | Topic | Core Content | Primary Atomic Courses |
 |------|------|---------|-----------|
-| 模块一 | 数据科学导论 | 数据科学流程、数据驱动决策、数据科学工具栈、NPU 在数据科学中的角色 | L1-25（节选） |
-| 模块二 | 数据采集与预处理 | 数据来源与采集、数据清洗、缺失值处理、特征工程、数据增强、NPU 数据管线加速 | L1-26~27（节选） |
-| 模块三 | 数据伦理与偏差 | 数据隐私、算法公平性、偏差来源与缓解、合规性、负责任的数据科学 | 行业案例 |
-| 模块四 | 数据可视化 | 可视化原理、图表选择、交互式可视化、数据故事讲述、可视化工具 | L1-28（节选） |
-| 模块五 | 机器学习基础 | 监督学习（分类/回归）、无监督学习（聚类/降维）、模型评估、超参调优、NPU 加速 ML | L1-29~30（节选） |
-| 模块六 | 神经网络入门 | 神经网络基础、MLP、训练与优化、深度学习框架入门、NPU 上的神经网络训练 | L1-31~32（节选） |
+| Module 1 | Introduction to Data Science | Data science workflow, data-driven decision making, data science tool stack, role of NPUs in data science | L1-25 (excerpts) |
+| Module 2 | Data Collection and Preprocessing | Data sources and acquisition, data cleaning, missing value handling, feature engineering, data augmentation, NPU-accelerated data pipelines | L1-26~27 (excerpts) |
+| Module 3 | Data Ethics and Bias | Data privacy, algorithmic fairness, sources and mitigation of bias, compliance, responsible data science | Industry Case Studies |
+| Module 4 | Data Visualization | Visualization principles, chart selection, interactive visualization, data storytelling, visualization tools | L1-28 (excerpts) |
+| Module 5 | Machine Learning Fundamentals | Supervised learning (classification / regression), unsupervised learning (clustering / dimensionality reduction), model evaluation, hyperparameter tuning, NPU-accelerated ML | L1-29~30 (excerpts) |
+| Module 6 | Introduction to Neural Networks | Neural network fundamentals, MLP, training and optimization, introduction to deep learning frameworks, neural network training on NPU | L1-31~32 (excerpts) |
 
-**结业标准：** 掌握数据科学全流程（采集→预处理→分析→建模→可视化），能使用 NPU 加速数据处理与机器学习任务，完成数据分析项目大作业。
+**Completion Criteria:** Master the complete data science pipeline (collection → preprocessing → analysis → modeling → visualization), leverage NPUs to accelerate data processing and machine learning tasks, and complete a capstone data analysis project.
 
 ---
 
-### 2.5 课程五：深度学习
+### 2.5 Course 5: Deep Learning
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 深度学习 |
-| **学时安排** | 待排课（建议 48–64 学时，16 周） |
-| **课程类型** | 应用核心课·技术型 |
-| **适合人群** | 算法工程师、AI 应用开发者、研究生；希望系统掌握深度学习理论与 NPU 实践的学习者 |
-| **先修要求** | Python 编程能力；线性代数与概率论基础；基本机器学习概念 |
-| **实践平台** | PyTorch + torch_npu + CANN Learning Hub + CANN Judge |
-| **课程大纲** | [deep_learning.md](./deep_learning.md) |
+| **Course Title** | Deep Learning |
+| **Credit Hours** | TBD (Recommended: 48–64 hours, 16 weeks) |
+| **Course Type** | Applied Core Course · Technical |
+| **Target Audience** | Algorithm engineers, AI application developers, graduate students; learners seeking systematic mastery of deep learning theory and NPU practice |
+| **Prerequisites** | Python programming skills; fundamentals of linear algebra and probability theory; basic machine learning concepts |
+| **Practice Platform** | PyTorch + torch_npu + CANN Learning Hub + CANN Judge |
+| **Course Syllabus** | [deep_learning.md](./deep_learning.md) |
 
-**课程结构（八模块）：**
+**Course Structure (Eight Modules):**
 
-| 模块 | 主题 | 核心内容 | 主要原子课 |
+| Module | Topic | Core Content | Primary Atomic Courses |
 |------|------|---------|-----------|
-| 模块一 | ML/DL 导论 | 机器学习基础、深度学习发展历程、神经网络数学基础、NPU 上的深度学习概览 | L1-25~26 |
-| 模块二 | 图像分类 | 图像分类任务、经典 CNN 架构（LeNet/AlexNet/VGG/ResNet）、迁移学习、NPU 图像分类训练 | L1-27 |
-| 模块三 | 目标检测 | 目标检测原理、两阶段检测（Faster R-CNN）、单阶段检测（YOLO/SSD）、NMS、NPU 检测推理 | L1-28 |
-| 模块四 | 卷积网络 | 卷积原理、感受野、网络设计原则、轻量化网络、注意力机制、NPU 卷积加速 | L1-29 |
-| 模块五 | 监督学习 | 损失函数设计、优化器、正则化、数据增强、半监督/自监督学习、NPU 训练优化 | L1-30 |
-| 模块六 | 强化学习 | 强化学习基础（MDP/策略梯度）、PPO/SAC 算法、深度强化学习、RLHF、NPU 强化学习训练 | L1-31 |
-| 模块七 | 自然语言处理 | NLP 基础、词嵌入、RNN/LSTM、序列模型、注意力机制、NPU NLP 任务 | L1-32 |
-| 模块八 | 生成模型基础 | GAN 原理、VAE、自回归模型、生成模型评估、NPU 生成模型训练 | L1-33 |
+| Module 1 | Introduction to ML/DL | Machine learning fundamentals, evolution of deep learning, mathematical foundations of neural networks, overview of deep learning on NPU | L1-25~26 |
+| Module 2 | Image Classification | Image classification tasks, classic CNN architectures (LeNet/AlexNet/VGG/ResNet), transfer learning, NPU image classification training | L1-27 |
+| Module 3 | Object Detection | Object detection principles, two-stage detectors (Faster R-CNN), single-stage detectors (YOLO/SSD), NMS, NPU detection inference | L1-28 |
+| Module 4 | Convolutional Networks | Convolution principles, receptive fields, network design principles, lightweight networks, attention mechanisms, NPU convolution acceleration | L1-29 |
+| Module 5 | Supervised Learning | Loss function design, optimizers, regularization, data augmentation, semi-supervised / self-supervised learning, NPU training optimization | L1-30 |
+| Module 6 | Reinforcement Learning | RL fundamentals (MDP / policy gradient), PPO/SAC algorithms, deep reinforcement learning, RLHF, NPU RL training | L1-31 |
+| Module 7 | Natural Language Processing | NLP fundamentals, word embeddings, RNN/LSTM, sequence models, attention mechanisms, NLP tasks on NPU | L1-32 |
+| Module 8 | Fundamentals of Generative Models | GAN principles, VAE, autoregressive models, generative model evaluation, generative model training on NPU | L1-33 |
 
-**结业标准：** 掌握深度学习核心算法与网络架构，能在 NPU 上完成模型训练与推理部署，理解各任务的 NPU 优化方法，完成深度学习项目大作业。
+**Completion Criteria:** Master core deep learning algorithms and network architectures, execute model training and inference deployment on NPUs, understand NPU optimization methods across tasks, and complete a capstone deep learning project.
 
 ---
 
-### 2.6 课程六：生成式 AI
+### 2.6 Course 6: Generative AI
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 生成式 AI |
-| **学时安排** | 待排课（建议 48–64 学时，16 周） |
-| **课程类型** | 前沿应用课·专题型 |
-| **适合人群** | 大模型工程师、AIGC 应用开发者、技术研究者；希望深入掌握生成式 AI 全栈技术的学习者 |
-| **先修要求** | Python 编程能力；深度学习基础（CNN/RNN/Transformer）；PyTorch 框架使用经验 |
-| **实践平台** | PyTorch + torch_npu + MindIE + Ascend C + CANN Learning Hub |
-| **课程大纲** | [generative_ai.md](./generative_ai.md) |
+| **Course Title** | Generative AI |
+| **Credit Hours** | TBD (Recommended: 48–64 hours, 16 weeks) |
+| **Course Type** | Frontier Application Course · Special Topics |
+| **Target Audience** | LLM engineers, AIGC application developers, technical researchers; learners seeking deep mastery of the full-stack generative AI technologies |
+| **Prerequisites** | Python programming skills; deep learning fundamentals (CNN/RNN/Transformer); hands-on experience with PyTorch |
+| **Practice Platform** | PyTorch + torch_npu + MindIE + Ascend C + CANN Learning Hub |
+| **Course Syllabus** | [generative_ai.md](./generative_ai.md) |
 
-**课程结构（九模块）：**
+**Course Structure (Nine Modules):**
 
-| 模块 | 主题 | 核心内容 | 主要原子课 |
+| Module | Topic | Core Content | Primary Atomic Courses |
 |------|------|---------|-----------|
-| 模块一 | GenAI 导论 | 生成式 AI 发展脉络、生成模型分类、应用场景、技术全景、NPU 在 GenAI 中的角色 | L1-07~08 |
-| 模块二 | Embedding/Token/NLP | Tokenization、词嵌入、文本预处理、NLP 基础任务、NPU 文本处理加速 | L1-09 |
-| 模块三 | LLM 与 Transformer | Transformer 架构深入、自注意力、位置编码、大模型架构（GPT/LLaMA/Claude）、NPU 大模型支持 | L1-10~11 |
-| 模块四 | Scaling Laws 与模型家族 | Scaling Law、模型规模演进、开源模型家族（LLaMA/Qwen/DeepSeek）、模型选择策略、NPU 大模型训推 | L1-12 |
-| 模块五 | 多模态生成 | 多模态架构（CLIP/BLIP/LLaVA）、视觉-语言对齐、文生图/文生视频、多模态推理、NPU 多模态支持 | L1-13~14 |
-| 模块六 | 扩散模型 | 扩散模型原理（DDPM/DDIM）、Latent Diffusion、Stable Diffusion 架构、ControlNet/LoRA、NPU 扩散模型加速 | L1-15~16 |
-| 模块七 | 训练技术 | 预训练（数据工程/训练目标/稳定性）、指令微调（SFT）、参数高效微调（LoRA/QLoRA/Adapter）、NPU 大模型训练 | L1-17~19 |
-| 模块八 | 推理与编排 | KV Cache 与推理优化、量化（GPTQ/AWQ/FP8）、RAG 检索增强生成、Agent 与工具调用、推理服务部署、NPU 推理引擎 | L1-20~22 |
-| 模块九 | 分布式并行 | 分布式训练动机、张量并行（TP）、流水线并行（PP）、数据并行（DP）、序列并行（SP）、3D 并行组合、HCCL 通信、NPU 超节点训练 | L1-23~24 |
+| Module 1 | Introduction to GenAI | Evolution of generative AI, taxonomy of generative models, application scenarios, technology landscape, role of NPUs in GenAI | L1-07~08 |
+| Module 2 | Embedding / Token / NLP | Tokenization, word embeddings, text preprocessing, foundational NLP tasks, NPU text processing acceleration | L1-09 |
+| Module 3 | LLMs and Transformers | Deep dive into Transformer architecture, self-attention, positional encoding, LLM architectures (GPT/LLaMA/Claude), NPU LLM support | L1-10~11 |
+| Module 4 | Scaling Laws and Model Families | Scaling Laws, evolution of model scale, open-source model families (LLaMA/Qwen/DeepSeek), model selection strategies, NPU LLM training & inference | L1-12 |
+| Module 5 | Multimodal Generation | Multimodal architectures (CLIP/BLIP/LLaVA), vision-language alignment, text-to-image / text-to-video, multimodal inference, NPU multimodal support | L1-13~14 |
+| Module 6 | Diffusion Models | Diffusion model principles (DDPM/DDIM), Latent Diffusion, Stable Diffusion architecture, ControlNet/LoRA, NPU diffusion model acceleration | L1-15~16 |
+| Module 7 | Training Techniques | Pre-training (data engineering / training objectives / stability), Supervised Fine-Tuning (SFT), Parameter-Efficient Fine-Tuning (LoRA/QLoRA/Adapter), NPU LLM training | L1-17~19 |
+| Module 8 | Inference and Orchestration | KV Cache and inference optimization, quantization (GPTQ/AWQ/FP8), Retrieval-Augmented Generation (RAG), Agents and tool calling, inference serving deployment, NPU inference engines | L1-20~22 |
+| Module 9 | Distributed Parallelism | Motivation for distributed training, Tensor Parallelism (TP), Pipeline Parallelism (PP), Data Parallelism (DP), Sequence Parallelism (SP), 3D parallelism combinations, HCCL communication, NPU SuperPod training | L1-23~24 |
 
-**结业标准：** 掌握生成式 AI 全栈技术（模型原理→训练→推理→编排→分布式），能在 NPU 上完成大模型微调与推理部署，理解各环节的 NPU 优化方法，完成生成式 AI 项目大作业。
+**Completion Criteria:** Master full-stack generative AI technologies (model principles → training → inference → orchestration → distributed parallelism), execute LLM fine-tuning and inference deployment on NPUs, understand NPU optimization methods at every stage, and complete a capstone generative AI project.
 
 ---
 
-### 2.7 课程七：三个问题，看懂 AI——人工智能通识三讲
+### 2.7 Course 7: Understanding AI in Three Questions — Three Lectures on General AI Education
 
-| 项目 | 内容 |
+| Item | Details |
 |------|------|
-| **课程名称** | 三个问题，看懂 AI——人工智能通识三讲：从大模型到智能算力 |
-| **学时安排** | 3 讲 × 45 分钟 ≈ 2.25 小时（可每周 1 讲 × 3 周，亦可单次讲座连排） |
-| **课程类型** | 高校通识课 / 新生研讨课 / 新生导论讲座（面向大一新生，不分专业） |
-| **适合人群** | 大一新生（全体专业），零基础——无需编程与高等数学 |
-| **先修要求** | 无（高中数学与日常 AI 工具使用经验即可） |
-| **配套课件** | 复用原子课程 AI 基础精简版课件（1h 版按三讲切分，可从 2h 完整版裁剪扩充） |
-| **课程大纲** | [ai_general_education.md](./ai_general_education.md) |
+| **Course Title** | Understanding AI in Three Questions — Three Lectures on General AI Education: From LLMs to Intelligent Computing Power |
+| **Credit Hours** | 3 lectures × 45 minutes ≈ 2.25 hours (deliverable as 1 lecture/week over 3 weeks, or consecutively in a single seminar) |
+| **Course Type** | University General Education / Freshman Seminar / Freshman Orientation Lecture (for first-year undergraduates across all majors) |
+| **Target Audience** | First-year undergraduates (all majors), zero prerequisites — no programming or advanced mathematics required |
+| **Prerequisites** | None (high school mathematics and everyday experience with AI tools suffice) |
+| **Companion Slides** | Reuses the abridged AI basics slide deck from the atomic courses (1h version split across three lectures; expandable from the 2h full version) |
+| **Course Syllabus** | [ai_general_education.md](./ai_general_education.md) |
 
-**课程结构（三问递进问题主线）：**
+**Course Structure (Three Progressive Guiding Questions):**
 
-| 讲 | 问题 | 核心内容 | 一句话带走 |
+| Lecture | Question | Core Content | Key Takeaway |
 |----|------|---------|-----------|
-| 第 1 讲 | AI 是怎么一步步走到今天的？ | 人工智能的来龙去脉：什么是 AI、如何演进到大模型 | 七十年 AI 史 = 从教机器规则到让机器自己学习 |
-| 第 2 讲 | 大模型到底在算什么？ | 什么是大模型、大模型在算什么 | 大模型是一台吃算力的概率机器 |
-| 第 3 讲 | 大模型的算力谁来支撑？ | NPU 和 CANN 如何支撑人工智能算力 | AI = 算法 × 算力 × 软件栈，缺一不可 |
+| Lecture 1 | How did AI get to where it is today? | Origins and evolution of AI: what AI is and how it evolved into LLMs | 70 years of AI history = shifting from teaching machines rules to letting machines learn on their own |
+| Lecture 2 | What is an LLM actually computing? | What LLMs are and what computations they perform | An LLM is a compute-hungry probability machine |
+| Lecture 3 | What powers the compute behind LLMs? | How NPUs and CANN support AI computing power | AI = Algorithms × Compute × Software Stack — all three are indispensable |
 
-**定位：** 整个 CANN 课程体系的**最轻量入口**——零门槛进、有悬念出，出口衔接 [CANN 基础介绍](../02_traditional_courses/cann_basics_introduction.md)（传统课程·课程九）与启航营。
+**Positioning:** The **lightest-weight entry point** in the entire CANN curriculum — zero-barrier entry, cliffhanger-driven progression, leading directly into [CANN Basics Introduction](../02_traditional_courses/cann_basics_introduction.md) (Traditional Course · Course 9) and the Launchpad Bootcamp.
 
 ---
 
-## 三、实践作业体系
+## 3. Practical Assignment System
 
-### 3.1 双平台实践
+### 3.1 Dual-Platform Practice
 
-| 平台 | 定位 | 练习类型 | 能力目标 |
+| Platform | Positioning | Exercise Types | Competency Goals |
 |------|------|---------|---------|
-| **CANN Learning Hub** | 教程型平台，练"会不会" | 跟练 Notebook、分步教程、代码示例 | 掌握基本操作与概念，能跟练跑通 |
-| **CANN Judge** | 判题型平台，练"对不对、快不快" | 泛化算子判题、性能基准测试、正确性验证 | 独立实现能力与性能优化能力 |
+| **CANN Learning Hub** | Tutorial platform — practicing "how to do it" | Guided Notebooks, step-by-step tutorials, code examples | Master basic operations and concepts; successfully run guided examples |
+| **CANN Judge** | Automated judging platform — verifying "correctness and speed" | Generalized operator judging, performance benchmarking, accuracy verification | Independent implementation and performance optimization capabilities |
 
-### 3.2 三难度分级
+### 3.2 Three-Tier Difficulty Grading
 
-每章节实践含**易 / 中 / 难**三题：
+Each chapter's practice set includes three problems graded **Easy / Medium / Hard**:
 
-| 难度 | 定位 | 题目特征 | 能力要求 |
+| Difficulty | Positioning | Problem Characteristics | Competency Requirements |
 |------|------|---------|---------|
-| 🟢 **易** | 跟练跑通 | 提供完整代码与步骤，学生跟随操作即可完成 | 理解基本概念，能复现示例 |
-| 🟡 **中** | 变体改造 | 基于示例进行修改/扩展，需要理解原理并调整参数/代码 | 能理解原理，进行简单改造 |
-| 🔴 **难** | 独立实现 + 性能要求 | 独立设计并实现解决方案，需满足正确性与性能指标 | 能独立解决问题，追求极致性能 |
+| 🟢 **Easy** | Guided Walkthrough | Complete code and instructions provided; students follow along to complete | Understand basic concepts and reproduce examples |
+| 🟡 **Medium** | Variant Modification | Modify or extend provided examples; requires understanding underlying principles and tuning parameters/code | Understand principles and perform targeted modifications |
+| 🔴 **Hard** | Independent Implementation + Performance Targets | Independently design and implement solutions meeting both correctness and performance benchmarks | Independently solve problems and pursue peak performance |
 
-### 3.3 实践覆盖情况
+### 3.3 Practice Coverage Status
 
-| 课程 | 分章节实践题库 | 大作业 | 状态 |
+| Course | Chapter-by-Chapter Practice Bank | Capstone Project | Status |
 |------|--------------|--------|------|
-| 课程一：AI 计算与神经网络计算架构实践 | ✅ 已包含（每讲作业，链接待补充） | ✅ 大作业三项（算子开发/模型替换与实训报告/开源贡献） | 已排课 |
-| 课程二：昇腾 AI 与复杂系统数据智能 | ✅ 已包含（每讲作业，链接待补充） | ✅ 模型迁移或算子开发（任选其一）+ 开源贡献 | 已排课 |
-| 课程三：加速计算 | 🔄 随排课补齐 | 🔄 算子优化大作业 | 规划中 |
-| 课程四：数据科学 | 🔄 随排课补齐 | 🔄 数据分析项目大作业 | 规划中 |
-| 课程五：深度学习 | 🔄 随排课补齐 | 🔄 深度学习项目大作业 | 规划中 |
-| 课程六：生成式 AI | 🔄 随排课补齐 | 🔄 生成式 AI 应用大作业 | 规划中 |
-| 课程七：AI 通识三讲 | ✅ 课后轻量 Notebook 体验（cann-learning-hub quick_start） | —（课堂互动 + 体验打卡） | 已成文 |
+| Course 1: AI Computing and Neural Network Computing Architecture Practice | ✅ Included (per-lecture assignments, links TBD) | ✅ Three capstone tasks (operator dev / model replacement & lab report / open-source contribution) | Scheduled |
+| Course 2: Ascend AI and Complex System Data Intelligence | ✅ Included (per-lecture assignments, links TBD) | ✅ Model migration or operator dev (choose one) + open-source contribution | Scheduled |
+| Course 3: Accelerated Computing | 🔄 To be populated upon scheduling | 🔄 Operator optimization capstone | Planned |
+| Course 4: Data Science | 🔄 To be populated upon scheduling | 🔄 Data analysis capstone project | Planned |
+| Course 5: Deep Learning | 🔄 To be populated upon scheduling | 🔄 Deep learning capstone project | Planned |
+| Course 6: Generative AI | 🔄 To be populated upon scheduling | 🔄 Generative AI application capstone | Planned |
+| Course 7: Three Lectures on General AI Education | ✅ Lightweight post-class Notebook experience (`cann-learning-hub quick_start`) | — (In-class interaction + hands-on check-in) | Completed |
 
 ---
 
-## 四、课程体系衔接
+## 4. Curriculum Alignment and Progression
 
-### 4.1 与启航营的衔接
+### 4.1 Alignment with Launchpad Bootcamps
 
-| 启航营 | 结业算子 | 对应课程 | 衔接点 |
+| Bootcamp | Capstone Operator | Corresponding Course | Alignment Point |
 |--------|---------|---------|--------|
-| 一天营 | add_rms_norm（矢量单算子，功能跑通） | 课程一（轻量体验）/ 课程七（通识入口） | 课程七通识课出口即一天营入口；一天营为课程一的浓缩体验版 |
-| 两天营 | add_rms_norm（矢量单算子） | 课程一第三部分 | 启航营结业算子是课程一算子集成与端到端优化的项目起点 |
-| 两周营 | add_rms_norm + quant-matmul（双算子）+ PyTorch 集成 | 课程一第二、三部分 | 两周营结业基础是课程一 Ascend C 算子编程与集成的进阶起点 |
-| 四周营 | add_rms_norm + 整网集成 + 性能优化 + 社区任务 | 课程一全程 | 四周营 ≈ 课程一主干（训推全链路 + 算子编程 + 集成优化）的集训形态 |
+| 1-Day Bootcamp | `add_rms_norm` (single vector operator, functional bring-up) | Course 1 (lightweight preview) / Course 7 (general education entry) | Course 7's exit leads directly into the 1-Day Bootcamp; the 1-Day Bootcamp is a condensed preview of Course 1 |
+| 2-Day Bootcamp | `add_rms_norm` (single vector operator) | Course 1, Part 3 | The bootcamp's capstone operator serves as the project starting point for Course 1's operator integration and end-to-end optimization |
+| 2-Week Bootcamp | `add_rms_norm` + `quant-matmul` (dual operators) + PyTorch integration | Course 1, Parts 2 & 3 | The 2-Week Bootcamp provides an advanced foundation for Course 1's Ascend C operator programming and integration |
+| 4-Week Bootcamp | `add_rms_norm` + full-network integration + performance optimization + community tasks | Full Course 1 | The 4-Week Bootcamp ≈ an intensive cohort format of Course 1's core track (end-to-end training/inference + operator programming + integration & optimization) |
 
-### 4.2 与教材的衔接
+### 4.2 Alignment with Textbooks
 
-| 课程 | 对应教材 | 衔接形态 |
+| Course | Corresponding Textbook | Alignment Format |
 |------|---------|---------|
-| 课程三：加速计算 | 《Ascend C 异构并行程序设计》 | 教材章节与课程模块同构，"教材↔课程"双载体 |
-| 课程五：深度学习 | 深度学习教材 | 教材理论 + NPU 实践，课程补充 NPU 适配与优化内容 |
-| 课程六：生成式 AI | 生成式 AI 教材 | 教材理论 + NPU 大模型训推实践，课程补充工程化内容 |
+| Course 3: Accelerated Computing | *Ascend C Heterogeneous Parallel Programming* | Textbook chapters are isomorphic to course modules — a dual "Textbook ↔ Course" delivery model |
+| Course 5: Deep Learning | Deep Learning Textbook | Textbook theory + NPU practice; course supplements NPU adaptation and optimization content |
+| Course 6: Generative AI | Generative AI Textbook | Textbook theory + NPU LLM training & inference practice; course supplements engineering content |
 
-### 4.3 与原子课程的衔接
+### 4.3 Alignment with Atomic Courses
 
-七门新增课程均依托原子课程体系（课程一~六由原子课拼接而成，课程七复用 L2-30 课件素材）：
-- 每门课程的章节对应 1–3 门原子课
-- 原子课提供单课深度内容，新增课程提供系统化学习路径
-- 原子课编号（L1-xx / L2-xx / L3-xx / L4-xx）在各课程大纲中标注映射关系
-- 新增原子课 L1-42~44（推荐系统）、L2-20~30（CANN 训练/推理/图框架/昇腾生态/总览课）可作为各课程的补充素材与进阶选修
+All seven new courses are built upon the atomic course system (Courses 1–6 are assembled from atomic courses; Course 7 reuses L2-30 slide materials):
+- Each course chapter maps to 1–3 atomic courses.
+- Atomic courses deliver single-topic depth, while the new courses provide structured, systematic learning paths.
+- Atomic course IDs (`L1-xx` / `L2-xx` / `L3-xx` / `L4-xx`) are mapped explicitly within each course syllabus.
+- Newly added atomic courses `L1-42~44` (Recommender Systems) and `L2-20~30` (CANN training / inference / graph frameworks / Ascend ecosystem / overview courses) serve as supplementary materials and advanced electives.
 
-### 4.4 与传统学科课程的衔接
+### 4.4 Alignment with Traditional Academic Courses
 
-| 传统课程 | 对应新增课程 | 衔接点 |
+| Traditional Course | Corresponding New Course | Alignment Point |
 |---------|------------|--------|
-| 计算机体系结构 | 课程一（AI 计算架构）、课程三（加速计算） | 体系结构课的 NPU 架构内容是新增课程的理论基础 |
-| 并行计算 | 课程三（加速计算） | 并行计算原理是加速计算的前置 |
-| 机器学习/深度学习 | 课程五（深度学习）、课程六（生成式 AI） | 传统课理论 + 新增课 NPU 实践 |
-| 数据科学 | 课程四（数据科学） | 传统课理论 + 新增课 NPU 加速实践 |
+| Computer Architecture | Course 1 (AI Computing Architecture), Course 3 (Accelerated Computing) | NPU architecture content in Computer Architecture provides the theoretical foundation for these new courses |
+| Parallel Computing | Course 3 (Accelerated Computing) | Parallel computing principles serve as the prerequisite for Accelerated Computing |
+| Machine Learning / Deep Learning | Course 5 (Deep Learning), Course 6 (Generative AI) | Traditional course theory + NPU hands-on practice in the new courses |
+| Data Science | Course 4 (Data Science) | Traditional course theory + NPU-accelerated practice in the new course |
 
 ---
 
-## 五、课程建设路线图
+## 5. Curriculum Development Roadmap
 
-| 阶段 | 时间 | 目标 | 交付物 |
+| Phase | Timeline | Objective | Deliverables |
 |------|------|------|--------|
-| **第一阶段** | 已完成 | 两门已排课课程大纲定稿 + 通识入口课成文 | 课程一、课程二完整 syllabus（含分章节实践题库）+ 课程七 AI 通识三讲 |
-| **第二阶段** | 进行中 | 四门规划课程大纲设计 | 课程三~六课程大纲（含模块划分、原子课映射、实践设计） |
-| **第三阶段** | 待启动 | 课程内容开发 | 各课程 PPT 课件、Notebook 教程、CANN Judge 判题 |
-| **第四阶段** | 待启动 | 试点授课与迭代 | 高校试点授课、学员反馈收集、课程内容优化 |
-| **第五阶段** | 待启动 | 全面推广 | 课程正式发布、师资培训、学习社区建设 |
+| **Phase 1** | Completed | Finalize syllabi for the two scheduled courses + complete the general education entry course | Complete syllabi for Courses 1 & 2 (including per-chapter practice banks) + Course 7 (Three Lectures on General AI Education) |
+| **Phase 2** | In Progress | Design syllabi for the four planned courses | Syllabi for Courses 3–6 (including module breakdowns, atomic course mappings, and practice designs) |
+| **Phase 3** | Pending | Course content development | PPT lecture slides, Notebook tutorials, and CANN Judge grading problems for each course |
+| **Phase 4** | Pending | Pilot teaching and iteration | University pilot runs, student feedback collection, and content refinement |
+| **Phase 5** | Pending | Full-scale rollout | Official course release, faculty training, and learning community building |
 
 ---
 
-## 六、进一步学习参考
+## 6. Further Learning References
 
-| 资源 | 链接 | 用途 |
+| Resource | Link | Purpose |
 |------|------|------|
-| CANN 社区主站 | <https://gitcode.com/cann> | CANN 开源社区，获取全部代码与文档 |
-| Ascend C API 实现与样例 | <https://gitcode.com/cann/asc-devkit> | API 源码、API 使用示例、算子参考实现 |
-| Ascend C 编程指南 | <https://asc.gitcode.com> | 编程模型、API 用法与最佳实践 |
-| CANN 算子领域样例仓库 | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | 各领域算子实现样例（参考实现） |
-| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | 全栈教程与 Notebook 练习（实践作业载体） |
-| 教材《Ascend C 异构并行程序设计》 | <https://gitcode.com/HIT1920/AscendCBook> | 异构并行程序设计教材 |
+| CANN Community Portal | <https://gitcode.com/cann> | CANN open-source community for all source code and documentation |
+| Ascend C API Implementations & Samples | <https://gitcode.com/cann/asc-devkit> | API source code, API usage examples, and reference operator implementations |
+| Ascend C Programming Guide | <https://asc.gitcode.com> | Programming model, API usage, and best practices |
+| CANN Domain Operator Samples Repository | <https://gitcode.com/cann/cann-samples/tree/master/Samples/> | Reference operator implementations across application domains |
+| CANN Learning Hub | <https://gitcode.com/cann/cann-learning-hub/> | Full-stack tutorials and Notebook exercises (primary practice platform) |
+| Textbook: *Ascend C Heterogeneous Parallel Programming* | <https://gitcode.com/HIT1920/AscendCBook> | Textbook on heterogeneous parallel programming |

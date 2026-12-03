@@ -1,3 +1,3 @@
-# 2.6 图框架（L2-26~28，共 3 门）
+# 2.6 Graph Frameworks (L2-26~28, 3 Courses)
 
-> 子方向课件素材目录：课程大纲见 [总纲](../../README.md) 2.6 节，目录规划见 [directory.md](../../directory.md)；课程文件（Notebook）按规划落位于 `tutorials/`，本目录存放该方向配套课件素材。
+> Sub-track courseware material directory: see Section 2.6 of the [Master Outline](../../README.md) for the course syllabus and [directory.md](../../directory.md) for the directory layout. Course files (Notebooks) are placed in `tutorials/` as planned; this directory stores companion courseware materials for this sub-track.

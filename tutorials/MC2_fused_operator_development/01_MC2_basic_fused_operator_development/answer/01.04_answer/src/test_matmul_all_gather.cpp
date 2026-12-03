@@ -39,7 +39,7 @@ int64_t gM = 1024;
 int64_t gK = 1024;
 int64_t gN = 1024;
 int64_t gWorkSpaceSize = 256 * 1024 * 1024;
-int64_t gHcclBufferSize = 0;  // 动态计算
+int64_t gHcclBufferSize = 0;  // Dynamically calculated
 std::string gOutputDir = ".";
 
 extern "C" void matmul_all_gather_demo(uint32_t blockDim, void* stream,
@@ -97,7 +97,7 @@ int CreateTilingDataAndContext(const char* hcomName, aclrtStream stream,
     if (gHcclBufferSize <= 0) {
         int64_t winDataSizeBytes = gM * gN * BF16_SIZE;
         int64_t winDataSizeKB = (winDataSizeBytes + 1023) / 1024;
-        gHcclBufferSize = winDataSizeKB + 1024;  // Win 数据区 + 状态区(STATE_WIN_SIZE=1MB)
+        gHcclBufferSize = winDataSizeKB + 1024;  // Win data area + state area (STATE_WIN_SIZE=1MB)
         LOG_PRINT("[INFO] Calculated hcclBufferSize = %ld KB (winData=%ld KB)\n", 
                   gHcclBufferSize, winDataSizeKB);
     }
@@ -177,7 +177,7 @@ int LaunchOneThread(Args &args)
 
     int64_t aSize = gM * gK * BF16_SIZE;
     int64_t bSize = gK * gN * BF16_SIZE;
-    int64_t ySize = gM * gN * gRankSize * BF16_SIZE;  // AllGather 输出大小：M × N × rankSize
+    int64_t ySize = gM * gN * gRankSize * BF16_SIZE;  // AllGather output size: M x N x rankSize
 
     ret = aclrtMalloc(&aDeviceAddr, aSize, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("[ERROR] aclrtMalloc a failed. ret: %d\n", ret); return ret);
@@ -259,7 +259,7 @@ int main(int argc, char *argv[])
     if (gHcclBufferSize <= 0) {
         int64_t winDataSizeBytes = gM * gN * BF16_SIZE;
         int64_t winDataSizeKB = (winDataSizeBytes + 1023) / 1024;
-        gHcclBufferSize = winDataSizeKB + 1024;  // Win 数据区 + 状态区(STATE_WIN_SIZE=1MB)
+        gHcclBufferSize = winDataSizeKB + 1024;  // Win data area + state area (STATE_WIN_SIZE=1MB)
         LOG_PRINT("[INFO] Calculated hcclBufferSize = %ld KB (winData=%ld KB)\n", 
                   gHcclBufferSize, winDataSizeKB);
     }

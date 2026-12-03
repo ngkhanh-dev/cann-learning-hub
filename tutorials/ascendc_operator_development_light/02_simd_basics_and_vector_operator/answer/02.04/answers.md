@@ -1,10 +1,10 @@
-# 2.5 静态 Tensor 课后实践参考答案
+# 2.5 Static Tensor Exercise Reference Solution
 
-完整实现见 [sub_static.asc](./sub_static.asc)。该源码与课堂 Add 使用相同的单 buffer 切分和显式同步，计算指令改为 `AscendC::Sub`，Host 侧用 `x - y` 计算 Golden。
+See [sub_static.asc](./sub_static.asc) for the complete implementation. This source file uses the same single-buffer tiling and explicit synchronization as the in-class Add example, replacing the compute instruction with `AscendC::Sub` and computing the Host-side Golden reference via `x - y`.
 
-通过唯一的 UB `LocalMemAllocator` 线性分配三个 LocalTensor，不使用 TPipe/TQue/TBuf。
+Three LocalTensors are linearly allocated through a single UB `LocalMemAllocator`, without using TPipe, TQue, or TBuf.
 
-从本章目录可直接编译运行（先加载 CANN 环境；设备编号按实际情况调整）：
+You can compile and run it directly from this chapter directory (source the CANN environment first; adjust the device ID as appropriate):
 
 ```bash
 cmake -S src/02.04 -B build/02.04_answer -DKERNEL_SOURCE="$PWD/answer/02.04/sub_static.asc"
@@ -12,10 +12,10 @@ cmake --build build/02.04_answer -j2
 ./build/02.04_answer/demo 0
 ```
 
-用例固定为 8 核、每核 8 个 tile，共 16384 个 float 元素。预期输出：
+The test case is fixed to 8 cores and 8 tiles per core, totaling 16,384 float elements. Expected output:
 
 ```text
 [PASS] Sub blocks=8 tiles/core=8 elements=16384 max_error=0
 ```
 
-`sub_static.asc` 包含完整的 Device 与 Host 代码，CMake 配置来自 `src/02.04`。
+`sub_static.asc` contains both the Device and Host code, and the CMake configuration is sourced from `src/02.04`.

@@ -2,7 +2,7 @@
 #define TILING_KEY_ADD_CUSTOM_TEMPLATE_H
 #include "ascendc/host_api/tiling/template_argument.h"
 
-ASCENDC_TPL_ARGS_DECL(AddCustomTemplate, // 算子名
+ASCENDC_TPL_ARGS_DECL(AddCustomTemplate, // Operator name
 ASCENDC_TPL_DATATYPE_DECL(D_T_X, C_DT_INT8, C_DT_FLOAT, ASCENDC_TPL_INPUT(0)), 
 );
 

@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return FAILED);
 
-    // 2. Create input and output, shape修改为 (7, 83)
+    // 2. Create input and output; modify shape to (7, 83)
     std::vector<int64_t> inputXShape = {999, 999};
     std::vector<int64_t> outputYShape = {999, 999};
     void *inputXDeviceAddr = nullptr;
@@ -100,7 +100,7 @@ int main(int argc, char **argv)
     aclTensor *inputX = nullptr;
     aclTensor *outputY = nullptr;
 
-    // float32 类型
+    // float32 data type
     std::vector<float> inputXHostData(inputXShape[0] * inputXShape[1]);
     std::vector<float> outputYHostData(outputYShape[0] * outputYShape[1]);
     for (int i = 0; i < inputXShape[0] * inputXShape[1]; ++i) {
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
 
     std::vector<void *> tensors = {inputX, outputY};
     std::vector<void *> deviceAddrs = {inputXDeviceAddr, outputYDeviceAddr};
-    // Create inputX aclTensor —— 正确类型：ACL_FLOAT
+    // Create inputX aclTensor -- correct type: ACL_FLOAT
     ret = CreateAclTensor(inputXHostData, inputXShape, &inputXDeviceAddr, aclDataType::ACL_FLOAT, &inputX);
     CHECK_RET(ret == ACL_SUCCESS, DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
     // Create outputY aclTensor
@@ -152,7 +152,7 @@ int main(int argc, char **argv)
     // 6. Destroy resources
     DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr);
 
-    // print the output result —— 完全还原你原始代码
+    // print the output result -- preserves the original verification logic
     std::vector<float> goldenData(size, 0.7310585786300049f);
 
     LOG_PRINT("result is:\n");

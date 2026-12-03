@@ -1,105 +1,105 @@
 
-// 包含自定义Tiling数据结构头文件，定义了MatmulCustomTilingData
+// Include custom tiling struct header defining MatmulCustomTilingData
 #include "matmul_custom_tiling.h"
-// 昇腾算子注册接口，用于定义算子属性、输入输出等
+// Ascend operator registration interface for defining operator attributes, inputs, and outputs
 #include "register/op_def_registry.h"
-// 昇腾平台信息获取接口，用于查询芯片版本、内存大小等
+// Ascend platform information interface for querying chip version, memory size, etc.
 #include "tiling/platform/platform_ascendc.h"
-// 矩阵乘Tiling核心API，包含MultiCoreMatmulTiling等
+// Core matrix multiplication tiling APIs, including MultiCoreMatmulTiling
 #include "tiling/tiling_api.h"
-// 使用matmul_tiling命名空间，简化类型名
+// Use the matmul_tiling namespace to simplify type names
 using namespace matmul_tiling;
 
 namespace optiling {
 
-// 昇腾图形编译器在构图阶段调用此函数，动态生成矩阵乘法所需的切分参数。
+// Invoked by the Ascend graph compiler during graph construction to dynamically generate tiling parameters for matrix multiplication.
 static ge::graphStatus TilingFunc(gert::TilingContext* context)
 {
-    // -------------------- 步骤1：创建多核Tiling对象 --------------------
-    // 1.1 获取当前运行环境的平台信息（芯片型号等）
+    // -------------------- Step 1: Create Multi-Core Tiling Object --------------------
+    // 1.1 Obtain platform information of the current runtime environment (chip model, etc.)
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     
-    // 1.2 设置矩阵乘法输入shape形状
+    // 1.2 Set input matrix shapes for matrix multiplication
     int32_t M = 1024;
-    int32_t N = 2048;      // B的列数
-    int32_t K = 512;      // A的列数 / B的行数
+    int32_t N = 2048;      // Number of columns in B
+    int32_t K = 512;      // Number of columns in A / rows in B
     // M = 1024, N = 2048, K = 512
-    // 1.3 指定基础分块大小（Cube单次指令执行的计算量），这里固定为128x128
+    // 1.3 Specify base tile size (computation volume per single Cube instruction), fixed at 128x128 here
     int32_t baseM = 128;
     int32_t baseN = 128;
     
-    // 1.4 实例化多核Tiling对象，传入平台信息
+    // 1.4 Instantiate the multi-core tiling object with platform information
     MultiCoreMatmulTiling cubeTiling(ascendcPlatform);
     
-    // -------------------- 步骤2：配置矩阵属性与切分策略 --------------------
-    // 2.1 设置参与多核并行计算的AI Core数量（必须与后续SetBlockDim一致）
-    cubeTiling.SetDim(2);   // 使用2个核并行计算
+    // -------------------- Step 2: Configure Matrix Properties and Tiling Strategy --------------------
+    // 2.1 Set the number of AI Cores participating in multi-core parallel computation (must match subsequent SetBlockDim)
+    cubeTiling.SetDim(2);   // Use 2 cores for parallel computation
     
-    // 2.2 配置A矩阵：存储位置GM、数据格式ND、数据类型FP16
+    // 2.2 Configure matrix A: memory position GM, data format ND, data type FP16
     cubeTiling.SetAType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT16);
-    // 2.3 配置B矩阵：同样为GM、ND、FP16
+    // 2.3 Configure matrix B: also GM, ND, FP16
     cubeTiling.SetBType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT16);
-    // 2.4 配置C矩阵：输出为GM、ND、FP32
+    // 2.4 Configure matrix C: output in GM, ND, FP32
     cubeTiling.SetCType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT);
-    // 2.5 配置Bias：GM、ND、FP32
+    // 2.5 Configure Bias: GM, ND, FP32
     cubeTiling.SetBiasType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_FLOAT);
     
-    // 2.6 设置矩阵实际形状（用于计算）
+    // 2.6 Set actual matrix shape (used for computation)
     cubeTiling.SetShape(M, N, K);
-    // 2.7 设置原始形状（用于尾块处理，此处与实际形状相同）
+    // 2.7 Set original shape (used for tail-block handling; identical to actual shape here)
     cubeTiling.SetOrgShape(M, N, K);
     
-    // 2.8 固定基础分块尺寸：baseM=128，baseN=128，baseK=-1表示由库自动选择
+    // 2.8 Fix base tile dimensions: baseM=128, baseN=128, baseK=-1 means automatically selected by the library
     cubeTiling.SetFixSplit(baseM, baseN, -1);
     
-    // 2.9 启用Bias计算
+    // 2.9 Enable Bias addition
     cubeTiling.SetBias(true);
     
-    // 2.10 设置L1缓冲区分配比例，-1表示由Tiling库自动分配
+    // 2.10 Set L1 buffer allocation ratios; -1 means automatically allocated by the tiling library
     cubeTiling.SetBufferSpace(-1, -1, -1);
     
-    // -------------------- 步骤3：生成Tiling参数 --------------------
-    // 3.1 实例化自定义Tiling数据结构，用于接收生成的参数
+    // -------------------- Step 3: Generate Tiling Parameters --------------------
+    // 3.1 Instantiate custom tiling struct to receive the generated parameters
     MatmulCustomTilingData tiling;
     
-    // 3.2 调用GetTiling接口，将计算好的切分参数填充到tiling.cubeTilingData中
+    // 3.2 Call GetTiling to populate the computed tiling parameters into tiling.cubeTilingData
     if (cubeTiling.GetTiling(tiling.cubeTilingData) == -1) {
-        return ge::GRAPH_FAILED;   // Tiling生成失败
+        return ge::GRAPH_FAILED;   // Tiling generation failed
     }
     
-    // 3.3 查询当前平台每个AI Core的Unified Buffer（UB）大小（字节）
+    // 3.3 Query the Unified Buffer (UB) size (in bytes) per AI Core on the current platform
     uint64_t localMemSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, localMemSize);
-    tiling.set_localMemSize(localMemSize);   // 存入Tiling数据，供核函数分配工作空间
+    tiling.set_localMemSize(localMemSize);   // Store in tiling data for kernel workspace allocation
     
-    // -------------------- 平台差异化配置 --------------------
-    // 根据芯片版本设置BlockDim和TilingKey，核函数根据TilingKey选择执行路径
+    // -------------------- Platform-Specific Configuration --------------------
+    // Set BlockDim and TilingKey based on chip version; the kernel selects its execution path using TilingKey
     if (ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND310P) {
-        // Ascend310P平台：使用2个Cube核，TilingKey=2（对应Process<true>分支）
+        // Ascend310P platform: use 2 Cube cores, TilingKey=2 (corresponds to Process<true> branch)
         context->SetBlockDim(2);
         context->SetTilingKey(2);
     } else {
         /* 
-         * 对于分离架构芯片（如Ascend910B），AIC:AIV=1:2，即1个Cube核心对应2个Vector核心。
-         * SetDim(2)设置的是矢量核数量，而SetBlockDim需要设置为Cube核数量（此处为1）。
-         * 此时TilingKey=1（对应Process<false>分支），由核函数根据平台自行管理UB空间。
+         * For decoupled-architecture chips (e.g., Ascend910B), AIC:AIV = 1:2, meaning 1 Cube core corresponds to 2 Vector cores.
+         * SetDim(2) specifies the number of Vector cores, whereas SetBlockDim must be set to the number of Cube cores (1 here).
+         * Here TilingKey=1 (corresponds to Process<false> branch), letting the kernel manage UB space automatically per platform.
          */
         context->SetBlockDim(1);
         context->SetTilingKey(1);
     }
     
-    // -------------------- 将Tiling数据写入上下文缓冲区 --------------------
-    // 序列化Tiling对象，存入context提供的缓冲区，供核函数通过GET_TILING_DATA宏解析
+    // -------------------- Write Tiling Data to Context Buffer --------------------
+    // Serialize the tiling object into the buffer provided by context so the kernel can parse it via GET_TILING_DATA
     tiling.SaveToBuffer(context->GetRawTilingData()->GetData(),
                         context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
     
-    // -------------------- 设置工作空间大小 --------------------
-    // 用户自定义工作空间（本算子无需，设为0）
+    // -------------------- Set Workspace Size --------------------
+    // User-defined workspace (not required by this operator, set to 0)
     size_t userWorkspaceSize = 0;
-    // 系统工作空间：Matmul高阶API内部需要的临时内存，通过平台接口获取
+    // System workspace: temporary memory required internally by Matmul high-level APIs, queried via platform interface
     size_t systemWorkspaceSize = static_cast<size_t>(ascendcPlatform.GetLibApiWorkSpaceSize());
-    // 向框架申请一块工作空间（大小为1的数组），用于存放总工作空间大小
+    // Request a workspace array (size 1) from the framework to store the total workspace size
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = userWorkspaceSize + systemWorkspaceSize;
     
@@ -116,13 +116,13 @@ static ge::graphStatus InferShape(gert::InferShapeContext* context)
     const gert::Shape* b_shape = context->GetInputShape(1);   // b: [K, N]
     gert::Shape* y_shape = context->GetOutputShape(0);        // c: [M, N]
     *y_shape = *a_shape;
-    y_shape->SetDim(1, b_shape->GetDim(1));                   // c 的 N 维取自 b
+    y_shape->SetDim(1, b_shape->GetDim(1));                   // Dimension N of c comes from b
     return GRAPH_SUCCESS;
 }
 
 static ge::graphStatus InferDataType(gert::InferDataTypeContext *context)
 {
-    context->SetOutputDataType(0, ge::DT_FLOAT);              // 输出固定 FP32
+    context->SetOutputDataType(0, ge::DT_FLOAT);              // Output is fixed to FP32
     return ge::GRAPH_SUCCESS;
 }
 
@@ -157,7 +157,7 @@ public:
         this->SetInferShape(ge::InferShape)
             .SetInferDataType(ge::InferDataType);
         this->AICore()
-            .SetTiling(optiling::TilingFunc);   // 设置Tiling函数
+            .SetTiling(optiling::TilingFunc);   // Register the tiling function
         this->AICore().AddConfig("ascend910b");
         this->AICore().AddConfig("ascend910_93");
     }

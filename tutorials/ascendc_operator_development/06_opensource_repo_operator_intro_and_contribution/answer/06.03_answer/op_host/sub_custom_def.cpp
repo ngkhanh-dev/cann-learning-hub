@@ -6,7 +6,7 @@ class SubCustom : public OpDef {
 public:
     explicit SubCustom(const char* name) : OpDef(name)
     {
-        // 输入参数说明
+        // Input parameter specification
         this->Input("x1") 
             .ParamType(REQUIRED) 
             .DataType({ge::DT_FLOAT}) 
@@ -30,5 +30,5 @@ public:
         this->AICore().AddConfig("ascend910_93");
     }
 };
-OP_ADD(SubCustom); // 添加算子信息库
+OP_ADD(SubCustom); // Register operator in the operator information library
 } // namespace ops

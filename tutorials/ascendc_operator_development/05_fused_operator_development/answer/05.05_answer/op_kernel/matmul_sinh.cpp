@@ -18,7 +18,7 @@ public:
     __aicore__ inline void Process(AscendC::TPipe *pipe);
 
     __aicore__ inline void MatmulCompute();
-    __aicore__ inline void SinhCompute();  // 修改：Abs → Sinh
+    __aicore__ inline void SinhCompute();  // Modified: Abs -> Sinh
     __aicore__ inline void CopyOut(uint32_t count);
     __aicore__ inline void CalcOffset(int32_t blockIdx, const TCubeTiling &tiling, int32_t &offsetA, int32_t &offsetB,
                                       int32_t &offsetC, int32_t &offsetBias);
@@ -61,7 +61,7 @@ MatmulSinhKernel<aType, bType, cType, biasType>::Init(GM_ADDR a, GM_ADDR b, GM_A
     bGlobal = bGlobal[offsetB];
     cGlobal = cGlobal[offsetC];
     biasGlobal = biasGlobal[offsetBias];
-    // 初始化 buffer 名称修改
+    // Initialize buffer (updated buffer name)
     pipe->InitBuffer(sinhOutQueue_, 1, tiling.baseM * tiling.baseN * sizeof(cType));
     pipe->InitBuffer(tmp1, tiling.baseM * tiling.baseN * sizeof(cType));
     if (GetSysWorkSpacePtr() == nullptr) {

@@ -1,31 +1,31 @@
-# 第4章：Ascend C SIMD 融合算子编程
+# Chapter 4: Ascend C SIMD Fused Operator Programming
 
-## 章节概述
+## Chapter Overview
 
-学习 Cube 与 Vector 协同执行的融合算子。由融合概念进入 CV 融合算子的实现，最后通过 MatmulSinh 实践巩固数据流、同步、Tiling 与核函数直调。
+Learn fused operators that execute collaboratively across Cube and Vector units. Starting from fusion concepts, we move into CV fused operator implementation, and finally consolidate dataflow, synchronization, tiling, and direct kernel launch through the MatmulSinh hands-on practice.
 
-## 前置要求
+## Prerequisites
 
-- 完成第二、三章，掌握矢量算子、矩阵算子和 Tiling。
-- 能够阅读并编译 Ascend C Kernel 与 Host 调用代码。
+- Complete Chapters 2 and 3, mastering vector operators, matrix operators, and tiling.
+- Be able to read and compile Ascend C Kernel and Host invocation code.
 
-## 学习目标
+## Learning Objectives
 
-- 理解算子融合的目的及 Cube/Vector 协作方式。
-- 组织融合算子的数据流、同步与 Host 侧参数。
-- 完成 CV 融合算子的实现、直调与精度验证。
+- Understand the purpose of operator fusion and the collaboration mechanism between Cube and Vector units.
+- Organize dataflow, synchronization, and Host-side parameters for fused operators.
+- Complete the implementation, direct kernel launch, and accuracy verification of a CV fused operator.
 
-## Notebook 与在线体验
+## Notebooks & Online Experience
 
-| Notebook | 在线体验 |
+| Notebook | Online Experience |
 | --- | --- |
-| [04.01 章节介绍](04.01_chapter_intro.ipynb) | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.01_chapter_intro.ipynb) |
-| [04.02 融合算子概念介绍](04.02_fused_operator_concept_intro.ipynb) | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.02_fused_operator_concept_intro.ipynb) |
-| [04.03 CV融合算子开发](04.03_cv_fused_operator_development.ipynb) | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.03_cv_fused_operator_development.ipynb) |
-| [04.04 CV融合算子实践](04.04_cv_fused_operator_practice.ipynb) | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.04_cv_fused_operator_practice.ipynb) |
+| [04.01 Chapter Introduction](04.01_chapter_intro.ipynb) | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.01_chapter_intro.ipynb) |
+| [04.02 Fused Operator Concepts](04.02_fused_operator_concept_intro.ipynb) | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.02_fused_operator_concept_intro.ipynb) |
+| [04.03 CV Fused Operator Development](04.03_cv_fused_operator_development.ipynb) | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.03_cv_fused_operator_development.ipynb) |
+| [04.04 CV Fused Operator Practice](04.04_cv_fused_operator_practice.ipynb) | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development_light&scanFilePath=tutorials/ascendc_operator_development_light/04_simd_mix_operator/04.04_cv_fused_operator_practice.ipynb) |
 
-## 文件与运行说明
+## Files & Execution Notes
 
-Notebook 按文件名前缀顺序学习，`.01` 为章节介绍。请在本章目录启动或运行 Notebook。本章`images/` 保存课程图片，`answer/` 保存参考答案。运行生成的 `Sources/` 或 `output/` 与仓库配套资源分开保存。练习中的待补充代码需完成后再执行验证。
+Study the notebooks in filename-prefix order, starting with `.01` for the chapter introduction. Launch or run the notebooks from this chapter's directory. In this chapter, `images/` stores course figures and `answer/` stores reference solutions. Runtime-generated `Sources/` or `output/` directories are kept separate from repository companion resources. Complete the TODO code in the exercises before executing verification.
 
-[返回教程总目录](../README.md)
+[Back to Tutorial Index](../README.md)

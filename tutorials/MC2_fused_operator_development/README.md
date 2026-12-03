@@ -1,19 +1,19 @@
-# MC2融合算子开发系列教程
-本教程将带你学习Ascend C MC2融合算子的核心概念、设计思路与开发方法，围绕Matmul+MTE通信典型算子的开发流程展开详细拆解，助力开发者精准掌握MC2融合算子开发的核心要点与实操技巧。
+# MC2 Fused Operator Development Tutorial Series
+This tutorial guides you through the core concepts, design principles, and development methods of Ascend C MC2 fused operators. Through a detailed walkthrough of the development workflow for a representative Matmul + MTE communication operator, it helps developers accurately master the key principles and practical techniques of MC2 fused operator development.
 
-教程按章节划分，每个章节均包含以下内容：
-- Notebooks：包含课程知识点与练习题，适用于自主学习或讲师引导式教学，可在 gitcode提供的轻量级 notebook 上运行。也可自行搭建jupyter lab，在本地环境执行使用。
-- SRC：包含课程中所有的源码，供开发者自行下载及修改。
-- PPT（建设中）：包含各课时的授课内容。  
+The tutorial is organized by chapter, and each chapter includes the following resources:
+- Notebooks: Course concepts and hands-on exercises suitable for self-study or instructor-led training. They can be run on GitCode's lightweight notebook platform or locally in your own JupyterLab environment.
+- SRC: Complete source code from the course for developers to download and modify.
+- PPT (Under Construction): Slide decks for each lesson.  
 
 ## Notebooks
 
-### MC2基础融合算子开发
-- 该教程当前仅针对Ascend 950系列产品进行验证，其它产品使用存在问题，欢迎开发者提出issue或PR进行共建。
+### MC2 Basic Fused Operator Development
+- This tutorial is currently verified only on Ascend 950 series products. Issues may occur on other products; developers are welcome to submit issues or PRs to co-build and improve it.
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 |--|--|--|
-| 1.1 章节介绍 | 在线体验建设中 | ✅ 已发布 |
-| 1.2 MC2融合算子概念介绍 | 在线体验建设中 | ✅ 已发布 |
-| 1.3 MC2融合算子开发流程讲解 | 在线体验建设中 | ✅ 已发布 |
-| 1.4 章节实践 | 在线体验建设中 | ✅ 已发布 |
+| 1.1 Chapter Introduction | Online experience under construction | ✅ Published |
+| 1.2 MC2 Fused Operator Concept Introduction | Online experience under construction | ✅ Published |
+| 1.3 MC2 Fused Operator Development Walkthrough | Online experience under construction | ✅ Published |
+| 1.4 Chapter Practice | Online experience under construction | ✅ Published |

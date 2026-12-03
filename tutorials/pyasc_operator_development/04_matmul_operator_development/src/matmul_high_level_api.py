@@ -108,7 +108,7 @@ def matmul_high_level_custom(backend: config.Backend, platform: config.Platform)
 
     golden = torch.matmul(a.to(torch.float32), b.to(torch.float32))
     assert torch.allclose(c, golden, rtol=1e-3, atol=1e-3)
-    logging.info(f"[INFO] 高阶API验证通过! M={M_DIM}, N={N_DIM}, K={K_DIM}, 核数={USE_CORE_NUM}")
+    logging.info(f"[INFO] High-level API verification passed! M={M_DIM}, N={N_DIM}, K={K_DIM}, cores={USE_CORE_NUM}")
 
 
 if __name__ == "__main__":

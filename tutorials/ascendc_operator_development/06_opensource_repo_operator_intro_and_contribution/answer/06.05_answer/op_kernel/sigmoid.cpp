@@ -12,17 +12,17 @@ __global__ __aicore__ void sigmoid(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_A
     REGISTER_TILING_DEFAULT(SigmoidTilingData);
     GET_TILING_DATA_WITH_STRUCT(SigmoidTilingData, tilingData, tiling);
 
-    // 场景1
+    // Scenario 1
     if constexpr (schMode == static_cast<uint32_t>(SigmoidTilingKey::TILING_KEY_EXAMPLE_FLOAT)) {
-        NsSigmoid::Sigmoid<float> op; // 算子kernel实例获取
-        op.Init(x, y, tilingData.totalLength, tilingData.tileNum);      // 算子kernel实例初始化
-        op.Process();                       // 算子kernel实例执行
+        NsSigmoid::Sigmoid<float> op; // Instantiate operator kernel
+        op.Init(x, y, tilingData.totalLength, tilingData.tileNum);      // Initialize operator kernel instance
+        op.Process();                       // Execute operator kernel instance
     }
 
-    // 场景2
+    // Scenario 2
     if constexpr (schMode == static_cast<uint32_t>(SigmoidTilingKey::TILING_KEY_EXAMPLE_INT32)) {
-        NsSigmoid::Sigmoid<int32_t> op; // 算子kernel实例获取
-        op.Init(x, y, tilingData.totalLength, tilingData.tileNum);        // 算子kernel实例初始化
-        op.Process2();                         // 算子kernel实例执行
+        NsSigmoid::Sigmoid<int32_t> op; // Instantiate operator kernel
+        op.Init(x, y, tilingData.totalLength, tilingData.tileNum);        // Initialize operator kernel instance
+        op.Process2();                         // Execute operator kernel instance
     }
 }

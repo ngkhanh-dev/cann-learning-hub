@@ -1,10 +1,10 @@
-融合关键补全如下：
+The key fusion completions are as follows:
 
-1. 在 `matmul.iterate()` 中调用 `get_tensor_c` 获取当前分片。
-2. 调用 `asc.leaky_relu` 对当前分片原地执行激活。
-3. 使用 `out_queue.enque` 和 `out_queue.deque` 建立 LeakyRelu 计算与 CopyOut 之间的数据依赖。
+1. Call `get_tensor_c` inside `matmul.iterate()` to retrieve the current tile.
+2. Call `asc.leaky_relu` to perform in-place activation on the current tile.
+3. Use `out_queue.enque` and `out_queue.deque` to establish the data dependency between the LeakyReLU computation and CopyOut.
 
-完整实现如下：
+The complete implementation is as follows:
 
 ```python
 # Copyright (c) 2025 Huawei Technologies Co., Ltd.

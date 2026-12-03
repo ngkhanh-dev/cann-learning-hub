@@ -1,15 +1,15 @@
-# 4.3 课后练习答案
+# 4.3 Exercise Answers
 
-## 选择题
+## Multiple-Choice Questions
 
-**1. B** — `asc.adv.register_matmul(pipe, workspace, matmul, tiling)` 的核心作用是初始化 Matmul 对象，将 TPipe、workspace 内存和 Tiling 参数与 Matmul 对象关联，完成内部资源的分配和配置。
+**1. B** — The core purpose of `asc.adv.register_matmul(pipe, workspace, matmul, tiling)` is to initialize the Matmul object, associate the TPipe, workspace memory, and tiling parameters with the Matmul object, and complete internal resource allocation and configuration.
 
-**2. B** — `host.MultiCoreMatmulTiling.set_dim(USE_CORE_NUM)` 设置多核并行的核数。该参数决定了 Tiling 算法如何将 M×N 矩阵切分到多个核上。
+**2. B** — `host.MultiCoreMatmulTiling.set_dim(USE_CORE_NUM)` sets the number of cores for multi-core parallelism. This parameter determines how the tiling algorithm partitions the M×N matrix across multiple cores.
 
-## 填空题
+## Fill-in-the-Blank Questions
 
-**3.** `matmul.iterate_all(c_global)` — iterate_all 接口一次性完成单核负责的所有 baseM×baseN 分块的计算，并将结果写入 c_global。它是最高层的计算接口，内部自动处理 K 轴迭代和分块循环。
+**3.** `matmul.iterate_all(c_global)` — The `iterate_all` interface computes all `baseM×baseN` tiles assigned to a single core in one call and writes the results to `c_global`. It is the highest-level computation interface and automatically handles K-axis iteration and tile loops internally.
 
-**4.** 创建Matmul对象（声明A/B/C/Bias类型）。完整7步流程为：创建GlobalTensor → 创建TPipe → 创建Matmul对象 → register_matmul → set_tensor_a/b → set_tail + iterate_all → end。
+**4.** Create the Matmul object (declaring the A/B/C/Bias types). The complete 7-step workflow is: create GlobalTensor → create TPipe → create Matmul object → register_matmul → set_tensor_a/b → set_tail + iterate_all → end.
 
-**5.** `single_core_m` 表示每个核负责的M维度大小（多核切分层级），`base_m` 表示单次mmad计算的M大小（单核迭代层级）。当 M=1000、`single_core_m=64` 时，M方向共有 15 个满块（1000//64=15）和 1 个尾块（尾块大小为 1000 - 15×64 = 40）。
+**5.** `single_core_m` denotes the M-dimension size assigned to each core (multi-core partitioning level), whereas `base_m` denotes the M size of a single `mmad` computation (single-core iteration level). When M=1000 and `single_core_m=64`, there are 15 full tiles along the M direction (1000//64=15) and 1 tail tile (with tail tile size 1000 - 15×64 = 40).

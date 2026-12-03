@@ -23,7 +23,7 @@ struct HcclA5OpResParam {
 };
 
 struct MatmulAllGatherTilingInfo {
-    uint64_t mDim;       // M 维度（每个 rank 计算完整 M × K × N）
+    uint64_t mDim;       // M dimension (each rank computes the full M x K x N)
     uint64_t kDim;
     uint64_t nDim;
     uint64_t aivNum;

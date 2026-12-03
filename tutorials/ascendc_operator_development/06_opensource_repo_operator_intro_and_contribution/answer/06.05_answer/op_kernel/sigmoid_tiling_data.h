@@ -4,6 +4,6 @@
 struct SigmoidTilingData {
     int64_t totalLength;
     int64_t tileNum;
-    // 扩展其他tilling参数
+    // Extend with additional tiling parameters
 };
 #endif

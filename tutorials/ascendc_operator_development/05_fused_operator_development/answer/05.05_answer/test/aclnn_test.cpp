@@ -25,16 +25,16 @@ int32_t main(int32_t argc, char** argv)
     CHECK_ACL(aclrtSetDevice(deviceId));
     CHECK_ACL(aclrtCreateStream(&stream));
 
-    // 定义MatmulSinh的张量形状
+    // Define tensor shapes for MatmulSinh
     int64_t M = 1024;
     int64_t N = 2048;
     int64_t K = 512;
-    const std::vector<int64_t> shape_a = {M, K};    // 输入a形状
-    const std::vector<int64_t> shape_b = {K, N};     // 输入b形状
-    const std::vector<int64_t> shape_bias = {N};       // 输入bias形状
-    const std::vector<int64_t> shape_output = {M, N};// 输出形状
+    const std::vector<int64_t> shape_a = {M, K};    // Shape of input a
+    const std::vector<int64_t> shape_b = {K, N};     // Shape of input b
+    const std::vector<int64_t> shape_bias = {N};       // Shape of input bias
+    const std::vector<int64_t> shape_output = {M, N};// Shape of output
 
-    // 计算各张量元素数量和内存大小
+    // Compute element counts and buffer sizes for each tensor
     const int64_t elementCount_a = shape_a[0] * shape_a[1];
     const int64_t elementCount_b = shape_b[0] * shape_b[1];
     const int64_t elementCount_bias = shape_bias[0];
@@ -45,40 +45,40 @@ int32_t main(int32_t argc, char** argv)
     const size_t bufferSize_bias = elementCount_bias * sizeof(float);
     const size_t bufferSize_output = elementCount_output * sizeof(float);
 
-    // 分配输入a的设备内存并创建张量
+    // Allocate device memory and create tensor for input a
     void* inputADeviceMem = nullptr;
     CHECK_ACL(aclrtMalloc(&inputADeviceMem, bufferSize_a, ACL_MEM_MALLOC_HUGE_FIRST));
     aclTensor* inputA = aclCreateTensor(shape_a.data(), shape_a.size(), ACL_FLOAT, nullptr, 0, ACL_FORMAT_ND,
                                         shape_a.data(), shape_a.size(), inputADeviceMem);
 
-    // 分配输入b的设备内存并创建张量
+    // Allocate device memory and create tensor for input b
     void* inputBDeviceMem = nullptr;
     CHECK_ACL(aclrtMalloc(&inputBDeviceMem, bufferSize_b, ACL_MEM_MALLOC_HUGE_FIRST));
     aclTensor* inputB = aclCreateTensor(shape_b.data(), shape_b.size(), ACL_FLOAT, nullptr, 0, ACL_FORMAT_ND,
                                         shape_b.data(), shape_b.size(), inputBDeviceMem);
 
-    // 分配输入bias的设备内存并创建张量
+    // Allocate device memory and create tensor for input bias
     void* inputBiasDeviceMem = nullptr;
     CHECK_ACL(aclrtMalloc(&inputBiasDeviceMem, bufferSize_bias, ACL_MEM_MALLOC_HUGE_FIRST));
     aclTensor* inputBias = aclCreateTensor(shape_bias.data(), shape_bias.size(), ACL_FLOAT, nullptr, 0, ACL_FORMAT_ND,
                                            shape_bias.data(), shape_bias.size(), inputBiasDeviceMem);
 
-    // 分配输出的设备内存并创建张量
+    // Allocate device memory and create tensor for output
     void* outputDeviceMem = nullptr;
     CHECK_ACL(aclrtMalloc(&outputDeviceMem, bufferSize_output, ACL_MEM_MALLOC_HUGE_FIRST));
     aclTensor* output = aclCreateTensor(shape_output.data(), shape_output.size(), ACL_FLOAT, nullptr, 0, ACL_FORMAT_ND,
                                         shape_output.data(), shape_output.size(), outputDeviceMem);
 
-    // 准备主机测试数据
+    // Prepare host test data
     std::vector<float> inputAHostData(elementCount_a, float(0.125));
     std::vector<float> inputBHostData(elementCount_b, float(0.0625));
     std::vector<float> inputBiasHostData(elementCount_bias, float(0.5));
     std::vector<float> outputHostData(elementCount_output, float(0.0));
     
-    // 计算预期结果：Sinh(0.125*0.0625*512 + 0.5) = 45.003011151991785
+    // Compute expected result: Sinh(0.125*0.0625*512 + 0.5) = 45.003011151991785
     std::vector<float> goldenData(elementCount_output, float(45.003011151991785));
 
-    // 主机数据拷贝到设备
+    // Copy host data to device
     CHECK_ACL(aclrtMemcpy(inputADeviceMem, bufferSize_a, inputAHostData.data(),
                           bufferSize_a, ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(inputBDeviceMem, bufferSize_b, inputBHostData.data(),
@@ -86,26 +86,26 @@ int32_t main(int32_t argc, char** argv)
     CHECK_ACL(aclrtMemcpy(inputBiasDeviceMem, bufferSize_bias, inputBiasHostData.data(),
                           bufferSize_bias, ACL_MEMCPY_HOST_TO_DEVICE));
 
-    // 获取MatmulSinh算子工作空间大小和执行器
+    // Query workspace size and executor for the MatmulSinh operator
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     CHECK_ACL(aclnnMatmulSinhGetWorkspaceSize(inputA, inputB, inputBias, output, &workspaceSize, &executor));
 
-    // 分配工作空间内存
+    // Allocate workspace memory
     void* workspaceDeviceMem = nullptr;
     if (workspaceSize > 0) {
         CHECK_ACL(aclrtMalloc(&workspaceDeviceMem, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST));
     }
 
-    // 执行MatmulSinh算子
+    // Execute the MatmulSinh operator
     CHECK_ACL(aclnnMatmulSinh(workspaceDeviceMem, workspaceSize, executor, stream));
     CHECK_ACL(aclrtSynchronizeStream(stream));
 
-    // 设备结果拷贝回主机
+    // Copy device output back to host
     CHECK_ACL(aclrtMemcpy(outputHostData.data(), bufferSize_output, outputDeviceMem,
                           bufferSize_output, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    // 打印结果并验证
+    // Print results and verify
     printf("result is:\n");
     const int64_t previewCount = std::min<int64_t>(elementCount_output, 10);
     for (int64_t i = 0; i < previewCount; i++) { 
@@ -113,7 +113,7 @@ int32_t main(int32_t argc, char** argv)
     }
     printf("\ntest %s\n", std::equal(outputHostData.begin(), outputHostData.end(), goldenData.begin()) ? "pass" : "failed");
 
-    // 释放资源
+    // Release resources
     aclDestroyTensor(inputA);
     aclDestroyTensor(inputB);
     aclDestroyTensor(inputBias);

@@ -11,7 +11,7 @@ namespace optiling {
 
 struct SigmoidCompileInfo {};
 
-// tiling 分发入口
+// Tiling dispatch entry point
 static ge::graphStatus SigmoidTilingFunc(gert::TilingContext* context)
 {
     uint32_t totalLength = context->GetInputShape(0)->GetOriginShape().GetShapeSize();
@@ -40,10 +40,10 @@ static ge::graphStatus SigmoidTilingFunc(gert::TilingContext* context)
 
 static ge::graphStatus TilingParseForSigmoid([[maybe_unused]] gert::TilingParseContext* context)
 {   
-    // AscendC 算子可以直接返回SUCCESS提升性能，硬件信息可在运行时获取
+    // Ascend C operators can directly return SUCCESS for better performance; hardware info can be obtained at runtime
     return ge::GRAPH_SUCCESS;
 }
 
-// tiling注册入口.
+// Tiling registration entry point.
 IMPL_OP_OPTILING(Sigmoid).Tiling(SigmoidTilingFunc).TilingParse<SigmoidCompileInfo>(TilingParseForSigmoid);
 } // namespace optiling

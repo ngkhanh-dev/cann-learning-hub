@@ -1,12 +1,12 @@
-==================== 第 1 题（单选） ====================
-答案：B
-解析：Tiling两级切分中，每个核分到的数据长度记为BLOCK_LENGTH = TOTAL_LENGTH ÷ 核数；TILE_LENGTH是核内每次搬入UB计算的小块长度。
-==================== 第 2 题（单选） ====================
-答案：B
-解析：受UB物理限制，UB上的数据存储空间必须保持32字节对齐；输入长度不是32字节整数倍时需向上对齐，Tiling计算以32字节为最小单位。
-==================== 第 3 题（单选） ====================
-答案：B
-解析：双缓冲需要两块缓冲区同时驻留UB，因此核内每块Tile长度要再除以BUFFER_NUM，UB按tile_length * BUFFER_NUM申请空间。
-==================== 第 4 题（单选） ====================
-答案：D
-解析：D错误。多核切分应追求负载均衡（把计算均匀分配到各核），而非让每核数据越少越好；同时还应尽量占满UB以减少搬运次数。A、B、C均为正确的切分原则。
+==================== Question 1 (Single Choice) ====================
+Answer: B
+Explanation: In two-level tiling, the data length assigned to each core is denoted as BLOCK_LENGTH = TOTAL_LENGTH ÷ number of cores; TILE_LENGTH is the size of each small tile moved into the UB for computation within a core.
+==================== Question 2 (Single Choice) ====================
+Answer: B
+Explanation: Constrained by the physical architecture of the UB, data storage space in the UB must maintain 32-byte alignment. When the input length is not an integer multiple of 32 bytes, it must be rounded up to align to 32 bytes, and tiling calculations use 32 bytes as the minimum unit.
+==================== Question 3 (Single Choice) ====================
+Answer: B
+Explanation: Double buffering requires two buffers to reside in the UB simultaneously, so the per-tile length inside the core must be further divided by BUFFER_NUM, and UB space is allocated according to tile_length * BUFFER_NUM.
+==================== Question 4 (Single Choice) ====================
+Answer: D
+Explanation: D is incorrect. Multi-core partitioning should pursue load balancing (distributing computation evenly across cores) rather than minimizing the data per core; meanwhile, the UB should be utilized as fully as possible to reduce the number of data transfers. A, B, and C are all valid partitioning principles.

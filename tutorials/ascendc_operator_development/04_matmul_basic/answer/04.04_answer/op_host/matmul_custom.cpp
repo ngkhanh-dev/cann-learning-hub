@@ -11,13 +11,13 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 {
     auto ascendcPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     int32_t M = 1024;
-    int32_t N = 640;      // B的列数
-    int32_t K = 256;      // A的列数 / B的行数
+    int32_t N = 640;      // Number of columns in B
+    int32_t K = 256;      // Number of columns in A / rows in B
     int32_t baseM = 128;
     int32_t baseN = 128;
     
     MultiCoreMatmulTiling cubeTiling(ascendcPlatform);
-    cubeTiling.SetDim(2);   // 使用2个核并行计算
+    cubeTiling.SetDim(2);   // Use 2 cores for parallel computation
     
     cubeTiling.SetAType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_INT8);
     cubeTiling.SetBType(TPosition::GM, CubeFormat::ND, matmul_tiling::DataType::DT_INT8);
@@ -32,11 +32,11 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     cubeTiling.SetBufferSpace(-1, -1, -1);
     MatmulCustomTilingData tiling;
     if (cubeTiling.GetTiling(tiling.cubeTilingData) == -1) {
-        return ge::GRAPH_FAILED;   // Tiling生成失败
+        return ge::GRAPH_FAILED;   // Tiling generation failed
     }
     uint64_t localMemSize;
     ascendcPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, localMemSize);
-    tiling.set_localMemSize(localMemSize);   // 存入Tiling数据，供核函数分配工作空间
+    tiling.set_localMemSize(localMemSize);   // Store in tiling data for kernel workspace allocation
     if (ascendcPlatform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND310P) {
         context->SetBlockDim(2);
         context->SetTilingKey(2);

@@ -60,7 +60,7 @@ private:
         Sub(zLocal, xLocal, zLocal, this->tileLength);
         Muls(zLocal, zLocal, (float)0.5, this->tileLength);
         outQueueZ.EnQue<float>(zLocal);
-        inQueueX.FreeTensor(xLocal); // 仅释放xLocal
+        inQueueX.FreeTensor(xLocal); // Only free xLocal
     }
     __aicore__ inline void CopyOut(int32_t progress)
     {
@@ -84,7 +84,7 @@ __global__ __aicore__ void sinh_custom(GM_ADDR x, GM_ADDR z, SinhCustomTilingDat
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     KernelSinh op;
-    op.Init(x, z, tiling.totalLength, tiling.tileNum); // 仅传入x和z
+    op.Init(x, z, tiling.totalLength, tiling.tileNum); // Only pass in x and z
     op.Process();
 }
 

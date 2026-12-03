@@ -11,7 +11,7 @@ namespace optiling {
 
 struct SubCustomCompileInfo {};
 
-// tiling 分发入口
+// Tiling dispatch entry point
 static ge::graphStatus SubCustomTilingFunc(gert::TilingContext* context)
 {
     uint32_t totalLength = context->GetInputShape(0)->GetOriginShape().GetShapeSize();
@@ -26,10 +26,10 @@ static ge::graphStatus SubCustomTilingFunc(gert::TilingContext* context)
 
 static ge::graphStatus TilingParseForSubCustom([[maybe_unused]] gert::TilingParseContext* context)
 {   
-    // AscendC 算子可以直接返回SUCCESS提升性能，硬件信息可在运行时获取
+    // Ascend C operators can directly return SUCCESS to improve performance; hardware info can be obtained at runtime
     return ge::GRAPH_SUCCESS;
 }
 
-// tiling注册入口.
+// Tiling registration entry point.
 IMPL_OP_OPTILING(SubCustom).Tiling(SubCustomTilingFunc).TilingParse<SubCustomCompileInfo>(TilingParseForSubCustom);
 } // namespace optiling

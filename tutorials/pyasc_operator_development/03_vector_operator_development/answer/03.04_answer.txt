@@ -1,15 +1,15 @@
-==================== 第 1 题（单选） ====================
-答案：B
-解析：算子分析（设计）阶段要明确数学表达式与计算逻辑、输入输出的数量与规格（shape/data type/format）、核函数名称与参数，并确定所需的pyasc接口，产出设计规格表。
-==================== 第 2 题（单选） ====================
-答案：B
-解析：`TPipe.init_buffer`为队列分配片上缓冲区；enque/deque是入队出队，data_copy是数据搬运。
-==================== 第 3 题（单选） ====================
-答案：B
-解析：框架自动管理双缓冲与流水同步，开发者无需手写set_flag/wait_flag同步事件。
-==================== 第 4 题（单选） ====================
-答案：B
-解析：输出队列创建在`asc.TPosition.VECOUT`，输入队列在VECIN。
-==================== 第 5 题（单选） ====================
-答案：C
-解析：Add与ReLU的CopyIn/CopyOut一致，只需把Compute中的asc.add换成单目的asc.relu。
+==================== Question 1 (Single Choice) ====================
+Answer: B
+Explanation: The operator analysis (design) stage defines the mathematical expression and computation logic, the number and specifications of inputs/outputs (shape/data type/format), the kernel function name and parameters, and the required pyasc APIs, producing a design specification table.
+==================== Question 2 (Single Choice) ====================
+Answer: B
+Explanation: `TPipe.init_buffer` allocates on-chip buffers for queues; `enque`/`deque` handle enqueuing and dequeuing, and `data_copy` performs data movement.
+==================== Question 3 (Single Choice) ====================
+Answer: B
+Explanation: The framework automatically manages double buffering and pipeline synchronization, so developers do not need to manually write `set_flag`/`wait_flag` synchronization events.
+==================== Question 4 (Single Choice) ====================
+Answer: B
+Explanation: Output queues are created at `asc.TPosition.VECOUT`, whereas input queues are created at `VECIN`.
+==================== Question 5 (Single Choice) ====================
+Answer: C
+Explanation: CopyIn and CopyOut are identical for Add and ReLU; you only need to replace `asc.add` in Compute with the unary `asc.relu`.

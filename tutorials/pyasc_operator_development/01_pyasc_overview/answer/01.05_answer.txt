@@ -1,85 +1,85 @@
-==================== Step 1：环境自检 ====================
+==================== Step 1: Environment Self-Check ====================
 
-参考实现（命令与 PyAsc 官方文档保持一致）：
+Reference implementation (commands match the official PyAsc documentation):
 
-# 1. 检查 NPU 驱动（参考《pyasc 快速开始》——开发环境验证）
+# 1. Check the NPU driver (see "PyAsc Quick Start" -- Development Environment Verification)
 !npu-smi info
 
-# 2. 检查 CANN toolkit 与 CANN ops 安装信息
+# 2. Check CANN toolkit and CANN ops installation info
 !cat /usr/local/Ascend/cann/$(uname -m)-linux/ascend_toolkit_install.info
 !cat /usr/local/Ascend/cann/$(uname -m)-linux/ascend_ops_install.info
 
-# 3. 检查 ASCEND_HOME_PATH
+# 3. Check ASCEND_HOME_PATH
 import os
 print('ASCEND_HOME_PATH:', os.environ.get('ASCEND_HOME_PATH', '[NOT SET]'))
 
 
-预期输出（示例）：
+Expected output (example):
 
-- npu-smi info 正常返回 NPU 设备表。
-- ascend_toolkit_install.info 与 ascend_ops_install.info 输出 version、arch 等字段。
-- ASCEND_HOME_PATH 指向 /usr/local/Ascend/cann/latest 之类的绝对路径，而不是 [NOT SET]。
+- `npu-smi info` returns the NPU device table normally.
+- `ascend_toolkit_install.info` and `ascend_ops_install.info` output fields such as `version` and `arch`.
+- `ASCEND_HOME_PATH` points to an absolute path such as `/usr/local/Ascend/cann/latest`, rather than `[NOT SET]`.
 
 
-==================== Step 2：安装 PyAsc 并验证 ====================
+==================== Step 2: Install and Verify PyAsc ====================
 
-参考实现：
+Reference implementation:
 
-# 1. pip 快速安装（命令与 PyAsc 官方 quick_start.md 一致）
+# 1. Quick installation via pip (consistent with the official PyAsc quick_start.md)
 !pip install pyasc
 
-# 2. 验证 PyAsc 是否已安装（参考《pyasc 快速开始》——安装验证）
+# 2. Verify that PyAsc is installed (see "PyAsc Quick Start" -- Installation Verification)
 !pip3 list | grep -w "pyasc"
 
 
-预期输出：
+Expected output:
 
-- 安装过程结束后看到 "Successfully installed pyasc-<版本号>"。
-- pip3 list 输出包含 "pyasc <版本号>"。
+- After installation completes, you should see `"Successfully installed pyasc-<version>"`.
+- `pip3 list` output contains `"pyasc <version>"`.
 
 
-==================== Step 3：在运行环境中配置 CANN 环境变量 ====================
+==================== Step 3: Configure CANN Environment Variables in the Runtime Environment ====================
 
-完整命令（与 PyAsc 官方 quick_start.md 原文一致）：
+Full command (identical to the official PyAsc quick_start.md):
 
-# source CANN 环境变量
+# Source CANN environment variables
 source /usr/local/Ascend/cann/set_env.sh
 
 
-==================== Step 4：跑通 01_add 样例 ====================
+==================== Step 4: Run the 01_add Sample ====================
 
-参考实现：
+Reference implementation:
 
 !python3 ./src/tutorials/01_add/add.py -r NPU
 
-预期输出（末尾两行）：
+Expected output (last two lines):
 
 INFO:root:[INFO] start process sample add.
 INFO:root:[INFO] Sample add run success.
 
 
-==================== Step 5：跑通 02_add_framework 样例 ====================
+==================== Step 5: Run the 02_add_framework Sample ====================
 
-参考实现：
+Reference implementation:
 
 !python3 ./src/tutorials/02_add_framework/add_framework.py -r NPU
 
-预期输出（末尾两行）：
+Expected output (last two lines):
 
 INFO:root:[INFO] start process sample add_framework.
 INFO:root:[INFO] Sample add_framework run success.
 
 
-==================== 常见问题排查 ====================
+==================== Troubleshooting Common Issues ====================
 
-[问题 1] ASCEND_HOME_PATH 显示 [NOT SET]
-原因  ：未在运行环境中执行 source set_env.sh。
-处理  ：source /usr/local/Ascend/cann/set_env.sh（路径以实际安装为准）。
+[Issue 1] ASCEND_HOME_PATH shows [NOT SET]
+Cause  : `source set_env.sh` was not executed in the runtime environment.
+Action : Run `source /usr/local/Ascend/cann/set_env.sh` (adjust the path to match your actual installation).
 
-[问题 2] pip3 list 中找不到 pyasc
-原因  ：PyAsc 未安装或 pip install 未执行成功。
-处理  ：重新执行 pip install pyasc，并查看安装日志中的错误信息。
+[Issue 2] `pyasc` is not found in `pip3 list`
+Cause  : PyAsc is not installed or `pip install` did not succeed.
+Action : Re-run `pip install pyasc` and inspect the error messages in the installation log.
 
-[问题 3] NPU 模式下手动指定 -v 导致报错
-原因  ：NPU 上板模式会自动匹配当前设备的 SOC 版本，手动写死的 -v 取值与实际硬件不符时反而会报错。
-处理  ：NPU 模式下省略 -v，只传 -r NPU 即可。仅 Model 仿真模式才需要 -v，其取值可在 NPU 主机执行 npu-smi info，在 Name 字段前加 Ascend 前缀获得。
+[Issue 3] Manually specifying `-v` in NPU mode causes an error
+Cause  : NPU on-device mode automatically matches the SoC version of the current device; hardcoding a `-v` value that does not match the actual hardware causes an error.
+Action : Omit `-v` in NPU mode and pass only `-r NPU`. Only `Model` simulator mode requires `-v`, whose value can be obtained by running `npu-smi info` on the NPU host and prepending `Ascend` to the `Name` field.

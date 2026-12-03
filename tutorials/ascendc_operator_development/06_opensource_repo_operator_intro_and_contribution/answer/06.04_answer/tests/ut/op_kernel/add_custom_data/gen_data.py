@@ -13,6 +13,6 @@ def gen_golden_data_simple():
 
 
 if __name__ == "__main__":
-    # 清理bin文件
+    # Clean up .bin files
     os.system("rm -rf *.bin")
     gen_golden_data_simple()

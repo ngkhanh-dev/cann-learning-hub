@@ -18,7 +18,7 @@ static ge::graphStatus InferShapeSubCustom(gert::InferShapeContext* context)
     gert::Shape* yShape = context->GetOutputShape(IDX_0);
     OP_CHECK_NULL_WITH_CONTEXT(context, yShape);
 
-    // 填充输出shape大小
+    // Populate output shape dimensions
     auto xShapeSize = xShape->GetDimNum();
     yShape->SetDimNum(xShapeSize);
     for (size_t i = 0; i < xShapeSize; i++) {

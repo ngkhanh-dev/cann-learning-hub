@@ -108,7 +108,7 @@ def matmul_mmad_custom(backend: config.Backend, platform: config.Platform):
 
     golden = torch.matmul(a.to(torch.float32), b.to(torch.float32))
     assert torch.allclose(c, golden, rtol=1e-3, atol=1e-3)
-    logging.info(f"[INFO] 基础mmad验证通过! M={M_DIM}, N={N_DIM}, K={K_DIM}, K_BLOCK={K_BLOCK}, K_ITER={K_ITER}")
+    logging.info(f"[INFO] Basic mmad verification passed! M={M_DIM}, N={N_DIM}, K={K_DIM}, K_BLOCK={K_BLOCK}, K_ITER={K_ITER}")
 
 
 if __name__ == "__main__":

@@ -1,59 +1,59 @@
-# 手动插入同步流水的Add算子样例
+# Add Operator Sample with Manually Inserted Pipeline Synchronization
 
-## 概述
+## Overview
 
-本样例基于Ascend C Python工程，介绍了手动插入同步流水的Add算子实现。
+Based on an Ascend C Python project, this sample demonstrates an Add operator implementation with manually inserted pipeline synchronization.
 
-## 支持的AI处理器
+## Supported AI Processors
 - Ascend 910C
 - Ascend 910B
 
-## 样例实现
+## Sample Implementation
 
-- 样例规格
+- Sample Specifications
 
   <table>
-  <tr><td rowspan="1" align="center">算子类型(OpType)</td><td colspan="5" align="center">Add</td></tr>
+  <tr><td rowspan="1" align="center">Operator Type (OpType)</td><td colspan="5" align="center">Add</td></tr>
   </tr>
-  <tr><td rowspan="3" align="center">算子输入</td><td align="center">name</td><td align="center">shape</td><td align="center">data type</td><td align="center">format</td></tr>
+  <tr><td rowspan="3" align="center">Operator Inputs</td><td align="center">name</td><td align="center">shape</td><td align="center">data type</td><td align="center">format</td></tr>
   <tr><td align="center">x</td><td align="center">\</td><td align="center">float</td><td align="center">ND</td></tr>
   <tr><td align="center">y</td><td align="center">\</td><td align="center">float</td><td align="center">ND</td></tr>
   </tr>
   </tr>
-  <tr><td rowspan="1" align="center">算子输出</td><td align="center">z</td><td align="center">\</td><td align="center">float</td><td align="center">ND</td></tr>
+  <tr><td rowspan="1" align="center">Operator Output</td><td align="center">z</td><td align="center">\</td><td align="center">float</td><td align="center">ND</td></tr>
   </table>
 
-- 算子实现
+- Operator Implementation
 
-  本样例实现的是[8, 2048]的Add算子，计算过程中的流水同步通过手动插入实现。
-  - kernel实现
+  This sample implements an Add operator of shape `[8, 2048]`, where pipeline synchronization during computation is inserted manually.
+  - Kernel Implementation
 
-    Add算子的实现流程：
+    Execution flow of the Add operator:
 
-    （1）将Global Memory上的输入Tensor x_gm和y_gm搬运到Local Memory，分别存储在x_local、y_local，其中x_local、y_local直接通过定义LocalTensor变量获得。
+    (1) Transfer the input tensors `x_gm` and `y_gm` from Global Memory to Local Memory and store them in `x_local` and `y_local`, respectively, where `x_local` and `y_local` are obtained directly by defining `LocalTensor` variables.
 
-    （2）调用set_flag/wait_flag接口插入MTE2_V同步事件，保证加法计算前，所有输入数据已搬入。然后对x_local、y_local执行加法操作，计算结果存储在z_local中。
+    (2) Call the `set_flag`/`wait_flag` interfaces to insert an `MTE2_V` synchronization event, ensuring all input data have been moved in before the addition computation. Then perform element-wise addition on `x_local` and `y_local`, storing the result in `z_local`.
 
-    （3）调用set_flag/wait_flag接口插入V_MTE3同步事件，保证计算结果搬出前，加法运算已完成。然后将输出数据从z_local搬运至Global Memory上的输出Tensor z_gm中。
+    (3) Call the `set_flag`/`wait_flag` interfaces to insert a `V_MTE3` synchronization event, ensuring the addition computation has completed before moving out the result. Then transfer the output data from `z_local` to the output tensor `z_gm` in Global Memory.
 
-  - tiling实现
+  - Tiling Implementation
 
-    本示例算子使用了2个tiling参数：total_length、TILE_NUM。total_length是指需要计算的数据量大小，TILE_NUM是指每个核上总计算数据分块个数。比如，total_length这个参数传递到kernel侧后，可以通过除以参与计算的核数，得到每个核上的计算量，这样就完成了多核数据的切分。
+    This sample operator uses two tiling parameters: `total_length` and `TILE_NUM`. `total_length` denotes the total number of elements to be computed, and `TILE_NUM` denotes the number of data tiles on each core. For example, once `total_length` is passed to the kernel side, dividing it by the number of participating cores yields the workload per core, thereby completing multi-core data partitioning.
 
-## 编译执行
-环境配置请参考[开发环境与样例运行](../../../01.04_environment_and_installation.ipynb)章节。完成环境配置后，从 `cann-learning-hub` 仓库根目录执行如下命令进行功能验证。
+## Build and Execution
+For environment setup, refer to the [Development Environment and Sample Execution](../../../01.04_environment_and_installation.ipynb) chapter. After configuring the environment, run the following commands from the `cann-learning-hub` repository root to verify functionality.
 ```
 cd tutorials/pyasc_operator_development/01_pyasc_overview/src/tutorials/01_add
 python3 add.py -r [RUN_MODE] -v [SOC_VERSION]
 ```
-其中脚本参数说明如下：
-- RUN_MODE：编译执行方式，可选择NPU仿真，NPU上板，对应参数分别为[Model/NPU]。
-- SOC_VERSION：昇腾AI处理器型号，如果无法确定具体的[SOC_VERSION]，则在安装昇腾AI处理器的服务器执行npu-smi info命令进行查询，在查询到的“Name”前增加Ascend信息，例如“Name”对应取值为xxxyy，实际配置的[SOC_VERSION]值为Ascendxxxyy。
+Script arguments:
+- `RUN_MODE`: Compilation and execution mode; supports NPU simulator or NPU on-device execution, corresponding to `[Model/NPU]`.
+- `SOC_VERSION`: Ascend AI processor model. If you are unsure of the exact `[SOC_VERSION]`, run `npu-smi info` on the server equipped with the Ascend AI processor and prepend `Ascend` to the `Name` field—for example, if `Name` is `xxxyy`, set `[SOC_VERSION]` to `Ascendxxxyy`.
 
-示例如下，Ascendxxxyy请替换为实际的AI处理器型号。
+Example (replace `Ascendxxxyy` with the actual AI processor model):
 ```
 python3 add.py -r Model -v Ascendxxxyy
 ```
-用例执行完成，打屏信息出现“Sample add run success.”，说明样例执行成功。
+When execution completes and `"Sample add run success."` appears in the console output, the sample has succeeded.
 
-注：torch_npu尚不支持Python 3.12，因此该用例在Python 3.12环境上无法执行NPU模式。
+Note: `torch_npu` does not yet support Python 3.12, so this sample cannot run in NPU mode in a Python 3.12 environment.

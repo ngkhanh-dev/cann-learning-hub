@@ -1,12 +1,12 @@
-# 第1章 MC2基础融合算子开发
+# Chapter 1: MC2 Basic Fused Operator Development
 
-## 章节概述
-本章主要讲解Ascend C MC2融合算子的核心概念、设计思路与开发方法，围绕Matmul+MTE通信典型算子的开发流程展开详细拆解，助力开发者精准掌握MC2融合算子开发的核心要点与实操技巧。
+## Chapter Overview
+This chapter introduces the core concepts, design principles, and development methods of Ascend C MC2 fused operators. Through a detailed walkthrough of the development workflow for a representative Matmul + MTE communication operator, it helps developers accurately master the key principles and practical techniques of MC2 fused operator development.
 
-## 在线体验
-| Notebook | Link | 状态 |
+## Online Experience
+| Notebook | Link | Status |
 |--|--|--|
-| 1.1 章节介绍 | 在线体验建设中 | ✅ 已发布 |
-| 1.2 MC2融合算子概念介绍 | 在线体验建设中 | ✅ 已发布 |
-| 1.3 MC2融合算子开发流程讲解 | 在线体验建设中 | ✅ 已发布 |
-| 1.4 章节实践 | 在线体验建设中 | ✅ 已发布 |
+| 1.1 Chapter Introduction | Online experience under construction | ✅ Published |
+| 1.2 MC2 Fused Operator Concept Introduction | Online experience under construction | ✅ Published |
+| 1.3 MC2 Fused Operator Development Walkthrough | Online experience under construction | ✅ Published |
+| 1.4 Chapter Practice | Online experience under construction | ✅ Published |

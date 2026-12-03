@@ -3,17 +3,17 @@
 
 #include "ascendc/host_api/tiling/template_argument.h"
 
-/* Mode场景定义 */
+/* Mode scenario definitions */
 #define ELEMENTWISE_TPL_SCH_MODE_0 0
 #define ELEMENTWISE_TPL_SCH_MODE_1 1
-/* 继续定义其他Mode场景... */
+/* Define additional Mode scenarios as needed... */
 
-/* 模板参数 */
+/* Template parameters */
 ASCENDC_TPL_ARGS_DECL(
     Sigmoid,
     ASCENDC_TPL_UINT_DECL(schMode, 1, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1));
 
-/* 模板参数组合 */
+/* Template parameter combinations */
 ASCENDC_TPL_SEL(ASCENDC_TPL_ARGS_SEL(
     ASCENDC_TPL_UINT_SEL(schMode, ASCENDC_TPL_UI_LIST, ELEMENTWISE_TPL_SCH_MODE_0, ELEMENTWISE_TPL_SCH_MODE_1)));
 

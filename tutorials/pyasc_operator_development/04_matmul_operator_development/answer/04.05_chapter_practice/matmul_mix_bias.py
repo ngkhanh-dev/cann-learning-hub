@@ -117,7 +117,7 @@ def matmul_mix_bias_custom(backend: config.Backend, platform: config.Platform):
     matmul_mix_bias_kernel[USE_CORE_NUM // 2, rt.current_stream()](a, b, c, bias, tiling, workspace)
 
     assert torch.allclose(c, golden, rtol=1e-3, atol=1e-3)
-    logging.info(f"[INFO] MIX+Bias验证通过! M={M_DIM}, N={N_DIM}, K={K_DIM}")
+    logging.info(f"[INFO] MIX+Bias verification passed! M={M_DIM}, N={N_DIM}, K={K_DIM}")
 
 
 if __name__ == "__main__":

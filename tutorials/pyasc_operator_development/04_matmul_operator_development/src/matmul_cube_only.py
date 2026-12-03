@@ -134,7 +134,7 @@ def matmul_cube_only_custom(backend: config.Backend, platform: config.Platform):
     tiling = generate_tiling(m, n, k)
     c = matmul_cube_only_launch(a, b, bias, tiling, device)
     assert torch.allclose(c, golden, rtol=1e-3, atol=1e-3)
-    logging.info(f"[INFO] Cube Only模式验证通过! M={m}, N={n}, K={k}, 核数={USE_CORE_NUM}, Bias={ENABLE_BIAS}")
+    logging.info(f"[INFO] Cube Only mode verification passed! M={m}, N={n}, K={k}, cores={USE_CORE_NUM}, Bias={ENABLE_BIAS}")
 
 
 if __name__ == "__main__":

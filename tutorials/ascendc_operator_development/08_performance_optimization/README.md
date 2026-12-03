@@ -1,13 +1,13 @@
-# 第8章 Ascend C算子性能优化
+# Chapter 8: Ascend C Operator Performance Optimization
 
-## 章节概述
-本章重点讲解Ascend C算子性能分析与优化方法，包含 Profiling 工具使用、仿真分析、性能瓶颈定位与典型优化案例，帮助开发者将算子调优至最佳性能。
+## Chapter Overview
+This chapter focuses on performance analysis and optimization methods for Ascend C operators, covering profiling tool usage, simulation analysis, performance bottleneck identification, and typical optimization case studies to help developers tune operators to optimal performance.
 
-## 在线体验
-| Notebook | Link | 状态 |
+## Try Online
+| Notebook | Link | Status |
 |--|--|--|
-| 8.1 章节介绍 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.01_chapter_intro.ipynb) | ✅ 已发布 |
-| 8.2 msProf工具使用技巧 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.02_profiling_tool_usage.ipynb) | ✅ 已发布 |
-| 8.3 仿真分析 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.03_simulation_analysis.ipynb) | ✅ 已发布 |
-| 8.4 Ascend C算子性能优化典型示例 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.04_ascendc_op_perf_optimization_demo.ipynb) | ✅ 已发布 |
-| 8.5 章节实践 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.05_chapter_practice.ipynb) | ✅ 已发布 |
+| 8.1 Chapter Introduction | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.01_chapter_intro.ipynb) | ✅ Published |
+| 8.2 msProf Tool Usage Tips | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.02_profiling_tool_usage.ipynb) | ✅ Published |
+| 8.3 Simulation Analysis | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.03_simulation_analysis.ipynb) | ✅ Published |
+| 8.4 Typical Ascend C Operator Performance Optimization Examples | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.04_ascendc_op_perf_optimization_demo.ipynb) | ✅ Published |
+| 8.5 Chapter Practice | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ascendc_operator_development&scanFilePath=tutorials/ascendc_operator_development/08_performance_optimization/08.05_chapter_practice.ipynb) | ✅ Published |

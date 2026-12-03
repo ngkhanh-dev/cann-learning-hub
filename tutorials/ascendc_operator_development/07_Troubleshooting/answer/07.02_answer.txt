@@ -3,7 +3,7 @@
         AscendC::LocalTensor<half> xLocal = inQueueX.DeQue<half>();
         AscendC::LocalTensor<half> yLocal = inQueueY.DeQue<half>();
         AscendC::LocalTensor<half> zLocal = outQueueZ.AllocTensor<half>();
-        // 添加打印调试信息
+        // Add debug print information
         if (progress == 0) {
             AscendC::printf("[Block-%ld]:xLocal.size is: %d, yLocal.size is: %d, TILE_LENGTH is: %d\n",\
                             AscendC::GetBlockIdx(),xLocal.GetSize(),yLocal.GetSize(),TILE_LENGTH);

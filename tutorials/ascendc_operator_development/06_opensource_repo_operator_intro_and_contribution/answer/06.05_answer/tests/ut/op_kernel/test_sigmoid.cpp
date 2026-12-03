@@ -74,7 +74,7 @@ TEST_F(SigmoidTest, test_case_0)
     fileName = "./sigmoid_data/output.bin";
     WriteFile(fileName, y, yByteSize);
 
-    // 释放资源
+    // Release resources
     AscendC::GmFree(x);
     AscendC::GmFree(y);
     AscendC::GmFree(workspace);

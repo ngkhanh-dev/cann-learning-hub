@@ -1,8 +1,8 @@
 ---
-1. 答案：B。解析：asc.printf中换行符需以转义形式书写，Python源码中写作\\n（字符串中的字面反斜杠+n两个字符），编译后在Device侧输出为换行；直接写\n会被Python解释为换行字符而非转义序列。
-2. 答案：C。解析：第二个参数是desc_id，用于标识不同打印点，便于在混合多处dump_tensor的输出中区分数据来源；打印元素数是第三个参数dump_size。
-3. 答案：A。解析：切分越界属于"执行到哪、变量值是多少"的问题，printf打印offset/block_idx最先收敛假设；dump_tensor用于核对数据内容，msprof面向性能而非功能。
-4. 实践题参考：在Compute阶段asc.add之后插入
+1. Answer: B. Explanation: Newline characters in `asc.printf` must be written in escaped form—`\\n` in Python source code (the two literal characters backslash + `n` inside the string)—so that after compilation they are emitted as a newline on the Device side. Writing `\n` directly is interpreted by Python as a literal newline character rather than an escape sequence.
+2. Answer: C. Explanation: The second parameter is `desc_id`, which identifies different dump sites so you can distinguish data sources when outputs from multiple `dump_tensor` calls are interleaved. The number of elements to print is the third parameter, `dump_size`.
+3. Answer: A. Explanation: Out-of-bounds tiling is a question of execution flow and runtime variable values; printing `offset`/`block_idx` with `printf` is the fastest way to narrow down hypotheses. `dump_tensor` is used to inspect tensor data contents, whereas `msprof` targets performance rather than functional correctness.
+4. Practice Exercise Reference: Insert the following right after `asc.add` in the Compute stage:
    if asc.get_block_idx() == 0 and i == 0:
        asc.dump_tensor(z_local[buf_id * tile_length:], 2, 32)
-   运行后desc=2的输出应等于对应x_local+y_local（同为block 0首拍的desc=0/1数据之和），若不等则计算或搬运有误。
+   After execution, the output for `desc=2` should equal the corresponding `x_local + y_local` (the element-wise sum of the `desc=0/1` data from the first iteration of block 0); any mismatch indicates an error in computation or data movement.

@@ -119,7 +119,7 @@ def matmul_mix_custom(backend: config.Backend, platform: config.Platform):
     tiling = generate_tiling(m, n, k)
     c = matmul_mix_launch(a, b, tiling, device)
     assert torch.allclose(c, golden, rtol=1e-3, atol=1e-3)
-    logging.info(f"[INFO] MIX模式验证通过! M={m}, N={n}, K={k}, 核数={USE_CORE_NUM}")
+    logging.info(f"[INFO] MIX mode verification passed! M={m}, N={n}, K={k}, cores={USE_CORE_NUM}")
 
 
 if __name__ == "__main__":

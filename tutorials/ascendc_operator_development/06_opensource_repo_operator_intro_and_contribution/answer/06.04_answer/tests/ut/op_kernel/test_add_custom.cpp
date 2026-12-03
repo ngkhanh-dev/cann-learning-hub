@@ -74,7 +74,7 @@ TEST_F(AddCustomKernelTest, test_case_0)
     std::string outFile = "./add_custom_data/output.bin";
     WriteFile(outFile, z, zByteSize);
 
-    // 释放资源
+    // Release resources
     AscendC::GmFree(x);
     AscendC::GmFree(y);
     AscendC::GmFree(z);

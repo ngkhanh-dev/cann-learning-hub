@@ -5,7 +5,7 @@
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# 本文件为第六章功能调试教学载体：多核切分偏移错误（故意埋bug，勿用于生产）
+# Teaching example for Chapter 6 functional debugging: multi-core tiling offset bug (intentionally buggy; do not use in production)
 
 import logging
 import argparse
@@ -31,7 +31,7 @@ logging.basicConfig(level=logging.INFO)
 def vadd_kernel(x: asc.GlobalAddress, y: asc.GlobalAddress, z: asc.GlobalAddress, block_length: int):
 
     tile_length = block_length // TILE_NUM // BUFFER_NUM
-    offset = asc.get_block_idx() * tile_length  # BUG: 误用tile_length，应为block_length
+    offset = asc.get_block_idx() * tile_length  # BUG: mistakenly used tile_length instead of block_length
     x_gm = asc.GlobalTensor()
     y_gm = asc.GlobalTensor()
     z_gm = asc.GlobalTensor()
@@ -74,15 +74,16 @@ def vadd_launch(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     z = torch.zeros_like(x)
 
     total_length = z.numel()
-    # 本样例采用固定等分切分（每核 block_length、每核内 TILE_NUM * BUFFER_NUM 个等长 tile），
-    # 不含尾块边界处理，因此要求 total_length 能被 USE_CORE_NUM * TILE_NUM * BUFFER_NUM 整除，
-    # 否则会出现最后一核越界访问或余数数据漏算。处理任意长度需额外实现尾块的有效长度与边界处理。
+    # This example uses fixed equal partitioning (block_length per core, TILE_NUM * BUFFER_NUM equal-length tiles per core)
+    # without tail-block boundary handling; therefore, total_length must be divisible by USE_CORE_NUM * TILE_NUM * BUFFER_NUM,
+    # otherwise the last core will perform out-of-bounds accesses or drop remainder elements. Supporting arbitrary lengths requires
+    # additional tail-block effective-length and boundary handling.
     align = USE_CORE_NUM * TILE_NUM * BUFFER_NUM
     if total_length % align != 0:
         raise ValueError(
-            f"total_length({total_length}) 必须能被 USE_CORE_NUM * TILE_NUM * BUFFER_NUM"
-            f"({USE_CORE_NUM} * {TILE_NUM} * {BUFFER_NUM} = {align}) 整除，"
-            f"本样例暂不支持非整除长度的尾块处理。"
+            f"total_length({total_length}) must be divisible by USE_CORE_NUM * TILE_NUM * BUFFER_NUM "
+            f"({USE_CORE_NUM} * {TILE_NUM} * {BUFFER_NUM} = {align}); "
+            f"tail-block handling for non-divisible lengths is not supported in this example."
         )
     block_length = total_length // USE_CORE_NUM
 

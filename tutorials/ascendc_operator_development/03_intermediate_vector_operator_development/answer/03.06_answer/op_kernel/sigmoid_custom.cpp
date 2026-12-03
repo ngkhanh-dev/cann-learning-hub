@@ -77,10 +77,10 @@ private:
 
 private:
     AscendC::TPipe pipe;
-    AscendC::TQue<AscendC::QuePosition::VECIN, QUEUE_DEPTH> inQueueX;          // 单输入队列
-    AscendC::TQue<AscendC::QuePosition::VECOUT, QUEUE_DEPTH> outQueueZ;        // 单输出队列
-    AscendC::GlobalTensor<TYPE_X> xGm;                                        // 输入全局Tensor
-    AscendC::GlobalTensor<TYPE_Y> zGm;                                        // 输出全局Tensor
+    AscendC::TQue<AscendC::QuePosition::VECIN, QUEUE_DEPTH> inQueueX;          // Single input queue
+    AscendC::TQue<AscendC::QuePosition::VECOUT, QUEUE_DEPTH> outQueueZ;        // Single output queue
+    AscendC::GlobalTensor<TYPE_X> xGm;                                        // Input global tensor
+    AscendC::GlobalTensor<TYPE_Y> zGm;                                        // Output global tensor
     uint32_t coreDataNum;
     uint32_t tileNum;
     uint32_t tileDataNum;

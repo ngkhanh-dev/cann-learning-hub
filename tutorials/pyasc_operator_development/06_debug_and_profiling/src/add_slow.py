@@ -5,7 +5,7 @@
 # THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
-# 本文件为第六章性能调优教学载体：串行+单缓冲劣化版（故意劣化，勿用于生产）
+# This file is a Chapter 6 performance tuning teaching example: degraded serial + single-buffer version (intentionally degraded; do not use in production)
 
 import logging
 import argparse
@@ -20,8 +20,8 @@ import asc.runtime.config as config
 import asc.lib.runtime as rt
 
 USE_CORE_NUM = 8
-BUFFER_NUM = 1  # 劣化：单缓冲，无流水重叠
-TILE_NUM = 1    # 劣化：整块一次搬运计算，不切tile
+BUFFER_NUM = 1  # Degraded: single buffering, no pipeline overlap
+TILE_NUM = 1    # Degraded: transfer and compute the entire block at once without tiling
 
 
 logging.basicConfig(level=logging.INFO)
@@ -75,15 +75,15 @@ def vadd_launch(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
     z = torch.zeros_like(x)
 
     total_length = z.numel()
-    # 本样例采用固定等分切分（每核 block_length、每核内 TILE_NUM * BUFFER_NUM 个等长 tile），
-    # 不含尾块边界处理，因此要求 total_length 能被 USE_CORE_NUM * TILE_NUM * BUFFER_NUM 整除，
-    # 否则会出现最后一核越界访问或余数数据漏算。处理任意长度需额外实现尾块的有效长度与边界处理。
+    # This sample uses fixed uniform partitioning (block_length per core, TILE_NUM * BUFFER_NUM equal-length tiles per core)
+    # without tail-block boundary handling; therefore, total_length must be divisible by USE_CORE_NUM * TILE_NUM * BUFFER_NUM,
+    # otherwise the last core will perform out-of-bounds accesses or miss remaining elements. Handling arbitrary lengths requires additional effective tail-length and boundary handling.
     align = USE_CORE_NUM * TILE_NUM * BUFFER_NUM
     if total_length % align != 0:
         raise ValueError(
-            f"total_length({total_length}) 必须能被 USE_CORE_NUM * TILE_NUM * BUFFER_NUM"
-            f"({USE_CORE_NUM} * {TILE_NUM} * {BUFFER_NUM} = {align}) 整除，"
-            f"本样例暂不支持非整除长度的尾块处理。"
+            f"total_length({total_length}) must be divisible by USE_CORE_NUM * TILE_NUM * BUFFER_NUM "
+            f"({USE_CORE_NUM} * {TILE_NUM} * {BUFFER_NUM} = {align}); "
+            f"this sample does not yet support tail-block handling for non-divisible lengths."
         )
     block_length = total_length // USE_CORE_NUM
 

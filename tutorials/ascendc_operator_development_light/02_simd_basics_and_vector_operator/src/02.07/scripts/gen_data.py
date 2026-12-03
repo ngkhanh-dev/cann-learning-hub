@@ -17,7 +17,7 @@ def gen_golden_data(shape, case_num, dtype):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    # nargs='*' 表示接收 0 个或多个参数，解析后自动存入列表
+    # nargs='*' accepts zero or more arguments and automatically stores them in a list
     parser.add_argument('--shape', nargs='*', type=int, default=[])
     parser.add_argument('--case-num', type=int, default=0)
     parser.add_argument('--dtype', type=str, default='float')

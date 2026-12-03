@@ -1,14 +1,14 @@
 1. √
-解析：池化将多节点内存汇聚成统一缓存池，实现跨节点 KV Cache 共享。
+Explanation: Pooling aggregates memory from multiple nodes into a unified cache pool, enabling cross-node KV Cache sharing.
 
 2. B
-解析：池化主要基于 Host DRAM，因为 NPU HBM 容量有限且无法跨节点寻址，SSD 仅作为可选扩展。
+Explanation: Pooling is primarily built on Host DRAM because NPU HBM has limited capacity and cannot be addressed across nodes; SSD is only used as an optional extension.
 
 3. C
-解析：池化不改变模型参数量，是缓存架构优化。
+Explanation: Pooling does not change the model's parameter count; it is a caching architecture optimization.
 
 4. B
-解析：池化的数据路径是 D2H → Host DRAM → H2D（经 Host 中转），PD 分离是 D2D 直传（不经 Host）。
+Explanation: The data path for pooling is D2H → Host DRAM → H2D (staged through Host memory), whereas PD disaggregation uses direct D2D transfer (bypassing the Host).
 
-5. A、B、C、D
-解析：多轮对话、相同 prompt 批量推理、PD 分离中转、长上下文场景均适用。
+5. A, B, C, D
+Explanation: Multi-turn conversations, batch inference with shared prompts, PD disaggregation cross-instance caching, and long-context scenarios are all applicable.

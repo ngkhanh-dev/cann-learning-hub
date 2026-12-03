@@ -1,159 +1,159 @@
-# PyPTO 算子开发系列教程
+# PyPTO Operator Development Tutorial Series
 
-本教程面向希望基于 PyPTO 学习昇腾 NPU 算子开发的开发者，围绕CANN、芯片基础、PyPTO 编程范式、初级算子实践、中高级算子实践与AI Coding Agent 算子开发，提供一套由浅入深的 Notebook 教程。
+This tutorial series is designed for developers who want to learn Ascend NPU operator development with PyPTO. It provides a progressive set of Notebook tutorials covering CANN, chip fundamentals, the PyPTO programming paradigm, beginner operator practice, intermediate-to-advanced operator practice, and AI Coding Agent-assisted operator development.
 
-课程内容覆盖从整体认知建立，到 Hello World 跑通、API 与计算图理解，再到 elementwise、matmul、reduction、tiling / shape / slice /transpose 等基础实践，并进一步进入归一化、FFN、动态 shape、Attention、Transformer 组合，最后介绍如何借助 AI Coding Agent（OpenCode）完成算子开发与验收，帮助开发者建立使用 PyPTO进行算子开发的系统化学习路径。
+The curriculum progresses from establishing an overall conceptual foundation, running Hello World, and understanding APIs and computation graphs, to foundational practice with elementwise, matmul, reduction, and tiling / shape / slice / transpose operations, and then advances to normalization, FFN, dynamic shapes, Attention, and Transformer composition. Finally, it demonstrates how to leverage an AI Coding Agent (OpenCode) to complete operator development and verification, helping developers build a systematic learning path for PyPTO operator development.
 
-教程按章节划分，每个章节包含以下内容：
+The tutorial is organized by chapter, with each chapter containing:
 
-- Notebook（.ipynb 文件）：课程知识讲解、示例代码、练习或章节实践，直接存放于章节目录下
-- answer：章节练习与实践的答案目录
-- images：章节配图目录
-- src：不便直接写入 Notebook 的源码目录
+- Notebooks (`.ipynb` files): lesson explanations, example code, exercises, or chapter practices, stored directly in the chapter directory
+- `answer`: directory for answers to chapter exercises and practices
+- `images`: directory for chapter illustrations
+- `src`: directory for source code not suitable to place directly inside Notebooks
 
-## 适用对象
+## Target Audience
 
-- 希望系统学习 PyPTO 算子开发的初学者
-- 已具备 CANN / 昇腾基础认知，希望进一步理解 PyPTO 编程模型的开发者
-- 需要通过 Notebook 方式快速体验 PyPTO 开发流程的学习者
+- Beginners looking to systematically learn PyPTO operator development
+- Developers who already have basic knowledge of CANN / Ascend and want to deepen their understanding of the PyPTO programming model
+- Learners who want to quickly experience the PyPTO development workflow through interactive Notebooks
 
-## 整体学习目标
+## Overall Learning Objectives
 
-完成本教程后，学习者应能够：
+After completing this tutorial, learners should be able to:
 
-1. 说明 CANN、昇腾芯片与 PyPTO 之间的关系与分层职责
-2. 理解 PyPTO 的 Host / Kernel 分工、MPMD 编程范式和计算图抽象
-3. 跑通 PyPTO Hello World，并理解基本执行流程
-4. 使用 PyPTO 完成基础 elementwise、matmul、reduction 算子表达
-5. 理解 vec / cube tile shapes，以及 shape、slice、transpose 等基础操作
-6. 看懂归一化、FFN、动态 shape、Attention 等中高级模块的 PyPTO 实现
-7. 可以看懂计算图和泳道图
-8. 学会使用 AI Coding Agent（OpenCode）完成算子开发：组织任务定义、驱动 Agent 生成算子与测试，并在真实 Ascend NPU 上完成精度验收
+1. Explain the relationships and layered responsibilities among CANN, Ascend chips, and PyPTO
+2. Understand the Host / Kernel division of responsibilities, the MPMD programming paradigm, and the computation graph abstraction in PyPTO
+3. Run PyPTO Hello World and understand the basic execution workflow
+4. Express basic elementwise, matmul, and reduction operators using PyPTO
+5. Understand vec / cube tile shapes as well as basic operations such as shape, slice, and transpose
+6. Read and understand PyPTO implementations of intermediate and advanced modules such as normalization, FFN, dynamic shapes, and Attention
+7. Interpret computation graphs and swimlane diagrams
+8. Use an AI Coding Agent (OpenCode) for operator development: structure task definitions, drive the Agent to generate operators and tests, and complete accuracy verification on real Ascend NPUs
 
-## 软硬件配套说明
+## Hardware and Software Requirements
 
-- 硬件：Atlas A2 训练/推理系列产品、Atlas A3 训练/推理系列产品
-- 软件：CANN 9.0.0
-- Python： 3.11 
-- 工具：Jupyter Lab / Notebook、OpenCode（第五章使用）
+- Hardware: Atlas A2 Training/Inference Series, Atlas A3 Training/Inference Series
+- Software: CANN 9.0.0
+- Python: 3.11
+- Tools: Jupyter Lab / Notebook, OpenCode (used in Chapter 5)
 
-## 在线体验环境
+## Online Experience Environment
 
-本教程支持在线体验环境（https://gitcode.com/org/cann/cannlab）：
+This tutorial supports an online experience environment (https://gitcode.com/org/cann/cannlab):
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Environment | Image Template / Version | Python Kernel | Description |
 | --- | --- | --- | --- |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| CANNLab Cloud Dev Environment | cann_9.0.0_py3.11-A2-arm | Python 3.11 | Refer to the [CANNLab Environment Experience Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create a CANNLab environment and run the notebooks |
 
 
-> 说明：
-> 当前教程按 PyPTO Notebook 交互式学习方式组织，建议在支持 CANN 与
-> torch_npu / pypto 的环境中体验。本教程支持cannlab运行，开始学习前需在cannlab里运行pip install pypto。
+> Note:
+> This tutorial is organized around interactive PyPTO Notebook learning and is recommended to be run in an environment supporting CANN and
+> `torch_npu` / `pypto`. It supports running on CANNLab; before starting, run `pip install pypto` in CANNLab.
 
-## 章节规划
+## Chapter Outline
 
-### 第一章：CANN、芯片以及 PyPTO 介绍
+### Chapter 1: Introduction to CANN, Chips, and PyPTO
 
-目录：`01_cann_chip_pypto_intro`
+Directory: `01_cann_chip_pypto_intro`
 
-目标：
+Objectives:
 
-- 建立 CANN、昇腾芯片和 PyPTO 的整体认知
-- 理解芯片硬件能力、软件栈与编程框架之间的关系
+- Build an overall understanding of CANN, Ascend chips, and PyPTO
+- Understand the relationships among chip hardware capabilities, the software stack, and the programming framework
 
-Notebook 列表：
+Notebook List:
 
-| Notebook | 说明 |
+| Notebook | Description |
 | --- | --- |
-| `01.01_chapter_intro.ipynb` | 章节介绍与学习目标 |
-| `01.02_chip.ipynb` | 昇腾芯片基础认知 |
-| `01.03_CANN.ipynb` | CANN 基础认知 |
-| `01.04_PyPTO.ipynb` | PyPTO 框架基础介绍 |
-| `01.05_chapter_test.ipynb` | 章节实践 |
+| `01.01_chapter_intro.ipynb` | Chapter introduction and learning objectives |
+| `01.02_chip.ipynb` | Ascend chip fundamentals |
+| `01.03_CANN.ipynb` | CANN fundamentals |
+| `01.04_PyPTO.ipynb` | PyPTO framework overview |
+| `01.05_chapter_test.ipynb` | Chapter practice |
 
-### 第二章：PyPTO 算子开发基础知识
+### Chapter 2: PyPTO Operator Development Fundamentals
 
-目录：`02_pypto_operator_development_basics`
+Directory: `02_pypto_operator_development_basics`
 
-目标：
+Objectives:
 
-- 理解一个最小 PyPTO 算子的定义、运行与验证流程
-- 掌握 MPMD 编程范式、Host / Kernel 分工以及计算图、泳道图等基本概念
+- Understand the definition, execution, and verification workflow of a minimal PyPTO operator
+- Master the MPMD programming paradigm, Host / Kernel division of responsibilities, and core concepts such as computation graphs and swimlane diagrams
 
-Notebook 列表：
+Notebook List:
 
-| Notebook | 说明 |
+| Notebook | Description |
 | --- | --- |
-| `02.01_chapter_intro.ipynb` | 章节介绍与学习目标 |
-| `02.02_run_hello_world.ipynb` | PyPTO Hello World 跑通 |
-| `02.03_programming_paradigm_mpmd.ipynb` | 编程范式与 MPMD |
-| `02.04_graph_and_swimlane.ipynb` | 介绍计算图和泳道图 |
-| `02.05_chapter_test.ipynb` | 章节实践 |
+| `02.01_chapter_intro.ipynb` | Chapter introduction and learning objectives |
+| `02.02_run_hello_world.ipynb` | Running PyPTO Hello World |
+| `02.03_programming_paradigm_mpmd.ipynb` | Programming paradigm and MPMD |
+| `02.04_graph_and_swimlane.ipynb` | Introduction to computation graphs and swimlane diagrams |
+| `02.05_chapter_test.ipynb` | Chapter practice |
 
-### 第三章：初级算子实践
+### Chapter 3: Beginner Operator Practice
 
-目录：`03_beginner_operator_practice`
+Directory: `03_beginner_operator_practice`
 
-目标：
+Objectives:
 
-- 通过基础案例理解 PyPTO 中不同算子类型的表达方式
-- 掌握常见基础操作在 Notebook 场景中的组织与验证方法
+- Understand how different operator types are expressed in PyPTO through foundational examples
+- Master how common basic operations are organized and verified in Notebook scenarios
 
-Notebook 列表：
+Notebook List:
 
-| Notebook | 说明 |
+| Notebook | Description |
 | --- | --- |
-| `03.01_chapter_intro.ipynb` | 章节介绍与学习目标 |
-| `03.02_elementwise_vec_tile.ipynb` | elementwise 与 vec tile |
-| `03.03_matmul_cube_tile.ipynb` | matmul 与 cube tile |
-| `03.04_reduction_ops.ipynb` | reduction 算子 |
-| `03.05_tiling_shape_slice_transpose.ipynb` | tiling / shape / slice / transpose |
-| `03.06_chapter_practice.ipynb` | 章节实践 |
+| `03.01_chapter_intro.ipynb` | Chapter introduction and learning objectives |
+| `03.02_elementwise_vec_tile.ipynb` | Elementwise operations and vec tiles |
+| `03.03_matmul_cube_tile.ipynb` | Matmul and cube tiles |
+| `03.04_reduction_ops.ipynb` | Reduction operators |
+| `03.05_tiling_shape_slice_transpose.ipynb` | Tiling / shape / slice / transpose |
+| `03.06_chapter_practice.ipynb` | Chapter practice |
 
-### 第四章：中高级算子实践
+### Chapter 4: Intermediate and Advanced Operator Practice
 
-目录：`04_intermediate_advanced_operator_practice`
+Directory: `04_intermediate_advanced_operator_practice`
 
-目标：
+Objectives:
 
-- 在初级算子实践基础上，学习更接近模型模块的 PyPTO 写法
-- 掌握自定义激活函数、Softmax、归一化、FFN、动态 shape、控制流和 Attention 的组织方式
+- Build on beginner operator practice to learn PyPTO implementation patterns closer to real model modules
+- Master how to structure custom activation functions, Softmax, normalization, FFN, dynamic shapes, control flow, and Attention
 
-Notebook 列表：
+Notebook List:
 
-| Notebook | 说明 |
+| Notebook | Description |
 | --- | --- |
-| `04.01_chapter_intro.ipynb` | 章节介绍、学习路线与运行准备 |
-| `04.02_operator_composition_and_softmax.ipynb` | 自定义激活函数与 Softmax |
-| `04.03_normalization_and_ffn.ipynb` | LayerNorm、RMSNorm 与 FFN |
-| `04.04_dynamic_shape_and_controlflow.ipynb` | 动态 Shape 与控制流 |
-| `04.05_attention_and_transformer.ipynb` | Attention 与 Transformer 组合 |
-| `04.06_chapter_practice.ipynb` | 章节实践 |
+| `04.01_chapter_intro.ipynb` | Chapter introduction, learning roadmap, and runtime preparation |
+| `04.02_operator_composition_and_softmax.ipynb` | Custom activation functions and Softmax |
+| `04.03_normalization_and_ffn.ipynb` | LayerNorm, RMSNorm, and FFN |
+| `04.04_dynamic_shape_and_controlflow.ipynb` | Dynamic shapes and control flow |
+| `04.05_attention_and_transformer.ipynb` | Attention and Transformer composition |
+| `04.06_chapter_practice.ipynb` | Chapter practice |
 
-### 第五章：基于 AI Coding Agent 的 PyPTO 算子开发
+### Chapter 5: AI Coding Agent-Assisted PyPTO Operator Development
 
-目录：`05_ai_agent_operator_development`
+Directory: `05_ai_agent_operator_development`
 
-目标：
+Objectives:
 
-- 把数学定义、输入输出、支持范围和精度标准组织为 Agent 可执行任务
-- 通过 OpenCode 运行 PyPTO 算子开发工作流并识别关键产物
-- 在真实 Ascend NPU 上独立重跑生成测试，依据逐输出 all-close 和退出码验收
-- 区分必做的正确性验证与正确性通过后的可选性能优化
+- Structure mathematical definitions, inputs/outputs, supported ranges, and accuracy criteria into tasks executable by an Agent
+- Run the PyPTO operator development workflow via OpenCode and identify key artifacts
+- Independently re-run generated tests on real Ascend NPUs and verify acceptance based on per-output all-close checks and exit codes
+- Distinguish mandatory correctness verification from optional performance optimization after correctness passes
 
-Notebook 列表：
+Notebook List:
 
-| Notebook | 说明 |
+| Notebook | Description |
 | --- | --- |
-| `05.01_chapter_intro.ipynb` | 章节介绍：认识 PyPTO 算子开发 Agent |
-| `05.02_agent_architecture_and_usage.ipynb` | PyPTO Agent 架构与使用方法（团队架构、支撑体系、OpenCode 操作与独立验收） |
-| `05.03_chapter_practice.ipynb` | 章节实践：使用 OpenCode 开发行 Softmax 算子并完成真实 NPU 验收 |
+| `05.01_chapter_intro.ipynb` | Chapter introduction: getting to know the PyPTO operator development Agent |
+| `05.02_agent_architecture_and_usage.ipynb` | PyPTO Agent architecture and usage (team architecture, supporting infrastructure, OpenCode operation, and independent verification) |
+| `05.03_chapter_practice.ipynb` | Chapter practice: developing a row-wise Softmax operator with OpenCode and verifying on real NPUs |
 
-前置要求：已完成前四章。课程环境需装好 OpenCode、PyPTO、torch_npu 与
-Ascend NPU；PyPTO Agent 工程（技能库与编排器）需按 05.02 的部署步骤
-（`git clone pypto-gym` 后执行 `init.sh`）准备，教材中已给出完整指引。
+Prerequisites: Completion of the first four chapters. The course environment must have OpenCode, PyPTO, `torch_npu`, and an
+Ascend NPU installed; the PyPTO Agent project (skill library and orchestrator) must be prepared according to the deployment steps in 05.02
+(`git clone pypto-gym` followed by `init.sh`), with complete instructions provided in the course materials.
 
 
-## 反馈与建议
+## Feedback and Suggestions
 
-若在阅读或运行教程过程中遇到问题，欢迎通过仓库 Issue 反馈。
+If you encounter any issues while reading or running the tutorial, please submit feedback via repository Issues.

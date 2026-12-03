@@ -1,14 +1,14 @@
 1. √
-解析：LLMRole.PROMPT 是 Prefill 角色，负责生成 KV Cache，是 KV Cache 的生产者。
+Explanation: LLMRole.PROMPT represents the Prefill role, which is responsible for generating the KV Cache and acts as its producer.
 
 2. √
-解析：双向链接双方都需配置 IP 并发起 link，通过 rank_table 建链。
+Explanation: For a bidirectional link, both sides must configure IP addresses and initiate the link, establishing the connection via rank_table.
 
 3. C
-解析：transfer_cache_async 配合 LayerSynchronizer 实现逐层异步传输，将计算与传输重叠。
+Explanation: transfer_cache_async works with LayerSynchronizer to implement layer-wise asynchronous transfer, overlapping computation with communication.
 
-4. A、B、C、D
-解析：四项均为 llm-datadist 配置项：llm.DeviceId、llm.ListenIpInfo、llm.TransferBackend、llm.SyncKvCacheWaitTime。
+4. A, B, C, D
+Explanation: All four are llm-datadist configuration options: llm.DeviceId, llm.ListenIpInfo, llm.TransferBackend, and llm.SyncKvCacheWaitTime.
 
-5. A、B、C、D
-解析：Pull 由 Decode 发起按需拉取，Push 由 Prefill 发起计算完即推送，两种模式各有适用场景。
+5. A, B, C, D
+Explanation: Pull is initiated by Decode to fetch on demand, whereas Push is initiated by Prefill to send immediately after computation; each mode has its own suitable scenarios.

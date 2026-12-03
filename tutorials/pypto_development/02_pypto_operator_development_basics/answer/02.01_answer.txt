@@ -1,5 +1,5 @@
 1. B
-2. Kernel 定义；输入输出描述；Tile Shape 设置。
+2. Kernel Definition; Input/Output Specification; Tile Shape Configuration.
 3. A
-4. Host；Kernel。
+4. Host; Kernel.
 5. B

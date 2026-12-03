@@ -1,12 +1,12 @@
-# 任务三参考答案：多轮对话 KV Cache 池化复用
-# 需昇腾 NPU + Mooncake 环境
+# Task 3 Reference Solution: Multi-Turn Dialogue KV Cache Pooling and Reuse
+# Requires Ascend NPU + Mooncake environment
 
 from mooncake.store import MooncakeDistributedStore
 import torch
 import torch_npu
 torch.npu.set_device(0)
 
-# ========== 1. 初始化 Store ==========
+# ========== 1. Initialize Store ==========
 store = MooncakeDistributedStore()
 
 store.setup(
@@ -25,7 +25,7 @@ def make_kv_cache(size_mb=ROUND_SIZE_MB):
     return torch.ones(size_mb * 512 * 1024, dtype=torch.float16, device="npu")
 
 
-# ========== 2. 第 1 轮：写入初始 KV Cache ==========
+# ========== 2. Round 1: Write Initial KV Cache ==========
 print("=== Round 1: Store initial KV Cache ===")
 kv_r1 = make_kv_cache()
 
@@ -40,7 +40,7 @@ assert put_ret[0] == 0, f"R1 put failed: {put_ret[0]}"
 print(f"  R1: stored {kv_r1.nbytes / 1024 / 1024:.1f} MB to key 'dialogue_r1'")
 
 
-# ========== 3. 第 2 轮：读取 R1，追加新数据，更新存储 ==========
+# ========== 3. Round 2: Retrieve R1, Append New Data, and Update Storage ==========
 print("\n=== Round 2: Retrieve R1, extend and update ===")
 
 recv_r1 = torch.zeros_like(kv_r1)
@@ -68,7 +68,7 @@ print(f"  R2: retrieved R1 ({recv_r1.nbytes / 1024 / 1024:.1f} MB), "
       f"stored combined ({kv_combined.nbytes / 1024 / 1024:.1f} MB) to 'dialogue_r2'")
 
 
-# ========== 4. 第 3 轮：读取并验证完整性 ==========
+# ========== 4. Round 3: Retrieve and Verify Integrity ==========
 print("\n=== Round 3: Verify cache integrity ===")
 
 expected_size = kv_combined.nbytes
@@ -86,11 +86,11 @@ print(f"  R3: retrieved 'dialogue_r2' ({recv_r2.nbytes / 1024 / 1024:.1f} MB)")
 print(f"  Cache hit: {'✅ YES' if cache_hit else '❌ NO'}")
 
 if torch.equal(recv_r2, kv_combined):
-    print("  Data integrity: ✅ PASS — R3 数据与 R2 写入数据一致")
+    print("  Data integrity: ✅ PASS — R3 data matches R2 written data")
 else:
-    print("  Data integrity: ❌ FAIL — 数据不一致")
+    print("  Data integrity: ❌ FAIL — Data mismatch")
 
 
-# ========== 5. 清理 ==========
+# ========== 5. Cleanup ==========
 store.close()
 print("\n✅ Multi-round dialogue cache simulation completed!")

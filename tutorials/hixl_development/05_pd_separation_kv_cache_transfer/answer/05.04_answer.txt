@@ -1,14 +1,14 @@
 1. √
-解析：Mooncake Transfer Engine 围绕 Segment（可被远端读写的连续地址空间）与 BatchTransfer（批量读写请求）两个核心抽象构建。
+Explanation: Mooncake Transfer Engine is built around two core abstractions: Segment (a contiguous address space accessible for remote read/write) and BatchTransfer (batched read/write requests).
 
 2. √
-解析：调用 TransferEngine.initialize() 前必须先设置设备（如 torch.npu.set_device(0)），否则 Ascend Direct Transport 无法正常工作。
+Explanation: The device must be set (e.g., via torch.npu.set_device(0)) before calling TransferEngine.initialize(); otherwise, Ascend Direct Transport will not function properly.
 
 3. D
-解析：使用 HCCS 协议时，注册的设备内存地址需 2MB 对齐。
+Explanation: When using the HCCS protocol, registered device memory addresses must be 2 MB aligned.
 
 4. C
-解析：在 NPU 上运行 TE 时，initialize() 的 protocol 参数应填 "ascend"，表示使用 Ascend Direct Transport。
+Explanation: When running TE on an NPU, the protocol parameter of initialize() should be set to "ascend", indicating the use of Ascend Direct Transport.
 
-5. A、B、C
-解析：Ascend Direct Transport 支持 H2D、D2H、D2D 三种传输类型；NVMe-of 是独立的传输后端，不属于 Ascend Direct Transport。
+5. A, B, C
+Explanation: Ascend Direct Transport supports three transfer types: H2D, D2H, and D2D. NVMe-of is an independent transport backend and is not part of Ascend Direct Transport.

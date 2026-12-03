@@ -2,6 +2,6 @@
 # Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # ----------------------------------------------------------------------------------------------------------
 
-# 算子目录自动发现，不需要修改此文件
+# Automatic operator directory discovery; do not modify this file
 
 add_subdirectory(ops)

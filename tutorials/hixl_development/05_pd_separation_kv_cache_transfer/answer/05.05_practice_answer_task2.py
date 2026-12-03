@@ -1,4 +1,4 @@
-# 任务二参考答案：llm-datadist API 调用流程模拟与验证
+# Task 2 Reference Answer: llm-datadist API Call Flow Simulation and Validation
 
 from enum import Enum, auto
 
@@ -9,7 +9,7 @@ class LLMRole(Enum):
 
 
 class MockLLMDataDist:
-    """模拟 llm-datadist"""
+    """Mock llm-datadist"""
     def __init__(self):
         self.initialized = False
         self.linked = False
@@ -33,7 +33,7 @@ class MockLLMDataDist:
 
 
 class MockCacheManager:
-    """模拟 CacheManager"""
+    """Mock CacheManager"""
     def __init__(self):
         self.registered = {}
         self.allocated = {}
@@ -60,7 +60,7 @@ class MockCacheManager:
 
 
 class FlowValidator:
-    """验证 API 调用流程是否正确"""
+    """Validate whether the API call flow is correct"""
     def __init__(self):
         self.call_sequence = []
 
@@ -68,46 +68,46 @@ class FlowValidator:
         self.call_sequence.append(step_name)
 
     def validate_prefill_push_flow(self):
-        """验证 Prefill 端 Push 流程
+        """Validate the Prefill-side Push flow
 
-        正确顺序：init → link → register → push → unlink → unregister → finalize
+        Correct order: init → link → register → push → unlink → unregister → finalize
         """
         expected = ["init", "link", "register", "push", "unlink", "unregister", "finalize"]
         errors = []
         for i, expected_step in enumerate(expected):
-            actual = self.call_sequence[i] if i < len(self.call_sequence) else "缺失"
+            actual = self.call_sequence[i] if i < len(self.call_sequence) else "missing"
             if actual != expected_step:
-                errors.append(f"  步骤 {i+1}: 期望 '{expected_step}'，实际 '{actual}'")
+                errors.append(f"  Step {i+1}: expected '{expected_step}', got '{actual}'")
         return errors
 
 
 def simulate_prefill_push_flow():
-    """模拟 Prefill 端 Push KV Cache 的完整流程"""
+    """Simulate the complete Prefill-side Push KV Cache workflow"""
     validator = FlowValidator()
     datadist = MockLLMDataDist()
     cache_manager = MockCacheManager()
     decode_cluster = 1
 
-    print("\n=== Prefill 端 Push 流程模拟 ===")
+    print("\n=== Prefill-Side Push Flow Simulation ===")
 
-    # TODO-1: 初始化 LLMDataDist（角色为 PROMPT）
+    # TODO-1: Initialize LLMDataDist (role: PROMPT)
     datadist.init()
     validator.record("init")
 
-    # TODO-2: 建立集群链接
+    # TODO-2: Establish cluster link
     datadist.link_clusters([decode_cluster])
     validator.record("link")
 
-    # TODO-3: 注册 KV Cache 内存
+    # TODO-3: Register KV Cache memory
     cache_manager.register_blocks_cache("kv_cache_key", 0, 1073741824)
     cache_id = cache_manager.allocate_cache({"num_layers": 2})
     validator.record("register")
 
-    # 模拟 Push 传输
+    # Simulate Push transfer
     validator.record("push")
-    print("  [Mock] push_blocks() called — KV Cache 已推送到 Decode 节点")
+    print("  [Mock] push_blocks() called — KV Cache pushed to Decode node")
 
-    # TODO-4: 资源释放（正确顺序：unlink → unregister → deallocate → finalize）
+    # TODO-4: Release resources (correct order: unlink → unregister → deallocate → finalize)
     datadist.unlink_clusters([decode_cluster])
     validator.record("unlink")
 
@@ -119,14 +119,14 @@ def simulate_prefill_push_flow():
     datadist.finalize()
     validator.record("finalize")
 
-    # 验证流程
+    # Validate flow
     errors = validator.validate_prefill_push_flow()
     if errors:
-        print("\n❌ 流程验证失败：")
+        print("\n❌ Flow validation failed:")
         for e in errors:
             print(e)
     else:
-        print("\n✅ 流程验证通过！API 调用顺序正确。")
+        print("\n✅ Flow validation passed! API call order is correct.")
 
 
 if __name__ == "__main__":

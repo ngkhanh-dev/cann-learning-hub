@@ -1,14 +1,14 @@
 1. √
-解析：RDMA（Remote Direct Memory Access，远程直接内存访问）的核心特性就是能够直接将数据从一台机器的内存传输到另一台机器，全程无需双方操作系统的介入，这正是其相比传统网络通信的核心优势。
+Explanation: The core characteristic of RDMA (Remote Direct Memory Access) is its ability to transfer data directly from the memory of one machine to that of another without involving the operating system on either side, which is its key advantage over traditional network communication.
 
 2. ×
-解析：零拷贝（zero-copy）不是「数据完全不移动」，数据仍需从源地址移动到目标地址。零拷贝指的是传输过程没有中转导致的多余拷贝，即减少中间缓冲、Host中转和不必要的数据搬运。
+Explanation: Zero-copy does not mean "data does not move at all"; data still needs to be transferred from the source address to the destination address. Zero-copy means there are no redundant copies caused by intermediate staging during transmission—that is, eliminating intermediate buffering, Host relaying, and unnecessary data movement.
 
 3. B
-解析：单边通信中远端接收方无法感知数据传输完成，发起方需要通过控制面消息通知接收方，接收方轮询或等待flag或doorbell区域来感知数据传输状态。
+Explanation: In one-sided communication, the remote receiver cannot directly detect when a data transfer completes. The initiator must notify the receiver via a control-plane message, and the receiver polls or waits on a flag or doorbell region to observe the data transfer status.
 
 4. C
-解析：选项C更适合用双边通信。选项A、B、D都属于数据面的大块数据或高频数据传输场景，更适合单边通信。
+Explanation: Option C is better suited for two-sided communication. Options A, B, and D all represent data-plane scenarios involving large data blocks or high-frequency data transfers, which are better suited for one-sided communication.
 
-5. A、B、C
-解析：单边通信相比双边通信的核心区别包括：发起方式为单侧发起（无需双边协商）、远端CPU零开销无需介入每次数据传输、通信时延低实现零拷贝传输。选项D错误，单边通信需要额外的控制机制保证时序，可靠性不由协议层自动保证，这是双边通信的特点。
+5. A, B, C
+Explanation: The core differences of one-sided communication compared to two-sided communication include: unilateral initiation (no two-sided negotiation required), zero remote CPU overhead without involving the remote CPU in every data transfer, and low communication latency via zero-copy transfer. Option D is incorrect because one-sided communication requires additional control mechanisms to guarantee ordering, and reliability is not automatically guaranteed by the protocol layer—that is a characteristic of two-sided communication.

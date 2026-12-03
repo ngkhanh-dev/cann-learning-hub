@@ -1,19 +1,14 @@
 ========================================
-1.2 集群通信介绍 · 课堂小练答案
+1.2 Introduction to Cluster Communication · Practice Exercise Answers
 ========================================
-1、（判断题）只要把模型切分到多张卡上，就不再需要任何卡间通信了。
-答：错误。切分本身就会带来大量数据通信——切数据要对梯度做 AllReduce，切模型要在层间 / 层内
-    传递激活值与张量，切 MoE 专家要 All2All 分发与回收。集合通信正是为解决这些需求而存在。
-2、（单选题）数据并行训练中，用于同步各卡梯度、使权重保持一致的核心集合通信操作是？
-答：B) AllReduce。每张卡用不同数据子集算出各自的梯度，但权重只有一份逻辑副本，必须先把
-    多卡梯度归约（求和后取平均）到一致、再广播回所有卡，各卡才能更新出相同的权重。
-3、（单选题）稀疏 MoE 模型在专家并行时，用于在设备之间分发与回收 token 的集合通信操作是？
-答：C) All2All。共两次：Dispatch 把 token 发到持有目标专家的卡；Combine 把专家算完的结果
-    发回 token 原本所在的卡。它与 AllReduce「所有卡互相归约同一份数据」的语义完全不同。
-4、（简答题）张量并行（TP）和专家并行（EP）都涉及「切模型」，它们的本质区别是什么？
-答：区别在于「切的对象」不同。
-    · TP 切的是同一个张量 / 同一个运算（例如把 W 按列切开），每张卡算的是同一层运算的不同
-      片段，算完必须用 AllReduce / AllGather 把结果拼回完整——是分工协作完成同一件事。
-    · EP 切的是不同的专家（每个专家是一个完整独立的 FFN），每张卡算的是不同的事，不需要
-      拼回结果，而是把 token 经 All2All 发到对应专家所在的卡，算完再 All2All 回收。
-    一句话：TP 是「把一件事拆给多个人做」，EP 是「不同的人负责不同的事」。
+1. (True/False) Once a model is partitioned across multiple cards, inter-card communication is no longer needed.
+Answer: False. Partitioning itself introduces substantial data communication—data partitioning requires AllReduce on gradients, model partitioning requires transferring activations and tensors across/within layers, and MoE expert partitioning requires All2All dispatch and combine. Collective communication exists precisely to address these needs.
+2. (Single Choice) In data-parallel training, which core collective communication operation is used to synchronize gradients across cards so that weights remain consistent?
+Answer: B) AllReduce. Each card computes its own gradients using a different data subset, while the weights exist as a single logical copy. Multi-card gradients must first be reduced (summed and averaged) to a consistent result and then broadcast back to all cards so that every card updates to identical weights.
+3. (Single Choice) In expert parallelism for sparse MoE models, which collective communication operation is used to dispatch and combine tokens across devices?
+Answer: C) All2All. It is performed twice: Dispatch sends tokens to the cards hosting their target experts; Combine sends the experts' computed results back to the tokens' originating cards. Its semantics are completely different from AllReduce ("all cards mutually reducing the same piece of data").
+4. (Short Answer) Both tensor parallelism (TP) and expert parallelism (EP) involve "partitioning the model." What is their fundamental difference?
+Answer: The difference lies in "what is being partitioned."
+    · TP partitions the same tensor / the same operation (e.g., splitting W column-wise). Each card computes a different fragment of the same layer's operation, and once finished, the results must be reassembled via AllReduce / AllGather—division of labor to accomplish the same task.
+    · EP partitions different experts (each expert is a complete, independent FFN). Each card performs a different task; instead of reassembling partial results, tokens are routed via All2All to the cards hosting the corresponding experts and collected back via All2All after computation.
+    In one sentence: TP is "splitting one task among multiple workers," whereas EP is "different workers handling different tasks."

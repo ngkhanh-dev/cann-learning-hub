@@ -1,44 +1,44 @@
 1. √
-解析：单边通信的核心特点是通信发起方可以直接读写远端接收方内存，远端CPU无需参与每次数据传输过程，这正是单边通信与双边通信的关键区别。
+Explanation: The core characteristic of one-sided communication is that the communication initiator can directly read from and write to the remote receiver's memory without involving the remote CPU in each data transfer, which is the key distinction between one-sided and two-sided communication.
 
 2. ×
-解析：HIXL是面向集群场景的点对点单边通信库，提供简单、可靠、高效的点对点数据传输能力。HCCL是华为集合通信库，提供单机多卡及多机多卡间的集合通信能力（如AllReduce）。两者定位不同，HIXL不替代HCCL。
+Explanation: HIXL is a cluster-oriented point-to-point one-sided communication library that provides simple, reliable, and efficient point-to-point data transfer capabilities. HCCL is the Huawei Collective Communication Library, which provides collective communication capabilities (such as AllReduce) for single-node multi-card and multi-node multi-card setups. The two serve different purposes, and HIXL does not replace HCCL.
 
 3. √
-解析：HIXL端到端执行流程中，Initialize成功后必须与Finalize配对调用，确保HIXL全局资源被正确释放，避免资源泄漏。
+Explanation: In the HIXL end-to-end execution workflow, a successful Initialize must be paired with Finalize to ensure that HIXL global resources are properly released and to avoid resource leaks.
 
 4. B
-解析：RDMA（Remote Direct Memory Access）即远程直接内存访问技术，能够跨网络直接将数据从一台机器的内存传输到另一台机器，无需双方操作系统介入。
+Explanation: RDMA (Remote Direct Memory Access) enables direct memory-to-memory data transfer from one machine to another across a network without involving the operating system on either side.
 
 5. B
-解析：HIXL Engine作为核心传输引擎，提供基础传输接口，支持D2rD、D2rH、rH2D等多种内存类型传输，同时兼容多种传输协议（如HCCS、RDMA）。LLM-DataDist是基于HIXL Engine构建的KV Cache语义封装层。
+Explanation: As the core transport engine, HIXL Engine provides fundamental transfer interfaces supporting multiple memory transfer types such as D2rD, D2rH, and rH2D, while remaining compatible with multiple transport protocols (such as HCCS and RDMA). LLM-DataDist is a KV Cache semantic wrapper layer built on top of HIXL Engine.
 
 6. B
-解析：单边通信的优势在于远端CPU不参与每次数据搬运关键路径，传输过程简单高效，更适合大块数据/高频小块数据搬运等数据面场景。RPC、消息通知、请求-响应等控制面场景更适合双边通信。
+Explanation: The advantage of one-sided communication lies in keeping the remote CPU off the critical path of each data transfer, making transmission simple and efficient and better suited for data-plane scenarios such as large-block transfers or high-frequency small-block transfers. Control-plane scenarios such as RPC, message notification, and request-response interactions are better suited for two-sided communication.
 
 7. B
-解析：在大模型PD分离场景中，HIXL负责实现Prefill节点（P节点）与Decode节点（D节点）之间的KV Cache高效传输，支持计算与通信重叠，提升推理吞吐。
+Explanation: In LLM Prefill-Decode (PD) disaggregation scenarios, HIXL is responsible for efficient KV Cache transfer between Prefill nodes (P nodes) and Decode nodes (D nodes), supporting computation-communication overlap to improve inference throughput.
 
 8. B
-解析：在HIXL端到端执行流程中，RegisterMem通常应在Connect前完成，将本端内存注册为可被通信设备访问的区域，建链后远端才能正确访问已注册的内存地址。
+Explanation: In the HIXL end-to-end execution workflow, RegisterMem should generally be completed before Connect to register local memory as a region accessible by the communication device, enabling the remote peer to properly access the registered memory address once the link is established.
 
 9. C
-解析：HIXL资源释放的正确顺序是：Disconnect（断链）-> DeregisterMem（解注册）-> Finalize（资源释放）。先断链确保没有远端访问，再解注册避免远端仍访问该内存，最后释放全局资源。
+Explanation: The correct order of HIXL resource release is: Disconnect -> DeregisterMem -> Finalize. First disconnect to ensure no remote access occurs, then deregister memory to prevent the remote peer from still accessing it, and finally release global resources.
 
 10. D
-解析：D2rD（Device to remote Device）指单边通信写操作，数据从Device设备传输到远端Device设备。
+Explanation: D2rD (Device to remote Device) refers to a one-sided write operation in which data is transferred from the local Device to a remote Device.
 
 11. C
-解析：HIXL屏蔽底层硬件差异，原生支持RDMA、HCCS等多种高速互联协议，可实现跨架构设备（如A2系列与A3系列昇腾芯片）的无缝高速互联。
+Explanation: HIXL abstracts away underlying hardware differences and natively supports multiple high-speed interconnect protocols such as RDMA and HCCS, enabling seamless high-speed interconnection across heterogeneous device architectures (such as Ascend A2 and A3 series chips).
 
 12. B
-解析：零拷贝（zero-copy）不是"数据完全不移动"，数据仍需从源地址移动到目标地址，只是传输过程没有中间缓冲区导致的多余拷贝，实现用户内存间的直接数据传输。
+Explanation: Zero-copy does not mean "data does not move at all"; data still needs to be moved from the source address to the destination address. Rather, there are no redundant copies caused by intermediate buffers during transmission, achieving direct data transfer between user memory spaces.
 
-13. A、B、C
-解析：单边通信相比双边通信：A正确（单侧发起无需双边协商）；B正确（远端CPU零开销）；C正确（零拷贝传输降低时延）；D错误（单边通信的可靠性需要额外的控制机制保证，双边通信才由协议层自动保证）。
+13. A, B, C
+Explanation: Compared to two-sided communication, one-sided communication has the following characteristics: A is correct (unilateral initiation without two-sided negotiation); B is correct (zero remote CPU overhead); C is correct (zero-copy transfer reduces latency); D is incorrect (reliability in one-sided communication requires additional control mechanisms, whereas two-sided communication automatically guarantees reliability at the protocol layer).
 
-14. A、B、C
-解析：HIXL的核心优势包括：A正确（单边零拷贝通信机制）；B正确（屏蔽硬件差异，兼容多链路）；C正确（极简API设计，适配开源框架）；D错误（HIXL不会自动解析所有上层模型结构语义，业务层需自行决定搬运对象和时机）。
+14. A, B, C
+Explanation: The core advantages of HIXL include: A is correct (one-sided zero-copy communication mechanism); B is correct (hardware abstraction with multi-link compatibility); C is correct (minimalist API design adapted to open-source frameworks); D is incorrect (HIXL does not automatically parse all upper-layer model structure semantics; the application layer must decide what to transfer and when).
 
-15. A、B、C
-解析：HIXL端到端执行流程注意事项：A正确（Initialize和Finalize必须配对）；B正确（Disconnect前确保无未完成传输）；C正确（DeregisterMem前先Disconnect）；D错误（Finalize不应和其他HIXL接口并发调用）。
+15. A, B, C
+Explanation: Precautions in the HIXL end-to-end execution workflow: A is correct (Initialize and Finalize must be paired); B is correct (ensure no unfinished transfers before Disconnect); C is correct (call Disconnect before DeregisterMem); D is incorrect (Finalize must not be called concurrently with other HIXL interfaces).

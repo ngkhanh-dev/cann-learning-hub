@@ -1,87 +1,87 @@
-# HCCL 集合通信系列教程
+# HCCL Collective Communication Tutorial Series
 
-本教程面向昇腾集合通信库 HCCL（Huawei Collective Communication Library）初学者，从单卡训练的瓶颈讲起，帮助读者理解集合通信的由来与 HCCL 的定位；随后认全常用集合通信算子，理解 Ring、Mesh、Halving-Doubling 三种算法的差别与适用场景；并带领读者在**普通 CPU 环境**（无需昇腾 NPU）中运行 HCCL-VM 虚拟通信平台，亲手跑通通信测试、解读结果，完成一次「问题定位 → 修改验证」的完整闭环。后续章节将覆盖 HCCL 软件架构与编程模型、AICPU_TS / CCU / AIV 引擎，以及 AI 集群中的 HCCL 问题定位。
+This tutorial series is designed for beginners learning the Ascend collective communication library, HCCL (Huawei Collective Communication Library). Starting from the bottlenecks of single-card training, it helps readers understand the motivation behind collective communication and the role of HCCL; then introduces commonly used collective communication operators and explains the differences and applicable scenarios of the Ring, Mesh, and Halving-Doubling algorithms; finally, it guides readers to run the HCCL-VM virtual communication platform in a **standard CPU environment** (no Ascend NPU required), execute communication tests hands-on, interpret results, and complete an end-to-end "Issue Diagnosis → Modification & Verification" workflow. Upcoming chapters will cover the HCCL software architecture and programming model, the AICPU_TS / CCU / AIV engines, and HCCL troubleshooting in AI clusters.
 
-教程按章节划分，每个章节包含以下内容：
+The tutorial is organized by chapter, with each chapter containing:
 
-- Notebooks：包含课程知识点与课堂小练，适用于自主学习或讲师引导式教学，可在 cannlab 环境里运行，也可在自行搭建的 JupyterLab 环境中使用。
-- images：包含 Notebook 引用的原理示意图、算法动图与实跑截图。
-- answer：包含章节练习参考答案。
+- Notebooks: Course concepts and in-class exercises suitable for self-study or instructor-led teaching; runnable in the cannlab environment or in a self-hosted JupyterLab environment.
+- images: Conceptual diagrams, algorithm animations, and execution screenshots referenced by the Notebooks.
+- answer: Reference solutions for chapter exercises.
 
-## 相关仓库
+## Related Repositories
 
-| 仓库 | 地址 |
+| Repository | URL |
 | --- | --- |
 | HCCL | https://gitcode.com/cann/hccl |
 | HCOMM | https://gitcode.com/cann/hcomm |
 
-课程中的集合通信算子、算法与 `hccl_test` 测试工具均来自上述两个仓库，欢迎各位开发者前往体验、提出 Issue 或参与共建。
+The collective communication operators, algorithms, and `hccl_test` benchmarking tool covered in this course all come from the two repositories above. Developers are welcome to explore them, file issues, or contribute.
 
-## 课程结构
+## Course Structure
 
-### HCCL 简介与集合通信基础（初级）
+### HCCL Introduction and Collective Communication Fundamentals (Beginner)
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 1.1 本章介绍 | [查看 Notebook](./01_hccl_intro_collective_comm/01.01_chapter_intro.ipynb) | ✅ 已发布 |
-| 1.2 集群通信介绍 | [查看 Notebook](./01_hccl_intro_collective_comm/01.02_cluster_comm_intro.ipynb) | ✅ 已发布 |
-| 1.3 HCCL | [查看 Notebook](./01_hccl_intro_collective_comm/01.03_hccl_intro.ipynb) | ✅ 已发布 |
+| 1.1 Chapter Introduction | [View Notebook](./01_hccl_intro_collective_comm/01.01_chapter_intro.ipynb) | ✅ Published |
+| 1.2 Introduction to Cluster Communication | [View Notebook](./01_hccl_intro_collective_comm/01.02_cluster_comm_intro.ipynb) | ✅ Published |
+| 1.3 HCCL | [View Notebook](./01_hccl_intro_collective_comm/01.03_hccl_intro.ipynb) | ✅ Published |
 
-### HCCL 基础算子与算法（初级）
+### HCCL Core Operators and Algorithms (Beginner)
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 2.1 本章介绍 | [查看 Notebook](./02_hccl_operators_algorithms/02.01_chapter_intro.ipynb) | ✅ 已发布 |
-| 2.2 HCCL 算子介绍 | [查看 Notebook](./02_hccl_operators_algorithms/02.02_operators.ipynb) | ✅ 已发布 |
-| 2.3 HCCL 算法简介 | [查看 Notebook](./02_hccl_operators_algorithms/02.03_algorithms.ipynb) | ✅ 已发布 |
+| 2.1 Chapter Introduction | [View Notebook](./02_hccl_operators_algorithms/02.01_chapter_intro.ipynb) | ✅ Published |
+| 2.2 HCCL Operators Overview | [View Notebook](./02_hccl_operators_algorithms/02.02_operators.ipynb) | ✅ Published |
+| 2.3 HCCL Algorithms Overview | [View Notebook](./02_hccl_operators_algorithms/02.03_algorithms.ipynb) | ✅ Published |
 
-### 北极星工具 HCCL-VM：安装与应用（初级）
+### Polaris Tool HCCL-VM: Installation and Usage (Beginner)
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 3.1 本章介绍 | [查看 Notebook](./03_hccl_vm_guide/03.01_chapter_intro.ipynb) | ✅ 已发布 |
-| 3.2 平台背景与原理 | [查看 Notebook](./03_hccl_vm_guide/03.02_hccl_vm_platform_overview.ipynb) | ✅ 已发布 |
-| 3.3 获取并解压 HCCL-VM 绿色包 | [查看 Notebook](./03_hccl_vm_guide/03.03_cloud_pack_setup.ipynb) | ✅ 已发布 |
-| 3.4 认识测试用例：hccl_test 的用法与结果解读 | [查看 Notebook](./03_hccl_vm_guide/03.04_test_cases.ipynb) | ✅ 已发布 |
-| 3.5 跑通第一个通信测试并解读结果 | [查看 Notebook](./03_hccl_vm_guide/03.05_first_comm_test.ipynb) | ✅ 已发布 |
-| 3.6 配置自己的通信测试：集群、通信域与 rank 映射 | [查看 Notebook](./03_hccl_vm_guide/03.06_configure_tests.ipynb) | ✅ 已发布 |
-| 3.7 通信用例实战：四个用例走完一组测试 | [查看 Notebook](./03_hccl_vm_guide/03.07_communication_cases.ipynb) | ✅ 已发布 |
-| 3.8 问题定位：按步骤排查与日志阅读 | [查看 Notebook](./03_hccl_vm_guide/03.08_debug_and_verify.ipynb) | ✅ 已发布 |
-| 3.9 本地 WSL 环境与自建绿色包（选看） | [查看 Notebook](./03_hccl_vm_guide/03.09_appendix_local_env.ipynb) | ✅ 已发布 |
+| 3.1 Chapter Introduction | [View Notebook](./03_hccl_vm_guide/03.01_chapter_intro.ipynb) | ✅ Published |
+| 3.2 Platform Background and Principles | [View Notebook](./03_hccl_vm_guide/03.02_hccl_vm_platform_overview.ipynb) | ✅ Published |
+| 3.3 Downloading and Extracting the Portable HCCL-VM Package | [View Notebook](./03_hccl_vm_guide/03.03_cloud_pack_setup.ipynb) | ✅ Published |
+| 3.4 Understanding Test Cases: `hccl_test` Usage and Result Interpretation | [View Notebook](./03_hccl_vm_guide/03.04_test_cases.ipynb) | ✅ Published |
+| 3.5 Running Your First Communication Test and Interpreting Results | [View Notebook](./03_hccl_vm_guide/03.05_first_comm_test.ipynb) | ✅ Published |
+| 3.6 Configuring Custom Communication Tests: Clusters, Communication Domains, and Rank Mapping | [View Notebook](./03_hccl_vm_guide/03.06_configure_tests.ipynb) | ✅ Published |
+| 3.7 Communication Test Cases in Practice: Four End-to-End Cases | [View Notebook](./03_hccl_vm_guide/03.07_communication_cases.ipynb) | ✅ Published |
+| 3.8 Troubleshooting: Step-by-Step Diagnosis and Log Analysis | [View Notebook](./03_hccl_vm_guide/03.08_debug_and_verify.ipynb) | ✅ Published |
+| 3.9 Local WSL Environment and Building a Custom Portable Package (Optional) | [View Notebook](./03_hccl_vm_guide/03.09_appendix_local_env.ipynb) | ✅ Published |
 
-### 后续章节（待发布）
+### Upcoming Chapters (Coming Soon)
 
-以下章节的 PDF 课件见配套的 slides 目录，Notebook 版正在按「小节标题 + 实跑验证」的同一标准逐章转写，小节划分与链接将在各章转写完成后补充。
+PDF slides for the following chapters are available in the accompanying `slides` directory. Notebook versions are being transcribed chapter by chapter under the same standard ("section headings + verified execution"); section breakdowns and links will be added as each chapter is completed.
 
-| 章节 | Notebook | 状态 |
+| Chapter | Notebook | Status |
 | --- | --- | --- |
-| 4. HCCL 软件架构与编程模型 | — | 🔄 待发布 |
-| 5. AICPU_TS 引擎 | — | 🔄 待发布 |
-| 6. CCU 引擎 | — | 🔄 待发布 |
-| 7. AIV 引擎 | — | 🔄 待发布 |
-| 8. AI 集群 HCCL 问题定位 | — | 🔄 待发布 |
+| 4. HCCL Software Architecture and Programming Model | — | 🔄 Coming Soon |
+| 5. AICPU_TS Engine | — | 🔄 Coming Soon |
+| 6. CCU Engine | — | 🔄 Coming Soon |
+| 7. AIV Engine | — | 🔄 Coming Soon |
+| 8. HCCL Troubleshooting in AI Clusters | — | 🔄 Coming Soon |
 
-## 软硬件配套说明
+## Hardware & Software Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 支持硬件 | 第 1~2 章为理论讲解，无需任何设备；第 3 章基于 HCCL-VM 通信仿真平台，普通 CPU 即可运行，**无需昇腾 NPU** |
-| 云端环境（推荐） | **cannlab 环境**：CPU、架构 aarch64；自带 CANN 9.0.0（**包不依赖它**，见下） |
-| 本地环境（选看） | Windows 11 + WSL2 + Ubuntu 24.04（x86_64），需自装 CANN |
-| 绿色包 | `hccl_vm_pack.tar.gz`，约 82 MB，见仓库 Release 附件 |
-| Python | 3.x（Notebook 使用 python3 内核） |
+| Supported Hardware | Chapters 1–2 are theoretical and require no hardware; Chapter 3 runs on the HCCL-VM communication simulation platform using a standard CPU, **no Ascend NPU required** |
+| Cloud Environment (Recommended) | **cannlab environment**: CPU, aarch64 architecture; pre-installed with CANN 9.0.0 (**the package does not depend on it**, see below) |
+| Local Environment (Optional) | Windows 11 + WSL2 + Ubuntu 24.04 (x86_64), requires manual CANN installation |
+| Portable Package | `hccl_vm_pack.tar.gz`, ~82 MB, available in the repository Release attachments |
+| Python | 3.x (Notebooks use the `python3` kernel) |
 
-## 第 3 章 HCCL-VM在线体验注意事项
+## Chapter 3 HCCL-VM Online Experience Notes
 
-第 3 章提供**两条路径**：
-- **云端（主线）**：在 cannlab 环境里下载一个 82 MB 的绿色包即可运行，**不需要安装 CANN、不需要编译**，约 5 分钟出结果；
-- **本地（选看）**：在自己电脑的 WSL 里装 CANN、编译 HCCL-VM，可以改源码、重新打包，见 [3.9](./03_hccl_vm_guide/03.09_appendix_local_env.ipynb)。
+Chapter 3 offers **two paths**:
+- **Cloud (Main Path)**: Download an 82 MB portable package in the cannlab environment and run it directly — **no CANN installation and no compilation required**, producing results in about 5 minutes;
+- **Local (Optional)**: Install CANN and compile HCCL-VM inside WSL on your local machine, allowing source code modification and repackaging; see [3.9](./03_hccl_vm_guide/03.09_appendix_local_env.ipynb).
 
-> **注意：**
-> - 第 3 章云端路径已在 **cannlab 环境（aarch64 + CANN 9.0.0）** 上完整实测；本地路径在 **x86_64** 上实测。
->   其它架构/版本使用可能存在问题，欢迎开发者提出 issue 或 PR 进行共建。
-> - 绿色包与**架构**绑定（仅 aarch64）；与运行环境的 CANN 版本无关——包内自带库并由 RPATH 强制优先。
+> **Note:**
+> - The Chapter 3 cloud path has been fully tested in the **cannlab environment (aarch64 + CANN 9.0.0)**; the local path has been tested on **x86_64**.
+>   Other architectures or versions may encounter issues; developers are welcome to submit issues or PRs to contribute.
+> - The portable package is bound to the **architecture** (aarch64 only) and is independent of the host CANN version — it bundles its own libraries with RPATH taking strict precedence.
 
-从 [3.3 获取并解压 HCCL-VM 绿色包](./03_hccl_vm_guide/03.03_cloud_pack_setup.ipynb) 开始，完成绿色包的下载安装，
-再按 [3.5 跑通第一个通信测试并解读结果](./03_hccl_vm_guide/03.05_first_comm_test.ipynb) 的顺序点运行，
-最后看到 `CHECKER_RUN_SUMMARY  All Success` 即为跑通。
+Start from [3.3 Downloading and Extracting the Portable HCCL-VM Package](./03_hccl_vm_guide/03.03_cloud_pack_setup.ipynb) to download and set up the portable package,
+then run through [3.5 Running Your First Communication Test and Interpreting Results](./03_hccl_vm_guide/03.05_first_comm_test.ipynb) in order.
+Seeing `CHECKER_RUN_SUMMARY  All Success` confirms a successful run.

@@ -2,4 +2,4 @@
 2. A
 3. A
 4. A
-5. 表达核心计算公式；JIT 包装、接收输入输出参数并写回输出 Tensor。
+5. Expresses the core computation formula; provides the JIT wrapper, receives input/output parameters, and writes results back to the output tensor.

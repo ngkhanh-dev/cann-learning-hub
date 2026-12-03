@@ -1,14 +1,14 @@
-1. ×
-解析：只有 local_engine 带端口（端口值大于 0）才会启动监听。不带端口或端口不大于 0 时不启动监听。
+1. False
+Explanation: Listening is started only when local_engine includes a port (with a port value greater than 0). If no port is specified or the port is not greater than 0, listening is not started.
 
-2. √
-解析：host_ip:host_port 是 IPv4 engine 标识，端口大于 0 时表示当前 HIXL 作为 Server 端监听该端口。
+2. True
+Explanation: host_ip:host_port is an IPv4 engine identifier; when the port is greater than 0, the current HIXL instance acts as a Server listening on that port.
 
 3. B
-解析：PARAM_INVALID 通常表示参数格式或取值错误，包括 engine 字符串格式错误、option key/value 不合法等。
+Explanation: PARAM_INVALID typically indicates an invalid parameter format or value, including a malformed engine string or invalid option key/value pairs.
 
 4. C
-解析：推荐顺序：Disconnect -> DeregisterMem -> aclrtFree -> Finalize。先断链避免远端访问失效地址，再解注册内存，然后释放底层内存，最后调用 Finalize。
+Explanation: Recommended order: Disconnect -> DeregisterMem -> aclrtFree -> Finalize. First disconnect the link to prevent remote access to invalidated addresses, then deregister memory, next free the underlying memory, and finally call Finalize.
 
-5. A、B、C、D
-解析：Finalize 是 HIXL 生命周期的最后一步，调用前需确保所有传输、链路、内存注册和底层内存都已正确收口。
+5. A, B, C, D
+Explanation: Finalize is the final step in the HIXL lifecycle. Before calling it, ensure that all transfers, links, memory registrations, and underlying memory allocations have been properly cleaned up.

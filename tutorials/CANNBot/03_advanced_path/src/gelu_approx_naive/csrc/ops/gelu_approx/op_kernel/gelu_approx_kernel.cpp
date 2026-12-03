@@ -2,7 +2,7 @@
  * \file gelu_approx_kernel.cpp
  * \brief gelu_approx kernel: z = 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715x^3)))
  *
- * 逐元素一元运算。近似 GELU 激活函数（LLM FFN 核心激活）。
+ * Element-wise unary operation. Approximate GELU activation function (core activation in LLM FFNs).
  */
 
 #include <algorithm>
@@ -28,7 +28,7 @@ __global__ __aicore__ void gelu_approx_kernel(GM_ADDR x, GM_ADDR z,
     pipe.InitBuffer(inQueueX, PIPELINE_DEPTH, tileElems * sizeof(T));
     pipe.InitBuffer(outQueueZ, PIPELINE_DEPTH, tileElems * sizeof(T));
 
-    // 计算缓冲
+    // Computation buffers
     AscendC::TBuf<AscendC::TPosition::VECCALC> bufCubed, bufInner, bufTanhIn, bufTanhOut, bufResult, bufHalf, bufOne, bufTemp;
     pipe.InitBuffer(bufCubed, tileElems * sizeof(T));
     pipe.InitBuffer(bufInner, tileElems * sizeof(T));
@@ -39,7 +39,7 @@ __global__ __aicore__ void gelu_approx_kernel(GM_ADDR x, GM_ADDR z,
     pipe.InitBuffer(bufOne, tileElems * sizeof(T));
     pipe.InitBuffer(bufTemp, tileElems * sizeof(T));
 
-    // 常量
+    // Constants
     {
         auto half = bufHalf.Get<T>();
         AscendC::Duplicate(half, static_cast<T>(0.5), static_cast<int32_t>(tileElems));
@@ -85,7 +85,7 @@ __global__ __aicore__ void gelu_approx_kernel(GM_ADDR x, GM_ADDR z,
 
         // ---- z = 0.5 * x * (1 + tanh(sqrt(2/pi) * (x + 0.044715*x^3))) ----
 
-        // Step 1: cubed = x * x * x  (坑3: 大 x 时溢出——naive 不做缩放)
+        // Step 1: cubed = x * x * x  (Pitfall 3: overflow for large x -- naive version performs no scaling)
         AscendC::Mul(cubed, xLocal, xLocal, cnt32);       // cubed = x^2
         AscendC::Mul(cubed, cubed, xLocal, cnt32);         // cubed = x^3
 
@@ -98,7 +98,7 @@ __global__ __aicore__ void gelu_approx_kernel(GM_ADDR x, GM_ADDR z,
         // Step 4: tanhIn = inner * sqrt(2/pi)
         AscendC::Muls(tanhIn, inner, static_cast<T>(0.7978845608), cnt32);
 
-        // Step 5: tanhOut = tanh(tanhIn)  (坑1: Tanh 指令精度)
+        // Step 5: tanhOut = tanh(tanhIn)  (Pitfall 1: Tanh instruction precision)
         AscendC::Tanh(tanhOut, tanhIn, cnt32);
 
         // Step 6: tanhOut += 1
@@ -119,7 +119,7 @@ __global__ __aicore__ void gelu_approx_kernel(GM_ADDR x, GM_ADDR z,
     }
 }
 
-// Tiling 计算
+// Tiling calculation
 std::tuple<int64_t, int64_t, int64_t> calc_gelu_approx_tiling_params(int64_t totalLength)
 {
     constexpr static int64_t MIN_ELEMS_PER_CORE = 1024;

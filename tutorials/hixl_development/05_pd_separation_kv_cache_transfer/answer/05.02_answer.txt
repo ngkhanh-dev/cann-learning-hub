@@ -1,14 +1,14 @@
 1. ×
-解析：PD 分离架构中 Prefill 和 Decode 部署到不同节点集群，不共享资源。
+Explanation: In a PD disaggregation architecture, Prefill and Decode are deployed on separate node clusters and do not share resources.
 
 2. √
-解析：Prefill 处理整个 prompt 计算量大是计算密集型，Decode 逐 token 生成访存密集。
+Explanation: Prefill processes the entire prompt with heavy computation, making it compute-bound, whereas Decode generates tokens one by one and is memory-bound.
 
 3. B
-解析：KV Cache 在 Prefill 完成后传输到 Decode 节点，供 Decode 继续解码。
+Explanation: The KV Cache is transferred to the Decode node upon completion of Prefill so that Decode can continue token generation.
 
 4. C
-解析：PD 分离不改变模型本身参数量，是部署架构优化。
+Explanation: PD disaggregation does not alter the model's parameter count; it is a deployment-level architectural optimization.
 
-5. A、B、C、D
-解析：四项均为 KV Cache 传输面临的挑战：传输数据量大、传输延迟敏感、内存管理复杂（分块、逐层传输）、多节点调度复杂。
+5. A, B, C, D
+Explanation: All four are key challenges in KV Cache transfer: large transfer data volume, sensitivity to transfer latency, complex memory management (block-wise and layer-wise transfer), and complex multi-node scheduling.

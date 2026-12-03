@@ -1,5 +1,5 @@
 1. B
-2. 驱动固件；Toolkit；Ops 包。
+2. Driver and Firmware; Toolkit; Ops Package.
 3. B
-4. 编译优化；运行时调度。
+4. Compilation and optimization; Runtime scheduling.
 5. A

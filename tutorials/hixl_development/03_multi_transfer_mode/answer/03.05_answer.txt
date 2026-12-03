@@ -1,44 +1,44 @@
 1. √
-解析：直传模式是HIXL默认开启的传输模式，其"直传"含义是数据直接通过底层链路进行点对点传输，数据路径为：源端内存→网络链路→目的端内存，无需经过中间中转缓冲区。
+Explanation: Direct Transfer mode is enabled by default in HIXL. "Direct transfer" means that data is transmitted point-to-point directly over the underlying link along the path: source memory → network link → destination memory, without passing through an intermediate relay buffer.
 
 2. ×
-解析：中转Buffer模式不推荐在生产环境使用，它仅作为兼容旧环境的备选方案。该模式每次传输需要三次操作叠加（Client Copy + D2D + Server Copy），延迟显著增加，且预分配的NPU内存池占用宝贵的设备内存。
+Explanation: Relay Buffer mode is not recommended for production environments and serves only as a fallback option for compatibility with legacy environments. Each transfer incurs three stacked operations (Client Copy + D2D + Server Copy), significantly increasing latency, and the pre-allocated NPU memory pool consumes valuable device memory.
 
 3. √
-解析：FabricMem模式仅支持Atlas A3训练系列产品和Atlas A3推理系列产品，且仅支持超节点内部传输，不支持跨超节点。这是由VMM统一编址的技术特性决定的。
+Explanation: FabricMem mode supports only Atlas A3 training series and Atlas A3 inference series products, and only intra-supernode transfers (not cross-supernode transfers). This is determined by the technical characteristics of VMM unified addressing.
 
 4. B
-解析：可以通过设置环境变量HCCL_INTRA_ROCE_ENABLE=1强制使用RoCE协议传输，适用于需要统一网络管理或部分硬件链路不支持的场景。
+Explanation: You can set the environment variable HCCL_INTRA_ROCE_ENABLE=1 to force transfer over the RoCE protocol, which is suitable for scenarios requiring unified network management or where certain hardware links are not supported.
 
 5. B
-解析：A2场景下，直传模式根据服务器组网拓扑结构自动选择最优传输协议：机内默认使用HCCS传输，跨机默认使用RoCE传输。可通过设置环境变量HCCL_INTRA_ROCE_ENABLE=1强制使用RoCE协议。
+Explanation: In A2 scenarios, Direct Transfer mode automatically selects the optimal transfer protocol based on the server networking topology: HCCS is used by default for intra-node transfers and RoCE for inter-node transfers. Setting the environment variable HCCL_INTRA_ROCE_ENABLE=1 forces the RoCE protocol.
 
 6. D
-解析：使用HCCS传输时，底层驱动要求注册内存的首地址需要2MB对齐。可通过申请大页内存（ACL_MEM_MALLOC_HUGE_ONLY）或手动计算对齐地址来满足此要求。
+Explanation: When using HCCS transfer, the underlying driver requires the starting address of registered memory to be 2 MB aligned. This requirement can be satisfied by allocating hugepage memory (ACL_MEM_MALLOC_HUGE_ONLY) or manually computing an aligned address.
 
 7. C
-解析：BufferPool参数格式为"$BUFFER_NUM:$BUFFER_SIZE"，其中BUFFER_SIZE单位为MB。默认值为"4:8"，表示4个Buffer，每个8MB，总池大小32MB。
+Explanation: The BufferPool parameter format is "$BUFFER_NUM:$BUFFER_SIZE", where BUFFER_SIZE is in MB. The default value is "4:8", indicating 4 buffers of 8 MB each, for a total pool size of 32 MB.
 
 8. A
-解析：中转Buffer服务维护两类内存池：客户端池（索引为0）存放本地数据副本等待传输，服务器池（索引为1）接收对端传输数据作为临时中转。
+Explanation: The relay buffer service maintains two types of memory pools: the client pool (index 0) holds local data copies awaiting transmission, and the server pool (index 1) receives data transferred from peers as a temporary staging area.
 
 9. C
-解析：直传模式支持同步与异步双模式，而中转Buffer模式仅支持同步传输接口，异步接口不经过Buffer服务。这是中转Buffer模式的一个重要使用限制。
+Explanation: Direct Transfer mode supports both synchronous and asynchronous modes, whereas Relay Buffer mode supports only synchronous transfer interfaces; asynchronous interfaces bypass the buffer service. This is an important usage limitation of Relay Buffer mode.
 
 10. C
-解析：FabricMem模式需要HDK版本26.0以上才能支持。此外还需要LingQu Computing Network 1.5.0以上版本、CANN 9.0以上版本，以及Atlas A3训练或推理系列产品硬件。
+Explanation: FabricMem mode requires HDK version 26.0 or later. It also requires LingQu Computing Network 1.5.0 or later, CANN 9.0 or later, and Atlas A3 training or inference series hardware.
 
 11. C
-解析：FabricMem模式下，rH2D传输方向的带宽可达约103GB/s，相比RoCE性能提升约5倍。rD2D可达约155GB/s，D2rH可达约64GB/s，D2rD可达约128GB/s。
+Explanation: In FabricMem mode, bandwidth in the rH2D transfer direction can reach approximately 103 GB/s, representing about a 5× performance improvement over RoCE. rD2D can reach approximately 155 GB/s, D2rH approximately 64 GB/s, and D2rD approximately 128 GB/s.
 
 12. C
-解析：OPTION_BUFFER_POOL与OPTION_ENABLE_USE_FABRIC_MEM是互斥配置，两者不能同时使用。这是FabricMem模式的重要配置约束之一。
+Explanation: OPTION_BUFFER_POOL and OPTION_ENABLE_USE_FABRIC_MEM are mutually exclusive configurations and cannot be used simultaneously. This is one of the key configuration constraints of FabricMem mode.
 
-13. A、B、C、D
-解析：直传模式的核心优势包括：A正确（零拷贝传输路径）；B正确（单边操作语义）；C正确（批量操作能力）；D正确（支持同步与异步双模式）。
+13. A, B, C, D
+Explanation: The core advantages of Direct Transfer mode include: A is correct (zero-copy transfer path); B is correct (one-sided operation semantics); C is correct (batch operation capability); and D is correct (support for both synchronous and asynchronous modes).
 
-14. A、B、C
-解析：中转Buffer模式的使用限制包括：A正确（仅支持同步传输）；B正确（每次传输增加两段本地复制操作）；C正确（预分配NPU内存池占用设备内存）；D错误（中转Buffer不支持异步传输接口）。
+14. A, B, C
+Explanation: The usage limitations of Relay Buffer mode include: A is correct (supports only synchronous transfers); B is correct (adds two local copy operations per transfer); C is correct (pre-allocated NPU memory pool occupies device memory); and D is incorrect (Relay Buffer does not support asynchronous transfer interfaces).
 
-15. A、B、C
-解析：FabricMem模式的技术优势包括：A正确（rH2D带宽约103GB/s）；B正确（零拷贝传输）；C正确（超节点内存池化）；D错误（FabricMem不支持跨超节点传输）。
+15. A, B, C
+Explanation: The technical advantages of FabricMem mode include: A is correct (rH2D bandwidth of approximately 103 GB/s); B is correct (zero-copy transfer); C is correct (supernode memory pooling); and D is incorrect (FabricMem does not support cross-supernode transfers).

@@ -1,13 +1,13 @@
-# 章节实践参考答案：动态 Residual + LayerNorm + GELU 近似
+# Chapter Practice Reference Answers: Dynamic Residual + LayerNorm + GELU Approximation
 
-# 章节自测答案：
+# Chapter Self-Test Answers:
 # 1. A
-# 2. 真实有效的数据范围
+# 2. Actual valid data range
 # 3. A
-# 4. LayerNorm；GELU
+# 4. LayerNorm; GELU
 # 5. A
 
-# 6. 编程题参考实现
+# 6. Coding Exercise Reference Implementation
 @pypto.frontend.jit(runtime_options={"run_mode": RUN_MODE})
 def dynamic_residual_norm_gelu_kernel(
     x: pypto.Tensor([pypto.DYNAMIC, HIDDEN_SIZE], pypto.DT_FP32),

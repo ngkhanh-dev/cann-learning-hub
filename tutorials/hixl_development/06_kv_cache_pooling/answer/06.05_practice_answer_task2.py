@@ -1,32 +1,32 @@
-# 综合编程实践·任务二参考答案：Mooncake Store 批量读写与部分失败处理
-# 需昇腾 NPU + Mooncake 环境，需先启动 mooncake_master
+# Comprehensive Programming Practice - Task 2 Reference Solution: Mooncake Store Batch Read/Write and Partial Failure Handling
+# Requires Ascend NPU + Mooncake environment; start mooncake_master first
 
 from mooncake.store import MooncakeDistributedStore
 import torch
 import torch_npu
 
-torch.npu.set_device(0)  # 逻辑设备号
+torch.npu.set_device(0)  # Logical device ID
 
-# ========== 1. 初始化 Store ==========
+# ========== 1. Initialize Store ==========
 store = MooncakeDistributedStore()
 
 store.setup(
     local_hostname="127.0.0.1",
     metadata_server="http://127.0.0.1:8080/metadata",
-    global_segment_size=1024 * 1024 * 1024,  # 1 GB：kv_2(1.5GB) 超过配额，
-                                             # 写入必然失败（返回负数错误码）
+    global_segment_size=1024 * 1024 * 1024,  # 1 GB: kv_2 (1.5 GB) exceeds the quota,
+                                             # so the write is guaranteed to fail (returns a negative error code)
     local_buffer_size=0,
     protocol="ascend",
     rdma_devices="",
     master_server_addr="127.0.0.1:50051"
 )
 
-# ========== 2. 准备 3 份不同大小的 KV 数据 ==========
-buf_0 = torch.ones(512 * 1024, dtype=torch.float16, device="npu")          # 1MB
-buf_1 = torch.ones(2 * 1024 * 1024, dtype=torch.float16, device="npu")     # 4MB
-buf_2 = torch.ones(768 * 1024 * 1024, dtype=torch.float16, device="npu")   # 1.5GB：超过
-                                                                             # global_segment_size(1GB)
-                                                                             # 配额，写入必然失败
+# ========== 2. Prepare 3 KV Data Buffers of Different Sizes ==========
+buf_0 = torch.ones(512 * 1024, dtype=torch.float16, device="npu")          # 1 MB
+buf_1 = torch.ones(2 * 1024 * 1024, dtype=torch.float16, device="npu")     # 4 MB
+buf_2 = torch.ones(768 * 1024 * 1024, dtype=torch.float16, device="npu")   # 1.5 GB: exceeds the
+                                                                             # global_segment_size (1 GB)
+                                                                             # quota, so write is guaranteed to fail
 
 keys = ["batch_kv_0", "batch_kv_1", "batch_kv_2"]
 buffers = [buf_0, buf_1, buf_2]
@@ -34,20 +34,20 @@ buffers = [buf_0, buf_1, buf_2]
 for b in buffers:
     store.register_buffer(b.data_ptr(), b.nbytes)
 
-# ========== 3. 批量写入（D2H）并逐个检查返回值 ==========
+# ========== 3. Batch Write (D2H) and Check Each Return Value ==========
 results = store.batch_put_from(keys, [b.data_ptr() for b in buffers], [b.nbytes for b in buffers])
 
 ok_keys = []
 ok_buffers = []
 for i, ret in enumerate(results):
-    if ret == 0:  # put：0 表示写入成功
+    if ret == 0:  # put: 0 indicates a successful write
         ok_keys.append(keys[i])
         ok_buffers.append(buffers[i])
     print(f"  put {keys[i]}: {'OK' if ret == 0 else f'FAIL(code={ret})'}")
 
-print(f"\n写入成功 {len(ok_keys)}/{len(keys)} 个 key")
+print(f"\nSuccessfully wrote {len(ok_keys)}/{len(keys)} keys")
 
-# ========== 4. 只读取写入成功的 key（H2D） ==========
+# ========== 4. Read Back Only the Successfully Written Keys (H2D) ==========
 dst_buffers = [torch.zeros_like(b) for b in ok_buffers]
 
 for d in dst_buffers:
@@ -59,8 +59,8 @@ get_results = store.batch_get_into(
     [d.nbytes for d in dst_buffers],
 )
 
-# ========== 5. 逐个验证并汇总 ==========
-# get 返回值语义：正数=成功读取的字节数，负数=错误码
+# ========== 5. Verify Each Entry and Summarize ==========
+# get return value semantics: positive = number of bytes read successfully, negative = error code
 for i, ret in enumerate(get_results):
     if ret > 0:
         match = torch.equal(ok_buffers[i], dst_buffers[i])

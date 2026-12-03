@@ -1,4 +1,4 @@
 1. B
-2. `keepdim=True` 保留被规约的维度，方便后续广播。
+2. `keepdim=True` preserves the reduced dimension to facilitate subsequent broadcasting.
 3. A
-4. 提升数值稳定性，降低指数计算溢出风险。
+4. Improves numerical stability and reduces the risk of overflow during exponential computation.

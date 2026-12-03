@@ -7,7 +7,7 @@
 -constexpr int64_t UB_BYTES_PER_ELEM = 56;
 +constexpr int64_t UB_BYTES_PER_ELEM = 76;
  constexpr int64_t MAX_TILE_ELEMS = 2048;
-+// Compare/Compares count 模式的 256B 对齐要求折算的元素对齐数（fp32：256/4=64）
++// Element alignment count derived from the 256B alignment requirement of Compare/Compares count mode (fp32: 256/4=64)
 +constexpr static int64_t CMP_ALIGN_ELEMS = 64;
  }  // namespace
  
@@ -16,14 +16,14 @@
      pipe.InitBuffer(bufHalf, tileElems * sizeof(T));
      pipe.InitBuffer(bufOne, tileElems * sizeof(T));
      pipe.InitBuffer(bufTemp, tileElems * sizeof(T));
-+    // 分段缓冲（修复·算法层）：0 常量、|x|、两个比较掩码（uint8，1B/元素保守上界）
++    // Piecewise buffers (fix: algorithm layer): zero constant, |x|, two comparison masks (uint8, 1B/elem conservative upper bound)
 +    AscendC::TBuf<AscendC::TPosition::VECCALC> bufAbsX, bufZero, bufMBig, bufMNeg;
 +    pipe.InitBuffer(bufAbsX, tileElems * sizeof(T));
 +    pipe.InitBuffer(bufZero, tileElems * sizeof(T));
 +    pipe.InitBuffer(bufMBig, tileElems);
 +    pipe.InitBuffer(bufMNeg, tileElems);
  
-     // 常量
+     // Constants
      {
 @@ -45,6 +53,8 @@
          AscendC::Duplicate(half, static_cast<T>(0.5), static_cast<int32_t>(tileElems));
@@ -39,8 +39,8 @@
          int64_t offset = i * tileElems;
          int64_t validCount = (i < tileNum) ? tileElems : tailTileElementNum;
 -        int64_t computeCount = validCount;
-+        // 计算数按 64 元素对齐（Compare/Compares count 模式 256B 约束）；
-+        // 尾块对齐部分为 UB 残留数据，结果不写出（CopyOut 仅搬运 validCount）
++        // Align compute count to 64 elements (256B constraint of Compare/Compares count mode);
++        // the aligned padding in the tail tile contains residual UB data and is not written out (CopyOut transfers only validCount)
 +        int64_t computeCount = (i < tileNum)
 +            ? tileElems
 +            : (tailTileElementNum + CMP_ALIGN_ELEMS - 1) / CMP_ALIGN_ELEMS * CMP_ALIGN_ELEMS;
@@ -51,29 +51,29 @@
          // Step 8: z = result * 0.5
          AscendC::Mul(zLocal, result, half, cnt32);
  
-+        // ---- 分段（修复·算法层）：|x| > 6 时 z = x（正）或 0·x（负） ----
-+        // 阈值依据精度预算：|z_true(±6)| ≤ 1e-10 << atol=1e-7，饱和区
-+        // 可跳过整条计算链（同时消除对 x³ 溢出/饱和语义的依赖）。
-+        // 负侧用 0·x 而非字面 0：有限负值 → ∓0（保号），x=−Inf → NaN
-+        // （Inf·0），与 golden 参考链的特殊值语义精确一致。
-+        // NaN 经 Compare 恒为假 → 走计算链分支自然传播；±Inf 走分段分支。
++        // ---- Piecewise handling (fix: algorithm layer): for |x| > 6, z = x (positive) or 0*x (negative) ----
++        // Threshold based on accuracy budget: |z_true(±6)| <= 1e-10 << atol=1e-7; in the saturation region
++        // the entire computation chain can be skipped (also removing dependence on x^3 overflow/saturation semantics).
++        // Use 0*x instead of literal 0 on the negative side: finite negative -> -0 (sign-preserving), x=-Inf -> NaN
++        // (Inf*0), matching the exact special-value semantics of the golden reference chain.
++        // NaN always evaluates to false in Compare -> naturally propagates through the chain branch; ±Inf takes the piecewise branch.
 +        auto absX = bufAbsX.Get<T>();
 +        auto zero = bufZero.Get<T>();
 +        auto mBig = bufMBig.Get<uint8_t>();
 +        auto mNeg = bufMNeg.Get<uint8_t>();
-+        auto segVal = bufResult.Get<T>();  // 复用 Step7 缓冲
++        auto segVal = bufResult.Get<T>();  // Reuse Step 7 buffer
 +        AscendC::Abs(absX, xLocal, cnt32);
 +        AscendC::Compares(mBig, absX, static_cast<T>(6.0),
 +                          AscendC::CMPMODE::GT, cntU32);              // |x| > 6
 +        AscendC::Compares(mNeg, xLocal, static_cast<T>(0.0),
 +                          AscendC::CMPMODE::LT, cntU32);              // x < 0
-+        AscendC::Mul(segVal, zero, xLocal, cnt32);                    // 0·x
++        AscendC::Mul(segVal, zero, xLocal, cnt32);                    // 0*x
 +        AscendC::Select(segVal, mNeg, segVal, xLocal,
 +                        AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE,
-+                        cntU32);                                      // x<0 ? 0·x : x
++                        cntU32);                                      // x<0 ? 0*x : x
 +        AscendC::Select(zLocal, mBig, segVal, zLocal,
 +                        AscendC::SELMODE::VSEL_TENSOR_TENSOR_MODE,
-+                        cntU32);                                      // |x|>6 ? 分段 : 链式
++                        cntU32);                                      // |x|>6 ? piecewise : chain
 +
          outQueueZ.EnQue(zLocal);
          inQueueX.FreeTensor(xLocal);

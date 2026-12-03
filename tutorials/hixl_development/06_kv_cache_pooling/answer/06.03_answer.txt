@@ -1,17 +1,17 @@
 1. √
-解析：Transfer Engine 通过 ascend_direct_transport 适配器调用 HIXL/ADXL。
+Explanation: Transfer Engine invokes HIXL/ADXL through the ascend_direct_transport adapter.
 
 2. ×
-解析：Mooncake Store 内存池基于 Host DRAM，不是 NPU HBM。
+Explanation: The Mooncake Store memory pool is based on Host DRAM, not NPU HBM.
 
 3. B
-解析：global_segment_size=0 表示不贡献内存到全局池，仅作为纯客户端。
+Explanation: global_segment_size=0 indicates that no memory is contributed to the global pool, operating purely as a client.
 
 4. B
-解析：batch_put_from 将数据从 NPU 显存写入 Host DRAM 内存池（D2H）。
+Explanation: batch_put_from writes data from NPU device memory to the Host DRAM memory pool (D2H).
 
-5. A、B、C
-解析：Master、Store、Transfer Engine 是核心组件，没有独立的 Scheduler。
+5. A, B, C
+Explanation: Master, Store, and Transfer Engine are the core components; there is no standalone Scheduler.
 
-6. A、B、C
-解析：Embedded、Standalone、Dummy/Real Client 三种模式；主从复制不是 Mooncake 的模式。
+6. A, B, C
+Explanation: The three modes are Embedded, Standalone, and Dummy/Real Client; primary-replica replication is not a Mooncake mode.

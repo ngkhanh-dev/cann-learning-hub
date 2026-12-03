@@ -1,8 +1,8 @@
-# 课后实践参考答案：矩阵乘法 + Bias + ReLU
+# Post-lesson Practice Reference Answer: Matrix Multiplication + Bias + ReLU
 #
-# 自测题答案：
+# Self-test Answers:
 # 1. B
-# 2. 逐元素
+# 2. Element-wise
 # 3. A
 
 @pypto.frontend.jit(runtime_options={"run_mode": RUN_MODE})

@@ -1,4 +1,4 @@
-# 课后实践核心代码实现：融合乘加 ReLU 后增加平方输出
+# Post-lesson practice core implementation: fused multiply-add + ReLU followed by squared output
 @pypto.frontend.jit(runtime_options={"run_mode": RUN_MODE})
 def fused_square_practice_kernel(
     x: pypto.Tensor([], pypto.DT_FP16),
@@ -10,4 +10,3 @@ def fused_square_practice_kernel(
     relu = pypto.maximum(y, 0.0)
     squared = pypto.mul(relu, relu)
     out.move(squared)
-

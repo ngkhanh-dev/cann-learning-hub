@@ -1,13 +1,13 @@
-# 任务一参考答案：KV Cache 传输可行性分析
+# Task 1 Reference Answer: KV Cache Transfer Feasibility Analysis
 
-# 模型配置
+# Model configurations
 models = [
     {"name": "LLaMA-7B",  "num_layers": 32, "num_heads": 32, "head_dim": 128, "dtype_size": 2},
     {"name": "LLaMA-65B", "num_layers": 80, "num_heads": 64, "head_dim": 128, "dtype_size": 2},
     {"name": "Qwen-72B",  "num_layers": 80, "num_heads": 64, "head_dim": 128, "dtype_size": 2},
 ]
 
-# 链路配置
+# Interconnect link configurations
 links = [
     {"name": "HCCS",      "bandwidth_gbps": 56},
     {"name": "RDMA",      "bandwidth_gbps": 100},
@@ -35,7 +35,7 @@ def check_feasibility(transfer_time_sec, tpot_ms, seq_len):
 
 if __name__ == "__main__":
     print("=" * 70)
-    print("KV Cache 传输可行性分析")
+    print("KV Cache Transfer Feasibility Analysis")
     print("=" * 70)
 
     for model in models:
@@ -43,14 +43,14 @@ if __name__ == "__main__":
             model["num_layers"], batch_size, seq_len,
             model["num_heads"], model["head_dim"], model["dtype_size"]
         )
-        print(f"\n模型: {model['name']}")
-        print(f"  配置: layers={model['num_layers']}, heads={model['num_heads']}, "
+        print(f"\nModel: {model['name']}")
+        print(f"  Config: layers={model['num_layers']}, heads={model['num_heads']}, "
               f"head_dim={model['head_dim']}, batch={batch_size}, seq_len={seq_len}")
-        print(f"  KV Cache 大小: {cache_size:.2f} GB")
+        print(f"  KV Cache Size: {cache_size:.2f} GB")
 
         for link in links:
             transfer_time = calc_transfer_time_sec(cache_size, link["bandwidth_gbps"])
             feasible, threshold = check_feasibility(transfer_time, tpot_ms, seq_len)
-            status = "✅ 可行" if feasible else "❌ 不可行"
-            print(f"    {link['name']:12s} | 带宽 {link['bandwidth_gbps']:3d} GB/s | "
-                  f"传输时间 {transfer_time:.4f}s | 阈值 {threshold:.4f}s | {status}")
+            status = "✅ Feasible" if feasible else "❌ Infeasible"
+            print(f"    {link['name']:12s} | Bandwidth {link['bandwidth_gbps']:3d} GB/s | "
+                  f"Transfer Time {transfer_time:.4f}s | Threshold {threshold:.4f}s | {status}")

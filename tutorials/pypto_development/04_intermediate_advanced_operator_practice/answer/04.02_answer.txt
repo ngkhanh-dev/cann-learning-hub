@@ -1,6 +1,6 @@
-1. `x * sigmoid(x)`；`gate`
+1. `x * sigmoid(x)`; `gate`
 2. `gate`
-3. 非线性权重；被调制的内容。
+3. Nonlinear weight; modulated content.
 4. A
-5. 按 batch tile 分块执行 Softmax。
+5. Execute Softmax in chunks by batch tile.
 6. A

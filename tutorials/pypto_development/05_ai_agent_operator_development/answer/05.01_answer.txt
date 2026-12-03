@@ -1,60 +1,60 @@
-1. 答案：B
+1. Answer: B
 
-判断依据：
+Rationale:
 
-- A 错误：空 Shape ReLU 案例表明，能力较弱的模型会写出不合规代码；即便模型能力较强，编码验证不分、流程跳步等问题也具有隐蔽性，并非模型自身能够完全避免。能力越强可靠性越高，但不能替代工程机制。
-- B 正确：模型仍可能犯错，且这些错误大多不报错、难发现。智能体分工、独立验证、Lint Gate、状态持久化与真实 NPU 验收共同构成了工程保障：发现缺陷、拦截违规、留存证据，从而抬高交付结果的底线。
-- C 错误：这些设计不替代模型编写代码，Kernel 仍由模型（Coder 智能体）实现；设计的作用是约束与验证，而非生成。
-- D 错误：分工协作还会带来额外的调度与记录开销，其目标是结果可信，而非生成速度。
-
----
-
-2. 答案：C
-
-判断依据：
-
-- A 错误：智能体分工解决的是"信息过载、关键约束遗漏"问题，将长流程拆解为多个各管一段的智能体。
-- B 错误：Lint Gate 解决的是"步骤被静默跳过"问题，通过自动规则检查拦截违规代码。
-- C 正确：独立验证通过让编写实现与结果校验由不同智能体承担，从机制上避免"自己写、自己判"，直接解决了编码与验证不分的问题。
-- D 错误：状态持久化解决的是"中断后难以恢复"问题，将进度和决策依据持久化保存。
+- A is incorrect: The empty-shape ReLU case demonstrates that weaker models can produce non-compliant code; even with stronger models, issues such as conflating coding with verification or silently skipping workflow steps are subtle and cannot be completely eliminated by the model alone. Greater model capability improves reliability, but it cannot replace engineering mechanisms.
+- B is correct: Models can still make mistakes, and most of these errors do not raise runtime exceptions and are hard to detect. Agent specialization, independent verification, Lint Gate, state persistence, and real NPU acceptance testing together form an engineering safeguard that detects defects, intercepts violations, and preserves evidence, thereby raising the reliability floor of deliverables.
+- C is incorrect: These mechanisms do not replace the model in writing code—the kernel is still implemented by the model (the Coder agent). Their role is constraint enforcement and verification, not code generation.
+- D is incorrect: Multi-agent collaboration actually introduces additional scheduling and logging overhead; its goal is trustworthy results rather than faster generation speed.
 
 ---
 
-3. 答案：A、B、C、D
+2. Answer: C
 
-判断依据：
+Rationale:
 
-- A 正确：单一智能体需要同时承载全部开发知识与流程，极易遗忘需求、跳过规范或忽略关键约束。
-- B 正确：如果同一个模型既是实现的编写者，又是与 golden 比对的校验者，验证结果无法完全采信。
-- C 正确：若没有独立机制校验每一步的产出，流程可能被悄悄简化、规范可能被无意绕过。
-- D 正确：若没有结构化的进度记录，一次执行失败可能污染后续环节，任务中断后无法从断点继续。
-- E 错误：模型生成的代码运行速度不是"仅依靠单条 Prompt 开发算子"的隐蔽问题，这是性能优化范畴，与本章讨论的工程可靠性问题无关。
-
----
-
-4. 答案：工程机制（工程保障 / 工程约束体系）
-
-判断依据：
-
-- 四类隐蔽问题的共同特征是"不报错、不易察觉"，单靠更强的模型无法根治，因为模型的错误性质不变。
-- 需要一套围绕模型的工程机制来发现缺陷、拦截违规、留存证据，即 PyPTO Agent 的智能体分工、独立验证、Lint Gate、状态持久化与真实 NPU 验收等设计。
+- A is incorrect: Agent specialization addresses "information overload and omission of key constraints" by decomposing a long workflow into multiple agents, each responsible for a specific stage.
+- B is incorrect: Lint Gate addresses "steps being silently skipped" by intercepting non-compliant code through automated rule checks.
+- C is correct: Independent verification assigns implementation and result validation to separate agents, structurally preventing "self-coding and self-judging" and directly solving the conflation of coding and verification.
+- D is incorrect: State persistence addresses "difficulty recovering after interruptions" by durably saving progress and decision rationale.
 
 ---
 
-5. 答案：Lint Gate（自动门禁）；独立验证
+3. Answer: A, B, C, D
 
-判断依据：
+Rationale:
 
-- Lint Gate 在写入关键文件时自动执行规则检查，违规代码直接被拦截，对应解决"步骤被静默跳过"。
-- 独立验证让编写实现与结果判定由不同智能体承担，避免"自己写、自己判"，对应解决"编码与验证不分"。
+- A is correct: When a single agent must carry all development knowledge and workflow logic simultaneously, it is prone to forgetting requirements, skipping specifications, or overlooking critical constraints.
+- B is correct: If the same model acts as both the implementer and the validator comparing against the golden reference, the verification results cannot be fully trusted.
+- C is correct: Without an independent mechanism validating each stage's outputs, workflow steps may be quietly simplified and specifications inadvertently bypassed.
+- D is correct: Without structured progress tracking, a single failure can pollute subsequent stages, and interrupted tasks cannot resume from a checkpoint.
+- E is incorrect: The execution speed of model-generated code is not one of the hidden reliability issues of "developing an operator with a single prompt"; it belongs to performance optimization rather than the engineering reliability issues discussed in this chapter.
 
 ---
 
-6. 答案：C
+4. Answer: Engineering mechanisms (engineering safeguards / engineering constraint system)
 
-判断依据：
+Rationale:
 
-- A 错误：ReLU 算子本身非常简单（`y = max(x, 0)`），问题不在于算子难度。
-- B 错误：案例强调的是"能力较弱的模型也曾生成"，但更重要的是即使模型能力较强，这类问题仍然可能发生。
-- C 正确：空 Shape ReLU 案例的核心教训是，即使模型能力较强，也可能写出不合规但肉眼难以识别的代码（粗看与正常代码差异不大），需要工程机制（如 Lint Gate）来在写入阶段拦截。
-- D 错误：问题不在于 PyPTO 框架的 API 设计，而在于模型可能生成不符合规范的代码。
+- The common characteristic of the four hidden issues is that they "produce no errors and are difficult to detect." Relying solely on a stronger model cannot fundamentally solve them, because the nature of model errors remains unchanged.
+- A set of engineering mechanisms built around the model is required to detect defects, intercept violations, and preserve evidence—namely PyPTO Agent's design of agent specialization, independent verification, Lint Gate, state persistence, and real NPU acceptance testing.
+
+---
+
+5. Answer: Lint Gate (automated gate); Independent verification
+
+Rationale:
+
+- Lint Gate automatically runs rule checks whenever critical files are written, directly intercepting non-compliant code, which addresses "steps being silently skipped."
+- Independent verification assigns implementation and pass/fail judgment to separate agents, preventing "self-coding and self-judging," which addresses "conflation of coding and verification."
+
+---
+
+6. Answer: C
+
+Rationale:
+
+- A is incorrect: The ReLU operator itself is very simple (`y = max(x, 0)`); the issue is not operator complexity.
+- B is incorrect: While the case notes that weaker models have also produced such output, the more important point is that even stronger models can still exhibit this issue.
+- C is correct: The core takeaway of the empty-shape ReLU case is that even capable models can write non-compliant code that is hard to spot visually (looking nearly identical to valid code at a glance), necessitating engineering mechanisms (such as Lint Gate) to intercept it at the write stage.
+- D is incorrect: The issue lies not in the PyPTO framework's API design, but in the fact that models may generate code that violates specifications.

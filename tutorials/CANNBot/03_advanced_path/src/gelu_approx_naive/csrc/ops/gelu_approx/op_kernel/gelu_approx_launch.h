@@ -10,7 +10,7 @@
 
 /*!
  * \file gelu_approx_launch.h
- * \brief Launch function declarations for g++（plugin 侧可见）
+ * \brief Launch function declarations for g++ (visible on the plugin side)
  */
 
 #ifndef GELU_APPROX_LAUNCH_H
@@ -23,7 +23,7 @@
 #define GM_ADDR void*
 #endif
 
-// Tiling function declaration（返回 numBlocks, blockLength, tileElems）
+// Tiling function declaration (returns numBlocks, blockLength, tileElems)
 std::tuple<int64_t, int64_t, int64_t> calc_gelu_approx_tiling_params(int64_t totalLength);
 
 // Launch function declarations

@@ -2,10 +2,10 @@
 # Copyright (c) 2026 Huawei Technologies Co., Ltd.
 # ----------------------------------------------------------------------------------------------------------
 
-# 自动发现并添加所有算子目录
-# 算子目录通过自己的CMakeLists.txt调用register_direct_launch_op()注册到全局列表
+# Automatically discover and add all operator directories
+# Each operator directory registers itself into the global list by calling register_direct_launch_op() in its own CMakeLists.txt
 
-# 获取所有子目录
+# Collect all subdirectories
 file(GLOB SUB_DIRS LIST_DIRECTORIES true ${CMAKE_CURRENT_SOURCE_DIR}/*)
 
 foreach(SUB_DIR ${SUB_DIRS})

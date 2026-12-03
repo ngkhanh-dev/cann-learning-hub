@@ -52,4 +52,4 @@ if [[ ! -f "${MARKER_FILE}" ]] || ! grep -qx "NotebookAddZeroPass executed" "${M
   exit 1
 fi
 
-echo "[OK] GE 已执行 C++ PatternFusionPass，Replacement 标记校验通过"
+echo "[OK] GE executed the C++ PatternFusionPass; Replacement marker verification passed"

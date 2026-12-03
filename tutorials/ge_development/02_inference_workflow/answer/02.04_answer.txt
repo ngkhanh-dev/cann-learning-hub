@@ -1,33 +1,33 @@
-2.4 推理流程介绍 章节练习答案
+2.4 Inference Workflow Introduction — Chapter Exercise Answers
 
-一、判断题
+I. True or False
 
-1. 错误。ATC 编译 OM 模型时无需昇腾设备在线，纯靠 Host 侧即可完成编译。
+1. False. Compiling an OM model with ATC does not require an Ascend device to be online; compilation can be completed entirely on the Host side.
 
-2. 正确。`ge_api_v2.h` 的 GeSession 已将旧接口中分散的编译、加载与执行配合关系收敛到 CompileGraph / RunGraph* 这一组接口，不再单独提供 BuildGraph。
+2. True. GeSession in `ge_api_v2.h` consolidates the previously fragmented compilation, loading, and execution coordination into the CompileGraph / RunGraph* family of interfaces, and no longer provides a separate BuildGraph interface.
 
-二、单选题
+II. Single-Choice Questions
 
-3. B。aclgrphBuildModel 将 Graph 编译为离线模型并保存到内存缓冲区。
+3. B. aclgrphBuildModel compiles a Graph into an offline model and stores it in a memory buffer.
 
-4. C。云端推理服务部署、模型结构固定的场景最适合使用离线路径。
+4. C. Cloud inference service deployment with fixed model architectures is best suited for the offline path.
 
-5. B。正确顺序：GEInitializeV2 → GeSession 构造 → AddGraph → CompileGraph → RunGraph → GEFinalizeV2。
+5. B. Correct order: GEInitializeV2 → GeSession construction → AddGraph → CompileGraph → RunGraph → GEFinalizeV2.
 
-6. B。AddGraph 的参数顺序为 AddGraph(graph_id, graph[, options])，先 graph_id 后 graph，options 可选。
+6. B. The parameter order of AddGraph is AddGraph(graph_id, graph[, options]), with graph_id first, graph second, and options optional.
 
-7. C。GeSession 的 RunGraph 输入输出张量使用 gert::Tensor 承载。aclmdlDataset 属于 ACL 离线推理。
+7. C. GeSession's RunGraph uses gert::Tensor for its input and output tensors. aclmdlDataset belongs to ACL offline inference.
 
-8. B。ATC 的 --framework 取值：3=TensorFlow，5=ONNX，1=MindSpore air。
+8. B. Values for ATC's --framework option: 3=TensorFlow, 5=ONNX, 1=MindSpore air.
 
-9. B。aclgrphParseONNX 用于将 ONNX 模型解析为 Graph。
+9. B. aclgrphParseONNX is used to parse an ONNX model into a Graph.
 
-10. C。OM 包含算子二进制、权重数据、执行流信息及模型元信息，不包含原始模型文件（.onnx / .pb）。
+10. C. An OM model contains operator binaries, weight data, execution stream information, and model metadata, but does not contain the original model file (.onnx / .pb).
 
-三、多选题
+III. Multiple-Choice Questions
 
-11. ABCD。GE C++ 接口用 op:: 原型构图，Parser 解析第三方模型，ES 通过 EsGraphBuilder 极简构图，三者最终均产出可供 GE 编译的 Graph，描述均正确。
+11. ABCD. The GE C++ API builds graphs using op:: prototypes, Parser parses third-party models, and ES provides concise graph construction via EsGraphBuilder; all three ultimately produce a Graph ready for GE compilation, so all descriptions are correct.
 
-12. ABC。D 错误，在线路径需要实时编译，启动速度通常比离线路径慢。
+12. ABC. D is incorrect because the online path requires just-in-time compilation, making startup typically slower than the offline path.
 
-13. ABCD。所有描述均正确：aclmdlLoadFromFile 从文件加载、aclmdlLoadFromMem 从内存加载、aclmdlLoadFromFileWithMem 支持零拷贝并由用户指定设备内存，加载接口均返回 model_id。
+13. ABCD. All statements are correct: aclmdlLoadFromFile loads from a file, aclmdlLoadFromMem loads from memory, aclmdlLoadFromFileWithMem supports zero-copy loading with user-specified device memory, and all loading interfaces return a model_id.

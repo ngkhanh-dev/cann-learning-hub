@@ -1,5 +1,5 @@
-// 1.4 综合编程实践 参考答案：简化版 AscendIR 计算图模型（纯 C++，无需 NPU）
-// 编译运行：g++ -std=c++17 01.04_practice_answer.cpp -o ascendir_mini && ./ascendir_mini
+// 1.4 Comprehensive Programming Practice Reference Answer: Simplified AscendIR Computation Graph Model (pure C++, no NPU required)
+// Compile & run: g++ -std=c++17 01.04_practice_answer.cpp -o ascendir_mini && ./ascendir_mini
 #include <cstdint>
 #include <iostream>
 #include <map>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-// 对应 AscendIR 的 Tensor：用 shape + dtype 描述。shape 含 -1 表示动态维。
+// Corresponds to AscendIR Tensor: described by shape + dtype. A shape containing -1 indicates a dynamic dimension.
 struct Tensor {
   std::string name;
   std::vector<int64_t> shape;
@@ -18,20 +18,20 @@ struct Tensor {
   bool IsDynamic() const {
     for (int64_t d : shape) {
       if (d == -1) {
-        return true;  // 任一维为 -1 即为动态 Shape
+        return true;  // Any dimension equal to -1 indicates a dynamic shape
       }
     }
     return false;
   }
 };
 
-// 对应 AscendIR 的 Node：op_type + 数据边输入(上游输出张量名)。
+// Corresponds to AscendIR Node: op_type + data-edge inputs (upstream output tensor names).
 struct Node {
   std::string name;
   std::string op_type;
-  std::vector<std::string> inputs;  // 依赖的上游输出张量名
+  std::vector<std::string> inputs;  // Upstream output tensor names this node depends on
   bool has_output = false;
-  Tensor output;                    // 本节点产出张量（NetOutput 无输出）
+  Tensor output;                    // Output tensor produced by this node (NetOutput has no output)
 };
 
 class Graph {
@@ -46,7 +46,7 @@ class Graph {
     return *this;
   }
 
-  // 按数据边依赖做拓扑排序（Kahn 算法），存在环则抛异常。
+  // Perform topological sort based on data-edge dependencies (Kahn's algorithm); throws if a cycle exists.
   std::vector<Node> TopologicalOrder() const {
     std::map<std::string, int> indeg;
     std::map<std::string, std::vector<std::string>> adj;
@@ -56,7 +56,7 @@ class Graph {
     for (const auto& n : nodes_) {
       for (const auto& t : n.inputs) {
         auto it = by_output_.find(t);
-        if (it != by_output_.end()) {  // 边：产出 t 的上游节点 -> 当前节点
+        if (it != by_output_.end()) {  // Edge: upstream node producing t -> current node
           adj[nodes_[it->second].name].push_back(n.name);
           indeg[n.name] += 1;
         }
@@ -84,7 +84,7 @@ class Graph {
       }
     }
     if (order.size() != nodes_.size()) {
-      throw std::runtime_error("图中存在环，无法拓扑排序");
+      throw std::runtime_error("Cycle detected in graph; topological sort failed");
     }
     return order;
   }
@@ -107,8 +107,8 @@ class Graph {
   std::map<std::string, size_t> by_output_;
 };
 
-// 构造 Data x, Data y -> Add z -> NetOutput 的最小图。
-// NetOutput 故意在 Add 之前插入，验证拓扑排序确实遵循数据边而不是插入顺序。
+// Construct a minimal graph: Data x, Data y -> Add z -> NetOutput.
+// NetOutput is intentionally inserted before Add to verify that topological sort follows data edges rather than insertion order.
 Graph BuildAddGraph() {
   Node x{"x", "Data", {}, true, Tensor{"x", {1, 3, 224, 224}}};
   Node y{"y", "Data", {}, true, Tensor{"y", {1, 3, 224, 224}}};
@@ -151,15 +151,15 @@ int main() {
   for (size_t index = 0; topology_ok && index < expected_order.size(); ++index) {
     topology_ok = topo_order[index].name == expected_order[index];
   }
-  std::cout << "图: " << g.name() << ", 节点数: " << g.nodes().size() << "\n";
-  std::cout << "拓扑序:\n";
+  std::cout << "Graph: " << g.name() << ", Node count: " << g.nodes().size() << "\n";
+  std::cout << "Topological order:\n";
   int i = 1;
   for (const auto& n : topo_order) {
     std::cout << "  " << i++ << ". " << n.name << " (" << n.op_type << ")\n";
   }
-  std::cout << "是否动态 Shape 图: " << std::boolalpha << g.IsDynamicGraph() << "\n";
+  std::cout << "Is dynamic-shape graph: " << std::boolalpha << g.IsDynamicGraph() << "\n";
 
-  // 把 x 的 batch 维改为动态(-1)，应判定为动态图；按名称查找，避免依赖插入顺序。
+  // Change the batch dimension of x to dynamic (-1); should be detected as a dynamic graph. Look up by name to avoid relying on insertion order.
   const bool static_shape_ok = !g.IsDynamicGraph();
   bool dynamic_shape_ok = false;
   for (auto& node : g.nodes()) {
@@ -182,8 +182,8 @@ int main() {
 
   const bool ok = structure_ok && topology_ok && cycle_detection_ok &&
                   static_shape_ok && dynamic_shape_ok;
-  std::cout << (ok ? "\n[OK] 综合实践通过：图结构、拓扑排序、环检测及 Shape 判定正确。"
-                   : "\n[FAIL] 请检查图结构、拓扑排序、环检测和 Shape 判定实现。")
+  std::cout << (ok ? "\n[OK] Comprehensive practice passed: graph structure, topological sort, cycle detection, and shape checks are correct."
+                   : "\n[FAIL] Please check the implementation of graph structure, topological sort, cycle detection, and shape checks.")
             << std::endl;
   return ok ? 0 : 1;
 }

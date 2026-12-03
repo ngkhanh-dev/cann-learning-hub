@@ -79,7 +79,7 @@ Usage:
   bash run.sh
 
 Options:
-  -h, --help    显示帮助信息
+  -h, --help    Show help message
 EOF
 }
 

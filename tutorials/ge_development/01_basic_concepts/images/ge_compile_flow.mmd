@@ -1,10 +1,10 @@
 flowchart LR
-    prepare["1 图准备<br/>推导 shape / dtype / format<br/>常量折叠等通用优化"]
-    split["2 图拆分<br/>按 AI Core / AI CPU 等执行引擎拆分子图"]
-    optimize["3 图优化<br/>算子融合 / UB 融合等"]
-    compile["4 图编译<br/>内存与 stream 资源规划<br/>生成 GeModel"]
+    prepare["1 Graph Preparation<br/>Infer shape / dtype / format<br/>General optimizations such as constant folding"]
+    split["2 Graph Partitioning<br/>Partition subgraphs by execution engine (AI Core / AI CPU, etc.)"]
+    optimize["3 Graph Optimization<br/>Operator fusion / UB fusion, etc."]
+    compile["4 Graph Compilation<br/>Memory and stream resource planning<br/>Generate GeModel"]
     gemodel["GeModel"]
-    om["OM 文件<br/>离线场景可选落盘"]
+    om["OM File<br/>Optional disk serialization for offline scenarios"]
 
     prepare --> split --> optimize --> compile --> gemodel
-    gemodel -. "离线编译" .-> om
+    gemodel -. "Offline Compilation" .-> om

@@ -1,8 +1,8 @@
 flowchart LR
-    A["框架模型文件<br/>ONNX / TensorFlow / Caffe"] --> B["Parser 接口"]
+    A["Framework Model File<br/>ONNX / TensorFlow / Caffe"] --> B["Parser API"]
     B --> C["ge::Graph"]
-    C --> D{"后续路径"}
-    D --> E["离线编译<br/>aclgrphBuildModel"]
-    D --> F["在线执行<br/>GeSession::AddGraph"]
+    C --> D{"Subsequent Path"}
+    D --> E["Offline Compilation<br/>aclgrphBuildModel"]
+    D --> F["Online Execution<br/>GeSession::AddGraph"]
     E --> G["GeModel / OM"]
     F --> H["CompileGraph / RunGraph"]

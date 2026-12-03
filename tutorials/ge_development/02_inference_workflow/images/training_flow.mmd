@@ -1,10 +1,10 @@
 flowchart LR
-    A["GEInitializeV2<br/>ge.graphRunMode = 1"] --> B["构图<br/>包含 Variable 节点"]
+    A["GEInitializeV2<br/>ge.graphRunMode = 1"] --> B["Graph Construction<br/>Includes Variable Nodes"]
     B --> C["AddGraph"]
     C --> D["CompileGraph"]
-    D --> E["准备输入"]
+    D --> E["Prepare Inputs"]
     E --> F["RunGraph"]
-    F --> G["参数更新 / 读取变量"]
+    F --> G["Parameter Update / Read Variables"]
     G --> E
     G --> H["RemoveGraph"]
     H --> I["GEFinalizeV2"]

@@ -1,13 +1,13 @@
-# 推理流程介绍
+# Inference Workflow Overview
 
-## 章节概述
-本章带领开发者完整走通 GE 的两条推理路径：离线推理使用 ATC 转换工具生成 OM 离线模型，调用 ACL 接口加载执行模型；在线推理基于 GE 接口构图、使用 GeSession 编译并执行模型。
+## Chapter Overview
+This chapter guides developers through both of GE's inference paths from end to end: offline inference uses the ATC conversion tool to generate an OM offline model and invokes ACL APIs to load and execute it; online inference constructs computation graphs via GE APIs and uses `GeSession` to compile and execute the model.
 
-## 在线体验
+## Try Online
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 2.1 章节介绍 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.01_chapter_intro.ipynb) | ✅ 已发布 |
-| 2.2 离线推理流程：ATC 编译与 ACL 推理 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.02_offline_inference.ipynb) | ✅ 已发布 |
-| 2.3 在线执行流程：GeSession 构图与执行 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.03_online_execution.ipynb) | ✅ 已发布 |
-| 2.4 章节练习 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.04_chapter_practice.ipynb) | ✅ 已发布 |
+| 2.1 Chapter Introduction | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.01_chapter_intro.ipynb) | ✅ Published |
+| 2.2 Offline Inference Workflow: ATC Compilation and ACL Inference | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.02_offline_inference.ipynb) | ✅ Published |
+| 2.3 Online Execution Workflow: GeSession Graph Construction and Execution | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.03_online_execution.ipynb) | ✅ Published |
+| 2.4 Chapter Practice | [Try Online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/ge_development&scanFilePath=tutorials/ge_development/02_inference_workflow/02.04_chapter_practice.ipynb) | ✅ Published |

@@ -14,10 +14,10 @@ else()
   set(cann_arch_dir x86_64-linux)
 endif()
 
-# 根据 SOC_VERSION 动态推导 ASCEND_COMPUTE_UNIT，使算子包的 ops-info/kernel
-# 目录与目标芯片的 SHORT_SOC_VERSION 对齐（ATC 按 SHORT_SOC_VERSION 查找算子库）。
-# 必须在 find_package(ASC) 之前设置，否则 ASC 包会以 ascend910b 作为默认 cache 值。
-# 也可通过 CMake 变量 ASCEND_COMPUTE_UNIT 显式覆盖。
+# Dynamically derive ASCEND_COMPUTE_UNIT from SOC_VERSION so that the operator package's
+# ops-info/kernel directories align with the target chip's SHORT_SOC_VERSION (ATC locates operator libraries by SHORT_SOC_VERSION).
+# Must be set before find_package(ASC); otherwise, the ASC package defaults its cache value to ascend910b.
+# Can also be explicitly overridden via the ASCEND_COMPUTE_UNIT CMake variable.
 if(NOT DEFINED ASCEND_COMPUTE_UNIT)
   set(_soc_version "$ENV{SOC_VERSION}")
   string(TOLOWER "${_soc_version}" _soc_version_lower)

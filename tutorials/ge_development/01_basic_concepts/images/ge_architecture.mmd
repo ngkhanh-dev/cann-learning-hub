@@ -1,22 +1,22 @@
 flowchart TB
-    subgraph framework["上层框架 / 模型来源"]
+    subgraph framework["Upper-Layer Frameworks / Model Sources"]
         pytorch["PyTorch / TorchAir"]
         tensorflow["TensorFlow / TF Adapter"]
         mindspore["MindSpore"]
         paddle["PaddlePaddle"]
-        model["ONNX / TensorFlow / AIR 模型文件"]
-        userapi["用户 GE API 构图"]
+        model["ONNX / TensorFlow / AIR Model Files"]
+        userapi["User GE API Graph Construction"]
     end
 
-    subgraph ge["GE 图引擎"]
-        parser["Parser / Adapter<br/>转换为 AscendIR"]
+    subgraph ge["GE Graph Engine"]
+        parser["Parser / Adapter<br/>Convert to AscendIR"]
         api["GE API"]
-        compiler["GE Compiler<br/>图准备 / 图拆分 / 图优化 / 图编译"]
-        executor["GE Executor<br/>加载 GeModel / 下发 stream 与 task"]
+        compiler["GE Compiler<br/>Graph Preparation / Partitioning / Optimization / Compilation"]
+        executor["GE Executor<br/>Load GeModel / Dispatch Streams & Tasks"]
     end
 
     runtime["Ascend Runtime"]
-    hardware["昇腾硬件<br/>AI Core / AI CPU / HBM"]
+    hardware["Ascend Hardware<br/>AI Core / AI CPU / HBM"]
 
     pytorch --> parser
     tensorflow --> parser

@@ -1,9 +1,9 @@
 flowchart TB
-    subgraph DataEdge["数据边：传递 Tensor"]
+    subgraph DataEdge["Data Edge: Transfers Tensor"]
       A["Node A<br/>(Conv)"] -->|"Tensor / DataAnchor"| B["Node B<br/>(Relu)"]
     end
-    subgraph ControlEdge["控制边：只约束执行顺序"]
-      C["Node C<br/>(Assign)"] -. "CtrlAnchor<br/>无 Tensor 数据" .-> D["Node D<br/>(Read)"]
+    subgraph ControlEdge["Control Edge: Constrains Execution Order Only"]
+      C["Node C<br/>(Assign)"] -. "CtrlAnchor<br/>No Tensor Data" .-> D["Node D<br/>(Read)"]
     end
 
     classDef data fill:#EAF7EF,stroke:#2E7D52,stroke-width:1.5px,color:#123524;

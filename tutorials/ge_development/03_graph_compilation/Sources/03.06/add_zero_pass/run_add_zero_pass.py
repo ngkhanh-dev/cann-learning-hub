@@ -20,11 +20,11 @@ pass_library = Path(os.environ["GE_NOTEBOOK_PASS_SO"]).resolve()
 if not pass_library.is_file():
     raise FileNotFoundError("Fusion Pass library not found: {}".format(pass_library))
 
-# REG_FUSION_PASS 在 so 加载时执行静态注册。要在 ge_initialize 前加载。
+# REG_FUSION_PASS performs static registration when the .so is loaded. It must be loaded before ge_initialize.
 loaded_pass = ctypes.CDLL(
     str(pass_library), mode=os.RTLD_NOW | os.RTLD_GLOBAL
 )
-print("[INFO] C++ Fusion Pass 已加载：{}".format(pass_library))
+print("[INFO] C++ Fusion Pass loaded: {}".format(pass_library))
 
 builder = GraphBuilder("CppPassAddZeroGraph")
 x = builder.create_input(
@@ -56,11 +56,11 @@ try:
     outputs = session.run_graph(GRAPH_ID, [input_tensor])
     actual = np.asarray(outputs[0].data, dtype=np.float32)
     np.testing.assert_allclose(actual, input_array, rtol=1e-6, atol=1e-6)
-    print("[OK] 融合后的图已在 NPU 上执行并通过数值校验")
+    print("[OK] Fused graph executed on NPU and passed numerical verification")
 finally:
     outputs = None
     input_tensor = None
-    # 释放 Session 引用，由 Session 析构统一释放图资源。
+    # Release the Session reference so the Session destructor uniformly frees graph resources.
     session = None
     ge_api.ge_finalize()
 

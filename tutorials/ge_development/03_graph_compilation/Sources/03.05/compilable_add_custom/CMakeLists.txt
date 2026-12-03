@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 project(compilable_add_custom LANGUAGES CXX)
 
-# 分别控制 RTC 编译工具、GE 交付件和在线执行程序的构建。
+# Control the build of the RTC compiler tool, GE deliverables, and online execution program separately.
 option(COMPILABLE_ADD_BUILD_KERNEL_COMPILER "Build the aclrtc kernel compiler" ON)
 option(COMPILABLE_ADD_BUILD_CUSTOM_OP "Build libcust_opapi.so for GE" ON)
 option(COMPILABLE_ADD_BUILD_SESSION_RUN "Build GE Session online execution demo" ON)
@@ -20,7 +20,7 @@ set(COMMON_COMPILE_OPTIONS
   -Wno-unused-parameter
 )
 
-# 自定义算子交付件按 OPP 目录规范输出。
+# Output custom operator deliverables following the OPP directory layout convention.
 set(PROJECT_OUTPUT_DIR "${CMAKE_SOURCE_DIR}/output")
 file(MAKE_DIRECTORY "${PROJECT_OUTPUT_DIR}")
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
@@ -46,7 +46,7 @@ set(KERNEL_SOURCE_FILE "${CMAKE_SOURCE_DIR}/ge/add_custom_kernel.cpp")
 set(OP_PROTO_HEADER_SOURCE_FILE "${CMAKE_SOURCE_DIR}/ge/add_custom.h")
 configure_file("${OP_PROTO_HEADER_SOURCE_FILE}" "${CUSTOM_OP_INCLUDE_DIR}/add_custom.h" COPYONLY)
 
-# 默认从环境变量读取 CANN 安装路径，也支持通过 cache 变量手动覆盖。
+# Read the CANN installation path from the environment variable by default, while also supporting manual override via a CMake cache variable.
 set(ASCEND_HOME_PATH_OVERRIDE "" CACHE PATH "Optional ASCEND_HOME_PATH override")
 if(ASCEND_HOME_PATH_OVERRIDE)
   set(ASCEND_HOME_PATH "${ASCEND_HOME_PATH_OVERRIDE}")
@@ -61,7 +61,7 @@ else()
 endif()
 
 if(COMPILABLE_ADD_BUILD_KERNEL_COMPILER)
-  # CANN 9.0 尚未提供 CompilableOp；先用 aclrtc 把 Ascend C 源码编译成外置 npubin。
+  # CANN 9.0 does not yet provide CompilableOp; first compile the Ascend C source into an external npubin using aclrtc.
   add_executable(compilable_add_kernel_compile
     kernel_compile/main.cc
   )
@@ -85,8 +85,8 @@ if(COMPILABLE_ADD_BUILD_KERNEL_COMPILER)
 endif()
 
 if(COMPILABLE_ADD_BUILD_CUSTOM_OP)
-  # GE 侧交付件只使用 CANN 9.0 已公开的 EagerExecuteOp，运行时加载同目录下的 npubin。
-  # IMPL_OP 与 REG_AUTO_MAPPING_OP 的注册实现由 CANN 9.0 已发布的库提供。
+  # GE-side deliverables only use EagerExecuteOp already exposed in CANN 9.0, loading the npubin in the same directory at runtime.
+  # Registration implementations for IMPL_OP and REG_AUTO_MAPPING_OP are provided by the released CANN 9.0 libraries.
   add_library(cust_opapi SHARED
     ge/custom_op.cpp
   )
@@ -121,7 +121,7 @@ if(COMPILABLE_ADD_BUILD_CUSTOM_OP)
 endif()
 
 if(COMPILABLE_ADD_BUILD_SESSION_RUN)
-  # CANN 9.0 的 EagerExecuteOp 通过 GE Session 在线编译并执行。
+  # EagerExecuteOp in CANN 9.0 is compiled and executed online via GE Session.
   add_executable(compilable_add_session_run
     session_run/main.cc
   )

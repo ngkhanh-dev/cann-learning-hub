@@ -1,15 +1,15 @@
-03.06 课后练习答案
+03.06 Exercise Answers
 
-1. 正确。自定义融合 Pass 的目标是在图中找到符合规则的结构并替换为等价、更高效的结构（如 MatMul+Add 融合为 GEMM、Add(x,0) 替换为 x），这类变换不改变模型语义，只减少算子数量/中间 Tensor 读写或改善后端执行形态。
+1. True. The goal of a custom fusion Pass is to locate graph structures matching specific rules and replace them with equivalent, more efficient structures (e.g., fusing MatMul+Add into GEMM, or replacing Add(x,0) with x). Such transformations preserve model semantics while reducing operator count / intermediate Tensor reads and writes or improving backend execution form.
 
-2. 错误。基于 Pattern 匹配的融合 Pass 不支持控制边匹配（matcher 仅按数据边匹配），也不支持嵌套子图（Pattern 必须是扁平 DAG），且不支持动态输入/输出个数的节点。若需要这类能力，应改用「基于改图接口」的方式。
+2. False. Pattern-matching-based fusion Passes do not support matching control edges (the matcher only matches along data edges), do not support nested subgraphs (a Pattern must be a flat DAG), and do not support nodes with a dynamic number of inputs/outputs. If these capabilities are required, the graph-modification-interface approach should be used instead.
 
-3. B。Patterns 用于定义在目标图中匹配的模板拓扑，是必须重写的函数；Replacement（定义替换结构）也必须重写。MeetRequirements 可选（默认返回 true），Run 由基类实现，Serialize 是自定义算子（PortableOp）的接口，与融合 Pass 无关。
+3. B. Patterns defines the template topology to match in the target graph and is a required override; Replacement (which defines the replacement structure) must also be overridden. MeetRequirements is optional (returns true by default), Run is implemented by the base class, and Serialize is an interface of custom operators (PortableOp), unrelated to fusion Passes.
 
-4. B。kBeforeInferShape（InferShape 前）是最常用阶段，replacement 后续会进入统一的 shape 推导流程，无需自己处理 shape。kAfterInferShape 阶段下 replacement 需自行保证输出 shape 正确。
+4. B. kBeforeInferShape (before InferShape) is the most commonly used stage because the replacement subsequently enters the unified shape inference pipeline without needing to handle shapes manually. In the kAfterInferShape stage, the replacement must ensure the output shapes are correct on its own.
 
-5. B。DecomposePass 适用于「单个算子替换为多个算子组成的子图」的场景，不需要先定义 pattern 图，构造时直接声明目标算子类型即可。PatternFusionPass 面向子图整体替换；EagerExecuteOp、CompilableOp 是自定义算子接口。
+5. B. DecomposePass is suited for scenarios where a single operator is replaced by a subgraph of multiple operators; it does not require defining a pattern graph first and directly specifies the target operator type upon construction. PatternFusionPass is for whole-subgraph replacement, while EagerExecuteOp and CompilableOp are custom operator interfaces.
 
-6. ABC。A、B、C 均为正确的边界规则：外部输入要用占位符声明、外部还要用的输出要声明为 pattern 输出、输入个数要与真实图精确一致。D 错误，pattern 内部创建的常量（如 Add(x,0) 里的 0）属于 pattern 内部节点，不是外部输入，不需要声明为外部输入。
+6. ABC. A, B, and C are all valid boundary rules: external inputs must be declared with placeholders, outputs still used externally must be declared as pattern outputs, and the input count must match the real graph exactly. D is incorrect: constants created inside the pattern (such as the 0 in Add(x,0)) are internal pattern nodes, not external inputs, and do not need to be declared as external inputs.
 
-7. ABD。A 正确，Pass .so 安装到 opp/vendors/<xxx>/custom_fusion_passes/ 被 GE 扫描加载。B 正确，DUMP_GE_GRAPH=1 后对比融合前后 dump 图（如 PreRunBegin 与 RunCustomPassBeforeInfershape）可确认 Pass 生效。D 正确，开启强制单流开关（ge.enableSingleStream=true）时自定义逻辑流分配 Pass 不会被执行。C 错误，编译 Pass 时禁止链接软件包中的其他 so，否则后续升级可能导致兼容性问题。
+7. ABD. A is correct: the Pass .so is installed into opp/vendors/<xxx>/custom_fusion_passes/ to be scanned and loaded by GE. B is correct: setting DUMP_GE_GRAPH=1 and comparing the dumped graphs before and after fusion (such as PreRunBegin vs. RunCustomPassBeforeInfershape) confirms that the Pass took effect. D is correct: when the forced single-stream switch (ge.enableSingleStream=true) is enabled, custom logical stream allocation Passes are not executed. C is incorrect: when compiling a Pass, linking against other .so libraries in the software package is prohibited, as doing so may cause compatibility issues in future upgrades.

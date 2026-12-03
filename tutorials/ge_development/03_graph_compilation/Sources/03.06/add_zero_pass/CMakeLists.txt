@@ -11,7 +11,7 @@ if(NOT ASCEND_HOME_PATH)
 endif()
 message(STATUS "ASCEND_HOME_PATH: ${ASCEND_HOME_PATH}")
 
-# CANN 9.0 通过该 CMake 模块为 Pattern 和 Replacement 生成 ES 构图 API。
+# CANN 9.0 uses this CMake module to generate ES graph-construction APIs for Pattern and Replacement.
 set(GENERATE_ES_PACKAGE_DIR "${ASCEND_HOME_PATH}/include/ge/cmake")
 if(NOT EXISTS "${GENERATE_ES_PACKAGE_DIR}/generate_es_package.cmake")
   message(FATAL_ERROR "CANN ES API generator not found: ${GENERATE_ES_PACKAGE_DIR}/generate_es_package.cmake")
@@ -55,7 +55,7 @@ target_link_libraries(notebook_add_zero_pass PRIVATE
   -Wl,--as-needed
 )
 
-# Pass 和生成的 libes_all.so 放在同一目录，无需安装到 CANN 目录。
+# Place the Pass library and generated libes_all.so in the same directory; no installation into the CANN directory is required.
 set_target_properties(notebook_add_zero_pass PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY "${ES_OUTPUT_PATH}/lib64"
   BUILD_RPATH "$ORIGIN"

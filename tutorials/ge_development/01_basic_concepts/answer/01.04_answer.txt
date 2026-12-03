@@ -1,31 +1,31 @@
-1.4 基础概念入门 章节练习答案
+1.4 Basic Concepts Introduction - Chapter Exercise Answers
 
-一、判断题
+I. True/False Questions
 
-1. 正确。GE 是昇腾平台计算图编译和运行的控制中心，提供图构建、图编译优化及图执行控制等功能。
+1. True. GE is the control center for computation graph compilation and execution on the Ascend platform, providing graph construction, graph compilation and optimization, and graph execution control.
 
-2. 正确。AscendIR 是 GE 编译流程使用的核心 IR，用图结构表达模型的计算逻辑与数据依赖关系。
+2. True. AscendIR is the core IR used in the GE compilation pipeline, representing a model's computational logic and data dependencies as a graph structure.
 
-3. 正确。图准备阶段会完成 InferShapeAndType / InferFormat 推导以及常量折叠等操作。
+3. True. The Graph Preparation stage performs InferShapeAndType / InferFormat inference as well as optimizations such as constant folding.
 
-4. 错误。模型下沉调度下，静态图在加载阶段整图下沉到 Device，执行阶段 Host 只需下发一个模型 Task，无需逐个下发算子 Task。
+4. False. Under model sink scheduling, a static graph is sunk as a whole to the Device during the loading phase; during execution, the Host only needs to dispatch a single model Task without dispatching individual operator Tasks one by one.
 
-5. 错误。控制边表示纯依赖关系、不传递数据，通过 CtrlAnchor（控制 Anchor）连接；DataAnchor 用于连接传递 Tensor 数据的数据边。
+5. False. A control edge represents a pure dependency relationship without transferring data and is connected via CtrlAnchor (control Anchor); DataAnchor is used to connect data edges that transfer Tensor data.
 
-二、单选题
+II. Single-Choice Questions
 
-6. B。GE 的两大核心职责是图编译和图执行。
+6. B. The two core responsibilities of GE are graph compilation and graph execution.
 
-7. B。AscendIR 的核心对象模型由四个层次层层持有构成：ComputeGraph → Node → OpDesc → GeTensorDesc（节点间连接由成对的 Anchor 维护，图中没有独立的 Edge 对象）。
+7. B. The core object model of AscendIR consists of four nested layers: ComputeGraph → Node → OpDesc → GeTensorDesc (connections between nodes are maintained by paired Anchors; there is no standalone Edge object in the graph).
 
-8. B。GE 编译四阶段顺序为：图准备 → 图拆分 → 图优化 → 图编译。
+8. B. The four stages of GE compilation in order are: Graph Preparation → Graph Partitioning → Graph Optimization → Graph Compilation.
 
-9. A。图拆分阶段将整图按执行引擎（如 AI Core / AI CPU）拆分为多个子图。B 属于图准备，C 属于图优化，D 属于图编译。
+9. A. The Graph Partitioning stage partitions the entire graph into multiple subgraphs according to execution engines (such as AI Core / AI CPU). B belongs to Graph Preparation, C belongs to Graph Optimization, and D belongs to Graph Compilation.
 
-10. B。控制边表示纯依赖关系，无数据传递，仅约束执行顺序。
+10. B. A control edge represents a pure dependency relationship with no data transfer, constraining only the execution order.
 
-三、多选题
+III. Multiple-Choice Questions
 
-11. ABCD。静态图加载阶段整图下沉、执行阶段下发单个模型 Task，动态 Shape 走 Host 调度逐步下发 Task，下沉可减少 Host-Device 交互开销，描述均正确。
+11. ABCD. For static graphs, the entire graph is sunk during the loading phase and a single model Task is dispatched during execution; dynamic-shape graphs use Host scheduling to dispatch Tasks step by step; sinking reduces Host-Device interaction overhead. All statements are correct.
 
-12. ABC。A 正确，静态 Shape 图的所有 Tensor shape 在编译期完全确定；B 正确，动态分档会设置多个 shape 档位，每个档位按相对确定的静态 shape 方式编译 / 执行；C 正确，静态 Shape 图的运行时开销通常低于动态 Shape 图。D 错误，GE 支持动态 Shape 图的编译和执行。
+12. ABC. A is correct: all Tensor shapes in a static-shape graph are fully determined at compile time. B is correct: dynamic shape bucketing defines multiple shape profiles (gear levels), and each profile is compiled/executed in a manner similar to a static shape. C is correct: the runtime overhead of a static-shape graph is generally lower than that of a dynamic-shape graph. D is incorrect: GE supports both compilation and execution of dynamic-shape graphs.

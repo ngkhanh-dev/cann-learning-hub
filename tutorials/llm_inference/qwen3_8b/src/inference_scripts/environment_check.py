@@ -15,7 +15,7 @@ def read_pinned_requirements(requirements_path: Path) -> dict[str, str]:
             continue
         name, separator, expected = line.partition("==")
         if not separator or not name.strip() or not expected.strip():
-            raise ValueError(f"统一依赖必须使用精确版本（package==version）：{raw_line}")
+            raise ValueError(f"Unified dependencies must use exact version pins (package==version): {raw_line}")
         pinned[name.strip()] = expected.strip()
     return pinned
 
@@ -42,15 +42,15 @@ def require_unified_environment(requirements_path: Path) -> None:
     """Fail clearly when a later chapter is run before chapter 2 prepares the environment."""
     unmet = find_unmet_requirements(read_pinned_requirements(requirements_path))
     if not unmet:
-        print("[依赖检查] 统一环境已就绪，复用第 2 章环境")
+        print("[Dependency Check] Unified environment is ready; reusing Chapter 2 environment")
         return
 
     details = ", ".join(
-        f"{name}: 当前={actual or '未安装'}, 要求={expected}"
+        f"{name}: current={actual or 'not installed'}, required={expected}"
         for name, actual, expected in unmet
     )
     raise RuntimeError(
-        "统一环境未就绪："
-        f"{details}。请先运行 02_baseline_inference.ipynb 的环境准备单元，"
-        "再按章节顺序执行；本章不会自动安装或替换依赖。"
+        "Unified environment is not ready: "
+        f"{details}. Please run the environment setup cell in 02_baseline_inference.ipynb first, "
+        "then execute chapters in order; this chapter does not automatically install or replace dependencies."
     )

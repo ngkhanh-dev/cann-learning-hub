@@ -1,9 +1,9 @@
-1. 对。val-core/wordle/correct/mean@5 表示每个测试词采样 5 次后的验证集平均猜中率，是衡量模型猜词能力最直接的指标。
+1. True. `val-core/wordle/correct/mean@5` represents the average validation accuracy across 5 samples per test word, and is the most direct metric for measuring the model's word-guessing capability.
 
-2. 对。actor/entropy 反映模型输出的不确定性（探索能力）。entropy 高表示模型在尝试不同策略，低表示趋于确定性输出。
+2. True. `actor/entropy` reflects the uncertainty (exploration capability) of the model's outputs. High entropy indicates the model is trying diverse strategies, while low entropy indicates convergence toward deterministic outputs.
 
-3. B。val-core/wordle/correct/mean@5 表示验证集的平均猜中率，直接反映模型猜中秘密单词的能力。
+3. B. `val-core/wordle/correct/mean@5` represents the average validation accuracy, directly reflecting the model's ability to guess the secret word.
 
-4. C。训练崩塌的典型信号是 entropy 突然跌到 0、response_length 升高到 3232 并持续处于高位、correct 归零。entropy 逐步变化且验证 correct 没有持续恶化（D）不是崩塌信号。
+4. C. Typical signals of training collapse include `entropy` suddenly dropping to 0, `response_length` spiking to 3232 and remaining persistently high, and `correct` dropping to zero. Gradual changes in `entropy` without sustained degradation in validation `correct` (D) are not a collapse signal.
 
-5. A、B、C、D。健康训练需要联合观察：验证 reward 和 correct 整体改善（A、B）、entropy 没有快速逼近 0 或持续加速上升（C）、response_length 在合理范围内波动（D）。
+5. A, B, C, D. Healthy training requires joint observation of multiple metrics: overall improvement in validation `reward` and `correct` (A, B), `entropy` neither rapidly approaching 0 nor continuously accelerating upward (C), and `response_length` fluctuating within a reasonable range (D).

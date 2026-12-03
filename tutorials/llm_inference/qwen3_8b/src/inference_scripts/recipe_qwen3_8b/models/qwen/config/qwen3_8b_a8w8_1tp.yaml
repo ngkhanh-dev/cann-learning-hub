@@ -1,6 +1,6 @@
 model_config:
   model_name: "qwen3_8b"
-  model_path: "data/models/Qwen3-8B-W8A8"   # 量化配置由权重目录 config.json 内嵌的 compressed-tensors 自动加载，yaml 无需显式声明 quant_config
+  model_path: "data/models/Qwen3-8B-W8A8"   # Quantization config is automatically loaded from the compressed-tensors section embedded in the weight directory's config.json; no explicit quant_config is needed in YAML.
   exe_mode: "eager"
   enable_profiler: False
   with_ckpt: True

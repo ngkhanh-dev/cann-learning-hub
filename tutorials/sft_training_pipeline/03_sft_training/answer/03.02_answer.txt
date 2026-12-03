@@ -1,7 +1,7 @@
-1. √。ChatDataset 会把多局较短对话装入一条固定长度 packed sequence，所以一条 batch element 与一局 Wordle 没有一一对应关系。长上下文实验中，每个 microbatch 每个 rank 读取 2 条，两个 rank 合计 4 条；`64 ÷ (2 × 2) = 16`，因此累积 16 个 microbatch 后，两个 rank 合计形成 global batch 64 并更新一次参数。与 1024 配置相比，每个 optimizer step 的名义 token slots 增加 4 倍。
+1. True. `ChatDataset` packs multiple shorter dialogues into a single fixed-length packed sequence, so there is no one-to-one correspondence between a batch element and a single Wordle game. In the long-context experiment, each rank reads 2 sequences per microbatch, totaling 4 sequences across two ranks; `64 ÷ (2 × 2) = 16`, so after accumulating 16 microbatches, the two ranks jointly form a global batch of 64 and perform one parameter update. Compared with the 1024 configuration, the nominal token slots per optimizer step increase by 4×.
 
-2. A。`sample_processor`（当前配置直接传入 `process_wordle_sample`）返回按时间排序的 role/content message 列表。WordleChatDataset 随后应用 chat template 并分词，再构造 shifted labels 和 assistant mask。
+2. A. `sample_processor` (which directly receives `process_wordle_sample` in the current configuration) returns a chronologically ordered list of role/content messages. `WordleChatDataset` subsequently applies the chat template and tokenizes the text, then constructs shifted labels and the assistant mask.
 
-3. B。`warmup_steps>0` 先逐步升高学习率，`decay_type="cosine"` 在后期平滑下降，`min_lr_factor=0.1` 将终点设为初始学习率的 10%。具体比例仍需结合有效 batch、总 token 数、模型规模和验证集曲线调整。
+3. B. `warmup_steps>0` gradually ramps up the learning rate first, `decay_type="cosine"` smoothly decays it in the later phase, and `min_lr_factor=0.1` sets the final learning rate to 10% of the initial learning rate. Exact ratios still need to be tuned based on effective batch size, total token count, model scale, and validation curves.
 
-4. A、B、C。应检查单层和中间张量能否按目标维度放置、world size 与 attention head 等维度是否整除，以及通信开销后的实测吞吐。
+4. A, B, C. You should verify whether individual layers and intermediate tensors fit under the target dimensions, whether dimensions such as world size and attention heads are evenly divisible, and the measured throughput after accounting for communication overhead.

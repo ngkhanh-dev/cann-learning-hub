@@ -1,9 +1,9 @@
-1. 对。KL 散度正则化通过在 loss 中加入 KL(π || π_ref) 惩罚项，限制当前策略与参考策略之间的距离。模型偏离越远，惩罚越大，梯度会拉回模型。
+1. True. KL divergence regularization adds a KL(π || π_ref) penalty term to the loss to constrain the distance between the current policy and the reference policy. The further the model drifts, the larger the penalty, and the gradient pulls the model back.
 
-2. 错。Entropy bonus 的作用是鼓励模型保持探索能力（高熵），而非降低探索性。它在 loss 中加入 -entropy_coeff × H(π)，最小化 loss 时较高的 H(π) 会使这一项更小，从而提供鼓励高熵分布的梯度。
+2. False. The purpose of the entropy bonus is to encourage the model to maintain exploration capability (high entropy), not to reduce exploration. It adds `-entropy_coeff * H(π)` to the loss; when minimizing the loss, a higher H(π) makes this term smaller, thereby providing gradients that encourage a higher-entropy distribution.
 
-3. B。kl_loss_coef=0.001 提供轻微的 KL 约束，平衡探索和利用。太大会限制学习新策略，太小则无法防止漂移。
+3. B. `kl_loss_coef=0.001` provides a mild KL constraint that balances exploration and exploitation. Setting it too high restricts learning new policies, while setting it too low fails to prevent drift.
 
-4. A、B、C。策略梯度根据优势信号提高高优势输出的概率、降低低优势输出的概率；KL 正则限制策略漂移；熵奖励鼓励探索。策略梯度可能使概率分布更集中，但不必然降低 entropy。Critic 价值估计是 PPO 的组件，不属于这里讨论的三种作用力。
+4. A, B, C. Policy gradient increases the probability of high-advantage outputs and decreases that of low-advantage outputs based on advantage signals; KL regularization limits policy drift; and the entropy bonus encourages exploration. Policy gradient may concentrate the probability distribution, but does not necessarily reduce entropy. Critic value estimation is a component of PPO and is not one of the three forces discussed here.
 
-5. A、B、C。entropy_coeff 过大会导致 entropy 失控飙升（A）、模型过度探索不收敛（B）、reward 提升靠 partial 而非 correct（C）。策略崩塌（D）是 entropy_coeff 太小或为 0 时的问题。
+5. A, B, C. Setting `entropy_coeff` too high can cause entropy to surge uncontrollably (A), lead to excessive exploration without convergence (B), and cause reward gains to rely on `partial_answer` rather than `correct_answer` (C). Policy collapse (D) is an issue that occurs when `entropy_coeff` is too small or set to 0.

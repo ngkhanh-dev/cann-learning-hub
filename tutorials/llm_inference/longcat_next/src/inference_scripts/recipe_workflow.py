@@ -6,7 +6,7 @@ clone of the upstream cann-recipes-infer repository pinned at
 single-NPU patch shipped under ``patches/``; later chapters reuse that clone.
 
 The LongCat-Next recipe writes one structured ``result.json`` per request under
-``models/longcat_next/res/<date>/<case>/results/<request_id>/``，so unlike the
+``models/longcat_next/res/<date>/<case>/results/<request_id>/``, so unlike the
 Qwen tutorial no log-text parsing is required: metrics are read straight from
 the JSON records.
 """
@@ -31,10 +31,10 @@ REQUIRED_CHECKPOINT_ENTRIES = (
     "image_decoder",
     "cosy24k_vocoder",
 )
-MIN_FREE_DISK_GB = 160  # 151GB BF16 权重 + 余量
+MIN_FREE_DISK_GB = 160  # 151GB BF16 weights + headroom
 
-# 上游 cann-recipes-infer 仓（含 LongCat-Next 多卡推理实现），运行时全量克隆；
-# 固定回退到 INFER_BASE_COMMIT（单卡 patch 的基线提交）后 git am 单卡 patch。
+# Upstream cann-recipes-infer repo (contains LongCat-Next multi-NPU inference), full clone at runtime;
+# checkout pinned INFER_BASE_COMMIT (baseline for single-NPU patch) and apply patch via git am.
 INFER_REPO_URL = "https://gitcode.com/cann/cann-recipes-infer.git"
 INFER_BASE_COMMIT = "969160e"
 INFER_REPO_DIRNAME = "cann-recipes-infer"
@@ -51,8 +51,8 @@ def _validate_checkpoint(path: Path) -> None:
     missing = [entry for entry in REQUIRED_CHECKPOINT_ENTRIES if not (path / entry).exists()]
     if missing:
         raise FileNotFoundError(
-            f"权重目录不完整，缺少 {missing}（路径: {path}）。"
-            "请检查下载是否中断后重试（snapshot 下载支持断点续传）。"
+            f"Checkpoint directory is incomplete; missing {missing} (path: {path}). "
+            "Please check whether the download was interrupted and retry (snapshot download supports resume)."
         )
 
 
@@ -61,10 +61,10 @@ def _ensure_free_space(download_root: Path) -> float:
     free_gb = _free_disk_gb(download_root)
     if free_gb < MIN_FREE_DISK_GB:
         raise RuntimeError(
-            f"下载目录 {download_root} 所在磁盘仅剩 {free_gb:.0f}GB，"
-            f"低于 {MIN_FREE_DISK_GB}GB 要求（权重约 151GB）。"
-            "请设置 LONGCAT_NEXT_DOWNLOAD_DIR 指向大容量磁盘，"
-            "或设置 LONGCAT_NEXT_MODEL_PATH 指向已就绪的本地权重目录。"
+            f"Disk for download directory {download_root} has only {free_gb:.0f}GB free, "
+            f"below the required {MIN_FREE_DISK_GB}GB (weights are ~151GB). "
+            "Please set LONGCAT_NEXT_DOWNLOAD_DIR to a larger disk, "
+            "or set LONGCAT_NEXT_MODEL_PATH to an existing local checkpoint directory."
         )
     return free_gb
 
@@ -74,7 +74,7 @@ def _hub_root() -> Path:
     for root in Path(__file__).resolve().parents:
         if (root / "tutorials" / "llm_inference").is_dir():
             return root
-    raise RuntimeError("无法定位 cann-learning-hub 仓库根（未找到 tutorials/llm_inference）。")
+    raise RuntimeError("Cannot locate cann-learning-hub repository root (tutorials/llm_inference not found).")
 
 
 def _tutorial_workspace_dir() -> Path:
@@ -110,22 +110,22 @@ def _download_from_modelscope(download_root: Path) -> Path:
         from modelscope import snapshot_download
     except Exception as exc:
         raise RuntimeError(
-            "ModelScope 下载通道不可用。请安装 modelscope（pip install modelscope==1.38.1），"
-            "或设置 LONGCAT_NEXT_MODEL_PATH 指向本地模型目录，"
-            "或设置 LONGCAT_NEXT_DOWNLOAD_BACKEND=hf 使用 Hugging Face 镜像。"
+            "ModelScope download backend is unavailable. Please install modelscope (pip install modelscope==1.38.1), "
+            "or set LONGCAT_NEXT_MODEL_PATH to a local model directory, "
+            "or set LONGCAT_NEXT_DOWNLOAD_BACKEND=hf to use the Hugging Face mirror."
         ) from exc
-    # 快路径：缓存文件缺失但 ModelScope 快照缓存可能已完整（例如用户删除了
-    # resolved_model_path.txt），纯本地校验、不联网、无需磁盘空间。
+    # Fast path: cache file is missing but ModelScope snapshot cache may already be complete
+    # (e.g., user deleted resolved_model_path.txt); local-only validation without network or extra disk space.
     try:
         resolved = snapshot_download(MODEL_REPO_ID, cache_dir=str(download_root), local_files_only=True)
-        print("[模型下载] 命中 ModelScope 本地缓存，跳过网络校验", flush=True)
+        print("[Model Download] Hit ModelScope local cache; skipping network check", flush=True)
         return Path(resolved)
     except Exception:
         pass
     free_gb = _ensure_free_space(download_root)
-    print("[模型下载] 本地缓存未命中，开始远程下载"
-          "（约 151GB，视带宽约 25 分钟~4 小时，支持断点续传）", flush=True)
-    print(f"[模型下载] 下载目录 = {download_root}（磁盘剩余 {free_gb:.0f}GB）", flush=True)
+    print("[Model Download] Local cache miss; starting remote download "
+          "(~151GB, ~25 min to 4 hr depending on bandwidth; resumable)", flush=True)
+    print(f"[Model Download] Download dir = {download_root} (free disk {free_gb:.0f}GB)", flush=True)
     resolved = snapshot_download(MODEL_REPO_ID, cache_dir=str(download_root), max_workers=4)
     return Path(resolved)
 
@@ -135,23 +135,23 @@ def _download_from_huggingface(download_root: Path) -> Path:
         from huggingface_hub import snapshot_download
     except Exception as exc:
         raise RuntimeError(
-            "huggingface_hub 不可用。请安装 huggingface-hub，"
-            "或设置 LONGCAT_NEXT_MODEL_PATH 指向本地模型目录。"
+            "huggingface_hub is unavailable. Please install huggingface-hub, "
+            "or set LONGCAT_NEXT_MODEL_PATH to a local model directory."
         ) from exc
-    # 国内网络默认走 hf-mirror.com，可通过 HF_ENDPOINT 覆盖（如已配代理可设为官方端点）。
+    # Default to hf-mirror.com; can be overridden via HF_ENDPOINT (e.g., official endpoint when using a proxy).
     os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-    # 快路径：与 ModelScope 分支同理，先纯本地校验。
+    # Fast path: same as ModelScope branch, perform local-only validation first.
     try:
         resolved = snapshot_download(MODEL_REPO_ID, cache_dir=str(download_root), local_files_only=True)
-        print("[模型下载] 命中 Hugging Face 本地缓存，跳过网络校验", flush=True)
+        print("[Model Download] Hit Hugging Face local cache; skipping network check", flush=True)
         return Path(resolved)
     except Exception:
         pass
     free_gb = _ensure_free_space(download_root)
-    print("[模型下载] 本地缓存未命中，开始远程下载"
-          "（约 151GB，视带宽约 25 分钟~4 小时，支持断点续传）", flush=True)
-    print(f"[模型下载] 端点 = {os.environ['HF_ENDPOINT']}，下载目录 = {download_root}"
-          f"（磁盘剩余 {free_gb:.0f}GB）", flush=True)
+    print("[Model Download] Local cache miss; starting remote download "
+          "(~151GB, ~25 min to 4 hr depending on bandwidth; resumable)", flush=True)
+    print(f"[Model Download] Endpoint = {os.environ['HF_ENDPOINT']}, download dir = {download_root} "
+          f"(free disk {free_gb:.0f}GB)", flush=True)
     resolved = snapshot_download(MODEL_REPO_ID, cache_dir=str(download_root), max_workers=4)
     return Path(resolved)
 
@@ -170,7 +170,7 @@ def resolve_model_path(quiet: bool = False) -> str:
        before the network; backend ``modelscope`` (default) or ``hf``;
        requires >=160GB free disk. Successful resolutions are cached back.
     """
-    # ① 显式环境变量优先（并刷新缓存）
+    # (1) Explicit environment variable takes precedence (and refreshes cache)
     env_path = os.environ.get("LONGCAT_NEXT_MODEL_PATH")
     if env_path:
         path = Path(env_path).expanduser()
@@ -178,13 +178,13 @@ def resolve_model_path(quiet: bool = False) -> str:
             _validate_checkpoint(path)
             _write_model_path_cache(path)
             if not quiet:
-                print(f"[模型路径] 使用环境变量指定的本地权重: {path}")
+                print(f"[Model Path] Using local checkpoint from environment variable: {path}")
             return str(path)
         raise FileNotFoundError(
-            f"LONGCAT_NEXT_MODEL_PATH 指向的目录缺少 model.safetensors.index.json: {path}"
+            f"Directory specified by LONGCAT_NEXT_MODEL_PATH is missing model.safetensors.index.json: {path}"
         )
 
-    # ② 复用此前章节/会话已解析的路径（秒回，不触发下载）
+    # (2) Reuse path resolved by an earlier chapter/session (instant return, no download)
     cache_file = _model_path_cache_file()
     if cache_file.is_file():
         cached = Path(cache_file.read_text(encoding="utf-8").strip()).expanduser()
@@ -194,16 +194,16 @@ def resolve_model_path(quiet: bool = False) -> str:
             except FileNotFoundError:
                 pass
             else:
-                # 不受 quiet 抑制：解释"本次为何没有下载"。
-                print(f"[模型路径] 复用已解析的模型路径: {cached}")
-                print(f"[模型路径] （如需重新解析，删除缓存文件 {cache_file}）")
+                # Not suppressed by quiet: explains why no download occurred.
+                print(f"[Model Path] Reusing previously resolved model path: {cached}")
+                print(f"[Model Path] (To re-resolve, delete cache file {cache_file})")
                 return str(cached)
         cache_file.unlink(missing_ok=True)
-        print(f"[模型路径] 缓存的路径已失效（{cached}），重新解析")
+        print(f"[Model Path] Cached path is no longer valid ({cached}); re-resolving")
 
-    # ③ 远程分支：中性提示先行，确认未命中后才给出体积警告
+    # (3) Remote branch: neutral status message first; size warning is printed only after cache miss
     backend = os.environ.get("LONGCAT_NEXT_DOWNLOAD_BACKEND", "modelscope").strip().lower()
-    print("[模型下载] 未检测到本地权重与已解析缓存，正在检查缓存/下载权重 ...", flush=True)
+    print("[Model Download] No local checkpoint or resolved cache found; checking cache / downloading weights ...", flush=True)
     if backend in {"modelscope", "ms"}:
         default_root = Path.home() / ".cache/modelscope"
         download_root = Path(os.environ.get("LONGCAT_NEXT_DOWNLOAD_DIR", default_root)).expanduser()
@@ -213,11 +213,11 @@ def resolve_model_path(quiet: bool = False) -> str:
         download_root = Path(os.environ.get("LONGCAT_NEXT_DOWNLOAD_DIR", default_root)).expanduser()
         resolved = _download_from_huggingface(download_root)
     else:
-        raise ValueError("LONGCAT_NEXT_DOWNLOAD_BACKEND 只能是 'modelscope' 或 'huggingface'。")
+        raise ValueError("LONGCAT_NEXT_DOWNLOAD_BACKEND must be 'modelscope' or 'huggingface'.")
 
     _validate_checkpoint(resolved)
     _write_model_path_cache(resolved)
-    print(f"[模型下载] 完成，路径 = {resolved}", flush=True)
+    print(f"[Model Download] Completed, path = {resolved}", flush=True)
     return str(resolved)
 
 
@@ -230,7 +230,7 @@ def _git(repo_dir: Path, *args: str, check: bool = True) -> subprocess.Completed
     proc = subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True, text=True)
     if check and proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
-        raise RuntimeError(f"git {' '.join(args)} 失败（{repo_dir}）：{detail}")
+        raise RuntimeError(f"git {' '.join(args)} failed ({repo_dir}): {detail}")
     return proc
 
 
@@ -250,7 +250,7 @@ def _write_infer_repo_state(state_file: Path, **state: str) -> None:
 def _apply_single_npu_patch(repo_dir: Path, patch_file: Path) -> None:
     """``git am`` the single-NPU patch with an inline committer identity."""
     if not patch_file.is_file():
-        raise FileNotFoundError(f"未找到单卡推理 patch: {patch_file}")
+        raise FileNotFoundError(f"Single-NPU inference patch not found: {patch_file}")
     am = subprocess.run(
         [
             "git", "-C", str(repo_dir),
@@ -269,8 +269,8 @@ def _apply_single_npu_patch(repo_dir: Path, patch_file: Path) -> None:
         )
         detail = (am.stderr or am.stdout or "").strip()
         raise RuntimeError(
-            f"git am 应用单卡 patch 失败（基线 {INFER_BASE_COMMIT}）：\n{detail}\n"
-            f"可手工恢复：cd {repo_dir} && git checkout -f --detach {INFER_BASE_COMMIT} && "
+            f"git am failed to apply single-NPU patch (baseline {INFER_BASE_COMMIT}):\n{detail}\n"
+            f"Manual recovery: cd {repo_dir} && git checkout -f --detach {INFER_BASE_COMMIT} && "
             f"git -c user.name=tutorial -c user.email=tutorial@local am {patch_file}"
         )
 
@@ -278,10 +278,12 @@ def _apply_single_npu_patch(repo_dir: Path, patch_file: Path) -> None:
 def _fix_infer_set_env_cann_path(repo_dir: Path) -> None:
     """Replace the upstream set_env.sh cann_path placeholder with the local CANN.
 
-    上游 ``executor/scripts/set_env.sh`` 的 ``cann_path`` 默认为
-    ``your_cann_pkgs_path`` 占位符，不替换会在推理启动时 source 失败；这里用当前
-    环境的 ``ASCEND_TOOLKIT_HOME``（或 ``ASCEND_HOME_PATH``）替换，等价于
-    patches/README.md 3.2 节的手工 sed 步骤。幂等：已替换过则直接跳过。
+    In upstream ``executor/scripts/set_env.sh``, ``cann_path`` defaults to the
+    ``your_cann_pkgs_path`` placeholder, which causes sourcing to fail at
+    inference startup unless replaced. Here it is replaced with
+    ``ASCEND_TOOLKIT_HOME`` (or ``ASCEND_HOME_PATH``) from the current
+    environment, equivalent to the manual sed step in patches/README.md
+    Section 3.2. Idempotent: skipped if already replaced.
     """
     set_env_sh = repo_dir / "executor" / "scripts" / "set_env.sh"
     if not set_env_sh.is_file():
@@ -292,22 +294,25 @@ def _fix_infer_set_env_cann_path(repo_dir: Path) -> None:
     cann_home = os.environ.get("ASCEND_TOOLKIT_HOME") or os.environ.get("ASCEND_HOME_PATH")
     if not cann_home:
         raise EnvironmentError(
-            "上游 set_env.sh 的 cann_path 为占位符，替换需要 ASCEND_TOOLKIT_HOME 或 "
-            "ASCEND_HOME_PATH 环境变量；请先 source CANN 环境再运行本 Notebook。"
+            "cann_path in upstream set_env.sh is a placeholder; replacing it requires "
+            "ASCEND_TOOLKIT_HOME or ASCEND_HOME_PATH. Please source the CANN environment before running this notebook."
         )
     if not (Path(cann_home) / "bin" / "setenv.bash").is_file():
-        print(f"[infer 仓] 提示：{cann_home}/bin/setenv.bash 不存在，set_env.sh 可能仍会告警")
+        print(f"[infer repo] Notice: {cann_home}/bin/setenv.bash does not exist; set_env.sh may still warn")
     set_env_sh.write_text(text.replace("your_cann_pkgs_path", cann_home), encoding="utf-8")
-    print(f"[infer 仓] 已将 set_env.sh 的 cann_path 替换为 {cann_home}")
+    print(f"[infer repo] Replaced cann_path in set_env.sh with {cann_home}")
 
 
 def _find_sklearn_bundled_libgomp() -> Path | None:
     """Locate the libgomp bundled inside the importable sklearn, if any.
 
-    只定位、不导入：``importlib.util.find_spec`` 不会执行 ``sklearn/__init__.py``，
-    在已加载 torch 的 kernel 进程里调用也安全（不会触发 libgomp 加载）。返回的是
-    实际将被 ``import sklearn`` 使用的那份安装（混装环境下不会找错副本）。conda /
-    源码编译的 sklearn 链接系统 libgomp、不带 ``scikit_learn.libs``，返回 None。
+    Locate-only without importing: ``importlib.util.find_spec`` does not
+    execute ``sklearn/__init__.py``, making it safe to call inside a kernel
+    process that has already loaded torch (without triggering libgomp loading).
+    Returns the installation that ``import sklearn`` will actually use (avoids
+    picking the wrong copy in mixed environments). Conda or source-built
+    sklearn links against system libgomp without ``scikit_learn.libs``,
+    returning None.
     """
     try:
         spec = importlib.util.find_spec("sklearn")
@@ -325,22 +330,29 @@ def _find_sklearn_bundled_libgomp() -> Path | None:
 def _apply_gomp_tls_workaround(repo_dir: Path) -> None:
     """Append the libgomp static-TLS workaround into the cloned set_env.sh.
 
-    背景：PyPI 版 torch（如 2.8.0+cpu）的 ``libtorch_cpu.so`` 会同时加载系统
-    libgomp 与自带的 ``torch.libs/libgomp-*.so``；推理进程里 transformers 又会
-    级联导入 sklearn（librosa 的传递依赖，PyPI wheel 自带第三份 libgomp，SONAME
-    带 hash）。老 glibc（如 Ubuntu 20.04 的 2.31）static TLS 预留装不下第三份，
-    报 ``cannot allocate memory in static TLS block`` 导致推理进程直接退出。
+    Background: ``libtorch_cpu.so`` from PyPI torch (e.g., 2.8.0+cpu) loads
+    both the system libgomp and its bundled ``torch.libs/libgomp-*.so``; inside
+    the inference process, transformers transitively imports sklearn (via
+    librosa), whose PyPI wheel bundles a third libgomp (with a hashed SONAME).
+    Older glibc versions (e.g., 2.31 on Ubuntu 20.04) cannot fit a third copy in
+    the static TLS surplus, causing ``cannot allocate memory in static TLS
+    block`` and terminating the inference process.
 
-    修复：把 sklearn 自带的 libgomp 写入 ``LD_PRELOAD``，使其在进程启动阶段完成
-    TLS 分配（启动期计入，不挤 dlopen 预留区）。该库 SONAME 特殊，不参与
-    ``libgomp.so.1`` 的符号解析，对 torch / CANN 的 OpenMP 行为无干扰。
+    Fix: add sklearn's bundled libgomp to ``LD_PRELOAD`` so its TLS is
+    allocated at process startup (counted at startup rather than consuming the
+    dlopen surplus). Because of its hashed SONAME, it does not interfere with
+    ``libgomp.so.1`` symbol resolution or torch/CANN OpenMP behavior.
 
-    幂等与自愈：
+    Idempotency and self-healing:
 
-    - sklearn 未安装或无自带 libgomp（conda / 源码版，本就不会触发）→ 跳过；
-    - 已有同路径 workaround 块 → 跳过；路径随 sklearn 升级变化 → 整块替换；
-    - 已有 ``LD_PRELOAD``（如用户或 CANN 设置）→ 追加在末位，不动其优先级；
-    - 克隆被 ``checkout -f`` 还原后，本函数随 ``ensure_infer_repo`` 重新执行。
+    - sklearn not installed or no bundled libgomp (conda / source build,
+      unaffected) -> skip;
+    - identical workaround block already present -> skip; path changed after
+      sklearn upgrade -> replace block in place;
+    - existing ``LD_PRELOAD`` (set by user or CANN) -> append at the end
+      without altering precedence;
+    - if the clone is reset via ``checkout -f``, this function re-runs inside
+      ``ensure_infer_repo``.
     """
     set_env_sh = repo_dir / "executor" / "scripts" / "set_env.sh"
     if not set_env_sh.is_file():
@@ -353,8 +365,8 @@ def _apply_gomp_tls_workaround(repo_dir: Path) -> None:
     block = "\n".join(
         [
             begin,
-            "# torch（PyPI wheel，两份 libgomp）+ sklearn wheel（第三份）超出老 glibc",
-            "# 的 static TLS 预留而崩溃；预载使其在进程启动阶段完成 TLS 分配。",
+            "# torch (PyPI wheel, two libgomp copies) + sklearn wheel (third copy) exceed",
+            "# older glibc static TLS surplus; preloading allocates TLS at process startup.",
             f'if [ -f "{libgomp}" ]; then',
             '    case ":${LD_PRELOAD:-}:" in',
             f'        *":{libgomp}:"*) ;;',
@@ -371,15 +383,15 @@ def _apply_gomp_tls_workaround(repo_dir: Path) -> None:
         if text[begin_idx : end_idx + len(end)] == block:
             return
         text = text[:begin_idx] + block + text[end_idx + len(end) :]
-        action = "已更新"
+        action = "Updated"
     else:
-        # 无块（首次）或 marker 不成对（手工编辑残留）：统一在文件末尾写入完整块
+        # No block (first run) or unpaired markers (manual edit remnant): append full block at EOF
         if not text.endswith("\n"):
             text += "\n"
         text += "\n" + block + "\n"
-        action = "已追加"
+        action = "Appended"
     set_env_sh.write_text(text, encoding="utf-8")
-    print(f"[infer 仓] {action} libgomp static-TLS workaround（LD_PRELOAD <- {libgomp}）")
+    print(f"[infer repo] {action} libgomp static-TLS workaround (LD_PRELOAD <- {libgomp})")
 
 
 _PYTHON_GATE_ORIGINAL = (
@@ -399,14 +411,17 @@ _PYTHON_GATE_RELAXED = (
 
 
 def _relax_python_version_gate(repo_dir: Path) -> None:
-    """放宽课程 patch 的 Python 版本门禁：3.12 -> 3.11/3.12。
+    """Relax the Python version gate in the tutorial patch: 3.12 -> 3.11/3.12.
 
-    单卡 patch 在 ``require_versions()`` 把解释器硬性钉在 3.12（配套 CANN 9.1.0
-    验证环境）；部分运行机只有 3.11（import 链与依赖版本均满足），故在克隆仓
-    层面放宽为 3.11/3.12 皆可，3.13+ 与 3.10- 仍被拒绝。课程 patch 文件本身
-    不动：patch 保留上游验证矩阵，本函数属于教程引导层的机器适配（与 cann_path
-    替换、libgomp TLS workaround 同类）。幂等：已放宽则跳过；上游片段变化
-    （patch 更新导致原文不匹配）时同样跳过，不盲改。
+    The single-NPU patch pins the interpreter strictly to 3.12 inside
+    ``require_versions()`` (matching the validated CANN 9.1.0 environment).
+    Some host machines only have Python 3.11 (while satisfying the import chain
+    and dependency versions), so this relaxes the cloned repo check to accept
+    either 3.11 or 3.12, while still rejecting 3.13+ and 3.10-. The patch file
+    itself remains untouched to preserve the upstream validation matrix; this
+    helper belongs to the tutorial bootstrap host-adaptation layer (alongside
+    cann_path replacement and the libgomp TLS workaround). Idempotent: skipped
+    if already relaxed or if the upstream snippet has changed.
     """
     target = repo_dir / "models" / "longcat_next" / "models" / "model_infer.py"
     if not target.is_file():
@@ -415,7 +430,7 @@ def _relax_python_version_gate(repo_dir: Path) -> None:
     if _PYTHON_GATE_RELAXED in text or _PYTHON_GATE_ORIGINAL not in text:
         return
     target.write_text(text.replace(_PYTHON_GATE_ORIGINAL, _PYTHON_GATE_RELAXED), encoding="utf-8")
-    print("[infer 仓] 已将 require_versions 的 Python 门禁放宽为 3.11/3.12（原仅 3.12）")
+    print("[infer repo] Relaxed Python version gate in require_versions to 3.11/3.12 (was 3.12 only)")
 
 
 def ensure_infer_repo(
@@ -426,23 +441,26 @@ def ensure_infer_repo(
 ) -> Path:
     """Bootstrap the upstream cann-recipes-infer clone with the single-NPU patch.
 
-    目标状态（位于 gitignored 运行目录 ``Sources/model_inference_optimization/
-    longcat_next/cann-recipes-infer``）：
+    Target state (under gitignored run directory ``Sources/model_inference_optimization/
+    longcat_next/cann-recipes-infer``):
 
-    1. 全量克隆 ``INFER_REPO_URL``（不限深度，master 后续演进不影响回退）；
-    2. ``git checkout`` 到固定基线 ``INFER_BASE_COMMIT``（单卡 patch 即基于该
-       提交制作，``git am`` 必定干净应用）；
-    3. ``git am`` 应用 ``patches/longcat-next-single-npu.patch``。
+    1. Full clone of ``INFER_REPO_URL`` (unlimited depth so future master
+       advances do not break checkout);
+    2. ``git checkout`` to the pinned baseline ``INFER_BASE_COMMIT`` (the base
+       commit of the single-NPU patch, guaranteeing a clean ``git am``);
+    3. ``git am`` to apply ``patches/longcat-next-single-npu.patch``.
 
-    幂等与自愈：
+    Idempotency and self-healing:
 
-    - 未克隆 → 执行上述 1-3；
-    - 已克隆且 HEAD 与状态文件记录的 patch 提交一致 → 直接复用（离线可用）；
-    - 已克隆但状态不符（am 中断 / 误切分支等）→ ``git am --abort`` 清理残留后
-      ``git checkout -f`` 回基线重新应用；checkout -f 不清理 untracked 文件，
-      运行 YAML（config/*.yaml）、requests/assets 软链与 res/ 结果均保留。
+    - Not cloned -> run steps 1–3;
+    - Cloned and HEAD matches the patch commit recorded in the state file ->
+      reuse directly (works offline);
+    - Cloned but state mismatches (interrupted am / wrong branch, etc.) ->
+      ``git am --abort`` to clean up, then ``git checkout -f`` back to baseline
+      and re-apply; ``checkout -f`` preserves untracked files, including
+      runtime YAMLs (config/*.yaml), requests/assets symlinks, and res/ outputs.
 
-    返回克隆根目录。
+    Returns the clone root directory.
     """
     if source_dir is None:
         source_dir = _tutorial_workspace_dir()
@@ -464,13 +482,13 @@ def ensure_infer_repo(
         head = _git(repo_dir, "rev-parse", "HEAD").stdout.strip()
         if state.get("base_commit") == INFER_BASE_COMMIT and state.get("patch_commit") == head:
             if not quiet:
-                print(f"[infer 仓] 复用已就绪的克隆: {repo_dir}")
-                print(f"[infer 仓] 基线 {INFER_BASE_COMMIT} + 单卡 patch（HEAD={head[:12]}）")
+                print(f"[infer repo] Reusing existing clone: {repo_dir}")
+                print(f"[infer repo] Baseline {INFER_BASE_COMMIT} + single-NPU patch (HEAD={head[:12]})")
         else:
             if not quiet:
                 print(
-                    f"[infer 仓] 克隆已存在但状态与记录不符（HEAD={head[:12]}），"
-                    "回退基线并重新应用 patch ..."
+                    f"[infer repo] Existing clone state mismatches record (HEAD={head[:12]}); "
+                    "resetting to baseline and re-applying patch ..."
                 )
             _git(repo_dir, "am", "--abort", check=False)
             _git(repo_dir, "checkout", "-f", "--detach", INFER_BASE_COMMIT)
@@ -479,24 +497,24 @@ def ensure_infer_repo(
             _record_state(head)
             if not quiet:
                 print(
-                    f"[infer 仓] 已在基线 {INFER_BASE_COMMIT} 上重新应用单卡 patch"
-                    f"（HEAD={head[:12]}）"
+                    f"[infer repo] Re-applied single-NPU patch on baseline {INFER_BASE_COMMIT} "
+                    f"(HEAD={head[:12]})"
                 )
     else:
         if repo_dir.exists():
             if not quiet:
-                print(f"[infer 仓] {repo_dir} 不是有效 git 克隆，删除后重新克隆 ...")
+                print(f"[infer repo] {repo_dir} is not a valid git clone; removing and re-cloning ...")
             shutil.rmtree(repo_dir)
         source_dir.mkdir(parents=True, exist_ok=True)
         if not quiet:
-            print(f"[infer 仓] 开始克隆 {INFER_REPO_URL}（全量克隆，约 300MB，仅首次运行需要）")
+            print(f"[infer repo] Cloning {INFER_REPO_URL} (full clone, ~300MB, first run only)")
         subprocess.run(["git", "clone", INFER_REPO_URL, str(repo_dir)], check=True)
         _git(repo_dir, "checkout", "-f", "--detach", INFER_BASE_COMMIT)
         _apply_single_npu_patch(repo_dir, patch_file)
         head = _git(repo_dir, "rev-parse", "HEAD").stdout.strip()
         _record_state(head)
         if not quiet:
-            print(f"[infer 仓] 单卡 patch 已应用（基线 {INFER_BASE_COMMIT}，HEAD={head[:12]}）")
+            print(f"[infer repo] Single-NPU patch applied (baseline {INFER_BASE_COMMIT}, HEAD={head[:12]})")
 
     _fix_infer_set_env_cann_path(repo_dir)
     _apply_gomp_tls_workaround(repo_dir)
@@ -516,7 +534,7 @@ def ensure_request_assets(model_path: str, requests_dir: Path) -> Path:
     assets_link = requests_dir / "assets"
     checkpoint_assets = Path(model_path) / "assets"
     if not checkpoint_assets.is_dir():
-        raise FileNotFoundError(f"权重目录缺少 assets 素材: {checkpoint_assets}")
+        raise FileNotFoundError(f"Checkpoint directory is missing assets folder: {checkpoint_assets}")
     if assets_link.is_symlink():
         try:
             if assets_link.resolve() == checkpoint_assets.resolve():
@@ -524,11 +542,11 @@ def ensure_request_assets(model_path: str, requests_dir: Path) -> Path:
         except OSError:
             pass
         assets_link.unlink()
-        print(f"[素材准备] 软链指向其他目录，已重指 -> {checkpoint_assets}")
+        print(f"[Asset Setup] Symlink pointed elsewhere; re-pointed -> {checkpoint_assets}")
     elif assets_link.exists():
         return assets_link
     assets_link.symlink_to(checkpoint_assets, target_is_directory=True)
-    print(f"[素材准备] 已创建软链 {assets_link} -> {checkpoint_assets}")
+    print(f"[Asset Setup] Created symlink {assets_link} -> {checkpoint_assets}")
     return assets_link
 
 
@@ -566,7 +584,7 @@ def print_yaml_focus(yaml_path: Path) -> None:
     multimodal = custom.get("multimodal", {})
     scheduler = config.get("scheduler_config", {})
     data_config = config.get("data_config", {})
-    print("YAML 文件 =", yaml_path)
+    print("YAML file =", yaml_path)
     print("model_path =", model_config.get("model_path"))
     print("exe_mode =", model_config.get("exe_mode"))
     print("enable_profiler =", model_config.get("enable_profiler"))
@@ -608,7 +626,7 @@ def ensure_recipe_log_ok(log_path: Path | None) -> None:
     failure_markers = ("Traceback (most recent call last)", "[ERROR]")
     if any(marker in text for marker in failure_markers):
         tail = "\n".join(text.splitlines()[-30:])
-        print("[Recipe 推理] log_0.log 检测到错误，最近日志如下：")
+        print("[Recipe Inference] Error detected in log_0.log; recent log lines:")
         print(tail)
         raise RuntimeError(f"Recipe inference failed; see {log_path}")
 
@@ -630,8 +648,8 @@ def read_request_manifest(yaml_path: Path, recipe_root: Path | None = None) -> l
                 break
         else:
             raise RuntimeError(
-                f"无法从 {yaml_path} 定位 infer 仓根目录（需包含 executor/scripts/infer.sh），"
-                "请显式传入 recipe_root"
+                f"Cannot locate infer repo root from {yaml_path} (must contain executor/scripts/infer.sh); "
+                "please pass recipe_root explicitly"
             )
     config = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     manifest_rel = config["model_config"]["custom_params"]["multimodal"]["request_file"]
@@ -649,7 +667,7 @@ def collect_request_metrics(
     """Collect per-request metrics from the result.json files of one run."""
     case_dir = find_recipe_case_dir(recipe_root, yaml_path)
     if case_dir is None:
-        raise RuntimeError(f"未找到 recipes 结果目录：{yaml_path.stem}")
+        raise RuntimeError(f"Recipes output directory not found: {yaml_path.stem}")
     log_path = case_dir / "log_0.log"
 
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -675,7 +693,7 @@ def collect_request_metrics(
             }
         )
     if not request_rows:
-        raise RuntimeError(f"结果目录中没有 result.json：{case_dir / 'results'}")
+        raise RuntimeError(f"No result.json found in results directory: {case_dir / 'results'}")
 
     generated_tokens = int(sum(row["generated_sequence_tokens"] for row in request_rows))
     total_time_s = float(sum(row["autoregressive_seconds"] for row in request_rows))
@@ -694,6 +712,6 @@ def collect_request_metrics(
     }
     metrics_path = metrics_dir / f"{metrics_tag}_summary.json"
     metrics_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print("指标文件 =", metrics_path)
-    print("结果目录 =", case_dir)
+    print("Metrics file =", metrics_path)
+    print("Results directory =", case_dir)
     return summary

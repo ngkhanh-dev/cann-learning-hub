@@ -1,53 +1,53 @@
-# Qwen3-8B 推理优化实践
-本教程以 `Qwen3-8B` 为例，展示如何在昇腾 NPU 上使用 cann-recipes-infer 离线推理框架完成 Baseline 推理、Profiling 分析，验证 Dense RMSNorm NPU 融合路径的性能收益，并通过 AMCT 工具完成 W8A8 量化导出与推理，以及自定义量化 matmul 算子的开发与接入；进一步对比 Eager、GE Graph 与 NPU Graph EX 三种执行模式，并在 GE 图模式下验证 Fused Attention 期间预取同层 o_proj 权重的性能收益。课程主流程采用 recipes 的典型用法：查看并修改 `models/qwen/config/` 下的 YAML 配置，通过 `executor/scripts/infer.sh` 拉起离线推理，再从 `res/` 与 `prof/` 目录读取日志和性能产物。
+# Qwen3-8B Inference Optimization Practice
+Using `Qwen3-8B` as an example, this tutorial demonstrates how to use the `cann-recipes-infer` offline inference framework on Ascend NPUs to perform baseline inference and profiling analysis, verify the performance gains of the Dense RMSNorm NPU fusion path, export and run W8A8 quantized models via the AMCT toolkit, and develop and integrate a custom quantized matmul operator. It further compares three execution modes—Eager, GE Graph, and NPU Graph EX—and verifies the performance gains of prefetching same-layer `o_proj` weights during Fused Attention in GE Graph mode. The main workflow follows standard recipes usage: inspect and modify YAML configurations under `models/qwen/config/`, launch offline inference via `executor/scripts/infer.sh`, and retrieve logs and performance artifacts from the `res/` and `prof/` directories.
 
-教程包含以下内容：
-- Notebooks：包含环境准备、YAML 修改、`infer.sh` 启动、Profiling 分析、Dense RMSNorm NPU 融合路径 A/B 验证、图执行模式对比和 GE 图模式 o_proj 权重预取验证步骤，可在 CANNLab 中运行，也可在本地 Jupyter 环境中执行。
-- SRC：包含教程中使用的 recipes 推理入口、Qwen3-8B 模型适配代码、NPU 适配辅助函数、运行后处理工具与样例 prompt。
+The tutorial includes the following components:
+- Notebooks: Cover environment setup, YAML modification, `infer.sh` execution, profiling analysis, A/B verification of the Dense RMSNorm NPU fusion path, graph execution mode comparison, and `o_proj` weight prefetching verification in GE Graph mode. They can be run in CANNLab or a local Jupyter environment.
+- SRC: Contains the recipes inference entrypoints, Qwen3-8B model adaptation code, NPU adaptation helper functions, post-processing utilities, and sample prompts used in the tutorial.
 
-## 关于 cann-recipes-infer
+## About cann-recipes-infer
 
-[cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) 是 CANN 推理优化样例仓，面向 LLM 与多模态模型推理业务中的典型模型和加速算法，提供基于 CANN 平台的优化样例，帮助开发者快速完成 NPU 推理部署与性能验证。仓库覆盖 Qwen、DeepSeek、Kimi、LongCat、Hunyuan、SANA-Video、Wan、GPT-OSS、HSTU 等多类模型样例，既包含文本大模型，也包含图像、视频和推荐类推理实践。
+[cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) is the CANN inference optimization examples repository. Targeting representative models and acceleration algorithms in LLM and multimodal model inference workloads, it provides CANN-based optimization examples to help developers rapidly complete NPU inference deployment and performance verification. The repository covers a wide range of model examples including Qwen, DeepSeek, Kimi, LongCat, Hunyuan, SANA-Video, Wan, GPT-OSS, and HSTU, spanning text foundation models as well as image, video, and recommendation inference practices.
 
-仓库以 `executor/` 提供统一推理执行框架，包含离线推理入口、在线推理服务、模型加载、配置解析、调度执行和通用工具模块；以 `models/` 提供不同模型的脚本与 YAML 配置；以 `module/` 和 `ops/` 提供基础层、量化模块以及 AscendC、PyPTO、TileLang 等算子样例。不同模型样例围绕昇腾 NPU 推理常见优化点展开，包括融合算子、图模式编译、Packed Sequence、Page Attention、TP/EP/DP/CP 等并行策略、多流并行、KV Cache 管理、W8A8/W8A8C8/混合量化，以及部分模型中的 MTP 投机推理能力。
+The repository provides a unified inference execution framework under `executor/` (covering offline inference entrypoints, online inference serving, model loading, configuration parsing, scheduling/execution, and common utilities), model-specific scripts and YAML configurations under `models/`, and foundational layers, quantization modules, and operator examples (Ascend C, PyPTO, TileLang, etc.) under `module/` and `ops/`. Model examples address common Ascend NPU inference optimizations, including fused operators, graph mode compilation, Packed Sequence, Paged Attention, parallelism strategies (TP/EP/DP/CP), multi-stream parallelism, KV Cache management, W8A8/W8A8C8/mixed quantization, and MTP speculative decoding in selected models.
 
-本课程采用该仓库的 recipes 工作流与 Qwen3-8B 单卡 BF16 推理所需代码子集，保留 YAML 配置、`executor/scripts/infer.sh` 启动方式、离线推理、Profiling、Dense RMSNorm NPU 融合、图模式对比和 o_proj 权重预取验证链路。学习本课程后，可以继续到完整 `cann-recipes-infer` 仓库中查看更多模型和更复杂的部署优化实践。
+This course adopts the recipes workflow and the code subset required for single-NPU BF16 inference of Qwen3-8B, preserving the YAML configuration workflow, `executor/scripts/infer.sh` launch mechanism, offline inference, profiling, Dense RMSNorm NPU fusion, graph mode comparison, and `o_proj` weight prefetching verification pipeline. After completing this course, you can explore the full `cann-recipes-infer` repository for additional models and more advanced deployment optimization practices.
 
-## 软硬件配套说明
+## Hardware and Software Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 支持硬件 | Atlas A2 训练/推理系列产品、Atlas A3 训练/推理系列产品；建议使用单卡 64GB HBM NPU |
-| CANN 版本 | 9.0.0 |
-| Python | 3.11（项目兼容范围为 `>=3.10`） |
-| PyTorch | `torch==2.8.0+cpu`、`torch_npu==2.8.0.post4` |
-| 磁盘空间 | 至少 40GB |
+| Supported Hardware | Atlas A2 Training/Inference Series, Atlas A3 Training/Inference Series; single 64GB HBM NPU recommended |
+| CANN Version | 9.0.0 |
+| Python | 3.11 (project compatible with `>=3.10`) |
+| PyTorch | `torch==2.8.0+cpu`, `torch_npu==2.8.0.post4` |
+| Disk Space | At least 40GB |
 
-## 在线体验环境
+## Online Experience Environment
 
-本教程支持以下在线体验环境：
+This tutorial supports the following online experience environment:
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Environment | Image Template / Version | Python Kernel | Notes |
 | --- | --- | --- | --- |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm、cann_9.0.0_py3.11-A3-arm | Python 3.11.4 | 参考 [CANNLab 环境体验指南](../../../docs/CANNLab_env_experience_guide.md)创建环境并运行 Notebook |
+| CANNLab Cloud Dev Environment | cann_9.0.0_py3.11-A2-arm, cann_9.0.0_py3.11-A3-arm | Python 3.11.4 | Refer to the [CANNLab Environment Experience Guide](../../../docs/CANNLab_env_experience_guide.md) to create an environment and run the Notebooks |
 
-> **注意：**
-> - 环境需预置并激活 CANN。第 2 章会按本目录 [`requirements.txt`](./requirements.txt) 检查 1-8 章统一使用的 Python 依赖，仅安装缺失项或替换不匹配的版本；第 3-8 章只检查并复用该环境，不再安装依赖。
-> - 本地运行前请先执行 `/usr/local/Ascend/ascend-toolkit/set_env.sh` 或等价 CANN 环境脚本。
-> - `Qwen3-8B` BF16 权重约 16GB。教程默认关闭 thinking 模式并使用短输出，降低在线环境资源压力。
-> - 模型权重使用 `Qwen/Qwen3-8B`。首次运行会通过 ModelScope 下载并缓存权重；如环境中已准备本地权重，可设置 `QWEN3_8B_MODEL_PATH=/path/to/Qwen3-8B`。
+> **Note:**
+> - CANN must be pre-installed and activated in the environment. Chapter 2 checks the unified Python dependencies for Chapters 1–8 against [`requirements.txt`](./requirements.txt) in this directory, installing only missing packages or replacing mismatched versions. Chapters 3–8 only verify and reuse that environment without installing dependencies.
+> - Before running locally, execute `/usr/local/Ascend/ascend-toolkit/set_env.sh` or an equivalent CANN environment setup script.
+> - `Qwen3-8B` BF16 weights are approximately 16GB. The tutorial disables thinking mode by default and uses short outputs to reduce resource pressure in online environments.
+> - Model weights use `Qwen/Qwen3-8B`. On the first run, weights are downloaded and cached via ModelScope; if local weights are already prepared, set `QWEN3_8B_MODEL_PATH=/path/to/Qwen3-8B`.
 
-## 模型权重
+## Model Weights
 
-- 模型标识：`Qwen/Qwen3-8B`。
-- 下载通道：Notebook 默认使用 ModelScope。
-- 本地权重：已准备模型目录时，设置 `QWEN3_8B_MODEL_PATH=/path/to/Qwen3-8B` 后会直接加载本地权重。
-- 下载时机：首次执行 `02_baseline_inference.ipynb` 的 Baseline 推理 cell 时开始下载权重；已存在缓存或本地权重时会直接加载。
-- 异常排查：如果下载阶段网络不稳定，可重新执行当前 cell；已完成的缓存会被复用。
+- Model ID: `Qwen/Qwen3-8B`.
+- Download Channel: Notebooks use ModelScope by default.
+- Local Weights: If a local model directory is ready, set `QWEN3_8B_MODEL_PATH=/path/to/Qwen3-8B` to load weights directly from disk.
+- Download Timing: Weight download begins when running the baseline inference cell in `02_baseline_inference.ipynb` for the first time; existing cached or local weights are loaded directly.
+- Troubleshooting: If the network is unstable during download, re-run the current cell; already cached files will be reused.
 
-## 端到端复现
+## End-to-End Reproduction
 
-Notebook 环境中按顺序打开并运行。第 6 章包含需要学习者补全的算子实现，完整 Run All 前需先完成对应练习代码：
+Open and run the notebooks in order in your Jupyter environment. Chapter 6 contains operator implementation exercises to be completed by the learner; complete the corresponding exercise code before running "Run All":
 
 1. `01_chapter_intro.ipynb`
 2. `02_baseline_inference.ipynb`
@@ -58,55 +58,55 @@ Notebook 环境中按顺序打开并运行。第 6 章包含需要学习者补�
 7. `07_npu_graph_optimization.ipynb`
 8. `08_ge_o_proj_prefetch.ipynb`
 
-首次执行 `02_baseline_inference.ipynb` 的 Baseline 推理 cell 会开始下载并缓存 `Qwen/Qwen3-8B` 权重；如果已设置 `QWEN3_8B_MODEL_PATH`，则直接使用本地权重目录。
+Executing the baseline inference cell in `02_baseline_inference.ipynb` for the first time downloads and caches the `Qwen/Qwen3-8B` weights; if `QWEN3_8B_MODEL_PATH` is set, the local weight directory is used directly.
 
-第 2 章的环境准备单元会定位仓库目录、创建 `Sources/model_inference_optimization/qwen3_8b` 运行目录、导入 CANN 环境，并按公共 `requirements.txt` 检查统一依赖。若所有包均满足固定版本，会完全跳过 `pip install`；否则仅由 pip 安装缺失项或替换不匹配版本。第 3-8 章不包含安装操作。手工操作时，进入 `src/inference_scripts/recipe_qwen3_8b/models/qwen/config/` 修改 YAML；Notebook 中会把对应 YAML 复制到 `Sources/.../recipe_yaml/`，只填入当前环境可用的模型路径。启动推理时会显式展示并执行：
+The environment setup cell in Chapter 2 locates the repository directory, creates the `Sources/model_inference_optimization/qwen3_8b` working directory, sources the CANN environment, and checks unified dependencies against the shared `requirements.txt`. If all packages match the pinned versions, `pip install` is skipped entirely; otherwise, pip installs only missing packages or replaces mismatched versions. Chapters 3–8 perform no installations. For manual runs, edit the YAML files under `src/inference_scripts/recipe_qwen3_8b/models/qwen/config/`; in the notebooks, the corresponding YAML is copied to `Sources/.../recipe_yaml/` with only the active model path filled in. Launching inference explicitly prints and executes:
 
 ```bash
 cd src/inference_scripts/recipe_qwen3_8b
 bash executor/scripts/infer.sh --model qwen --mode offline --yaml <yaml>
 ```
 
-recipes 日志保存在 `src/inference_scripts/recipe_qwen3_8b/models/qwen/res/<日期>/<case_name>/`，课程指标会同步写入 `Sources/model_inference_optimization/qwen3_8b/run_outputs/`。
+Recipes logs are saved in `src/inference_scripts/recipe_qwen3_8b/models/qwen/res/<date>/<case_name>/`, and course metrics are simultaneously written to `Sources/model_inference_optimization/qwen3_8b/run_outputs/`.
 
-第 3 章会在 YAML 中打开 `model_config.enable_profiler=true`。运行后进入 recipes 结果目录下的 `prof/`，查看 `kernel_details`、trace、`op_statistic` 或 `op_summary` 等性能产物，再基于真实算子耗时选择第 4 章的优化点。
+Chapter 3 enables `model_config.enable_profiler=true` in the YAML. After execution, inspect `prof/` under the recipes result directory to examine `kernel_details`, trace, `op_statistic`, or `op_summary` artifacts, and select the optimization target for Chapter 4 based on actual operator latency.
 
-第 5 章使用 AMCT 工具将 BF16 权重导出为 W8A8 INT8 量化权重，并通过量化 YAML 配置（`qwen3_8b_a8w8_1tp.yaml`）执行量化模型推理与 Profiling 分析，定位耗时最高的量化 matmul 算子。第 6 章基于第 5 章 Profiling 归纳的算子规格，需要使用 Ascend C 开发自定义量化 matmul 算子 `QmmCustom`，编译后接入 Qwen3-8B 量化模型验证功能与性能。
+Chapter 5 uses the AMCT toolkit to export BF16 weights into W8A8 INT8 quantized weights, then runs quantized model inference and profiling analysis using the quantization YAML configuration (`qwen3_8b_a8w8_1tp.yaml`) to pinpoint the most time-consuming quantized matmul operator. Based on the operator specifications summarized from Chapter 5 profiling, Chapter 6 develops a custom quantized matmul operator `QmmCustom` using Ascend C, compiles it, and integrates it into the Qwen3-8B quantized model to verify both functionality and performance.
 
-第 7 章在相同模型、输入、输出长度与融合开关下对比 `eager`、`ge_graph` 与 `npugraph_ex` 三种执行模式：两种图模式都只编译 decode，prefill 仍使用 Eager，首次 warm-up 会触发编译，因此同时观察正式推理吞吐、decode 耗时与首轮端到端耗时，并从 YAML 记录和编译日志双重确认图模式生效后，给出图后端选择建议。第 8 章固定 GE 图模式与 NPU RMSNorm、Add+RMSNorm 融合，对比 `self_attn.o_proj` 权重预取关闭、16 MiB 与 32 MiB 三组：预取在 Fused Attention 调用前以 V 侧 Scatter 返回值为依赖提交，与 Fused Attention 并行执行，把 o_proj 权重提前搬入 L2；再借助 Profiler 的 PipeUtilization 与 L2Cache 指标确认机制有效性。
+Chapter 7 compares three execution modes—`eager`, `ge_graph`, and `npugraph_ex`—under identical model, input, output length, and fusion settings. Both graph modes compile only the decode phase while prefill remains in Eager mode, and the first warm-up triggers compilation; therefore, formal inference throughput, decode latency, and first-round end-to-end latency are observed together. After dual confirmation from YAML records and compilation logs that graph mode took effect, recommendations for choosing a graph backend are provided. Chapter 8 fixes GE Graph mode with NPU RMSNorm and Add+RMSNorm fusion enabled, and compares three `self_attn.o_proj` weight prefetching configurations: disabled, 16 MiB, and 32 MiB. Prefetching is submitted before the Fused Attention call with the V-side Scatter return value as a dependency, executing in parallel with Fused Attention to preload `o_proj` weights into L2 cache; Profiler PipeUtilization and L2Cache metrics are then used to verify the mechanism's effectiveness.
 
-本地终端运行前先准备 CANN 和可见 NPU。
+Before running in a local terminal, set up CANN and specify the visible NPU:
 
 ```bash
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export ASCEND_RT_VISIBLE_DEVICES=0
 ```
 
-如需使用本地权重：
+To use local weights:
 
 ```bash
 export QWEN3_8B_MODEL_PATH=/path/to/Qwen3-8B
 ```
 
-## 代码与权重说明
+## Code and Weights Description
 
-- 本实践的 Notebook、推理脚本和 Qwen3 NPU 适配辅助代码位于本目录 `src/`。
-- recipes 推理框架子集位于 `src/inference_scripts/recipe_qwen3_8b/`，保留 Qwen3-8B 单卡离线推理所需的 executor、model loader、Qwen 模型文件与公共线性层代码。
-- recipes YAML 位于 `src/inference_scripts/recipe_qwen3_8b/models/qwen/config/`：`qwen3_8b_1tp.yaml` 用于 Baseline，`qwen3_8b_1tp_profile.yaml` 用于 Profiling，`qwen3_8b_1tp_add_rmsnorm.yaml` 用于 Dense RMSNorm NPU 融合验证，`qwen3_8b_1tp_ge_graph.yaml` 与 `qwen3_8b_1tp_npugraph_ex.yaml` 用于第 7 章图模式对比，`qwen3_8b_1tp_ge_graph_fused.yaml` 与 `qwen3_8b_1tp_ge_graph_fused_o_proj_prefetch_16m.yaml`、`qwen3_8b_1tp_ge_graph_fused_o_proj_prefetch_32m.yaml` 用于第 8 章 o_proj 权重预取验证。
-- Qwen dense 模型实现位于 `src/inference_scripts/recipe_qwen3_8b/models/qwen/models/modeling_qwen.py`，基于 Qwen2/Qwen3 dense 结构适配 NPU 推理；第 8 章在该文件中于 Fused Attention 调用前以 V 侧 Scatter 输出为依赖接入 `self_attn.o_proj` 权重预取。
-- Qwen3 NPU norm 精度检查位于 `src/qwen3_npu_adaptation.py`；第 4 章 A/B 只切换 recipes Qwen3-8B 路径中是否启用 `torch_npu.npu_rms_norm` 与 `torch_npu.npu_add_rms_norm` 融合。
-- 模型权重使用 `Qwen/Qwen3-8B`；首次运行会通过默认下载通道获取权重，已准备本地权重时可通过 `QWEN3_8B_MODEL_PATH` 指定。
+- The notebooks, inference scripts, and Qwen3 NPU adaptation helper code for this practice are located in `src/` within this directory.
+- The recipes inference framework subset is located in `src/inference_scripts/recipe_qwen3_8b/`, retaining the executor, model loader, Qwen model files, and common linear layer code required for single-NPU offline inference of Qwen3-8B.
+- Recipes YAML files are located in `src/inference_scripts/recipe_qwen3_8b/models/qwen/config/`: `qwen3_8b_1tp.yaml` for Baseline, `qwen3_8b_1tp_profile.yaml` for Profiling, `qwen3_8b_1tp_add_rmsnorm.yaml` for Dense RMSNorm NPU fusion verification, `qwen3_8b_1tp_ge_graph.yaml` and `qwen3_8b_1tp_npugraph_ex.yaml` for Chapter 7 graph mode comparison, and `qwen3_8b_1tp_ge_graph_fused.yaml`, `qwen3_8b_1tp_ge_graph_fused_o_proj_prefetch_16m.yaml`, and `qwen3_8b_1tp_ge_graph_fused_o_proj_prefetch_32m.yaml` for Chapter 8 `o_proj` weight prefetching verification.
+- The Qwen dense model implementation is in `src/inference_scripts/recipe_qwen3_8b/models/qwen/models/modeling_qwen.py`, adapted from the Qwen2/Qwen3 dense architecture for NPU inference; Chapter 8 integrates `self_attn.o_proj` weight prefetching into this file before the Fused Attention call, dependent on the V-side Scatter output.
+- The Qwen3 NPU norm accuracy check is in `src/qwen3_npu_adaptation.py`; Chapter 4 A/B testing toggles only whether `torch_npu.npu_rms_norm` and `torch_npu.npu_add_rms_norm` fusion are enabled in the recipes Qwen3-8B path.
+- Model weights use `Qwen/Qwen3-8B`; on the first run they are fetched via the default download channel, or specified via `QWEN3_8B_MODEL_PATH` if local weights are available.
 
 ## Notebooks
 
 <table>
-<tr><th>Notebook</th><th>在线体验</th><th>状态</th></tr>
-<tr><td>1. 章节介绍</td><td rowspan="8">在 CANNLab 中运行（<a href="../../../docs/CANNLab_env_experience_guide.md">CANNLab 环境体验指南</a>）</td><td>✅ 已发布</td></tr>
-<tr><td>2. Baseline 跑通</td><td>✅ 已发布</td></tr>
-<tr><td>3. Profiling 分析</td><td>✅ 已发布</td></tr>
-<tr><td>4. Dense RMSNorm NPU 融合路径优化验证</td><td>✅ 已发布</td></tr>
-<tr><td>5. 量化Qwen3-8B模型</td><td>✅ 已发布</td></tr>
-<tr><td>6. 自定义量化 A8W8 matmul 算子开发并接入 Qwen3-8B</td><td>✅ 已发布</td></tr>
-<tr><td>7. 图模式优化：GE Graph 与 NPU Graph EX A/B 验证</td><td>✅ 已发布</td></tr>
-<tr><td>8. GE Graph：Fused Attention 期间预取同层 o_proj 权重</td><td>✅ 已发布</td></tr>
+<tr><th>Notebook</th><th>Online Experience</th><th>Status</th></tr>
+<tr><td>1. Chapter Introduction</td><td rowspan="8">Run in CANNLab (<a href="../../../docs/CANNLab_env_experience_guide.md">CANNLab Environment Experience Guide</a>)</td><td>✅ Published</td></tr>
+<tr><td>2. Baseline Inference</td><td>✅ Published</td></tr>
+<tr><td>3. Profiling Analysis</td><td>✅ Published</td></tr>
+<tr><td>4. Dense RMSNorm NPU Fusion Path Optimization Verification</td><td>✅ Published</td></tr>
+<tr><td>5. Quantizing the Qwen3-8B Model</td><td>✅ Published</td></tr>
+<tr><td>6. Custom Quantized A8W8 Matmul Operator Development and Integration with Qwen3-8B</td><td>✅ Published</td></tr>
+<tr><td>7. Graph Mode Optimization: GE Graph vs. NPU Graph EX A/B Verification</td><td>✅ Published</td></tr>
+<tr><td>8. GE Graph: Prefetching Same-Layer o_proj Weights During Fused Attention</td><td>✅ Published</td></tr>
 </table>

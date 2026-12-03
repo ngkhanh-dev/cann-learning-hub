@@ -1,6 +1,6 @@
-05.05 参考答案
+05.05 Reference Answers
 
-1. ×。只启用 override 而不让 model spec 选择 Varlen contract，Decoder 不会生成正确的 VarlenMetadata。
-2. A。当前 VarLen 配置要让 model registry 选择 Varlen backend，并启用 `asc` override 选择 AscVarlenAttention。
-3. √。trace 只能证明算子执行了；要证明边界正确，还要看 DataLoader 的样本起点和 cu_seq。
-4. A、B、C。验证全链路要看数据层、配置层和调用执行层，不能只看 loss。
+1. ×. Simply enabling the override without having the model spec select the Varlen contract prevents the Decoder from generating the correct VarlenMetadata.
+2. A. The current VarLen configuration requires the model registry to select the Varlen backend and enabling the `asc` override to select AscVarlenAttention.
+3. √. A trace only proves that the operator executed; to prove boundary correctness, one must also inspect the sample start positions and cu_seq from the DataLoader.
+4. A, B, C. End-to-end verification requires inspecting the data layer, configuration layer, and invocation/execution layer, rather than looking at the loss alone.

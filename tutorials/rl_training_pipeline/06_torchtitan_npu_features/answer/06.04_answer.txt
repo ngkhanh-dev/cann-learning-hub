@@ -1,9 +1,9 @@
-1. 对。激活重计算减少前向阶段需要长期保存的激活，代价是反向增加计算。
+1. True. Activation recomputation reduces activations that must be retained long-term during the forward pass at the cost of extra computation during the backward pass.
 
-2. 错。Ref 只执行前向，不创建优化器；它可以卸载参数，但没有 Ref 优化器状态可卸载。
+2. False. The Ref model only executes forward passes and does not create an optimizer; it can offload parameters, but has no Ref optimizer states to offload.
 
-3. A。converter 注册 NPU RMSNorm 与 RoPE；TND 变长注意力由独立的 Qwen3 model spec 路径启用。
+3. A. The converter registers NPU RMSNorm and RoPE; TND variable-length attention is enabled via a separate Qwen3 model spec path.
 
-4. A。课程保持初阶 1024 token prompt 和 4096 token response，总预算为 5120。
+4. A. The course retains the introductory 1024-token prompt and 4096-token response, giving a total budget of 5120.
 
-5. A、B、C。all-gather 与 reduce-scatter 都是多个 rank 参与的集合通信，不是两个 rank 之间固定方向的点对点复制。
+5. A, B, C. Both all-gather and reduce-scatter are collective communications involving multiple ranks, rather than fixed-direction point-to-point copies between two ranks.

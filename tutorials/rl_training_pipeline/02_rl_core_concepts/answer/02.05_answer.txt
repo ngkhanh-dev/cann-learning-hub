@@ -1,9 +1,9 @@
-1. 对。给同组奖励增加相同数值时，组内均值增加相同数值，标准差保持不变，因此标准化后的相对优势不变。
+1. True. When the same constant is added to all rewards in a group, the group mean increases by the same constant while the standard deviation remains unchanged; therefore, the normalized relative advantages remain unchanged.
 
-2. B。三条 rollout 的平均奖励为 0.8，奖励等于组内平均值时，未标准化优势为 0，标准化后也为 0。
+2. B. The mean reward of the three rollouts is 0.8. When a rollout's reward equals the group mean, its unnormalized advantage is 0, and its normalized advantage is also 0.
 
-3. B。`kl_loss_coef` 控制 KL loss 的约束强度。KL 持续快速增大时，需要检查当前 KL 约束是否足以限制策略偏离参考策略。
+3. B. `kl_loss_coef` controls the constraint strength of the KL loss. When KL increases continuously and rapidly, you should check whether the current KL constraint is sufficient to prevent the policy from drifting away from the reference policy.
 
-4. A、B、D。PPO 的组成部分包括 Critic 模型估计价值、clip 机制限制更新幅度和策略梯度。组内相对优势是 GRPO 的特征。
+4. A, B, D. The components of PPO include a Critic model for value estimation, a clip mechanism to constrain update magnitude, and policy gradient. Within-group relative advantage is a defining feature of GRPO.
 
-5. A、B、C、D。判断 RL 训练状态需要联合观察 entropy、kl_loss、grad_norm 和 response_length，不能只依据单一指标。
+5. A, B, C, D. Assessing RL training health requires jointly monitoring `entropy`, `kl_loss`, `grad_norm`, and `response_length`, rather than relying on any single metric.

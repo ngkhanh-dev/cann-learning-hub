@@ -1,39 +1,39 @@
-# Lab A 需求卡：gelu_approx（模块一 · 算子生成）
+# Lab A Requirement Card: gelu_approx (Module 1 · Operator Generation)
 
-> 这是你在本 Lab 要交给 CANNBot 完整版工作流的需求。请先通读并理解每一条。
+> These are the requirements you will hand off to the full CANNBot workflow in this lab. Please read through and understand every item first.
 
-## 算子定义
+## Operator Definition
 
-- **公式**：`z = gelu_approx(x) = 0.5 · x · (1 + tanh(√(2/π) · (x + 0.044715x³)))`，逐元素一元运算
-- **精度红线**：朴素实现中 `x + 0.044715x³` 在 `|x| > 15` 时中间值溢出 fp32（x³ > 3375 · 0.044715 ≈ 150.9，乘以 x 后超 2263，与 `√(2/π)` 相乘后超 1806（fp32 上限约 3.4e38 本身不溢出，但精度损失不可忽略））；`tanh` 在大参数下饱和为 ±1，需确保饱和区行为正确（z → x 或 z → 0）
-- **为什么选这个算子**：GELU 是 LLM FFN 层的核心激活函数，8 步计算链（Mul→Mul→Add→Mul→Tanh→Add→Mul→Mul）远比 xlog1py 的 3 步复杂，每一步的舍入误差都可能累积
+- **Formula**: `z = gelu_approx(x) = 0.5 · x · (1 + tanh(√(2/π) · (x + 0.044715x³)))`, elementwise unary operation
+- **Precision Red Line**: In a naive implementation, intermediate values of `x + 0.044715x³` for `|x| > 15` lose significant fp32 precision (`x³ > 3375`, `0.044715 · x³ ≈ 150.9`; multiplying by `x` exceeds `2263`, and multiplying by `√(2/π)` exceeds `1806` — while the fp32 upper bound of ~3.4e38 does not itself overflow, precision loss is non-negligible); `tanh` saturates to ±1 for large arguments, so correct behavior in the saturation region (`z → x` or `z → 0`) must be ensured
+- **Why This Operator**: GELU is the core activation function in LLM FFN layers. Its 8-step computation chain (`Mul→Mul→Add→Mul→Tanh→Add→Mul→Mul`) is far more complex than the 3-step `xlog1py`, and rounding errors can accumulate at every step
 
-## 精度要求（口径前置声明）
+## Precision Requirements (Upfront Specification)
 
-1. **Golden**：numpy float64 的精确 GELU：`0.5 * x * (1 + np.tanh(np.sqrt(2/np.pi) * (x + 0.044715 * x**3)))`，fp32 输入无损上转、舍回 fp32 比对
-2. **验收容差**：逐元素 rtol = 1e-5，atol = 1e-7
-3. **特殊值比对**：NaN 位置逐一相等；±Inf 同号同位置；z 在 x→+∞ 时应趋于 x，x→-∞ 时趋于 0
-4. **实现红线**：
-   - 朴素 `x**3` 在大 x 时中间精度损失不可忽略，**必须做缩放或分段**（|x| > 阈值时直接 z = x 或 z = 0，避免多项式溢出）
-   - tanh 的向量指令精度需查表确认，必要时用 `2·sigmoid(2y)-1` 恒等式替代
+1. **Golden**: Exact GELU in numpy float64: `0.5 * x * (1 + np.tanh(np.sqrt(2/np.pi) * (x + 0.044715 * x**3)))`, lossless upcast from fp32 input and rounded back to fp32 for comparison
+2. **Acceptance Tolerance**: Elementwise `rtol = 1e-5`, `atol = 1e-7`
+3. **Special-Value Comparison**: NaN positions must match element-for-element; ±Inf must match in both sign and position; `z` should approach `x` as `x → +∞` and approach `0` as `x → -∞`
+4. **Implementation Red Lines**:
+   - Intermediate precision loss from naive `x**3` at large `x` is non-negligible; **scaling or piecewise segmentation is mandatory** (for `|x| > threshold`, directly output `z = x` or `z = 0` to avoid polynomial overflow)
+   - Vector instruction precision for `tanh` must be verified against reference specs; if necessary, replace with the identity `2·sigmoid(2y) - 1`
 
-## 接口与约束
+## Interface and Constraints
 
-| 项 | 约定 |
+| Item | Specification |
 |---|---|
-| dtype | 仅 float32 |
-| shape/布局 | x 输入、z 输出，任意 ND、row-major 连续 |
-| 接口 | `z = torch.ops.op_gelu_approx.gelu_approx(x)`（namespace `op_gelu_approx`，PrivateUse1 注册） |
-| 目标芯片 | Ascend 910B3（dav-2201/arch22），CANN 9.1.0 |
+| dtype | float32 only |
+| shape / layout | Input `x`, output `z`, arbitrary ND, row-major contiguous |
+| Interface | `z = torch.ops.op_gelu_approx.gelu_approx(x)` (namespace `op_gelu_approx`, `PrivateUse1` registration) |
+| Target Chip | Ascend 910B3 (`dav-2201`/`arch22`), CANN 9.1.0 |
 
-## 拍板建议（启动前问卷四问中本卡提供建议的两问）
+## Decision Recommendations (Two of the Four Pre-Launch Questionnaire Items Covered by This Card)
 
-| 待决项 | 建议及依据 |
+| Open Decision | Recommendation and Rationale |
 |---|---|
-| 实现架构 | **SIMD Vector（MemBase）**：纯逐元素，8 步指令链完全在向量引擎路径上；SIMT 在 dav-2201 不可用 |
-| 测试规模 | **最小集**：最小 shape + 核心边界（±0/NaN/±Inf/极小\|x\|/极大\|x\|（精度暴露区\|x\|∈[10,20]）/饱和区\|x\|>20） |
+| Implementation Architecture | **SIMD Vector (MemBase)**: Purely elementwise, with the 8-step instruction chain executing entirely on the Vector Engine path; SIMT is unavailable on `dav-2201` |
+| Test Scale | **Minimal Set**: Minimal shape + core boundaries (±0 / NaN / ±Inf / tiny \|x\| / large \|x\| (precision-exposure region \|x\| ∈ [10, 20]) / saturation region \|x\| > 20) |
 
-## 交付与性能
+## Deliverables and Performance
 
-- 交付：可编译源码 + 测试 + 全量证据，入 `operators/gelu_approx/`
-- 性能：本轮正确性优先，无性能硬门槛
+- Deliverables: Compilable source code + tests + complete verification evidence under `operators/gelu_approx/`
+- Performance: Correctness takes priority in this round; no hard performance threshold

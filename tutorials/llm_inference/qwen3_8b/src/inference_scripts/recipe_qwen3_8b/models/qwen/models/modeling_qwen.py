@@ -249,7 +249,7 @@ class QwenAttention(nn.Module):
         self.comm_manager = comm_manager
         quant_cfg = getattr(config, "quant_config", None)
         custom_params = infer_config.model_config.custom_params
-        # 同层 o_proj 权重预取：仅 ge_graph 模式启用（QwenModel 层校验）。
+        # Intra-layer o_proj weight prefetch: enabled only in ge_graph mode (validated in QwenModel).
         self.enable_prefetch = bool(custom_params.get("enable_prefetch", False))
         self.prefetch_size = int(custom_params.get("prefetch_size", 16 * 1024 * 1024))
 
@@ -390,11 +390,14 @@ class QwenAttention(nn.Module):
             actual_seq_kvlen = forward_metadata.actual_seq_lengths_kv
             actual_seq_qlen = forward_metadata.actual_seq_lengths_cu_q
 
-        # 在Fused Attention启动前提交同层o_proj权重预取：以v_cache_after_scatter
-        # （V侧npu_scatter_nd_update_的返回值，FA启动前最后一个依赖）作为启动依赖，
-        # Scatter完成后预取与Fused Attention并行，在FA读KV Cache期间把o_proj权重
-        # 搬入L2。GE Graph编译器通过返回值捕获建立算子间数据依赖边，因此必须
-        # 保留该赋值；Fused Attention仍读取保持原始四维布局的v_cache。
+        # Issue intra-layer o_proj weight prefetch before Fused Attention starts, using
+        # v_cache_after_scatter (the return value of the V-side npu_scatter_nd_update_,
+        # the final dependency before FA starts) as the launch dependency. Once Scatter
+        # completes, prefetch runs in parallel with Fused Attention, transferring o_proj
+        # weights into L2 while FA reads the KV cache. The GE Graph compiler establishes
+        # inter-operator data dependency edges by capturing this return value, so the
+        # assignment must be preserved; Fused Attention still reads v_cache in its
+        # original 4D layout.
         is_decode = forward_metadata is not None and not forward_metadata.is_prefill
         npu_prefetch(
             self.enable_prefetch and is_decode,

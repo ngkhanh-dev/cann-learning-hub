@@ -8,15 +8,15 @@
 # PARTICULAR PURPOSE. See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 
-"""gelu_approx 直调算子 Python 包（direct launch 工程）。
+"""Python package for the direct-launch gelu_approx operator.
 
-构建安装：
+Build and install:
     bash operators/gelu_approx/build.sh --install
 
-调用：
+Usage:
     import op_gelu_approx
-    z = op_gelu_approx.gelu_approx(x, y)              # 或
-    z = torch.ops.op_gelu_approx.gelu_approx(x, y)    # x/y 为 NPU fp32 等形连续张量
+    z = op_gelu_approx.gelu_approx(x, y)              # or
+    z = torch.ops.op_gelu_approx.gelu_approx(x, y)    # x/y are same-shape contiguous NPU fp32 tensors
 """
 
 import torch
@@ -31,9 +31,9 @@ except ImportError as e:
 
 
 def gelu_approx(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-    """逐元素 z = isnan(y) ? y : (x == 0 ? +0 : x * log1p(y))。
+    """Element-wise z = isnan(y) ? y : (x == 0 ? +0 : x * log1p(y)).
 
-    规则顺序固定：规则1（先）x==0（含 ±0）⟹ z=+0；
-    规则2（后，覆盖规则1）y 为 NaN ⟹ z=y。仅支持 fp32 等形连续输入。
+    Fixed rule precedence: Rule 1 (first) x == 0 (including ±0) ⟹ z = +0;
+    Rule 2 (second, overrides Rule 1) y is NaN ⟹ z = y. Supports only same-shape contiguous fp32 inputs.
     """
     return torch.ops.op_gelu_approx.gelu_approx(x, y)

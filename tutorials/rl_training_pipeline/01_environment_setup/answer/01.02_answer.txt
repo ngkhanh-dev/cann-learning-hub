@@ -1,9 +1,9 @@
-1. 对。vLLM 在 RL 训练中的核心作用是生成 rollout（模型回复），供奖励函数打分。模型参数更新由 verl 的训练引擎（FSDP）完成，而非 vLLM。
+1. True. The core role of vLLM in RL training is to generate rollouts (model responses) for scoring by the reward function. Model parameter updates are performed by verl's training engine (FSDP), not by vLLM.
 
-2. 对。verl 的 pip install -e . 会自动安装 pyarrow、pandas、ray、wandb 等依赖。只有 nltk 和 textarena 需要单独安装。
+2. True. Running `pip install -e .` for verl automatically installs dependencies such as pyarrow, pandas, ray, and wandb. Only nltk and textarena need to be installed separately.
 
-3. 错。Wordle AgentLoop 补丁不仅添加 wordle_agent_loop.py 文件，还会修改 verl 的 __init__.py 注册 WordleAgentLoop 类。因此必须使用 git apply 而非简单复制文件。
+3. False. The Wordle AgentLoop patch not only adds `wordle_agent_loop.py`, but also modifies verl's `__init__.py` to register the `WordleAgentLoop` class. Therefore, you must apply it with `git apply` rather than simply copying the file.
 
-4. C。verl 是 RL 训练框架，负责管理推理、奖励、训练的完整循环。vLLM 负责推理，vLLM-Ascend 是 NPU 适配层，CANN 是底层驱动。
+4. C. verl is the RL training framework responsible for orchestrating the complete inference, reward, and training loop. vLLM handles inference, vLLM-Ascend is the NPU adaptation layer, and CANN is the underlying driver and toolchain.
 
-5. C。verl 会自动安装 pyarrow、pandas、ray 等依赖，但 nltk 和 textarena 是 Wordle 训练特有的依赖，需要通过 requirements.txt 单独安装。
+5. C. verl automatically installs dependencies such as pyarrow, pandas, and ray, whereas nltk and textarena are specific to Wordle training and must be installed separately via `requirements.txt`.

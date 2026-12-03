@@ -1,20 +1,20 @@
-07.06 参考答案
+07.06 Reference Answers
 
-1. √。独立 demo 隔离了某种 collective 的形状、payload 和 latency，但没有包含完整训练中的计算、调用顺序、等待与 overlap。
-2. A。本章使用十进制 MB，即 1,000,000 bytes，和 profiler CSV 的 Transit Size(MB) 口径对齐。
-3. ×。collective 要等所有参与 rank；应保存各 rank 时间，并用同一 iteration 的慢 rank 表示该次完成延迟。
-4. A、B、C。逐 rank 原始样本支持复算统计，payload 与时间支持复算带宽；最快一次不能代表稳定结果。
-5. √。FSDP 的常态存储是分片的，但 unit 计算窗口需要临时恢复完整参数，所以不能说任何时刻都只有 1/N 参数。
-6. B。reduce-scatter 先对完整梯度贡献做规约，再把结果切分并给每个 rank 留下本地梯度分片。
-7. B。两卡时每个 rank 常态持有一半，即 50.336 MB；all-gather 从对端取得另一半，临时拼成 100.672 MB 完整参数。
-8. √。独立 median 的和忽略了真实调用顺序、rank skew、等待和 overlap，只是一个零 overlap 教学估算，不是严格上界或 step time。
-9. ×。经典 TP 是 all-reduce 基线；当前 TorchTitan 默认 TP+SP 还会因 Shard(sequence)、Replicate 和 Partial 布局转换产生 all-gather/reduce-scatter，必须看 resolved config 与 trace。
-10. √。逻辑输入/输出可以仍是同一 activation tensor，但 ring 模型下每 rank 的发送比例 2(p-1)/p 会随 degree 改变。
-11. A。sequence parallel 会在 sequence shard 与复制/部分和布局之间重分布，常见 collective 是 all-gather 和 reduce-scatter。
-12. ×。异步收益依赖 workload、shape、world size、硬件、软件和 overlap 条件；没有这些上下文不能给出固定百分比。
-13. √。Ulysses pre/post all-to-all 交换 sequence/head 维的数据所有权；它不像 all-reduce 那样做数值求和。
-14. B。pre AllToAll 把本地 sequence、全部 heads 的 [2,2048,16,128] 换成全局 sequence、本地 heads 的 [2,4096,8,128]。
-15. √。TP+SP 可在部分 activation 上切 sequence；CP 的区别是为完整长上下文 Attention 分摊 sequence/head 工作。
-16. ×。CP 的价值包括支持更长上下文，但 AllToAll、布局变换、padding 组成和 kernel shape 都会影响实际速度，不能普遍断言更快。
-17. ×。Overlap 只尝试隐藏通信时间，不改变 collective 的 payload；暴露时间、通信量和 collective latency 必须分开报告。
-18. A、B、C。并行方案必须同时满足内存、配置/路径和真实关键路径证据；理论通信量最小不等于端到端最好。
+1. True. A standalone demo isolates the shape, payload, and latency of a specific collective, but excludes the computation, call ordering, waiting, and overlap present in full training.
+2. A. This chapter uses decimal MB (1,000,000 bytes), aligned with the Transit Size(MB) definition in the profiler CSV.
+3. False. A collective must wait for all participating ranks; per-rank timings should be recorded, using the slowest rank in the same iteration to represent the completion latency of that iteration.
+4. A, B, C. Raw per-rank samples allow recomputing statistics, and payload plus time allow recomputing bandwidth; the fastest single run does not represent stable performance.
+5. True. FSDP stores parameters in sharded form at rest, but during a unit's compute window it temporarily materializes the full parameters, so it cannot be claimed that only 1/N of the parameters exist at every moment.
+6. B. Reduce-scatter first reduces the full gradient contributions, then partitions the result so each rank retains its local gradient shard.
+7. B. With two cards, each rank holds half at rest (50.336 MB); all-gather fetches the other half from the peer, temporarily assembling the full 100.672 MB parameters.
+8. True. Summing standalone medians ignores actual call ordering, rank skew, waiting, and overlap; it is only a zero-overlap pedagogical estimate, not a strict upper bound or step time.
+9. False. Classic TP uses an all-reduce baseline; TorchTitan's default TP+SP also introduces all-gather/reduce-scatter due to layout transitions among Shard(sequence), Replicate, and Partial, so you must inspect the resolved config and trace.
+10. True. The logical input/output can remain the same activation tensor, but under the ring model the per-rank send ratio 2(p-1)/p changes with the parallelism degree.
+11. A. Sequence parallelism redistributes tensors between sequence-sharded and replicated/partial-sum layouts; the typical collectives are all-gather and reduce-scatter.
+12. False. Asynchronous gains depend on workload, shape, world size, hardware, software, and overlap conditions; without this context, no fixed percentage can be stated.
+13. True. Ulysses pre/post all-to-all exchanges data ownership across the sequence and head dimensions; it does not perform numerical summation like all-reduce.
+14. B. Pre-AllToAll converts [2,2048,16,128] (local sequence, all heads) into [2,4096,8,128] (global sequence, local heads).
+15. True. TP+SP can shard the sequence dimension on certain activations; CP differs in that it partitions sequence/head work for full long-context Attention.
+16. False. CP's value includes supporting longer contexts, but AllToAll, layout transformations, padding composition, and kernel shapes all affect actual speed, so it cannot be universally claimed to be faster.
+17. False. Overlap only attempts to hide communication time and does not change the collective's payload; exposed time, communication volume, and collective latency must be reported separately.
+18. A, B, C. A parallelism strategy must satisfy memory constraints, configuration/execution-path correctness, and real critical-path evidence; minimal theoretical communication volume does not guarantee the best end-to-end performance.

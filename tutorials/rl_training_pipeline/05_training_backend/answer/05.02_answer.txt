@@ -1,9 +1,9 @@
-1. 对。模型、数据、奖励和 GRPO 决定了训练任务，切换 Actor/Ref 的执行引擎不会改动这些内容。
+1. True. The model, data, reward, and GRPO define the training task; switching the execution engine for the Actor/Ref does not alter any of these components.
 
-2. 对。vLLM 需要可用的完整参数；同步路径必须正确处理 DTensor 分片，避免只传递单个 rank 的局部状态。
+2. True. vLLM requires usable full parameters; the synchronization path must properly handle DTensor sharding to avoid transferring only a single rank's local shard.
 
-3. A。`model_engine=torchtitan` 明确选择 TorchTitan Engine，其余配置分别属于 rollout、算法或设备。
+3. A. `model_engine=torchtitan` explicitly selects TorchTitan Engine, whereas the other options configure rollout, the algorithm, or the device.
 
-4. A、B、C。Actor 的训练状态和 Ref 的前向计算属于训练后端职责，Wordle 奖励规则位于后端边界外。
+4. A, B, C. Actor training state and Ref forward computation belong to the training backend, while the Wordle reward rules lie outside the backend boundary.
 
-5. A、B、D。权重同步让生成端及时使用最新 Actor，并连接更新与下一轮采样；它不负责计算 GRPO 优势。
+5. A, B, D. Weight synchronization ensures that the generation side promptly uses the latest Actor and bridges parameter updates with the next sampling round; it is not responsible for computing GRPO advantages.

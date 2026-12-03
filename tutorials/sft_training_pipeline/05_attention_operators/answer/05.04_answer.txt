@@ -1,6 +1,6 @@
-05.04 参考答案
+05.04 Reference Answers
 
-1. ×。EOS 只是消息结束标记，不是 packed sample 边界；一个多轮样本里可以出现多个 EOS。真正的新样本起点由 position 重新从 0 开始表达。
-2. B。trainer 根据 position 编号重新变成 0 判断新样本开始。
-3. A。三段分别是 [0,1,2]、[0,1]、[0,1,2]，对应 `cu_seq = [0,3,5,8]`。
-4. ×。IGNORE_INDEX 只影响 loss，不会阻止其他 token 读取该位置的 K/V。
+1. ×. EOS is only an end-of-message token, not a packed sample boundary; multiple EOS tokens can appear within a single multi-turn sample. The true start of a new sample is indicated by the position index resetting to 0.
+2. B. The trainer detects the start of a new sample when the position index resets to 0.
+3. A. The three segments are [0,1,2], [0,1], and [0,1,2], corresponding to `cu_seq = [0,3,5,8]`.
+4. ×. IGNORE_INDEX only affects the loss and does not prevent other tokens from reading K/V at that position.

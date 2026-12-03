@@ -1,35 +1,35 @@
 model_config:
-  # 结果目录和日志会使用该名称作为前缀。
+  # Used as the prefix for result directories and logs.
   model_name: "qwen3_8b"
-  # Notebook 运行时会把它替换为实际下载缓存或本地权重路径。
+  # Replaced at runtime by the notebook with the actual download cache or local weight path.
   model_path: "Qwen/Qwen3-8B"
-  # Qwen3-8B 本章使用 BF16 权重和计算精度。
+  # Qwen3-8B uses BF16 weights and compute precision in this chapter.
   dtype: "bfloat16"
-  # ge_graph：prefill 保持 Eager，decode 由 TorchAir GE 后端编译。
+  # ge_graph: prefill stays in eager mode; decode is compiled by the TorchAir GE backend.
   exe_mode: "ge_graph"     # ["ge_graph", "eager", "npugraph_ex"]
-  # 公平性能对比默认关闭 Profiler，避免采集开销影响计时。
+  # Profiler is disabled by default for fair performance comparison to avoid collection overhead skewing timings.
   enable_profiler: False  # [False, True]
-  # True 表示从 checkpoint 加载模型权重。
+  # True indicates loading model weights from a checkpoint.
   with_ckpt: True # [False, True]
-  # 本轮关闭编译缓存，便于记录首次编译的真实冷启动成本。
+  # Compilation cache is disabled in this run to record the true cold-start cost of initial compilation.
   enable_cache_compile: False # [False, True]
-  # Static Kernel 只适用于 npugraph_ex，GE Graph 必须保持 False。
+  # Static Kernel applies only to npugraph_ex; must remain False for GE Graph.
   enable_static_kernel: False # [False, True] only for npugraph_ex
   custom_params:
-    # 两项都关闭，避免把 RMSNorm 融合收益混入图后端对比。
+    # Both are disabled to avoid mixing RMSNorm fusion gains into the graph backend comparison.
     enable_npu_rmsnorm: False
     enable_add_rmsnorm: False
-    # 第 7 章比较图后端时关闭预取；第 8 章再单独验证它。
+    # Prefetch is disabled during the Chapter 7 graph backend comparison and evaluated separately in Chapter 8.
     enable_prefetch: False
-    prefetch_size: 18874368  # 18 MiB; enable_prefetch=False 时不会调用算子
+    prefetch_size: 18874368  # 18 MiB; operator is not invoked when enable_prefetch=False
 
 data_config:
-  # 使用 recipes 内置短 prompt，并把输入截断到最多 256 token。
+  # Uses the built-in short prompt from recipes, truncating inputs to at most 256 tokens.
   dataset: "default"  # ["default", "LongBench"]
   input_truncated_len: 256
 
 parallel_config:
-  # world_size=1 且各 TP 均为 1，表示单卡、无张量并行。
+  # world_size=1 with all TP sizes set to 1 indicates single-device execution without tensor parallelism.
   world_size: 1
   attn_tp_size: 1
   moe_tp_size: 1
@@ -37,7 +37,7 @@ parallel_config:
   lmhead_tp_size: 1
 
 scheduler_config:
-  # 三组实验固定生成长度、batch 和 thinking，保证工作负载相同。
+  # Generation length, batch size, and thinking mode are fixed across all three experiments to ensure identical workloads.
   max_new_tokens: 64
   batch_size: 1
   enable_thinking: False

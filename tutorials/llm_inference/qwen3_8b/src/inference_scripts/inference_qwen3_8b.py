@@ -77,26 +77,26 @@ def resolve_model_path(model_path: str, quiet_model_io: bool = False) -> tuple[s
 
     backend = os.environ.get("QWEN3_8B_DOWNLOAD_BACKEND", "modelscope").strip().lower()
     if backend in {"modelscope", "ms"}:
-        print(f"[模型下载] 通道 = ModelScope，模型 = {model_path}", flush=True)
-        print("[模型下载] 正在检查缓存/下载权重。", flush=True)
+        print(f"[Model Download] Channel = ModelScope, model = {model_path}", flush=True)
+        print("[Model Download] Checking cache / downloading weights.", flush=True)
         try:
             from modelscope import snapshot_download
         except Exception as exc:
             raise RuntimeError(
-                "ModelScope 下载通道不可用。请安装 modelscope，或设置 "
-                "QWEN3_8B_MODEL_PATH 指向本地模型目录，或设置 "
-                "QWEN3_8B_DOWNLOAD_BACKEND=huggingface。"
+                "ModelScope download channel is unavailable. Please install modelscope, or set "
+                "QWEN3_8B_MODEL_PATH to a local model directory, or set "
+                "QWEN3_8B_DOWNLOAD_BACKEND=huggingface."
             ) from exc
         with maybe_silence_output(quiet_model_io):
             resolved = snapshot_download(model_path, max_workers=1)
-        print(f"[模型下载] 完成，路径 = {resolved}", flush=True)
+        print(f"[Model Download] Completed, path = {resolved}", flush=True)
         return str(resolved), "modelscope"
 
     if backend in {"huggingface", "hf"}:
-        print(f"[模型下载] 通道 = Hugging Face，模型 = {model_path}", flush=True)
+        print(f"[Model Download] Channel = Hugging Face, model = {model_path}", flush=True)
         return model_path, "huggingface"
 
-    raise ValueError("QWEN3_8B_DOWNLOAD_BACKEND 只能是 'modelscope' 或 'huggingface'。")
+    raise ValueError("QWEN3_8B_DOWNLOAD_BACKEND must be 'modelscope' or 'huggingface'.")
 
 
 def print_tail(text: str, max_lines: int = 80) -> None:
@@ -158,7 +158,7 @@ def ensure_recipe_log_ok(log_path: Path | None) -> None:
     text = log_path.read_text(encoding="utf-8", errors="replace")
     failure_markers = ("Traceback (most recent call last)", "RuntimeError:", "ImportError:", "[ERROR]")
     if any(marker in text for marker in failure_markers):
-        print("[Recipe 推理] log_0.log 检测到错误，最近日志如下：", flush=True)
+        print("[Recipe Inference] Error detected in log_0.log; recent log lines:", flush=True)
         print_tail(text)
         raise RuntimeError(f"Recipe inference failed; see {log_path}")
 

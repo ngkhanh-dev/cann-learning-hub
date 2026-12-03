@@ -1,9 +1,9 @@
-1. 对。DRY_RUN 完成环境预检并打印 shell 展开后的启动命令，不启动 Hydra 或 Verl 训练主循环。
+1. True. DRY_RUN completes environment pre-checks and prints the shell-expanded launch command without starting Hydra or the Verl main training loop.
 
-2. 错。DRY_RUN 还要同时核对 GRPO、vLLM、AgentLoop 和奖励函数，确认原有 RL 配置继续沿用。
+2. False. DRY_RUN also verifies GRPO, vLLM, AgentLoop, and the reward function to confirm that the original RL configuration continues to be reused.
 
-3. A。`attn_type=varlen` 直接选择变长注意力接口；CP degree、最大序列长度和 rollout 引擎分别描述并行拓扑、长度上限和生成路径。
+3. A. `attn_type=varlen` directly selects the variable-length attention interface; CP degree, maximum sequence length, and the rollout engine describe the parallel topology, length limit, and generation path, respectively.
 
-4. A、B、C、D。四项分别确认算法、生成、交互和评分语义继续沿用初阶课程。
+4. A, B, C, D. The four items respectively confirm that the algorithm, generation, interaction, and scoring semantics from the introductory course are preserved.
 
-5. A、B、C、D。当前启动配置使用两卡 FSDP2 分片（DP shard 2）、保持 CP degree 为 1、启用参数 offload，并选择 TND varlen 注意力路径。
+5. A, B, C, D. The current launch configuration uses two-card FSDP2 sharding (DP shard 2), keeps CP degree at 1, enables parameter offloading, and selects the TND varlen attention path.

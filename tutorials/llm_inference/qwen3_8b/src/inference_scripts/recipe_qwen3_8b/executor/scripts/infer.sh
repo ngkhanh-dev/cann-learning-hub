@@ -37,17 +37,17 @@ while [[ $# -gt 0 ]]; do
         --mode)    MODE="$2";      shift 2 ;;
         --yaml)         YAML_FILE="$2";      shift 2 ;;
         -h|--help)
-            echo "用法: $0 --model qwen --mode offline --yaml <yaml文件名或绝对路径>"
+            echo "Usage: $0 --model qwen --mode offline --yaml <yaml filename or absolute path>"
             echo ""
-            echo "  离线推理: $0 --model qwen --yaml qwen3_8b_1tp.yaml"
+            echo "  Offline inference: $0 --model qwen --yaml qwen3_8b_1tp.yaml"
             exit 0
             ;;
-        *) echo "未知参数: $1"; exit 1 ;;
+        *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
 
 if [ "$MODE" != "offline" ]; then
-    echo "本教程脚本仅包含 Qwen3-8B 离线推理。"
+    echo "This tutorial script only supports Qwen3-8B offline inference."
     exit 1
 fi
 
@@ -66,6 +66,6 @@ python3 "${VALIDATE_ABS_PATH}" \
     --mode "${MODE}" \
     --yaml "${YAML}" || exit 1
 
-echo "====================> 启动离线推理 (model=${MODEL}, yaml=${YAML_FILE})"
+echo "====================> Starting offline inference (model=${MODEL}, yaml=${YAML_FILE})"
 
 launch "$MODE"

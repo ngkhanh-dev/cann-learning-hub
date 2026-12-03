@@ -1,9 +1,9 @@
-1. 对。在 RL 训练中，策略就是语言模型本身。给定输入后，模型输出一个 token 概率分布，RL 训练的目标就是优化这个分布，让模型更倾向于产生高奖励的输出。
+1. True. In RL training, the policy is the language model itself. Given an input, the model outputs a token probability distribution, and the goal of RL training is to optimize this distribution so that the model is more likely to generate high-reward outputs.
 
-2. 错。参考策略（π_ref）是训练前的初始模型（SFT 产物），在整个 RL 训练过程中保持固定不变。它的作用是作为 KL 正则化的锚点，防止当前策略偏离太远。
+2. False. The reference policy (π_ref) is the initial model prior to RL training (the output of SFT) and remains fixed throughout the entire RL training process. It serves as an anchor for KL regularization to prevent the current policy from drifting too far.
 
-3. 对。correct_answer 只有猜中才有奖励，是稀疏奖励；partial_answer 每轮都有部分匹配分数，是密集奖励。两者结合加速学习。
+3. True. `correct_answer` provides a reward only when the secret word is guessed correctly, making it a sparse reward; `partial_answer` provides a partial-match score at every turn, making it a dense reward. Combining both accelerates learning.
 
-4. B。保留参考策略的主要目的是通过 KL 正则化防止当前策略偏离初始模型太远，避免模型「跑偏」——为了获得高奖励而忘记原有的语言能力。
+4. B. The primary purpose of retaining the reference policy is to prevent the current policy from deviating too far from the initial model via KL regularization, avoiding model "drift"—where the model loses its original language capabilities in pursuit of high rewards.
 
-5. B。GRPO 对同一个 prompt 生成多条 rollout，比较它们的奖励来计算相对优势。这是试错学习的核心方式——不需要告诉模型正确答案，只需要比较不同尝试的得分。
+5. B. GRPO generates multiple rollouts for the same prompt and compares their rewards to compute relative advantages. This is the core of trial-and-error learning: instead of telling the model the exact target answer, it only compares the scores of different attempts.

@@ -22,11 +22,11 @@ function check_launch()
     INFER_PATH="${PARENT_PARENT_DIR}/executor/offline/infer.py"
     if command -v pgrep >/dev/null 2>&1; then
         if pgrep -f "python.*${INFER_PATH}" > /dev/null 2>&1; then
-            echo "检测到正在执行 ${INFER_PATH} 的 Python 进程，脚本退出。"
+            echo "Detected a running Python process executing ${INFER_PATH}; exiting script."
             exit 1
         fi
     elif ps aux | grep -F "${INFER_PATH}" | grep -v grep > /dev/null 2>&1; then
-        echo "检测到正在执行 ${INFER_PATH} 的 Python 进程，脚本退出。"
+        echo "Detected a running Python process executing ${INFER_PATH}; exiting script."
         exit 1
     fi
 }
@@ -49,7 +49,7 @@ function get_rank()
         LOCAL_HOST=$(hostname -I | awk -F " " '{print$1}')
         export IPs=($LOCAL_HOST)
     else
-        echo "无法在 '$filename' 中找到 world_size"
+        echo "Unable to find world_size in '$filename'"
         exit 1
     fi
 }
@@ -136,14 +136,14 @@ function launch_infer_task()
 function check_result()
 {
     file=${WORK_DIR}/${RES_PATH}/log_0.log
-    echo "检查日志" $file
+    echo "Checking log" $file
 
     if [ ! -f "$file" ]; then
-        echo "ERROR: 日志 "$file" 不存在。"
+        echo "ERROR: Log "$file" does not exist."
         exit 1
     fi
     error_str=$(grep "ERROR" $file 2>/dev/null)
     if [ -n "$error_str" ]; then
-        echo "CASE" ${CASE_NAME} "发现 ERROR，请检查。"
+        echo "CASE" ${CASE_NAME} "found ERROR; please inspect."
     fi
 }

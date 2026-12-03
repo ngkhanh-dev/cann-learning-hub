@@ -1,4 +1,4 @@
-"""gelu_approx 黑盒测试入口——14 用例."""
+"""Black-box test entry point for gelu_approx — 14 test cases."""
 import datetime
 import json
 import os

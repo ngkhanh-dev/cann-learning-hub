@@ -18,19 +18,19 @@ cd "${SCRIPT_DIR}"
 
 # Auto-detect SoC version from npu-smi if not specified
 detect_soc_version() {
-    # 优先通过 torch_npu runtime 获取完整 SoC 名称（含子型号，如 Ascend910_9362）
-    # npu-smi info 只报告基类名（如 Ascend910），无法区分 910B 和 910_93 子型号
+    # Prefer querying the full SoC name via torch_npu runtime (including sub-models such as Ascend910_9362).
+    # npu-smi info only reports the base family name (e.g., Ascend910) and cannot distinguish 910B vs. 910_93 sub-models.
     local torch_soc=$(python3 -c "
 import torch, torch_npu
 print(torch.npu.get_device_name(0))
 " 2>/dev/null)
 
     if [ -n "${torch_soc}" ]; then
-        # 这里的短名是 CANN 的**编译目录短名**（opp/.../kernel/config/<短名>/），
-        # 依据 CANN SOC_TO_SHORT_SOC_MAP：Ascend910_9362/9372/9381/9382/9391/9392
-        # 均归 ascend910_93（已在 CANN 9.0.0 上用 acl.get_soc_name() 核对）。
-        # 注意：勿与 baseline_resolver.py 的逻辑标签 910b2 混淆——那是 baseline
-        # 数据的业务硬件名，与编译短名是两套独立体系，不必相等。
+        # The short name here is CANN's **build-directory short name** (opp/.../kernel/config/<short_name>/).
+        # Per CANN SOC_TO_SHORT_SOC_MAP: Ascend910_9362/9372/9381/9382/9391/9392
+        # all map to ascend910_93 (verified via acl.get_soc_name() on CANN 9.0.0).
+        # Note: Do not confuse this with the logical tag 910b2 in baseline_resolver.py -- that is the
+        # business hardware name for baseline data, an independent naming system that need not match.
         case "${torch_soc}" in
             Ascend910B*)     echo "ascend910b" ; return ;;
             Ascend910_93*)   echo "ascend910_93" ; return ;;
@@ -38,7 +38,7 @@ print(torch.npu.get_device_name(0))
         esac
     fi
 
-    # 兜底: npu-smi info（仅基类名，无法区分子型号时返回空）
+    # Fallback: npu-smi info (base family name only; returns empty when sub-model cannot be distinguished)
     local npu_name=$(npu-smi info 2>/dev/null | grep -oP 'Ascend\S+' | head -1)
     case "${npu_name}" in
         Ascend910B1|Ascend910B2|Ascend910B3|Ascend910B4) echo "ascend910b" ;;

@@ -1,9 +1,9 @@
-1. 对。优势为正的 rollout（高于组平均）被强化，模型更倾向于产生类似输出；优势为负的（低于组平均）被抑制。
+1. True. Rollouts with positive advantage (above the group mean) are reinforced so the model is more likely to produce similar outputs, while rollouts with negative advantage (below the group mean) are suppressed.
 
-2. 错。GRPO 的核心改进就是不需要 Critic 模型。它用组内平均奖励作为 baseline 来计算优势，省去了训练 Critic 的开销。
+2. False. The core improvement of GRPO is that it does not require a Critic model. It uses the within-group mean reward as the baseline to compute advantages, eliminating the overhead of training a Critic.
 
-3. B。PPO 中 Critic 模型用于估计每个状态的价值（value），从而计算优势（advantage = reward - value）。GRPO 用组内平均代替了这个功能。
+3. B. In PPO, the Critic model is used to estimate the value of each state in order to compute the advantage (advantage = reward - value). GRPO replaces this function with the within-group mean.
 
-4. B。GRPO 的核心优势是不需要 Critic 模型，用组内平均代替。这减少了设备内存开销和训练复杂度，特别适合资源受限的场景。
+4. B. The core advantage of GRPO is that it eliminates the Critic model and replaces it with the within-group mean. This reduces device memory overhead and training complexity, making it particularly suitable for resource-constrained scenarios.
 
-5. A、B、D。PPO clip 机制限制新旧策略的概率比（A）、防止策略突变（B）、保证每次更新幅度在安全范围内（D）。clip 机制本身不加速收敛（C 错误）。
+5. A, B, D. The PPO clip mechanism constrains the probability ratio between the new and old policies (A), prevents abrupt policy shifts (B), and keeps each update step within a safe range (D). The clip mechanism itself does not accelerate convergence (C is incorrect).

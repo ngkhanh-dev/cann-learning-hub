@@ -1,72 +1,72 @@
-# 大模型推理系列课程
+# Large Language Model Inference Course Series
 
-本课程面向具备基础编程能力的高校学生，从大语言模型的基本工作过程出发，逐步介绍昇腾 CANN 大模型推理的部署、性能分析和优化方法。课程由初&中级（5 个主题课件）、高级（7 个主题课件）两级课件以及 Qwen3-1.7B、Qwen3-8B 单卡实践组成，理论内容与工程实践按学习顺序组织。
+This course is designed for university students with foundational programming skills. Starting from the basic operating principles of Large Language Models (LLMs), it progressively introduces deployment, performance profiling, and optimization methods for Ascend CANN LLM inference. The course consists of two tiers of lecture slides—Beginner & Intermediate (5 topic decks) and Advanced (7 topic decks)—along with single-card hands-on labs for Qwen3-1.7B and Qwen3-8B, organizing theoretical concepts and engineering practice in learning order.
 
-## 课程内容
+## Course Contents
 
-课件分为初&中级、高级两级，均按学习顺序编号。
+The lecture slides are divided into Beginner & Intermediate and Advanced levels, numbered in learning order.
 
-### 初&中级课程
+### Beginner & Intermediate Course
 
-| 序号 | 主题 | 主要内容 | 课件 |
+| No. | Topic | Main Contents | Slides |
 |---|---|---|---|
-| 01 | 大语言模型基础 | 文本表示、生成流程、Transformer、Attention、MLP、MoE、KV Cache 与多模态扩展 | [01_llm_fundamentals.pdf](./slides/intermediate/01_llm_fundamentals.pdf) |
-| 02 | CANN 开源推理仓库 | cann-recipes-infer 的定位、目录结构、模型覆盖、配置入口与社区参与方式 | [02_cann_inference_repository_overview.pdf](./slides/intermediate/02_cann_inference_repository_overview.pdf) |
-| 03 | 大模型推理优化基础 | Prefill 与 Decode、推理指标、Eager 与图模式，以及单卡常用优化方法 | [03_llm_inference_optimization_fundamentals.pdf](./slides/intermediate/03_llm_inference_optimization_fundamentals.pdf) |
-| 04 | 大模型量化基础 | 量化的基本原理、常见精度格式、校准方法与效果评估 | [04_llm_quantization_fundamentals.pdf](./slides/intermediate/04_llm_quantization_fundamentals.pdf) |
-| 05 | Profiling 与性能瓶颈定位 | Baseline 建立、日志解读、Profiler 采集，以及 op_statistic、kernel_details 和 trace 分析 | [05_profiling_and_performance_bottleneck_analysis.pdf](./slides/intermediate/05_profiling_and_performance_bottleneck_analysis.pdf) |
+| 01 | LLM Fundamentals | Text representation, generation workflow, Transformer, Attention, MLP, MoE, KV Cache, and multimodal extensions | [01_llm_fundamentals.pdf](./slides/intermediate/01_llm_fundamentals.pdf) |
+| 02 | CANN Open-Source Inference Repository | Positioning of cann-recipes-infer, directory structure, model coverage, configuration entry points, and community contribution | [02_cann_inference_repository_overview.pdf](./slides/intermediate/02_cann_inference_repository_overview.pdf) |
+| 03 | LLM Inference Optimization Fundamentals | Prefill and Decode, inference metrics, Eager mode vs. Graph mode, and common single-card optimization techniques | [03_llm_inference_optimization_fundamentals.pdf](./slides/intermediate/03_llm_inference_optimization_fundamentals.pdf) |
+| 04 | LLM Quantization Fundamentals | Core principles of quantization, common precision formats, calibration methods, and accuracy evaluation | [04_llm_quantization_fundamentals.pdf](./slides/intermediate/04_llm_quantization_fundamentals.pdf) |
+| 05 | Profiling and Performance Bottleneck Analysis | Baseline establishment, log interpretation, Profiler collection, and analysis of op_statistic, kernel_details, and traces | [05_profiling_and_performance_bottleneck_analysis.pdf](./slides/intermediate/05_profiling_and_performance_bottleneck_analysis.pdf) |
 
-### 高级课程
+### Advanced Course
 
-| 序号 | 主题 | 课件 |
+| No. | Topic | Slides |
 |---|---|---|
-| 01 | 大模型推理优化基础 | [01_fundamentals_of_llm_inference_optimization.pptx](./slides/advance/01_fundamentals_of_llm_inference_optimization.pptx) |
-| 02 | 并行策略设计 | [02_parallel_strategy_design.pptx](./slides/advance/02_parallel_strategy_design.pptx) |
-| 03 | 核心推理优化：MTP、多流与预取 | [03_core_inference_optimization_mtp_multi_stream_prefetch.pptx](./slides/advance/03_core_inference_optimization_mtp_multi_stream_prefetch.pptx) |
-| 04 | 大模型量化优化与实践 | [04_llm_quantization_optimization_and_practice.pptx](./slides/advance/04_llm_quantization_optimization_and_practice.pptx) |
-| 05 | 主流推理框架的 CANN 优化 | [05_cann_optimization_for_mainstream_inference_frameworks.pptx](./slides/advance/05_cann_optimization_for_mainstream_inference_frameworks.pptx) |
-| 06 | 多模态生成推理优化 | [06_multimodal_generation_inference_optimization.pptx](./slides/advance/06_multimodal_generation_inference_optimization.pptx) |
-| 07 | 模型 Agent 基础：从技能到推理优化 | [07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx](./slides/advance/07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx) |
+| 01 | Fundamentals of LLM Inference Optimization | [01_fundamentals_of_llm_inference_optimization.pptx](./slides/advance/01_fundamentals_of_llm_inference_optimization.pptx) |
+| 02 | Parallel Strategy Design | [02_parallel_strategy_design.pptx](./slides/advance/02_parallel_strategy_design.pptx) |
+| 03 | Core Inference Optimization: MTP, Multi-Stream, and Prefetch | [03_core_inference_optimization_mtp_multi_stream_prefetch.pptx](./slides/advance/03_core_inference_optimization_mtp_multi_stream_prefetch.pptx) |
+| 04 | LLM Quantization Optimization and Practice | [04_llm_quantization_optimization_and_practice.pptx](./slides/advance/04_llm_quantization_optimization_and_practice.pptx) |
+| 05 | CANN Optimization for Mainstream Inference Frameworks | [05_cann_optimization_for_mainstream_inference_frameworks.pptx](./slides/advance/05_cann_optimization_for_mainstream_inference_frameworks.pptx) |
+| 06 | Multimodal Generation Inference Optimization | [06_multimodal_generation_inference_optimization.pptx](./slides/advance/06_multimodal_generation_inference_optimization.pptx) |
+| 07 | Model Agent Fundamentals: From Skills to Inference Optimization | [07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx](./slides/advance/07_model_agent_fundamentals_from_skills_to_inference_optimization.pptx) |
 
-## Qwen3 实践
+## Qwen3 Hands-On Practice
 
-配套实践使用 cann-recipes-infer 的 YAML 配置和推理入口完成部署、Profiling 与优化验证。
-
-<table>
-<tr><th>序号</th><th>实践内容</th><th>Qwen3-1.7B</th><th>Qwen3-8B</th><th>在线体验</th></tr>
-<tr><td>01</td><td>课程与实践流程介绍</td><td>✅</td><td>✅</td><td rowspan="8">在CANNLab中运行（<a href="../../docs/CANNLab_env_experience_guide.md">CANNLab运行教程指导书</a>）</td></tr>
-<tr><td>02</td><td>Baseline 推理</td><td>✅</td><td>✅</td></tr>
-<tr><td>03</td><td>Profiling 分析</td><td>✅</td><td>✅</td></tr>
-<tr><td>04</td><td>Dense RMSNorm NPU 融合优化验证</td><td>✅</td><td>✅</td></tr>
-<tr><td>05</td><td>Qwen3 量化</td><td>—</td><td>✅</td></tr>
-<tr><td>06</td><td>自定义量化 MatMul 算子开发与模型接入</td><td>—</td><td>✅</td></tr>
-<tr><td>07</td><td>图模式优化：GE Graph 与 NPU Graph EX 对比</td><td>—</td><td>✅</td></tr>
-<tr><td>08</td><td>GE Graph o_proj 权重预取验证</td><td>—</td><td>✅</td></tr>
-</table>
-
-## LongCat-Next 实践
-
-[LongCat-Next 单卡推理实践](./longcat_next/README.md)面向原生多模态 MoE 模型的单卡部署：通过 MoE / N-gram 权重 CPU offload 在单张 Atlas A3（64GB HBM）上运行完整 151GB 权重，覆盖文本、图像、语音多类任务。该实践权重体积大，仅在本地 NPU 环境运行（不支持在线体验），环境与权重准备见[实践 README](./longcat_next/README.md)。
+The accompanying labs use YAML configurations and inference entry points from `cann-recipes-infer` to perform deployment, profiling, and optimization verification.
 
 <table>
-<tr><th>序号</th><th>实践内容</th></tr>
-<tr><td>01</td><td>章节介绍：模型架构与单卡 CPU offload 原理</td></tr>
-<tr><td>02</td><td>Baseline 冒烟跑通（1/3-token）</td></tr>
-<tr><td>03</td><td>文本生成体验：请求清单与采样参数</td></tr>
-<tr><td>04</td><td>多模态任务：图理解、语音转写、语音合成与图像生成</td></tr>
+<tr><th>No.</th><th>Lab Topic</th><th>Qwen3-1.7B</th><th>Qwen3-8B</th><th>Online Experience</th></tr>
+<tr><td>01</td><td>Course and Lab Workflow Introduction</td><td>✅</td><td>✅</td><td rowspan="8">Run in CANNLab (<a href="../../docs/CANNLab_env_experience_guide.md">CANNLab Environment Experience Guide</a>)</td></tr>
+<tr><td>02</td><td>Baseline Inference</td><td>✅</td><td>✅</td></tr>
+<tr><td>03</td><td>Profiling Analysis</td><td>✅</td><td>✅</td></tr>
+<tr><td>04</td><td>Dense RMSNorm NPU Fusion Optimization Verification</td><td>✅</td><td>✅</td></tr>
+<tr><td>05</td><td>Qwen3 Quantization</td><td>—</td><td>✅</td></tr>
+<tr><td>06</td><td>Custom Quantized MatMul Operator Development and Model Integration</td><td>—</td><td>✅</td></tr>
+<tr><td>07</td><td>Graph Mode Optimization: GE Graph vs. NPU Graph EX Comparison</td><td>—</td><td>✅</td></tr>
+<tr><td>08</td><td>GE Graph o_proj Weight Prefetch Verification</td><td>—</td><td>✅</td></tr>
 </table>
 
-## 目录结构
+## LongCat-Next Hands-On Practice
+
+[LongCat-Next Single-Card Inference Practice](./longcat_next/README.md) targets single-card deployment of a native multimodal MoE model: using MoE / N-gram weight CPU offload to run the full 151GB weights on a single Atlas A3 (64GB HBM), covering text, image, and speech tasks. Due to the large weight size, this lab is only supported on local NPU environments (not available for online experience); see the [Lab README](./longcat_next/README.md) for environment and weight preparation.
+
+<table>
+<tr><th>No.</th><th>Lab Topic</th></tr>
+<tr><td>01</td><td>Chapter Introduction: Model Architecture and Single-Card CPU Offload Principles</td></tr>
+<tr><td>02</td><td>Baseline Smoke Test (1/3-token)</td></tr>
+<tr><td>03</td><td>Text Generation Walkthrough: Request Manifest and Sampling Parameters</td></tr>
+<tr><td>04</td><td>Multimodal Tasks: Image Understanding, Speech Transcription, Speech Synthesis, and Image Generation</td></tr>
+</table>
+
+## Directory Structure
 
 ```text
 llm_inference/
 ├── README.md
 ├── slides/
-│   ├── intermediate/   # 初&中级课程 PDF 课件（01–05）
-│   └── advance/        # 高级课程 PPTX 课件（01–07）
-├── qwen3_1.7B/   # Qwen3-1.7B 第 01–04 章 Notebook、实践代码与运行说明
-├── qwen3_8b/     # Qwen3-8B 第 01–08 章 Notebook、实践代码与运行说明
-└── longcat_next/ # LongCat-Next 第 01–04 章 Notebook、实践代码与运行说明（本地运行；推理框架运行时克隆上游 cann-recipes-infer 并应用单卡 patch，见该目录 README）
+│   ├── intermediate/   # Beginner & Intermediate PDF slides (01–05)
+│   └── advance/        # Advanced PPTX slides (01–07)
+├── qwen3_1.7B/   # Qwen3-1.7B Chapters 01–04 Notebooks, lab code, and run instructions
+├── qwen3_8b/     # Qwen3-8B Chapters 01–08 Notebooks, lab code, and run instructions
+└── longcat_next/ # LongCat-Next Chapters 01–04 Notebooks, lab code, and run instructions (local execution; clones upstream cann-recipes-infer and applies the single-card patch at runtime—see the directory README)
 ```
 
-建议先按编号阅读初&中级课件，再按需学习高级课件，然后根据硬件资源选择 Qwen3-1.7B 或 Qwen3-8B Notebook。实践所需的 CANN、Python 依赖、模型权重和硬件条件以所选实践目录的说明为准。
+We recommend reading the Beginner & Intermediate slides in numbered order first, studying the Advanced slides as needed, and then choosing the Qwen3-1.7B or Qwen3-8B Notebooks according to your hardware resources. Required CANN versions, Python dependencies, model weights, and hardware specifications are detailed in the respective lab directories.

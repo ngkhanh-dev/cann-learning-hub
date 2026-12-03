@@ -47,7 +47,7 @@ def print_yaml_focus(yaml_path: Path) -> None:
     model_config = config["model_config"]
     data_config = config["data_config"]
     scheduler_config = config["scheduler_config"]
-    print("YAML 文件 =", yaml_path)
+    print("YAML file =", yaml_path)
     print("model_path =", model_config.get("model_path"))
     print("enable_profiler =", model_config.get("enable_profiler"))
     print("enable_npu_rmsnorm =", model_config.get("custom_params", {}).get("enable_npu_rmsnorm"))
@@ -172,7 +172,7 @@ def write_profiler_summary(artifacts: dict[str, Any], output_path: Path, row_lim
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text("\n".join(lines), encoding="utf-8")
         return str(output_path)
-    raise RuntimeError("Profiler 目录中没有可解析的 kernel_details/op_statistic/op_summary CSV。")
+    raise RuntimeError("No parseable kernel_details/op_statistic/op_summary CSV found in the profiler directory.")
 
 
 def collect_recipe_metrics(
@@ -317,6 +317,6 @@ def collect_recipe_metrics(
     }
     metrics_path = metrics_dir / f"{metrics_tag}_summary.json"
     metrics_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print("指标文件 =", metrics_path)
-    print("结果目录 =", run_info["recipe_case_dir"])
+    print("Metrics file =", metrics_path)
+    print("Result directory =", run_info["recipe_case_dir"])
     return summary

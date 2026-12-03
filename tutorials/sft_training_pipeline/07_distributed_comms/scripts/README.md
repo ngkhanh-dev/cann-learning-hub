@@ -1,7 +1,7 @@
 # Chapter 07 two-rank HCCL scripts
 
-这些文件是通过 `torchrun` 直接执行的独立通信基准程序，不是供 notebook
-import 的课程模块；输出目录和 profiler trace 也由命令行参数显式指定。
+These files are standalone communication benchmarks executed directly via `torchrun`, not course modules
+meant to be imported by notebooks; output directories and profiler traces are explicitly specified via CLI arguments.
 
 Run these commands from 07_distributed_comms:
 

@@ -1,8 +1,8 @@
 1. B
-解析：两者都可使用 next-token Cross-Entropy；本课程 recipe 使用多轮对话，并通过 Label Masking 只让 assistant 目标位置贡献 loss。这是本课程的实现选择，不是所有 SFT 的定义。
+Explanation: Both can use next-token Cross-Entropy; this course's recipe uses multi-turn dialogues and applies Label Masking so that only assistant target positions contribute to the loss. This is an implementation choice of this course, not the definition of all SFT methods.
 
 2. A
-解析：`-100` 让对应目标位置不计入 CE loss；user token 仍在输入序列中，并会影响后续 assistant token 的预测。
+Explanation: `-100` excludes the corresponding target positions from CE loss; the user tokens remain in the input sequence and still condition the prediction of subsequent assistant tokens.
 
-3. A、B
-解析：SFT 可以模仿输出协议和训练轨迹中的条件行为。是否真正理解规则需要行为评测，最优策略也不能由该训练目标保证。
+3. A, B
+Explanation: SFT can imitate the output protocol and conditional behaviors present in the training trajectories. True rule comprehension requires behavioral evaluation, and an optimal policy cannot be guaranteed by this training objective.

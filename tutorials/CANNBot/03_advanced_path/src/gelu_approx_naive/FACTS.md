@@ -1,82 +1,73 @@
-# gelu_approx_naive 真机验证事实记录（FACTS）
+# gelu_approx_naive On-Device Verification Facts (FACTS)
 
-> 环境：Ascend 910B3 · CANN 9.1.0 · 2026-10-07 实测。
-> 本文件是册 08（L4 调试）三坑叙述的**唯一事实依据**，所有回归声明以本记录为准。
+> Environment: Ascend 910B3 · CANN 9.1.0 · Measured 2026-10-07.
+> This file is the **single source of truth** for the three-pitfall narrative in Booklet 08 (L4 Debugging); all regression claims are governed by this record.
 
-## 1. 验证矩阵（黑盒 14 用例，rtol=1e-5 / atol=1e-7）
+## 1. Verification Matrix (14 Black-Box Cases, `rtol=1e-5` / `atol=1e-7`)
 
-| 配置 | 结果 | 失败用例 |
+| Configuration | Result | Failed Cases |
 |---|---|---|
-| naive 基线 | **4 败 10 过** | L0-4 / L1-2 / L1-3 / L2-5 |
-| 仅修复·指令层（sigmoid 恒等式） | **14/14 全绿** | —— |
-| 仅修复·算法层（分段 \|x\|>6） | **4 败 10 过**（失败集与基线完全相同） | 同基线 |
-| 分段 + sigmoid（fix_all） | **14/14 全绿** | —— |
+| naive baseline | **4 failed, 10 passed** | L0-4 / L1-2 / L1-3 / L2-5 |
+| Instruction-layer fix only (sigmoid identity) | **14/14 all green** | -- |
+| Algorithm-layer fix only (piecewise \|x\| > 6) | **4 failed, 10 passed** (exact same failure set as baseline) | Same as baseline |
+| Piecewise + sigmoid (`fix_all`) | **14/14 all green** | -- |
 
-参考 diff：`fixes/fix1_segmentation.diff`、`fixes/fix3_sigmoid.diff`、`fixes/fix_all.diff`。
+Reference diffs: `fixes/fix1_segmentation.diff`, `fixes/fix3_sigmoid.diff`, `fixes/fix_all.diff`.
 
-## 2. 失败机理（逐元素定位）
+## 2. Failure Mechanism (Elementwise Localization)
 
-4 个失败用例的超差元素**全部为数值型**（负值带），非位置型：
+All out-of-tolerance elements across the 4 failed cases are **numerical** (negative value band), not positional:
 
-| 用例 | 超差元素 | 超差 x 范围 | 最大 absdiff |
+| Case | Out-of-Tolerance Elements | Out-of-Tolerance x Range | Max absdiff |
 |---|---|---|---|
-| L0-4 [4093] | 1/4093 | x=−3（尾部特殊值） | 1.378e-07 |
-| L1-2 [256] | 1/256 | x=−5.118 | 1.021e-07（impl=−0，golden=−1.02e-07） |
-| L1-3 [29] | 1/29 | x=−3（特殊值） | 1.378e-07 |
-| L2-5 [10000] | 189/10000 | [-5.12, -2.954] 散布全张量 | 1.392e-07 |
+| L0-4 [4093] | 1/4093 | x = -3 (tail special value) | 1.378e-07 |
+| L1-2 [256] | 1/256 | x = -5.118 | 1.021e-07 (impl = -0, golden = -1.02e-07) |
+| L1-3 [29] | 1/29 | x = -3 (special value) | 1.378e-07 |
+| L2-5 [10000] | 189/10000 | [-5.12, -2.954] scattered across the tensor | 1.392e-07 |
 
-- 超差元素 100% 为负值；L1-1（正值带 [5,20]）与 L1-4（饱和区 \|x\|>20）**通过**。
-- L0-4 唯一失败元素 idx=4085 是特殊值 x=−3（位于尾部 X_SPECIALS），**不是**对齐边界问题。
-  该 kernel 无任何 Compare 调用，Compare 256B 截断对本工程**不成立**。
+- 100% of out-of-tolerance elements are negative; L1-1 (positive band `[5, 20]`) and L1-4 (saturation region `|x| > 20`) **passed**.
+- The sole failing element in L0-4 (`idx=4085`) is the special value `x = -3` (located in the tail `X_SPECIALS`), **not** an alignment-boundary issue.
+  This kernel contains no `Compare` calls, so `Compare` 256B truncation **does not apply** to this project.
 
-## 3. 误差分解（L2-5 负值带，CPU 模拟 + 真机对照）
+## 3. Error Decomposition (L2-5 Negative Band, CPU Simulation + On-Device Comparison)
 
-| 变体 | 负值带超差 | 带内最大误差 | 说明 |
+| Variant | Negative-Band Failures | Max In-Band Error | Notes |
 |---|---|---|---|
-| 纯 8 步舍入累积（tanh 以 fp64 计算后仅一次舍入） | **0** | 7.675e-08 | 算法层预算紧张但未越线（裕量仅 23%） |
-| np.tanh(fp32) 完整链 | 167 | 1.501e-07 | CPU 复现"代码没错但超差" |
-| NPU naive（Tanh 向量指令） | 189 | 1.392e-07 | 指令近似误差更大 → 更多元素越线 |
-| NPU sigmoid 恒等式修复 | 0 | —— | 消除函数近似误差，只剩最终舍入 |
+| Pure 8-step rounding accumulation (`tanh` computed in fp64 with a single final rounding) | **0** | 7.675e-08 | Algorithm-layer budget is tight but within tolerance (only 23% margin) |
+| Full `np.tanh(fp32)` chain | 167 | 1.501e-07 | CPU reproduces "code is bug-free yet out of tolerance" |
+| NPU naive (`Tanh` vector instruction) | 189 | 1.392e-07 | Larger instruction approximation error -> more elements exceed tolerance |
+| NPU sigmoid identity fix | 0 | -- | Eliminates function approximation error, leaving only final rounding |
 
-**结论链**：
-1. `z = 0.5·x·(1+tanh(y))` 在负值带（y≈−3~−9，tanh→−1）发生**抵消放大**：
-   δ=1+tanh(y)≈1e-7~1e-4 是两个近似相等数之差，tanh 的绝对误差（≈ulp(1)）被相对放大；
-   再乘 |x|≈3~5 → z 误差 1.4~3e-7，超过 atol=1e-7。
-2. 纯累积（变体1）不越线但裕量仅 23%，**预算紧张是结构性前提**。
-3. tanh 的**任何** fp32 实现（np.tanh 0.5ulp / NPU 指令 ~1ulp）都带绝对误差，
-   经抵消放大后越线，差别只在越线元素数（167 vs 189）。
-4. sigmoid 恒等式 `tanh(y)=2·sigmoid(2y)−1` 不含函数近似误差，最终舍入 0.5ulp
-   → 带内最大误差 7.675e-08 < 1e-7 → 全绿。
+**Conclusion Chain**:
+1. `z = 0.5·x·(1 + tanh(y))` suffers from **catastrophic cancellation amplification** in the negative band (`y ≈ -3 ~ -9`, `tanh → -1`):
+   `δ = 1 + tanh(y) ≈ 1e-7 ~ 1e-4` is the difference of two nearly equal numbers, relatively amplifying the absolute error of `tanh` (`≈ ulp(1)`);
+   multiplying by `|x| ≈ 3 ~ 5` yields a `z` error of `1.4 ~ 3e-7`, exceeding `atol = 1e-7`.
+2. Pure accumulation (Variant 1) stays within tolerance but with only a 23% margin; **a tight precision budget is the structural precondition**.
+3. **Any** fp32 implementation of `tanh` (`np.tanh` at 0.5 ulp / NPU instruction at ~1 ulp) carries absolute error that exceeds tolerance after cancellation amplification; the only difference is the number of failing elements (167 vs. 189).
+4. The sigmoid identity `tanh(y) = 2·sigmoid(2y) - 1` avoids function approximation error, with final rounding of 0.5 ulp -> max in-band error `7.675e-08 < 1e-7` -> all green.
 
-## 4. 三坑归因（最终版，供册 08 引用）
+## 4. Three-Pitfall Attribution (Final Version, for Reference in Booklet 08)
 
-| 坑 | 层次 | 内容 | 修复 | 回归（真机实测） |
+| Pitfall | Layer | Description | Fix | Regression (On-Device Measured) |
 |---|---|---|---|---|
-| 坑 1 | **算法层** | 8 步链负值带预算紧张（裕量 23%）+ Step6 抵消放大结构；分段修复**不改变失败集** | 分段 \|x\|>6（Compare+Select，负侧 **0·x** 构造） | 失败集不变（4 败依旧）；饱和区（L1-4/L2-3）转为**构造性正确**（不再依赖 x³ 溢出/tanh 饱和语义） |
-| 坑 2 | **API 约束层** | Compare/Compares count 模式 256B 对齐（fp32 需 64 倍数，**静默截断**）+ NaN 比较恒为假 | ⌈count/64⌉×64；EQ 自反比较 | xlog1py 真机实录走读（见 §5），非本工程 hands-on |
-| 坑 3 | **指令层** | Tanh 向量指令近似误差 ~1ulp(1)，在紧张预算上越线（189 元素） | sigmoid 恒等式替代 | **14/14 全绿**（单独应用即全绿） |
+| Pitfall 1 | **Algorithm Layer** | Tight budget in the negative band of the 8-step chain (23% margin) + Step 6 cancellation-amplification structure; piecewise fix **does not change the failure set** | Piecewise `\|x\| > 6` (`Compare` + `Select`, negative side constructed via **`0·x`**) | Failure set unchanged (still 4 failures); saturation region (L1-4/L2-3) becomes **constructively correct** (no longer relying on `x³` overflow / `tanh` saturation semantics) |
+| Pitfall 2 | **API Constraint Layer** | `Compare`/`Compares` count-mode 256B alignment (fp32 requires a multiple of 64; **silent truncation**) + NaN comparisons always return false | `⌈count/64⌉ × 64`; reflexive `EQ` comparison | Walkthrough of `xlog1py` on-device record (see §5), not hands-on in this project |
+| Pitfall 3 | **Instruction Layer** | `Tanh` vector instruction approximation error ~1 ulp(1), exceeding tolerance under the tight budget (189 elements) | Substitute sigmoid identity | **14/14 all green** (all green when applied alone) |
 
-**特殊值陷阱（坑 1 的隐藏考点）**：golden 参考链在 x=−Inf 处因 `Inf·0=NaN` 给出 **NaN**
-（而非数学上的 0）；分段负侧若写字面 0 会导致 L2-2 **新失败**。用 `0·x` 构造：
-有限负值→∓0（保号），−Inf→NaN，与 golden 语义精确一致（真机验证）。
+**Special-Value Trap (Hidden Pitfall in Pitfall 1)**: At `x = -Inf`, the golden reference chain yields **NaN** due to `Inf · 0 = NaN` (rather than the mathematical limit `0`); writing a literal `0` on the negative branch of the piecewise fix causes a **new failure** in L2-2. Constructing it via `0·x` yields `∓0` (sign-preserving) for finite negative values and `NaN` for `-Inf`, matching the golden semantics exactly (verified on device).
 
-## 5. 坑 2 实录出处（xlog1py 工作流，真机）
+## 5. Source of Pitfall 2 Record (`xlog1py` Workflow, On-Device)
 
-- `adv-operators-v3/.cannbot/xlog1py/workflow2/2-实现记录.md` §2.3：
-  Compare/Compares count 模式约束（CANN 9.1.0 头文件实测依据），按
-  `count×sizeof(T)/256` 整除分解 repeat，fp32 下 count 非 64 倍数时尾部元素被
-  **静默丢弃**；工程对策：尾块计算数向上取整到 64 倍数、搬运仍按有效数。
-- 同文件 §3（调试记录）：c220 vcmp/vcmpvs 对含 NaN 操作数的比较在**所有 CMPMODE
-  下均返回 0**（非 IEEE unordered 语义），NE(y,y) 惯用法失效，须用 EQ 自反比较；
-  该轮调试 5 例 NaN 失配 → EQ 重构 → 黑盒 22/22。
-- `fix1_segmentation.diff` 中的 `computeCount` 64 对齐与 NaN→走计算链分支，
-  即本实录经验在 gelu 分段修复中的直接应用。
+- `adv-operators-v3/.cannbot/xlog1py/workflow2/2-implementation-log.md` §2.3:
+  `Compare`/`Compares` count-mode constraint (verified against CANN 9.1.0 headers): repeat count is decomposed by integer division `count × sizeof(T) / 256`, so when `count` is not a multiple of 64 in fp32, tail elements are **silently dropped**. Engineering mitigation: round up the tail-block compute count to a multiple of 64 while keeping data movement at the valid element count.
+- Same file §3 (Debugging Log): on c220, `vcmp`/`vcmpvs` comparisons involving NaN operands **return 0 under all `CMPMODE` settings** (non-IEEE unordered semantics), breaking the `NE(y, y)` idiom and requiring a reflexive `EQ` comparison instead. In that debugging round, 5 NaN mismatches -> `EQ` refactor -> 22/22 black-box pass.
+- The 64-aligned `computeCount` and the NaN -> computation-chain branch in `fix1_segmentation.diff` directly apply this on-device lesson to the `gelu` piecewise fix.
 
-## 6. 复现命令
+## 6. Reproduction Commands
 
 ```bash
 cd src/gelu_approx_naive
-bash build.sh --install                       # 构建 + 安装 naive wheel
-cd tests && python3 -m pytest test_gelu_approx_blackbox.py -q   # 4 败 10 过
-# 应用修复：patch < ../fixes/fix3_sigmoid.diff（或 fix1/fix_all）后重新 build
+bash build.sh --install                       # Build + install naive wheel
+cd tests && python3 -m pytest test_gelu_approx_blackbox.py -q   # 4 failed, 10 passed
+# Apply fix: patch < ../fixes/fix3_sigmoid.diff (or fix1/fix_all), then rebuild
 ```

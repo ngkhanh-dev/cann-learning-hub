@@ -1,110 +1,109 @@
-# LongCat-Next 单卡推理 patch 使用说明
+# LongCat-Next Single-NPU Inference Patch Guide
 
-本目录提供 LongCat-Next 单卡推理实现的上游 patch：将其应用到
-[cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) 仓库后，
-即可在多卡样例之外运行单卡（CPU offload）推理。
+This directory provides the upstream patch for the LongCat-Next single-NPU inference implementation. After applying it to the
+[cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer) repository,
+you can run single-NPU (CPU offload) inference in addition to the multi-NPU samples.
 
-## 1. patch 文件信息
+## 1. Patch Information
 
-| 项 | 值 |
+| Item | Value |
 | --- | --- |
-| 文件位置 | 本目录 `longcat-next-single-npu.patch`（git format-patch 格式，约 67KB） |
-| 来源 | 从本地 cann-recipes-infer 克隆的 `longcat-next-single-npu` 分支导出，基于该仓 master `969160e` |
-| 内容 | 16 文件（+875 / -108）：单卡 CPU offload 核心代码（modeling / model_infer / components）、4 个单卡 YAML、3 个请求清单、README 单卡章节 |
+| File Location | `longcat-next-single-npu.patch` in this directory (`git format-patch` format, approx. 67KB) |
+| Source | Exported from the `longcat-next-single-npu` branch of a local `cann-recipes-infer` clone, based on master commit `969160e` |
+| Contents | 16 files (+875 / -108): core single-NPU CPU offload code (`modeling` / `model_infer` / `components`), 4 single-NPU YAMLs, 3 request manifests, and a single-NPU section in the README |
 
-本 patch 为基于infer仓master分支 `969160e` 的时点快照，patch 为单个 git 提交，包含以下改动：
+This patch is a point-in-time snapshot based on commit `969160e` of the `cann-recipes-infer` master branch. It is a single git commit containing the following changes:
 
-- `models/longcat_next/models/modeling_longcat_next.py` — MoE 专家权重与 N-gram 嵌入的 CPU offload 路径（`CPUExpertStore` / `CPUOffloadedEmbedding`）、单卡配置校验
-- `models/longcat_next/models/model_infer.py` — 单卡入口与请求清单（request manifest）驱动逻辑、权重目录友好报错
-- `models/longcat_next/models/components/*.py` ×6 — 组件适配
-- `models/longcat_next/config/*single_npu*.yaml` ×4 — 冒烟 / 文本 / 多模态 / 图像生成配置
-- `models/longcat_next/requests/{text,multimodal,image_gen}.json` — 随附请求清单（多卡 yaml 亦可复用 `text.json`）
-- `models/longcat_next/README.md` — 新增"单卡推理（CPU offload）"章节
+- `models/longcat_next/models/modeling_longcat_next.py` — CPU offload paths for MoE expert weights and N-gram embeddings (`CPUExpertStore` / `CPUOffloadedEmbedding`), plus single-NPU configuration validation
+- `models/longcat_next/models/model_infer.py` — Single-NPU entry point, request-manifest-driven execution logic, and user-friendly checkpoint directory error messages
+- `models/longcat_next/models/components/*.py` ×6 — Component adaptations
+- `models/longcat_next/config/*single_npu*.yaml` ×4 — Smoke / text / multimodal / image generation configurations
+- `models/longcat_next/requests/{text,multimodal,image_gen}.json` — Bundled request manifests (multi-NPU YAMLs can also reuse `text.json`)
+- `models/longcat_next/README.md` — Added the "Single-NPU Inference (CPU Offload)" section
 
-## 2. 环境要求
+## 2. Environment Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 硬件 | Atlas A3 系列单卡（64GB HBM）；主机内存 ≥ 64GB 可用（权重 mmap 与 CPU 专家计算，推荐 ≥ 128GB） |
+| Hardware | Single Atlas A3 series NPU (64GB HBM); host RAM ≥ 64GB available (for weight mmap and CPU expert computation; ≥ 128GB recommended) |
 | CANN | ≥ 8.5.1 |
-| Python | 3.12，`torch==2.8.0`、`torch_npu==2.8.0.post4` |
-| 模型权重 | `meituan-longcat/LongCat-Next`（151GB BF16，含 `assets/`、`image_decoder/`、`cosy24k_vocoder/`） |
-| Python 依赖 | 按 `models/longcat_next/requirements.txt` 安装；若使用 `datasets==3.6.0` 且钉 `numpy==1.26.4`，需同时钉 `pyarrow==25.0.1`（否则 import 报 numpy 版本冲突） |
+| Python | 3.12, `torch==2.8.0`, `torch_npu==2.8.0.post4` |
+| Model Weights | `meituan-longcat/LongCat-Next` (151GB BF16, including `assets/`, `image_decoder/`, `cosy24k_vocoder/`) |
+| Python Dependencies | Install per `models/longcat_next/requirements.txt`; if using `datasets==3.6.0` with pinned `numpy==1.26.4`, also pin `pyarrow==25.0.1` (otherwise import fails with a numpy version conflict) |
 
-## 3. 使用步骤
+## 3. Usage Steps
 
-### 3.1 应用 patch
+### 3.1 Apply the Patch
 
-本 patch 基于上游 master 的 `969160e` 提交制作，推荐在该基线上应用（与课程 Notebook 的自动流程一致）：
+This patch was created on top of upstream master commit `969160e`. Applying it on this baseline is recommended (matching the automated workflow in the tutorial notebooks):
 
 ```bash
 git clone https://gitcode.com/cann/cann-recipes-infer.git
 cd cann-recipes-infer
-git checkout 969160e                                  # 固定基线提交
-git am <本教程仓路径>/tutorials/llm_inference/longcat_next/patches/longcat-next-single-npu.patch
+git checkout 969160e                                  # Pin to baseline commit
+git am <path-to-this-tutorial-repo>/tutorials/llm_inference/longcat_next/patches/longcat-next-single-npu.patch
 ```
 
-应用成功后 `git log -1` 应显示：`[feat] 新增 LongCat-Next 单卡 CPU offload 推理样例`。
+After a successful apply, `git log -1` should show: `[feat] Add LongCat-Next single-NPU CPU offload inference sample`.
 
-> 在 `969160e` 及其之后的 master 上 `git am` 均可干净应用；若在其他基线上报冲突，可先 `git am --abort`，再尝试
-> `git apply --3way <本教程仓路径>/tutorials/llm_inference/longcat_next/patches/longcat-next-single-npu.patch` 手动解决。
+> `git am` applies cleanly on `969160e` and subsequent master commits; if conflicts occur on another baseline, run `git am --abort` first, then try
+> `git apply --3way <path-to-this-tutorial-repo>/tutorials/llm_inference/longcat_next/patches/longcat-next-single-npu.patch` to resolve them manually.
 >
-> 课程 Notebook（第 2 章）会自动完成"全量克隆 → checkout `969160e` → `git am`"并幂等复用，无需手工执行本节步骤。
+> The tutorial notebook (Chapter 2) automatically performs the "full clone -> checkout `969160e` -> `git am`" workflow and reuses it idempotently, so manual execution of this section is not required.
 
-### 3.2 环境配置（一次性）
+### 3.2 Environment Setup (One-Time)
 
 ```bash
-# CANN 环境（若 set_env.sh 中 cann_path 为占位符，需先改成本机路径）
+# CANN environment (if cann_path in set_env.sh is a placeholder, replace it with your local path first)
 sed -i "s|your_cann_pkgs_path|/usr/local/Ascend/ascend-toolkit/latest|" executor/scripts/set_env.sh
 
-# Python 环境与可见 NPU
+# Python environment and visible NPU
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-export ASCEND_RT_VISIBLE_DEVICES=0        # 选空闲卡
+export ASCEND_RT_VISIBLE_DEVICES=0        # Select an idle NPU
 ```
 
-### 3.3 配置权重与素材
+### 3.3 Configure Weights and Assets
 
 ```bash
-# 1) 修改 yaml 的 model_path（必改；单卡 yaml 中默认占位 /path/to/LongCat-Next）
+# 1) Update model_path in the YAML (required; single-NPU YAMLs default to placeholder /path/to/LongCat-Next)
 sed -i "s|model_path: /path/to/LongCat-Next|model_path: /path/to/your/LongCat-Next|" \
     models/longcat_next/config/longcat_next_multimodal_single_npu_offload_smoke.yaml
 
-# 2) 多模态素材软链（图理解/语音任务需要；权重目录自带官方 assets/）
+# 2) Symlink multimodal assets (required for image understanding / speech tasks; official assets/ is included in the checkpoint directory)
 ln -sfn /path/to/your/LongCat-Next/assets models/longcat_next/requests/assets
 ```
 
-### 3.4 运行推理
+### 3.4 Run Inference
 
-`--yaml` 传 `config/` 下的文件名（不支持绝对路径）：
+Pass the filename under `config/` to `--yaml` (absolute paths are not supported):
 
 ```bash
 bash executor/scripts/infer.sh --model longcat_next --yaml longcat_next_multimodal_single_npu_offload_smoke.yaml
 ```
 
-可选配置速查：
+Quick reference for optional configurations:
 
-| YAML | 用途 | 参考耗时（A3 单卡） |
+| YAML | Purpose | Reference Runtime (Single Atlas A3) |
 | --- | --- | --- |
-| `..._offload_smoke.yaml` | 冒烟基线（`requests/text.json` 的 3-token 短版本） | 生成约 30s（另含约 2-3 分钟权重加载） |
-| `..._text_single_npu_offload.yaml` | 文本生成 128-token | 约 5 分钟 |
-| `..._multimodal_single_npu_offload.yaml` | 图理解 / 语音转写 / 语音合成 | 约 16 分钟 |
-| `..._image_gen_single_npu_offload.yaml` | 图像生成（16×16 视觉码 → 448×448 PNG） | 约 8 分钟 |
+| `..._offload_smoke.yaml` | Smoke baseline (3-token short run of `requests/text.json`) | ~30s generation (plus ~2–3 min weight loading) |
+| `..._text_single_npu_offload.yaml` | Text generation (128 tokens) | ~5 min |
+| `..._multimodal_single_npu_offload.yaml` | Image understanding / speech transcription / speech synthesis | ~16 min |
+| `..._image_gen_single_npu_offload.yaml` | Image generation (16×16 visual tokens → 448×448 PNG) | ~8 min |
 
-结果保存在 `models/longcat_next/res/<日期>/longcat_next_<yaml名>/`：`log_0.log` 日志、`results/<请求id>/` 下的 `text.txt` / `image*.png` / `audio*.wav` / `result.json`。
+Outputs are saved under `models/longcat_next/res/<date>/longcat_next_<yaml_name>/`: `log_0.log` for logs, and `text.txt` / `image*.png` / `audio*.wav` / `result.json` under `results/<request_id>/`.
 
-### 3.5 撤销 patch
+### 3.5 Revert the Patch
 
 ```bash
-git reset --hard HEAD~1     # 删除该提交（工作区需无其他未提交改动）
+git reset --hard HEAD~1     # Remove the patch commit (requires a clean working tree)
 ```
 
-## 4. 常见问题
+## 4. Troubleshooting
 
-| 现象 | 原因与处理 |
+| Symptom | Cause & Resolution |
 | --- | --- |
-| `RuntimeError: The path does not exist: .../your_cann_pkgs_path` | `executor/scripts/set_env.sh` 的 `cann_path` 是占位符，按 3.2 节修改 |
-| `FileNotFoundError: 权重目录不存在: /path/to/LongCat-Next` | yaml 的 `model_config.model_path` 未改，按 3.3 节修改 |
-| `world_size=1 requires both enable_moe_cpu_offload and enable_ngram_cpu_offload` | 框架强制约束：单卡必须双 offload（151GB 权重 > 64GB HBM），使用随附单卡 yaml 即已开启 |
-| `YAML file not found: .../config/<绝对路径>` | `--yaml` 只接受 `config/` 下的文件名，不传绝对路径 |
-| 多卡运行报 `aicpu exception` | 先确认 NPU 卡未被其他任务占用（共享机器常见）；本 patch 已通过与 master 原版对照证实不引入多卡回归 |
-
+| `RuntimeError: The path does not exist: .../your_cann_pkgs_path` | `cann_path` in `executor/scripts/set_env.sh` is still a placeholder; update it per Section 3.2 |
+| `FileNotFoundError: Checkpoint directory does not exist: /path/to/LongCat-Next` | `model_config.model_path` in the YAML was not updated; modify it per Section 3.3 |
+| `world_size=1 requires both enable_moe_cpu_offload and enable_ngram_cpu_offload` | Framework constraint: single-NPU mode requires both offload flags (151GB weights > 64GB HBM); both are enabled in the bundled single-NPU YAMLs |
+| `YAML file not found: .../config/<absolute_path>` | `--yaml` only accepts a filename under `config/`, not an absolute path |
+| Multi-NPU run fails with `aicpu exception` | Verify that the NPUs are not occupied by other jobs (common on shared machines); this patch was verified against upstream master to introduce no multi-NPU regressions |

@@ -1,82 +1,82 @@
-# CANNBot 算子开发课程
+# CANNBot Operator Development Course
 
-本系列教程教授开发者使用 CANNBot（面向昇腾 NPU 开发的 AI Agent 团队）完成算子开发：从交付第一个算子，到理解工作流机制，再到独立指挥完整版工作流实战并反哺生态；算子代码由 AI 团队编写与修复，开发者聚焦指挥与决策。面授场景可按需取用为半天课（阶段一~二精讲）或全天基础课（阶段一~二扩展实操），本 README 以自学路径为主线。
+This tutorial series teaches developers how to use CANNBot (an AI Agent team built specifically for Ascend NPU development) to accomplish operator development: from delivering your first operator, to understanding workflow mechanisms, to independently directing the Full Edition workflow in practice and contributing back to the ecosystem. Operator code is written and fixed by the AI team, while developers focus on direction and decision-making. For instructor-led sessions, materials can be adapted into a half-day course (intensive coverage of Stages 1–2) or a full-day foundation course (extended hands-on practice for Stages 1–2). This README follows the self-study path.
 
-- **阶段一 · 零基础**（`01_basics/`，约 1h）：认识编程 Agent，用 Flash 轻量版交付第一个算子 add_custom。
-- **阶段二 · 中级**（`02_core_workflows/`，核心约 1.5h + 专题选学）：理解完整版工作流机制，一个 xlog1py 算子贯穿开发、调优、上库全链路。
-- **阶段三 · 高级**（`03_advanced_path/`，约 6.5h 自学）：指挥完整版工作流交付 gelu_approx（8 步计算链），走完生成、调试、优化、反哺 Skill 的闭环。
+- **Stage 1 · Beginner** (`01_basics/`, ~1h): Get to know coding Agents and deliver your first operator `add_custom` using the lightweight Flash Edition.
+- **Stage 2 · Intermediate** (`02_core_workflows/`, ~1.5h core + optional topic tracks): Understand the Full Edition workflow mechanisms, following a single `xlog1py` operator end-to-end across development, tuning, and repository submission.
+- **Stage 3 · Advanced** (`03_advanced_path/`, ~6.5h self-study): Direct the Full Edition workflow to deliver `gelu_approx` (an 8-step computation chain), completing the full loop of generation, debugging, optimization, and contributing back as a Skill.
 
-## 前置条件
+## Prerequisites
 
-- 无须具备 Agent 或算子开发经验，阶段一从零讲起。
-- 建议了解 Python 基础；希望系统学习 Ascend C 手动开发者，可结合 [Ascend C 算子开发系列教程（Kernel 直调）](../ascendc_operator_development_light/README.md)。
-- 阶段三需先完成阶段一~二（或同等经验），并另有 **Node.js ≥ 20.11 与 tmux** 要求（完整版 harness 依赖）。
+- No prior Agent or operator development experience is required; Stage 1 starts from scratch.
+- Basic Python familiarity is recommended; learners who want to systematically study manual Ascend C development can pair this with the [Ascend C Operator Development Tutorial Series (Direct Kernel Invocation)](../ascendc_operator_development_light/README.md).
+- Stage 3 requires completing Stages 1–2 (or equivalent experience), plus **Node.js ≥ 20.11 and tmux** (required by the Full Edition harness).
 
-## 软硬件配套说明
+## Hardware and Software Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 | --- | --- |
-| 支持硬件 | Atlas A2 / A3 训练/推理系列产品 |
-| CANN 版本 | 9.0.0 及以上（课程实测基于 CANN 9.1） |
-| CLI 工具 | OpenCode / Claude Code / Codex / Trae 任选其一（课程以 OpenCode 为例）；Linux / macOS，Windows 可经 WSL2 使用（[原生安装脚本](https://gitcode.com/cann/cannbot-skills/blob/master/install.ps1)） |
+| Supported Hardware | Atlas A2 / A3 Training / Inference Series Products |
+| CANN Version | 9.0.0 and above (course verified on CANN 9.1) |
+| CLI Tool | Any of OpenCode / Claude Code / Codex / Trae (this course uses OpenCode as the example); Linux / macOS, or Windows via WSL2 ([native install script](https://gitcode.com/cann/cannbot-skills/blob/master/install.ps1)) |
 | Python | 3.11 |
-| Node.js / tmux | 阶段三需要（Node.js ≥ 20.11） |
+| Node.js / tmux | Required for Stage 3 (Node.js ≥ 20.11) |
 
-## 在线体验环境
+## Online Experience Environments
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Environment | Image Template / Version | Python Kernel | Notes |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | Notebook 可直接打开运行（[示例：01.01](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/CANNBot/01_basics&scanFilePath=tutorials/CANNBot/01_basics/01.01_cannbot_basics.ipynb)） |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11 | 参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) 创建环境运行 notebook |
+| cann-learning-hub Online Notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | Notebooks can be opened and run directly ([Example: 01.01](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=tutorials/CANNBot/01_basics&scanFilePath=tutorials/CANNBot/01_basics/01.01_cannbot_basics.ipynb)) |
+| CANNLab Cloud Dev Environment | cann_9.0.0_py3.11-A2-arm | Python 3.11 | Refer to the [CANNLab Environment Experience Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run notebooks |
 
-> **注意：** 本地环境需自行安装配套的 CANN 软件与 CLI 工具，参考 [CANN 安装指南](https://www.hiascend.com/document)。
+> **Note:** For local environments, install the compatible CANN software and CLI tool yourself; see the [CANN Installation Guide](https://www.hiascend.com/document).
 
-## 教程结构
+## Course Structure
 
-### 阶段一：认识 CANNBot，交付第一个算子（`01_basics/`）
+### Stage 1: Meet CANNBot & Deliver Your First Operator (`01_basics/`)
 
-| Notebook | 内容 |
+| Notebook | Contents |
 |---|---|
-| [01.01 初识 CANNBot](./01_basics/01.01_cannbot_basics.ipynb) | 编程 Agent 与聊天 AI 的区别；三层架构与工作流；六仓生态 |
-| [01.02 第一个算子](./01_basics/01.02_flash_workflow.ipynb) | Flash 版四步安装；需求五要素；add_custom 实操与精度验收 |
-| [01.03 玩转与共建](./01_basics/01.03_capabilities_and_community.ipynb) | 调试与性能入口；五条开发路径；cann-bench 评测；贡献四入口 |
+| [01.01 Introduction to CANNBot](./01_basics/01.01_cannbot_basics.ipynb) | Coding Agents vs. Chat AI; three-layer architecture and workflows; six-repository ecosystem |
+| [01.02 Your First Operator](./01_basics/01.02_flash_workflow.ipynb) | Four-step Flash Edition setup; five elements of task specification; `add_custom` hands-on and accuracy verification |
+| [01.03 Daily Workflows & Community](./01_basics/01.03_capabilities_and_community.ipynb) | Debugging and performance entry points; five development paths; `cann-bench` evaluation; four contribution entry points |
 
-### 阶段二：理解机制，深入路径（`02_core_workflows/`）
+### Stage 2: Understand Mechanisms & Deepen Your Path (`02_core_workflows/`)
 
-| Notebook | 内容 |
+| Notebook | Contents |
 |---|---|
-| [02.01 完整版工作流](./02_core_workflows/02.01_complete_workflow.ipynb) | 两套工作流选型与三大设计思想；xlog1py 3.6 小时实录精编 |
-| [02.02 性能调优](./02_core_workflows/02.02_performance_optimization.ipynb) | 调优三原则与行动模板；16 用例实录；需求演进与停止条件 |
-| [02.03 协作上库](./02_core_workflows/02.03_gitcode_collaboration.ipynb) | PR 八步与五条红线；AI 边界框架；课程总结 |
+| [02.01 Full Edition Workflow](./02_core_workflows/02.01_complete_workflow.ipynb) | Workflow selection and three core design principles; curated 3.6-hour `xlog1py` walkthrough |
+| [02.02 Performance Tuning](./02_core_workflows/02.02_performance_optimization.ipynb) | Three tuning principles and action templates; 16-case profiling log; requirement evolution and stopping criteria |
+| [02.03 Collaborative Submission](./02_core_workflows/02.03_gitcode_collaboration.ipynb) | Eight PR steps and five red lines; AI boundary framework; course wrap-up |
 
-### 阶段三：进阶自学实战（`03_advanced_path/`）
+### Stage 3: Advanced Self-Study Practice (`03_advanced_path/`)
 
-主线算子 gelu_approx（LLM FFN 核心激活，8 步计算链）。本阶段以指挥为主：算子代码由 AI 团队编写与修复，开发者负责指挥团队、判读结果与决策。实操素材统一在 `src/`（gelu 缺陷注入工程、性能采集脚本与真机基线、Skill 增补样例、需求卡）；环境自检与已知环境坑见 03.01 开篇。
+The main operator is `gelu_approx` (core LLM FFN activation, an 8-step computation chain). This stage focuses on direction: the AI team writes and fixes the operator code, while the developer directs the team, interprets results, and makes decisions. Hands-on materials are centralized in `src/` (`gelu` defect-injection project, profiling scripts and hardware baselines, Skill addition samples, requirement cards); see the opening of 03.01 for environment self-checks and known environment pitfalls.
 
-| Notebook | 内容 |
+| Notebook | Contents |
 |---|---|
-| [03.01 衔接与生成](./03_advanced_path/03.01_operator_generation.ipynb) | 三算子对照；精度预算；Lab A gelu 交付 |
-| [03.02 多维度调试](./03_advanced_path/03.02_operator_debug.ipynb) | 症状分诊 × 根因分层；三坑修复 |
-| [03.03 性能工程](./03_advanced_path/03.03_performance_engineering.ipynb) | 计算密度；四步流水分析法；优化闭环 |
-| [03.04 反哺与结业](./03_advanced_path/03.04_skill_and_assessment.ipynb) | Skill 工程；四件产物验收；能力地图 |
+| [03.01 Transition & Generation](./03_advanced_path/03.01_operator_generation.ipynb) | Three-operator comparison; precision budget; Lab A `gelu` delivery |
+| [03.02 Multi-Dimensional Debugging](./03_advanced_path/03.02_operator_debug.ipynb) | Symptom triage × root-cause layering; fixing three injected pitfalls |
+| [03.03 Performance Engineering](./03_advanced_path/03.03_performance_engineering.ipynb) | Arithmetic intensity; four-step pipeline analysis; optimization loop |
+| [03.04 Contributing Back & Capstone](./03_advanced_path/03.04_skill_and_assessment.ipynb) | Skill engineering; four-deliverable acceptance; capability map |
 
-## 课件（`slides/`）
+## Slides (`slides/`)
 
-| 序号 | 主题 | 课件 |
+| No. | Topic | Slides |
 |---|---|---|
-| 01 | CANNBot 入门宣讲（面授 2~2.5h，含 abs 算子实操） | [01_cannbot_start.pdf](./slides/01_cannbot_start.pdf) |
-| 02 | Ascend C 算子开发实操（四角色协同、七步流水线、Softmax 实操） | [02_ascend_c_operator.pdf](./slides/02_ascend_c_operator.pdf) |
-| 03 | PyPTO 算子开发实操（编排器 + 8 子 Agent、调优 5.9× 实录） | [03_pypto_operator.pdf](./slides/03_pypto_operator.pdf) |
-| 04 | TileLang-Ascend 算子开发（DSL、方案设计/代码生成/代码 review） | [04_tilelang_operator.pdf](./slides/04_tilelang_operator.pdf) |
-| 05 | Vector 算子自动生成之 RegBase（910→950 代际迁移、GELU 实操） | [05_vector_regbase.pdf](./slides/05_vector_regbase.pdf) |
-| 06 | Vector 算子排序性能优化（msProf 瓶颈分析、v1→v8 优化史） | [06_vector_sort_opt.pdf](./slides/06_vector_sort_opt.pdf) |
-| 07 | SIMT 单指令多线程算子（Warp 调度、四层拦截交付体系） | [07_multi_thread_operator.pdf](./slides/07_multi_thread_operator.pdf) |
-| 08 | Harness 工程建设（CP 门控、spec 机器校验、证据对账） | [08_harness_engineering.pdf](./slides/08_harness_engineering.pdf) |
-| 09 | 算子测试全流程（测试五流程、golden 生成、三层问题定界） | [09_operator_testing.pdf](./slides/09_operator_testing.pdf) |
+| 01 | CANNBot Kickoff Talk (2–2.5h instructor-led, including `abs` operator hands-on) | [01_cannbot_start.pdf](./slides/01_cannbot_start.pdf) |
+| 02 | Ascend C Operator Development Practice (four-role collaboration, seven-step pipeline, Softmax hands-on) | [02_ascend_c_operator.pdf](./slides/02_ascend_c_operator.pdf) |
+| 03 | PyPTO Operator Development Practice (orchestrator + 8 subagents, 5.9× tuning log) | [03_pypto_operator.pdf](./slides/03_pypto_operator.pdf) |
+| 04 | TileLang-Ascend Operator Development (DSL, design / code generation / code review) | [04_tilelang_operator.pdf](./slides/04_tilelang_operator.pdf) |
+| 05 | Automated Vector Operator Generation with RegBase (910→950 generational migration, GELU hands-on) | [05_vector_regbase.pdf](./slides/05_vector_regbase.pdf) |
+| 06 | Vector Sorting Operator Performance Optimization (msProf bottleneck analysis, v1→v8 optimization history) | [06_vector_sort_opt.pdf](./slides/06_vector_sort_opt.pdf) |
+| 07 | SIMT Single-Instruction Multi-Thread Operators (Warp scheduling, four-layer interception delivery system) | [07_multi_thread_operator.pdf](./slides/07_multi_thread_operator.pdf) |
+| 08 | Harness Engineering (CP gating, machine-verified specs, evidence reconciliation) | [08_harness_engineering.pdf](./slides/08_harness_engineering.pdf) |
+| 09 | End-to-End Operator Testing (five testing workflows, golden generation, three-layer issue isolation) | [09_operator_testing.pdf](./slides/09_operator_testing.pdf) |
 
-## 参考链接
+## Reference Links
 
-- [cannbot-skills 仓库](https://gitcode.com/cann/cannbot-skills)：Skills 与 Agents 托管，[安装指南](https://gitcode.com/cann/cannbot-skills/blob/master/docs/installation-guide.md)
-- [cannbot 主仓](https://gitcode.com/cann/cannbot)：完整版插件 v3.0.0（阶段三实操对象）；版本锚定 `cann/cannbot` @ `7cf1845` · `cann/cannbot-skills` @ `94216ba2`（2026-09-30）
-- [Ascend C 算子开发系列教程](../ascendc_operator_development/README.md) · [Kernel 直调版](../ascendc_operator_development_light/README.md)：手动开发与零基础入门
-- [PyPTO 算子开发系列教程](../pypto_development/README.md)
+- [cannbot-skills Repository](https://gitcode.com/cann/cannbot-skills): Hosts Skills and Agents, [Installation Guide](https://gitcode.com/cann/cannbot-skills/blob/master/docs/installation-guide.md)
+- [cannbot Main Repository](https://gitcode.com/cann/cannbot): Full Edition plugin v3.0.0 (Stage 3 hands-on target); version pinned at `cann/cannbot` @ `7cf1845` · `cann/cannbot-skills` @ `94216ba2` (2026-09-30)
+- [Ascend C Operator Development Tutorial Series](../ascendc_operator_development/README.md) · [Direct Kernel Invocation Edition](../ascendc_operator_development_light/README.md): Manual development and beginner onboarding
+- [PyPTO Operator Development Tutorial Series](../pypto_development/README.md)

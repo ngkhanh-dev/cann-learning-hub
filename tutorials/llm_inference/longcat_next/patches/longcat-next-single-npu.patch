@@ -1,17 +1,15 @@
 From ec74e3d12cd70fb992ffa62bf25408e669eafb66 Mon Sep 17 00:00:00 2001
 From: fa9527 <1911961660@qq.com>
 Date: Mon, 12 Oct 2026 20:05:14 +0800
-Subject: [PATCH] =?UTF-8?q?[feat]=20=E6=96=B0=E5=A2=9E=20LongCat-Next=20?=
- =?UTF-8?q?=E5=8D=95=E5=8D=A1=20CPU=20offload=20=E6=8E=A8=E7=90=86?=
- =?UTF-8?q?=E6=A0=B7=E4=BE=8B?=
+Subject: [PATCH] [feat] Add LongCat-Next single-NPU CPU offload inference sample
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
-- modeling/model_infer 新增单卡路径：MoE/N-gram 权重 CPU offload、
-  单卡配置校验与请求清单驱动入口（多卡路径不受影响）
-- 新增 4 个单卡 YAML（冒烟/文本/多模态/图像生成）与随附请求清单
-- README 增加单卡章节：约束说明、素材软链、执行命令与参考耗时
+- Add single-NPU path in modeling/model_infer: MoE/N-gram weight CPU offload,
+  single-NPU config validation, and request-manifest-driven entry point (multi-NPU path unaffected)
+- Add 4 single-NPU YAMLs (smoke/text/multimodal/image generation) and bundled request manifests
+- Add single-NPU section in README: constraints, asset symlinks, launch commands, and reference runtimes
 ---
  models/longcat_next/README.md                 |  28 +-
  ...cat_next_image_gen_single_npu_offload.yaml |  73 ++++
@@ -44,53 +42,53 @@ index 8060b99..be5c2a3 100644
 +++ b/models/longcat_next/README.md
 @@ -2,7 +2,7 @@
  
- ## 概述
+ ## Overview
  
--本样例基于 LongCat-Next 开源代码进行迁移，并完成对应的 NPU 优化适配，覆盖 Paged Attention 缓存管理、TP/EP 多卡并行、多模态生成图模式加速与官方生成状态机接入。
-+本样例基于 LongCat-Next 开源代码进行迁移，并完成对应的 NPU 优化适配，覆盖 Paged Attention 缓存管理、TP/EP 多卡并行、多模态生成图模式加速与官方生成状态机接入；单卡场景通过 MoE/N-gram 权重 CPU offload 运行完整 151GB 权重（见下文"单卡推理"）。
+-This sample is ported from the LongCat-Next open-source codebase with NPU optimization adaptations, covering Paged Attention cache management, TP/EP multi-NPU parallelism, graph-mode acceleration for multimodal generation, and integration of the official generation state machine.
++This sample is ported from the LongCat-Next open-source codebase with NPU optimization adaptations, covering Paged Attention cache management, TP/EP multi-NPU parallelism, graph-mode acceleration for multimodal generation, and integration of the official generation state machine; for single-NPU scenarios, the full 151GB weights run via MoE/N-gram CPU offload (see "Single-NPU Inference" below).
  
  - HuggingFace: [meituan-longcat/LongCat-Next](https://huggingface.co/meituan-longcat/LongCat-Next)
- - 架构: 原生多模态（文本 + 图像 + 语音）
+ - Architecture: Native multimodal (text + image + speech)
 @@ -63,6 +63,7 @@ pip3 install -r models/longcat_next/requirements.txt
-    随附配置为示例，并行度由 `world_size` 与各 `tp_size` 字段决定：
-    - `config/longcat_next_multimodal_tp4_ep4.yaml` — 多模态示例（4 卡 TP4 + EP4）
-    - `config/longcat_next_text_tp4_ep4_eager.yaml` — 纯文本示例（框架通用流程）
-+   - `config/longcat_next_*_single_npu_offload*.yaml` — 单卡 CPU offload 示例（见下文"单卡推理"）
+    Bundled configs are examples; parallelism is controlled by `world_size` and each `tp_size` field:
+    - `config/longcat_next_multimodal_tp4_ep4.yaml` — Multimodal example (4-NPU TP4 + EP4)
+    - `config/longcat_next_text_tp4_ep4_eager.yaml` — Text-only example (generic framework pipeline)
++   - `config/longcat_next_*_single_npu_offload*.yaml` — Single-NPU CPU offload examples (see "Single-NPU Inference" below)
  
-    文本配置不含 `custom_params.multimodal`，不进入本样例的多模态适配，其输入方式见第 2 步末尾。
+    Text configs omit `custom_params.multimodal` and do not enter the multimodal adapter of this sample; see the end of Step 2 for their input format.
  
 @@ -146,6 +147,31 @@ pip3 install -r models/longcat_next/requirements.txt
  
-    如需采集性能数据，将 yaml 内 `model_config.enable_profiler` 置为 `true` 后重新拉起，采集方式与结果目录同仓库其他样例。
+    To collect performance profiling data, set `model_config.enable_profiler` to `true` in the YAML and relaunch; collection and output directories follow the same convention as other samples in this repository.
  
-+## 单卡推理（CPU offload）
++## Single-NPU Inference (CPU Offload)
 +
-+完整 BF16 权重约 151GB，超出单卡 64GB HBM。单卡配置通过 **MoE 专家权重与 N-gram 嵌入的 CPU offload** 运行完整权重：主干稠密权重常驻 NPU，offload 部分驻留 CPU 内存（mmap），推理时按需搬运。框架在配置校验阶段强制这一约束：`world_size: 1` 时必须同时开启 `custom_params.enable_moe_cpu_offload` 与 `enable_ngram_cpu_offload`，否则直接报错；主机需有足量可用内存（权重 mmap 与 CPU 专家计算，≥ 64GB 可用，推荐 ≥ 128GB）。
++The full BF16 weights occupy ~151GB, exceeding the 64GB HBM of a single NPU. Single-NPU configs run the full weights via **CPU offload for MoE expert weights and N-gram embeddings**: dense backbone weights stay resident on the NPU, while offloaded weights reside in CPU memory (mmap) and are transferred on demand during inference. The framework enforces this constraint during config validation: when `world_size: 1`, both `custom_params.enable_moe_cpu_offload` and `enable_ngram_cpu_offload` must be enabled, otherwise an error is raised; the host must have sufficient available memory (for weight mmap and CPU expert computation, ≥ 64GB available, ≥ 128GB recommended).
 +
-+单卡配置（`world_size: 1`，双 offload 已开启）：
++Single-NPU configs (`world_size: 1`, both offloads enabled):
 +
-+- `config/longcat_next_multimodal_single_npu_offload_smoke.yaml` — 冒烟基线（随附 `requests/text.json` 请求的 3-token 短版本，输出上限由 `scheduler_config.max_new_tokens` 控制）
-+- `config/longcat_next_text_single_npu_offload.yaml` — 文本生成（128 token）
-+- `config/longcat_next_multimodal_single_npu_offload.yaml` — 多模态（图理解 / 语音转写 / 语音合成）
-+- `config/longcat_next_image_gen_single_npu_offload.yaml` — 图像生成（16×16 视觉码）
++- `config/longcat_next_multimodal_single_npu_offload_smoke.yaml` — Smoke baseline (3-token short version of the bundled `requests/text.json` request; output cap controlled by `scheduler_config.max_new_tokens`)
++- `config/longcat_next_text_single_npu_offload.yaml` — Text generation (128 tokens)
++- `config/longcat_next_multimodal_single_npu_offload.yaml` — Multimodal (image understanding / speech transcription / speech synthesis)
++- `config/longcat_next_image_gen_single_npu_offload.yaml` — Image generation (16×16 visual tokens)
 +
-+随附请求清单位于 `requests/`（`text.json` / `multimodal.json` / `image_gen.json`），字段格式与上节一致。多模态素材按相对路径 `assets/...` 引用，运行前将权重目录自带的官方素材软链到清单目录：
++Bundled request manifests are under `requests/` (`text.json` / `multimodal.json` / `image_gen.json`) using the same schema as the previous section. Multimodal assets are referenced via relative paths `assets/...`; before running, symlink the official assets bundled with the checkpoint into the manifest directory:
 +
 +```bash
-+ln -sfn <权重目录>/assets models/longcat_next/requests/assets
++ln -sfn <checkpoint_dir>/assets models/longcat_next/requests/assets
 +```
 +
-+执行方式与多卡一致（`model_config.model_path` 必改，其余字段可直接使用）：
++Execution matches the multi-NPU workflow (`model_config.model_path` must be updated; remaining fields can be used directly):
 +
 +```bash
 +bash executor/scripts/infer.sh --model longcat_next --yaml longcat_next_multimodal_single_npu_offload_smoke.yaml
 +```
 +
-+参考耗时（Atlas A3 单卡、BF16、eager）：冒烟（3-token）生成约 30 秒，128-token 文本生成约 5 分钟，语音合成约 9 分钟；每 token 延迟约 2.3s，瓶颈为 CPU 专家计算与 H2D 搬运。
++Reference runtimes (single Atlas A3 NPU, BF16, eager): smoke (3-token) generation ~30s, 128-token text generation ~5 min, speech synthesis ~9 min; per-token latency is ~2.3s, bottlenecked by CPU expert computation and H2D data transfer.
 +
- ## 优化点参考
+ ## Optimization References
  
- 本样例主干与 LongCat-Flash 同源，优化点与性能 Benchmark 参见[基于Atlas A3训练/推理集群的LongCat-Flash模型推理性能优化实践](../../docs/models/longcat_flash/longcat_flash_optimization.md)。
+ This sample shares its backbone with LongCat-Flash; for optimization techniques and performance benchmarks, see [LongCat-Flash Inference Performance Optimization Practice on Atlas A3 Training/Inference Clusters](../../docs/models/longcat_flash/longcat_flash_optimization.md).
 diff --git a/models/longcat_next/config/longcat_next_image_gen_single_npu_offload.yaml b/models/longcat_next/config/longcat_next_image_gen_single_npu_offload.yaml
 new file mode 100644
 index 0000000..59b9e89
@@ -813,11 +811,11 @@ index bed4a40..e442d33 100644
      if not Path(config.model_config.model_path).is_dir():
 -        raise FileNotFoundError(config.model_config.model_path)
 +        raise FileNotFoundError(
-+            f"权重目录不存在: {config.model_config.model_path}。"
-+            "请通过 Notebook 运行（自动复用已下载权重或远程下载），"
-+            "或将 YAML 中 model_config.model_path 改为本地权重目录"
-+            "（需包含 model.safetensors.index.json、assets/、image_decoder/ 与"
-+            " cosy24k_vocoder/，参见本样例 README 的模型权重说明）。")
++            f"Checkpoint directory does not exist: {config.model_config.model_path}. "
++            "Please run via the Notebook (automatically reuses downloaded weights or downloads remotely), "
++            "or set model_config.model_path in the YAML to a local checkpoint directory "
++            "(must contain model.safetensors.index.json, assets/, image_decoder/, and "
++            "cosy24k_vocoder/; see the model weights section in this sample's README).")
      requests = load_requests(resolve_path(options["request_file"]))
      # Check user-controlled generation settings before loading any weights.
 -    request_settings = [generation_options(config, request) for request in requests]
@@ -1456,7 +1454,7 @@ index 0000000..7465250
 +    {
 +      "id": "audio_to_text_math",
 +      "task": "audio_to_text",
-+      "prompt": "请仔细听这段音频，并逐字转写其中的内容。",
++      "prompt": "Please listen carefully to this audio clip and transcribe its contents verbatim.",
 +      "media": {
 +        "audio": "assets/math1.wav"
 +      },
@@ -1468,7 +1466,7 @@ index 0000000..7465250
 +    {
 +      "id": "speech_synthesis_intro",
 +      "task": "speech_synthesis",
-+      "prompt": "欢迎使用昇腾CANN平台。大模型推理优化是一个充满乐趣的过程，希望你能在这里有所收获。",
++      "prompt": "Welcome to the Ascend CANN platform. LLM inference optimization is a rewarding journey, and we hope you gain valuable insights here.",
 +      "media": {
 +        "reference_audio": "assets/system_audio.wav"
 +      },
@@ -1491,7 +1489,7 @@ index 0000000..f0f70d6
 +    {
 +      "id": "text_story",
 +      "task": "text",
-+      "prompt": "你是一个小说家。请续写下面的故事，不少于三段：\n深夜的图书馆里只剩下守夜人老陈。凌晨两点十七分，他照例巡视到三楼古籍区，却发现原本上锁的阅览室门虚掩着，里面透出一盏昏黄的灯。",
++      "prompt": "You are a novelist. Please continue the following story in at least three paragraphs:\nOnly Old Chen, the night watchman, remained in the late-night library. At 2:17 a.m., as he made his usual rounds to the third-floor rare books section, he noticed that the normally locked reading room door was ajar, with a dim yellow light glowing from within.",
 +      "generation": {
 +        "do_sample": true,
 +        "temperature": 0.7,

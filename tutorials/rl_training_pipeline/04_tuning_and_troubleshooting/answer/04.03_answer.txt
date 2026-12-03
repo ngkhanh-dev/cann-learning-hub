@@ -1,9 +1,9 @@
-1. 对。策略崩塌的典型表现：entropy 突然跌到 0、correct 归零、response_length 升高到 3232 并持续处于高位。模型输出退化为固定模式。
+1. True. Typical signs of policy collapse: entropy suddenly drops to 0, `correct` falls to zero, and `response_length` rises to 3232 and stays persistently high. Model outputs degenerate into fixed patterns.
 
-2. C。题目给出的日志中 correct、partial 和 length_bonus 均为 0，format=1.0，加权后 0.2*1.0=0.20，因此选择 C。只有总奖励而没有各项奖励时，不能直接确定得分来源；具体输出形式还需要结合 rollout 文本判断。
+2. C. In the log provided, `correct`, `partial`, and `length_bonus` are all 0 while `format=1.0`; after weighting, `0.2*1.0=0.20`, so C is correct. With only the total reward and no individual reward components, the reward source cannot be determined directly; the exact output form must also be verified from the rollout text.
 
-3. B。应先回退到验证指标较好的 checkpoint，保持其他参数不变，小幅调整 entropy_coeff 做短程对比。一次修改多项参数无法判断哪项有效。
+3. B. Roll back to a checkpoint with better validation metrics first, keep other parameters fixed, and slightly adjust `entropy_coeff` for a short comparison run. Changing multiple parameters at once makes it impossible to identify which change took effect.
 
-4. A、B、C、D。崩溃诊断需要联合检查 entropy、response_length、验证 correct、KL 和 grad_norm，并结合 rollout 文本与各项奖励定位输出退化模式，不能由单一指标推断根因。
+4. A, B, C, D. Collapse diagnosis requires jointly checking entropy, `response_length`, validation `correct`, KL, and `grad_norm`, along with rollout text and individual reward components to identify output degradation modes; root causes cannot be inferred from a single metric.
 
-5. A、B、D。训练监控最佳实践：前 25～30 步密切监控（A）、设置 checkpoint 频率（B）、同时看多个指标（D）。只看 reward（C）是错误做法，reward 可能因为格式奖励而不归零，掩盖崩塌。
+5. A, B, D. Best practices for training monitoring: monitor closely during the first 25–30 steps (A), configure checkpoint frequency (B), and monitor multiple metrics jointly (D). Monitoring only reward (C) is incorrect because reward may remain nonzero due to the format reward, masking collapse.

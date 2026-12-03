@@ -1,6 +1,6 @@
-07.03 参考答案
+07.03 Reference Answers
 
-1. ×。经典 Megatron-style TP 的账本不能直接当作当前 TorchTitan TP+SP 的实际通信账本。
-2. A。sequence parallel 下常见的是 Shard(sequence) 与 Replicate/Partial 之间的 all-gather 或 reduce-scatter 转换。
-3. √。TP degree 改变时，逻辑 all-reduce 张量形状可以不变，但理想交换比例会变化。
-4. ×。Async TP 的收益依赖 workload、shape、world size、硬件和软件条件，不是固定 8%。
+1. False. The communication ledger of classic Megatron-style TP cannot be treated directly as the actual communication ledger of current TorchTitan TP+SP.
+2. A. Under sequence parallel, layout transitions commonly involve all-gather or reduce-scatter between Shard(sequence) and Replicate/Partial.
+3. True. When the TP degree changes, the logical all-reduce tensor shape can remain unchanged, while the ideal per-rank exchange ratio changes.
+4. False. The benefit of Async TP depends on workload, shape, world size, hardware, and software conditions—it is not a fixed 8%.

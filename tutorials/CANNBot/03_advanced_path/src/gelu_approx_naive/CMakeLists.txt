@@ -6,11 +6,13 @@ cmake_minimum_required(VERSION 3.16)
 set(PKG_NAME op_gelu_approx)
 project(${PKG_NAME} VERSION 1.0.0)
 
-# CMake >= 3.31 默认向链接器传递 --dependency-file 参数
-# （CMAKE_LINK_DEPENDS_USE_LINKER=ON）。毕昇链接器（cce-ld）不支持该参数，
-# 链接 _C.so 时会报 "ignoring unkown argurment: --dependency-file=..." 而失败，
-# 这里显式关闭。该变量用于初始化 LINK_DEPENDS_USE_LINKER 目标属性，
-# 必须在所有 add_library()/add_executable() 之前设置；对 CMake < 3.31 无副作用。
+# CMake >= 3.31 passes --dependency-file to the linker by default
+# (CMAKE_LINK_DEPENDS_USE_LINKER=ON). The Bisheng linker (cce-ld) does not
+# support this flag and fails when linking _C.so with
+# "ignoring unkown argurment: --dependency-file=...". Explicitly disable it
+# here. This variable initializes the LINK_DEPENDS_USE_LINKER target property
+# and must be set before any add_library()/add_executable(); it has no side
+# effect on CMake < 3.31.
 set(CMAKE_LINK_DEPENDS_USE_LINKER FALSE)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -28,10 +30,10 @@ include(cmake/func.cmake)
 set(NPU_ARCH "ascend910b" CACHE STRING "NPU architecture")
 set_property(CACHE NPU_ARCH PROPERTY STRINGS "ascend910b" "ascend910_93" "ascend950")
 
-# Map NPU_ARCH to Bisheng --npu-arch flag (CANN 9.0.0 实测验证)
-# ascend910b / ascend910_93 → dav-2201 (910B 和 910_93 共享 AICore 微架构 c220，
-#   bisheng 的 --npu-arch 使用内部标识 dav-2201，而非架构族名 dav-c220)
-# ascend950                  → dav-3510 (950PR AICore 微架构 c310，内部标识 dav-3510)
+# Map NPU_ARCH to Bisheng --npu-arch flag (empirically verified on CANN 9.0.0)
+# ascend910b / ascend910_93 -> dav-2201 (910B and 910_93 share AICore microarchitecture c220;
+#   bisheng --npu-arch uses the internal identifier dav-2201 rather than the architecture family name dav-c220)
+# ascend950                  -> dav-3510 (950PR AICore microarchitecture c310, internal identifier dav-3510)
 unset(BISHENG_NPU_ARCH)
 if(NPU_ARCH STREQUAL "ascend910b" OR NPU_ARCH STREQUAL "ascend910_93")
     set(BISHENG_NPU_ARCH "dav-2201")
@@ -44,7 +46,7 @@ message(STATUS "NPU_ARCH: ${NPU_ARCH} -> Bisheng --npu-arch=${BISHENG_NPU_ARCH}"
 
 set(EXTENSION_MODULE_NAME "op_gelu_approx" CACHE STRING "Extension module name")
 
-# 输出目录
+# Output directory
 set(DIST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/dist)
 
 # include directories
@@ -81,13 +83,13 @@ set(COMPILE_OPTIONS
     -DEXTENSION_MODULE_NAME=${EXTENSION_MODULE_NAME}
 )
 
-# 初始化全局变量
+# Initialize global variables
 set(ALL_KERNEL_SRCS "" CACHE INTERNAL "All kernel source files")
 set(ALL_KERNEL_INCLUDE_DIRS "" CACHE INTERNAL "All kernel include directories")
 set(ALL_PLUGIN_SRCS "" CACHE INTERNAL "All plugin source files")
 set(ALL_PLUGIN_INCLUDE_DIRS "" CACHE INTERNAL "All plugin include directories")
 
-# 添加算子目录(自注册)
+# Add operator directory (self-registering)
 add_subdirectory(csrc)
 
 message(STATUS "Registered kernel sources: ${ALL_KERNEL_SRCS}")
@@ -95,7 +97,7 @@ message(STATUS "Registered kernel include dirs: ${ALL_KERNEL_INCLUDE_DIRS}")
 message(STATUS "Registered plugin sources: ${ALL_PLUGIN_SRCS}")
 message(STATUS "Registered plugin include dirs: ${ALL_PLUGIN_INCLUDE_DIRS}")
 
-# ========== Kernel编译(bisheng) ==========
+# ========== Kernel compilation (bisheng) ==========
 set(_SAVED_CMAKE_C_COMPILER ${CMAKE_C_COMPILER})
 set(_SAVED_CMAKE_CXX_COMPILER ${CMAKE_CXX_COMPILER})
 set(_SAVED_CMAKE_LINKER ${CMAKE_LINKER})
@@ -118,13 +120,13 @@ set(CMAKE_CXX_COMPILER ${_SAVED_CMAKE_CXX_COMPILER})
 set(CMAKE_LINKER ${_SAVED_CMAKE_LINKER})
 set(CMAKE_CXX_FLAGS ${_SAVED_CMAKE_CXX_FLAGS})
 
-# ========== Plugin编译(g++) ==========
+# ========== Plugin compilation (g++) ==========
 set(PLUGIN_TARGET all_plugins_obj)
 add_library(${PLUGIN_TARGET} OBJECT ${ALL_PLUGIN_SRCS})
 target_compile_options(${PLUGIN_TARGET} PRIVATE ${COMPILE_OPTIONS})
 target_include_directories(${PLUGIN_TARGET} PRIVATE ${ALL_PLUGIN_INCLUDE_DIRS} ${INCLUDE_DIRECTORIES})
 
-# ========== 创建共享库 ==========
+# ========== Create shared library ==========
 set(EXTENSION_CPP ${CMAKE_CURRENT_SOURCE_DIR}/csrc/extension.cpp)
 add_library(_C SHARED
     ${EXTENSION_CPP}

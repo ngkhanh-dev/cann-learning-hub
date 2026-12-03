@@ -62,7 +62,7 @@ class ABI3Wheel(bdist_wheel):
         python, abi, plat = super().get_tag()
         python = "cp38"
         abi = "abi3"
-        # plat 由父类自动检测，不硬编码
+        # plat is auto-detected by the parent class; do not hardcode
         return python, abi, plat
 
     def run(self):

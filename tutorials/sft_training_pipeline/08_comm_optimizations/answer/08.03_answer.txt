@@ -1,5 +1,5 @@
-08.03 参考答案
-（说明）本答案对应旧版本实验；当前版本 TND+CP 不可运行，本节仅作理论分析与量级参考，请勿执行采集脚本。
+08.03 Reference Answers
+(Note) These answers correspond to experiments from an earlier version; TND+CP is not runnable in the current version. This section is for theoretical analysis and order-of-magnitude reference only—do not execute the profiling capture scripts.
 
-1. A。no-CP 为 `dp_shard=2, cp=1`；CP2 为 `dp_shard=1, cp=2`。两条路线固定相同的模型、数据、`seq_len=16384` 和 global batch，只调整 CP degree 与相应的 data-parallel shard。
-2. √。本实验支持的结论是：在固定的 `S=16,384` workload 下，no-CP 不可运行而 CP2 可运行。CP 的收益是扩展长上下文容量；是否提升吞吐需要用独立的 profiler-off TPS 对照验证，不能由本实验推出。
+1. A. no-CP uses `dp_shard=2, cp=1`, whereas CP2 uses `dp_shard=1, cp=2`. Both tracks hold the model, dataset, `seq_len=16384`, and global batch size constant, varying only the CP degree and the corresponding data-parallel shard degree.
+2. √. The conclusion supported by this experiment is that under the fixed `S=16,384` workload, no-CP cannot run whereas CP2 can. The benefit of CP is extending long-context memory capacity; whether it improves throughput must be verified via an independent profiler-off TPS comparison and cannot be inferred from this experiment.

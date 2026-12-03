@@ -1,5 +1,5 @@
-1. A。`last_save_in_hf` 在最后一步导出 HF safetensors 权重布局；从基座模型目录补齐 `config.json`、`tokenizer.json`、`tokenizer_config.json` 等推理资产。
+1. A. `last_save_in_hf` exports the HuggingFace safetensors weight layout at the final step; inference assets such as `config.json`, `tokenizer.json`, and `tokenizer_config.json` are copied from the base model directory.
 
-2. A。当前日志记录裁剪前 total norm，因此它可以大于 `max_norm=1.0`；梯度裁剪随后限制实际更新。
+2. A. The current log records the pre-clipping total norm, so it can exceed `max_norm=1.0`; gradient clipping subsequently constrains the actual parameter update.
 
-3. A、B、C。loss 与 grad_norm 均为有限值、loss 的前后窗口整体下降或稳定，并且没有 `NaN`、`Inf` 或连续数量级增长，说明本次更新链路数值稳定且存在学习信号。
+3. A, B, C. Finite loss and `grad_norm` values, an overall downward or stabilized trend in loss between earlier and later windows, and the absence of `NaN`, `Inf`, or consecutive orders-of-magnitude growth indicate that the update pipeline is numerically stable and exhibits a learning signal.

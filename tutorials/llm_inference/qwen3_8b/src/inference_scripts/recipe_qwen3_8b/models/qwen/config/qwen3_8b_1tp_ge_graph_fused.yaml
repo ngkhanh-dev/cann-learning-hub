@@ -1,20 +1,20 @@
-# GE Graph + RMSNorm融合基线：用于和o_proj Prefetch 8/16 MiB做公平对比。
+# GE Graph + RMSNorm fusion baseline: used for fair comparison against o_proj prefetch (8/16 MiB).
 model_config:
   model_name: "qwen3_8b"
   model_path: "Qwen/Qwen3-8B"
   dtype: "bfloat16"
   exe_mode: "ge_graph"
-  # 正式性能对比关闭Profiler；需要分析时间线时再复制一份并改成True。
+  # Profiler is disabled for formal performance comparisons; duplicate this file and set to True when analyzing timelines.
   enable_profiler: False
   with_ckpt: True
   enable_cache_compile: False
   enable_static_kernel: False
   custom_params:
-    # 保留用户当前验证场景中的NPU RMSNorm与Add+RMSNorm融合。
+    # Retains NPU RMSNorm and Add+RMSNorm fusion from the current user validation scenario.
     enable_npu_rmsnorm: True
     enable_add_rmsnorm: True
     enable_prefetch: False
-    # 关闭Prefetch时prefetch_size不执行，仅记录本组实验的参考大小。
+    # prefetch_size is not executed when prefetch is disabled; recorded only as the reference size for this experiment group.
     prefetch_size: 33554432
 
 data_config:

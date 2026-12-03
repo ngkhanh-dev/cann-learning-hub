@@ -1,29 +1,29 @@
-1. √
-解析：先标 A 的 G；目标词剩余一个 L，猜词中的第一个 L 标为 Y，第二个 L 标为 X；E 标为 Y，Y 标为 X。
+1. True
+Explanation: First mark `A` as G; the target word has one remaining `L`, so the first `L` in the guess is marked Y and the second `L` is marked X; `E` is marked Y and `Y` is marked X.
 
-2. √
-解析：标准 Wordle 每局最多提供 6 次猜词机会。
+2. True
+Explanation: Standard Wordle provides at most 6 guesses per game.
 
 3. A
-解析：重复字母按目标词中的剩余数量匹配。唯一可匹配的 L 已分配给前一个 L，因此第二个 L 为 X。
+Explanation: Repeated letters are matched against the remaining count in the target word. The only matchable `L` is already assigned to the previous `L`, so the second `L` is marked X.
 
 4. B
-解析：当前 verifier 的 XML parser 读取 `<guess>` 字段，`correct_answer` 将解析结果与带方括号的 `[plane]` 精确比较。
+Explanation: The current verifier's XML parser reads the `<guess>` field, and `correct_answer` performs an exact comparison between the parsed result and `[plane]` (including square brackets).
 
 5. A
-解析：当前 `_process_wordle_sample` 按顺序拼接 `prompt` 和 `completion`，形成送入 chat template 的训练消息。
+Explanation: The current `_process_wordle_sample` concatenates `prompt` and `completion` in order to form the training messages passed into the chat template.
 
 6. A
-解析：自回归 next-token 训练用前一个位置预测后一个 token，因此输入去掉末 token，标签去掉首 token。
+Explanation: Autoregressive next-token training uses each position to predict the next token, so the input drops the last token and the labels drop the first token.
 
 7. A
-解析：`-100` 让相应目标位置不计入 CE；system/user token 仍保留在输入上下文中并影响 assistant token 的预测。
+Explanation: `-100` excludes the corresponding target positions from CE loss; `system`/`user` tokens remain in the input context and still influence the prediction of assistant tokens.
 
 8. A
-解析：`format_reward` 衡量评分器定义的 `<guess>` XML 格式要求；猜中结果由 `correct_answer` 等指标分别记录。
+Explanation: `format_reward` measures the `<guess>` XML format requirements defined by the scorer; guessing accuracy is recorded separately by metrics such as `correct_answer`.
 
 9. B
-解析：`correct_answer` 记录 parser 提取的猜词内容与目标答案是否精确匹配。
+Explanation: `correct_answer` records whether the guess extracted by the parser matches the target answer exactly.
 
-10. A、B
-解析：SFT 拟合训练标签，可以学习输出协议和轨迹中的反馈条件行为。策略表现和规则遵守由独立评测衡量。
+10. A, B
+Explanation: SFT fits the training labels and can learn the output protocol and feedback-conditioned behaviors from the trajectories. Policy performance and rule compliance are measured by independent evaluations.

@@ -1,4 +1,4 @@
-# GE Graph + RMSNorm融合 + 同层o_proj权重预取16 MiB。
+# GE Graph + RMSNorm fusion + intra-layer o_proj weight prefetch (16 MiB).
 model_config:
   model_name: "qwen3_8b"
   model_path: "Qwen/Qwen3-8B"
@@ -12,8 +12,8 @@ model_config:
     enable_npu_rmsnorm: True
     enable_add_rmsnorm: True
     enable_prefetch: True
-    # 在Fused Attention之前预取紧随其后的同层o_proj权重。
-    prefetch_size: 16777216  # 16 MiB，约占完整32 MiB BF16 o_proj的50%。
+    # Prefetch the immediately following intra-layer o_proj weights before Fused Attention.
+    prefetch_size: 16777216  # 16 MiB, approx. 50% of the full 32 MiB BF16 o_proj weight.
 
 data_config:
   dataset: "default"

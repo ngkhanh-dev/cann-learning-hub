@@ -1,6 +1,6 @@
-06.01 参考答案
+06.01 Reference Answers
 
-1. ×。第 6 章不只是换一个 Attention kernel，数据如何表达边界同样决定正确性。
-2. A。先看 packing 和 positions，再看边界 metadata、Attention 语义、kernel/trace，最后看端到端指标。
-3. ×。相同容器位置数不代表原始样本数和 supervised token 数相同。
-4. A、B、C。CPU 或离线环境可以做契约检查和理论 pair 计算，真实 kernel 与训练 step 时间需要 NPU。
+1. False. Chapter 6 is not merely about swapping in a different Attention kernel; how the data expresses boundaries equally determines correctness.
+2. A. First inspect packing and positions, then boundary metadata, Attention semantics, and kernel/trace, and finally examine end-to-end metrics.
+3. False. Having the same number of container slots does not mean the number of raw samples and supervised tokens is the same.
+4. A, B, C. Contract checks and theoretical pair calculations can be done on CPU or in an offline environment, while real kernel execution and training step times require an NPU.

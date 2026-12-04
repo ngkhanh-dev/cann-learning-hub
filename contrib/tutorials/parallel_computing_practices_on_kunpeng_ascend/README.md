@@ -1,190 +1,190 @@
-[![并行计算：基于鲲鹏与昇腾的实践](./images/readme_cover.png)](https://e.huawei.com/cn/talent/ict-academy/#/ict-courses-detail?courseId=Nyj5J_JYIT2qMx-6Q88ToU0iJPw)
+[![Parallel Computing in Practice on Kunpeng and Ascend](./images/readme_cover.png)](https://e.huawei.com/cn/talent/ict-academy/#/ict-courses-detail?courseId=Nyj5J_JYIT2qMx-6Q88ToU0iJPw)
 
 ---
 
-# 并行计算：基于鲲鹏与昇腾的实践
+# Parallel Computing in Practice on Kunpeng and Ascend
 
-## 课程简介
+## Course Overview
 
-本课程是紧跟"通算与智算融合"产业发展趋势的新工科专业课程，以鲲鹏（Kunpeng）通用算力与昇腾（Ascend）智算算力为软硬件底座，按照"单核 → 多核 → 异构"的算力演进主线组织内容：从并行软硬件架构与存储层次出发，依次学习 ARM NEON SIMD 向量化编程、Pthreads 多线程编程、OpenMP 共享内存编程，再进入 Ascend C 自定义算子开发与 AscendCL 异构应用开发，最终完成一个真实检测模型的端到端部署与调优。
+This engineering course uses Kunpeng CPUs and Ascend AI accelerators to teach parallel computing from single-core execution through multicore and heterogeneous systems. It starts with parallel hardware and software architecture and the memory hierarchy, then covers ARM NEON SIMD, Pthreads multithreading, OpenMP shared-memory programming, custom Ascend C operators, and heterogeneous application development with AscendCL. The final lab deploys and tunes an object detection model end to end.
 
-课程总计 48 学时（理论 26 学时、实验 22 学时）。本仓库提供其中的实验部分，覆盖第二章至第七章，共 **41 个 Jupyter Notebook 实验**，参考时长约 24～32 小时。每个实验均按"基准版本 → 单点改动 → 实测对比 → 归因分析"的受控对照方式设计：先验证正确性，再讨论性能，把每一次性能变化都归因到具体的硬件机制或代码改动上。
+The full course is 48 hours, with 26 hours of theory and 22 hours of labs. This repository provides the lab component for Chapters 2–7, comprising **41 Jupyter notebooks** with an estimated completion time of 24–32 hours. Each experiment starts with a baseline, changes one factor, compares measurements, and analyzes the cause of the difference. Verify correctness first, then connect performance changes to a specific hardware mechanism or code change.
 
-## 适合人群与前置要求
+## Intended Audience and Prerequisites
 
-面向计算机科学与技术、人工智能、软件工程等相关专业大二以上学生，以及对并行计算与异构计算感兴趣的开发人员。
+The course is for second-year and later students in computer science, AI, software engineering, and related fields, and for developers interested in parallel or heterogeneous computing.
 
-要求具备 C/C++ 程序设计基础，了解计算机组成原理与操作系统的基本概念，熟悉基本的程序调试方法。不要求预先掌握 SIMD、多线程或昇腾开发经验。建议按下表顺序学习，各章的具体前置要求见对应章节 README。
+You should know basic C or C++, computer organization, operating systems, and program debugging. The course introduces SIMD, multithreading, and Ascend development as needed. Follow the chapter order below and consult each chapter README for specific requirements.
 
-## 学习目标
+## Learning Objectives
 
-完成课程后，学习者能够：
+After completing the course, you will be able to:
 
-- 运用 Roofline 模型与性能度量指标定量分析程序的性能瓶颈，并实测存储层次的各项参数；
-- 使用 NEON intrinsic 完成向量化改写，综合运用寄存器分块、Cache 分块与内存打包优化单核性能；
-- 使用 Pthreads 完成任务分解、线程同步与线程池设计，并诊断数据竞争、死锁与伪共享等并发缺陷；
-- 使用 OpenMP 完成循环并行、归约、负载均衡调度与任务并行，识别并消除循环携带依赖；
-- 使用 Ascend C 完成矢量类、规约类、融合类与矩阵类自定义算子的开发与调优；
-- 使用 AscendCL 完成资源管理、内存传输、多流流水与设备侧性能度量；
-- 使用 ATC 与 AscendCL 完成深度学习模型从权重导出到端侧推理的全链路部署与性能剖析。
+- Use the Roofline model and performance metrics to quantify bottlenecks and measure characteristics of the memory hierarchy.
+- Vectorize with NEON intrinsics and use register blocking, cache blocking, and memory packing to optimize single-core performance.
+- Use Pthreads for task decomposition, synchronization, and thread pools. Diagnose data races, deadlocks, and false sharing.
+- Parallelize loops and tasks with OpenMP, implement reductions, balance work through scheduling, and eliminate loop-carried dependencies.
+- Develop and tune custom vector, reduction, fused, and matrix operators with Ascend C.
+- Use AscendCL to manage resources, transfer data, pipeline work across streams, and measure device-side performance.
+- Use ATC and AscendCL to deploy and profile a deep learning model from weight export through edge inference.
 
-## 课程支持的硬件产品
+## Supported Hardware and Software
 
-| 项目             | 要求                                                       |
+| Component | Requirement |
 | -------------- | -------------------------------------------------------- |
-| CPU 侧实验（第二～五章） | 鲲鹏等 AArch64 多核处理器；需支持 NEON，需真实硬件                         |
-| NPU 侧实验（第六～七章） | Atlas A2 / A3 训练推理系列产品                                   |
-| CANN 版本        | 9.0.0 及以上                                                |
-| 编译器            | CPU 侧：GCC（需 OpenMP 支持）；Ascend C：`bisheng`；AscendCL：`g++` |
+| CPU labs (Chapters 2–5) | Physical multicore AArch64 hardware with NEON support, such as Kunpeng |
+| NPU labs (Chapters 6–7) | Atlas A2 or A3 training and inference products |
+| CANN version | 9.0.0 or later |
+| Compilers | CPU: GCC with OpenMP support. Ascend C: `bisheng`. AscendCL: `g++`. |
 | Python         | 3.11                                                     |
 
-## 已验证的在线体验环境
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+## Verified Online Lab Environments
+| Lab environment | Image template / Version | Python kernel | Notes |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | 各 Notebook 表格中的"在线体验"链接可直接打开运行 |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11.4 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| cann-learning-hub online notebooks | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.15 | Open the notebooks from the links in the chapter tables. |
+| CANNLab cloud development environment | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.4 | Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)，选择对应CANN版本文档。
-## 课程章节目录
+> **Local use**. Install CANN using the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html) for your version.
+## Course Outline
 
-### 第二章：并行软硬件架构
+### Chapter 2. Parallel Hardware and Software Architecture
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 02.01 综合实训 · 存储层次实测与访存优化 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/02_arch/02.01_arch_perf.ipynb) | ✅ 已发布 |
+| 02.01 Lab Project: Measuring the Memory Hierarchy and Optimizing Memory Access | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/02_arch/02.01_arch_perf.ipynb) | ✅ Published |
 
-### 第三章：ARM NEON SIMD 编程
+### Chapter 3. ARM NEON SIMD Programming
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 03.01 AXPY 向量数乘累加 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.01_axpy.ipynb) | ✅ 已发布 |
-| 03.02 矩阵-向量乘 GEMV | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.02_gemv.ipynb) | ✅ 已发布 |
-| 03.03 RGB → BGR 通道重排 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.03_rgb2bgr.ipynb) | ✅ 已发布 |
-| 03.04 白平衡 Gray World | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.04_whitebalance.ipynb) | ✅ 已发布 |
-| 03.05 RGB → Gray 灰度转换 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.05_rgb2gray.ipynb) | ✅ 已发布 |
-| 03.06 YUV420 → RGB 综合案例 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.06_yuv2rgb.ipynb) | ✅ 已发布 |
-| 03.07 综合实训 · 通用矩阵乘法 GEMM | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.07_gemm.ipynb) | ✅ 已发布 |
+| 03.01 AXPY: Scaled Vector Addition | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.01_axpy.ipynb) | ✅ Published |
+| 03.02 GEMV: Matrix–Vector Multiplication | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.02_gemv.ipynb) | ✅ Published |
+| 03.03 RGB-to-BGR Channel Reordering | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.03_rgb2bgr.ipynb) | ✅ Published |
+| 03.04 Gray World White Balance | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.04_whitebalance.ipynb) | ✅ Published |
+| 03.05 RGB-to-Grayscale Conversion | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.05_rgb2gray.ipynb) | ✅ Published |
+| 03.06 YUV420-to-RGB Conversion | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.06_yuv2rgb.ipynb) | ✅ Published |
+| 03.07 Lab Project: General Matrix Multiplication (GEMM) | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/03_simd/03.07_gemm.ipynb) | ✅ Published |
 
-### 第四章：Pthreads 多线程编程
+### Chapter 4. Pthreads Multithreading
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 04.01 Hello World：Fork-Join 与非确定性 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.01_helloworld.ipynb) | ✅ 已发布 |
-| 04.02 矩阵向量乘法：数据分解与线程传参 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.02_gemv.ipynb) | ✅ 已发布 |
-| 04.03 π 估算：数据竞争与锁粒度 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.03_pi.ipynb) | ✅ 已发布 |
-| 04.04 哲学家就餐：死锁、活锁与资源分级 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.04_philosophers.ipynb) | ✅ 已发布 |
-| 04.05 消息传递：四种同步策略的递进 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.05_sendmsg.ipynb) | ✅ 已发布 |
-| 04.06 生产者-消费者：有界缓冲区的四种实现 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.06_prodcons.ipynb) | ✅ 已发布 |
-| 04.07 向量归一化与屏障 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.07_normalize.ipynb) | ✅ 已发布 |
-| 04.08 并发链表：读多写少场景的锁策略 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.08_linkedlist.ipynb) | ✅ 已发布 |
-| 04.09 伪共享：当正确的程序依然很慢 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.09_falsesharing.ipynb) | ✅ 已发布 |
-| 04.10 综合实训 · 基于 Pthreads 的线程池及其应用 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.10_threadpool.ipynb) | ✅ 已发布 |
+| 04.01 Hello World: Fork–Join and Nondeterminism | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.01_helloworld.ipynb) | ✅ Published |
+| 04.02 Matrix–Vector Multiplication: Data Decomposition and Thread Arguments | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.02_gemv.ipynb) | ✅ Published |
+| 04.03 Estimating π: Data Races and Lock Granularity | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.03_pi.ipynb) | ✅ Published |
+| 04.04 Dining Philosophers: Deadlock, Livelock, and Resource Ordering | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.04_philosophers.ipynb) | ✅ Published |
+| 04.05 Message Passing: Four Synchronization Strategies | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.05_sendmsg.ipynb) | ✅ Published |
+| 04.06 Producer–Consumer: Four Bounded Buffer Implementations | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.06_prodcons.ipynb) | ✅ Published |
+| 04.07 Vector Normalization and Barriers | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.07_normalize.ipynb) | ✅ Published |
+| 04.08 Concurrent Linked Lists: Locking for Read-Heavy Workloads | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.08_linkedlist.ipynb) | ✅ Published |
+| 04.09 False Sharing in Correct Multithreaded Programs | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.09_falsesharing.ipynb) | ✅ Published |
+| 04.10 Lab Project: A Pthreads Thread Pool and Its Applications | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/04_pthread/04.10_threadpool.ipynb) | ✅ Published |
 
-### 第五章：OpenMP 共享内存编程
+### Chapter 5. OpenMP Shared-Memory Programming
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 05.01 Hello World 与 Fork-Join 模型 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.01_hello.ipynb) | ✅ 已发布 |
-| 05.02 梯形积分法 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.02_trapezoid.ipynb) | ✅ 已发布 |
-| 05.03 Fibonacci 与 Leibniz 级数 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.03_dependency.ipynb) | ✅ 已发布 |
-| 05.04 三角形负载：循环调度与负载均衡 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.04_schedule.ipynb) | ✅ 已发布 |
-| 05.05 奇偶换位排序 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.05_oddeven_sort.ipynb) | ✅ 已发布 |
-| 05.06 直方图统计 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.06_histogram.ipynb) | ✅ 已发布 |
-| 05.07 矩阵向量乘法：嵌套循环并行与 SIMD 协同 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.07_gemv_simd.ipynb) | ✅ 已发布 |
-| 05.08 递归归并排序：task 构造与任务并行 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.08_task_mergesort.ipynb) | ✅ 已发布 |
-| 05.09 综合实训 · OpenMP × NEON 协同优化矩阵乘法 GEMM | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.09_omp_gemm.ipynb) | ✅ 已发布 |
+| 05.01 Hello World and the Fork–Join Model | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.01_hello.ipynb) | ✅ Published |
+| 05.02 Trapezoidal Integration | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.02_trapezoid.ipynb) | ✅ Published |
+| 05.03 Fibonacci Numbers and the Leibniz Series | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.03_dependency.ipynb) | ✅ Published |
+| 05.04 Triangular Workloads: Loop Scheduling and Load Balancing | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.04_schedule.ipynb) | ✅ Published |
+| 05.05 Odd–Even Transposition Sort | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.05_oddeven_sort.ipynb) | ✅ Published |
+| 05.06 Histogram Computation | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.06_histogram.ipynb) | ✅ Published |
+| 05.07 Matrix–Vector Multiplication with Nested Loop Parallelism and SIMD | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.07_gemv_simd.ipynb) | ✅ Published |
+| 05.08 Recursive Merge Sort with OpenMP Tasks | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.08_task_mergesort.ipynb) | ✅ Published |
+| 05.09 Lab Project: Optimizing GEMM with OpenMP and NEON | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/05_openmp/05.09_omp_gemm.ipynb) | ✅ Published |
 
-### 第六章：Ascend C 算子开发
+### Chapter 6. Ascend C Operator Development
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | --- | --- | --- |
-| 06.01 Ascend C HelloWorld | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.01_hello_world.ipynb) | ✅ 已发布 |
-| 06.02 向量加法 Add | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.02_vector_add.ipynb) | ✅ 已发布 |
-| 06.03 规约算子 ReduceSum | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.03_reduce_sum.ipynb) | ✅ 已发布 |
-| 06.04 激活函数 Sigmoid | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.04_sigmoid.ipynb) | ✅ 已发布 |
-| 06.05 融合算子 | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.05_fusion.ipynb) | ✅ 已发布 |
-| 06.06 矩阵乘法 MatMul | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.06_matmul.ipynb) | ✅ 已发布 |
-| 06.07 Softmax | [在线体验](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.07_softmax.ipynb) | ✅ 已发布 |
+| 06.01 Ascend C Hello World | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.01_hello_world.ipynb) | ✅ Published |
+| 06.02 Add: Vector Addition | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.02_vector_add.ipynb) | ✅ Published |
+| 06.03 ReduceSum: Reduction Operator | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.03_reduce_sum.ipynb) | ✅ Published |
+| 06.04 Sigmoid Activation | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.04_sigmoid.ipynb) | ✅ Published |
+| 06.05 Fused Operators | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.05_fusion.ipynb) | ✅ Published |
+| 06.06 MatMul: Matrix Multiplication | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.06_matmul.ipynb) | ✅ Published |
+| 06.07 Softmax | [Open online](https://ai.gitcode.com/user/username/notebookcann?repoUrl=https://gitcode.com/cann/cann-learning-hub.git&ttl=120&diskSize=40Gi&path=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend&scanFilePath=contrib/tutorials/parallel_computing_practices_on_kunpeng_ascend/06_ascendc/06.07_softmax.ipynb) | ✅ Published |
 
-### 第七章：AscendCL 应用开发
+### Chapter 7. AscendCL Application Development
 
 <table>
   <thead>
     <tr>
       <th>Notebook</th>
-      <th>状态</th>
-      <th>在线体验</th>
+      <th>Status</th>
+      <th>Online Lab</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>07.01 应用框架与运行时资源</td>
-      <td>✅ 已发布</td>
+      <td>07.01 Application Framework and Runtime Resources</td>
+      <td>✅ Published</td>
       <td rowspan="7">
-        在CANNLab中运行（
+        Run in CANNLab (
         <a href="https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md">
-          CANNLab运行教程指导书
+          CANNLab setup guide
         </a>
         ）
       </td>
     </tr>
     <tr>
-      <td>07.02 Host 与 Device 的内存和数据传输</td>
-      <td>✅ 已发布</td>
+      <td>07.02 Host and Device Memory and Data Transfers</td>
+      <td>✅ Published</td>
     </tr>
     <tr>
-      <td>07.03 Stream 与任务级并行</td>
-      <td>✅ 已发布</td>
+      <td>07.03 Streams and Task-Level Parallelism</td>
+      <td>✅ Published</td>
     </tr>
     <tr>
-      <td>07.04 同步管理与性能度量</td>
-      <td>✅ 已发布</td>
+      <td>07.04 Synchronization and Performance Measurement</td>
+      <td>✅ Published</td>
     </tr>
     <tr>
-      <td>07.05 单算子调用：aclnn 两段式接口</td>
-      <td>✅ 已发布</td>
+      <td>07.05 Single-Operator Calls with the Two-Phase aclnn API</td>
+      <td>✅ Published</td>
     </tr>
     <tr>
-      <td>07.06 模型推理：从 ATC 到 aclmdl</td>
-      <td>✅ 已发布</td>
+      <td>07.06 Model Inference from ATC to aclmdl</td>
+      <td>✅ Published</td>
     </tr>
     <tr>
-      <td>07.07 综合实训：检测算法推理部署</td>
-      <td>✅ 已发布</td>
+      <td>07.07 Lab Project: Deploying Object Detection Inference</td>
+      <td>✅ Published</td>
     </tr>
   </tbody>
 </table>
 
-> 第一章"并行计算概论"为纯理论章节（并行的概念与层次、Amdahl 与 Gustafson 定律、Roofline 模型、PCAM 方法论），不设配套实验，故本仓库不含 `01_` 目录。
+> Chapter 1, Introduction to Parallel Computing, covers concepts and levels of parallelism, Amdahl's and Gustafson's laws, the Roofline model, and the PCAM methodology. It is theory-only, so the lab repository starts at `02_`.
 
-每章的最后一个 Notebook 为该章的**综合实训**，把本章的单项技术组装为一个完整任务：第二章的存储层次实测、第三章的 GEMM 分步优化、第四章的线程池、第五章的 OpenMP × NEON 协同 GEMM、第六章的 Softmax、第七章的检测模型端到端部署。
+Each chapter ends with a **lab project** that combines its techniques: memory hierarchy measurements in Chapter 2, stepwise GEMM optimization in Chapter 3, a thread pool in Chapter 4, GEMM with OpenMP and NEON in Chapter 5, Softmax in Chapter 6, and end-to-end object detection deployment in Chapter 7.
 
-## 目录结构说明
+## Directory Structure
 
 ```
 parallel_computing_practices_on_kunpeng_ascend/
-├── README.md                 # 本文件：课程总览
-├── 02_arch/                  # 第二章 并行软硬件架构
+├── README.md                 # Course overview
+├── 02_arch/                  # Chapter 2: Parallel hardware and software architecture
 │   ├── README.md
 │   ├── 02.01_arch_perf.ipynb
-│   └── answer/               # 扩展任务参考实现
-├── 03_simd/                  # 第三章 ARM NEON SIMD 编程
-├── 04_pthread/               # 第四章 Pthreads 多线程编程
-├── 05_openmp/                # 第五章 OpenMP 共享内存编程
-├── 06_ascendc/               # 第六章 Ascend C 算子开发
-└── 07_ascendcl/              # 第七章 AscendCL 应用开发
+│   └── answer/               # Reference implementations for extension exercises
+├── 03_simd/                  # Chapter 3: ARM NEON SIMD programming
+├── 04_pthread/               # Chapter 4: Pthreads multithreading
+├── 05_openmp/                # Chapter 5: OpenMP shared-memory programming
+├── 06_ascendc/               # Chapter 6: Ascend C operator development
+└── 07_ascendcl/              # Chapter 7: AscendCL application development
 ```
 
-- 实验源码以 `%%writefile` 的方式内嵌在各 Notebook 中，随讲随写，无需另行准备工程目录。
-- `answer/` 目录存放**扩展任务**的参考实现，正文中的动手练习建议先独立完成后再对照。
+- The notebooks contain the lab source code in `%%writefile` cells that generate project files as you work.
+- The `answer/` directories provide reference implementations for **extension exercises**. Attempt the main exercises independently before checking solutions.
 
-## 学习建议
+## Study Guidelines
 
-1. **按章顺序学习**。第三～五章共享同一条性能优化主线（GEMM），第五章的综合实训直接建立在第三章 NEON 实现之上；第六、七章的实验依次建立在前一实验的编译与运行流程之上。
-2. **在真机上运行**。本课程的绝大多数结论来自实测数据，模拟器环境下缓存层次、多核并行与 NPU 行为均不成立。
-3. **先正确、后性能**。每个实验都带有正确性校验，请在校验通过后再解读性能数据。
-4. **关注趋势而非绝对值**。参考耗时会随硬件型号、编译器版本与系统负载变化，学习时应关注版本之间的相对变化及其成因。
+1. **Follow the chapter order**. Chapters 3–5 use GEMM as a running optimization example. The Chapter 5 project builds on the NEON implementation from Chapter 3. In Chapters 6 and 7, each lab builds on the compilation and execution workflow of the preceding lab.
+2. **Use physical hardware**. Most conclusions depend on measured cache, multicore, and NPU behavior, which simulators may fail to reproduce.
+3. **Verify correctness before assessing performance**. Pass the correctness checks in each lab before interpreting the benchmarks.
+4. **Compare trends across versions**. Execution times vary with the hardware, compiler version, and system load. Study the relative changes and what caused them.
 
-## 作者团队
+## Course Author
 
-孔畅（深圳职业技术大学 人工智能学院）
+Chang Kong (School of Artificial Intelligence, Shenzhen Polytechnic University)

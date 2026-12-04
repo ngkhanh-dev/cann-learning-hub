@@ -1,163 +1,163 @@
-# 计算机组成原理与体系结构
+# Computer Organization and Architecture
 
-## 课程简介
+## Course Overview
 
-“计算机组成原理与体系结构”是计算机类专业一门理论性、工程性、技术性和实践性都很强的核心专业基础课程，在计算机学科系列课程中处于承上启下的作用。课程以计算机内部总体结构为主线，涵盖数据表示表示、运算器、控制器、存储器、输入/输出系统等主要内容。详细讨论计算机组织结构、各主要功能部件的工作原理、设计与实现方法。课程着力加深学生对计算机软、硬件系统的整体化理解，建立硬件/软件协同、通用计算与智能计算相融合的计算机系统思维与设计能力。
+Computer Organization and Architecture is a core course that connects theory, engineering, and practical implementation across the computing curriculum. It examines how a computer is organized, including data representation, arithmetic and logic units, control units, memory, and input/output systems. Students study how individual components operate and how they are designed and implemented. The course develops a system-level understanding of hardware–software co-design and the integration of general-purpose and AI computing.
 
-## 核心技能
+## Core Skills
 
-- 建立软硬协同的系统观，并能识别计算机功能部件和计算机系统设计环节的软硬协同因素；
-- 建立通用计算与智能计算融合的异构计算系统观，能够基于典型异构计算硬件平台，合理分配计算任务，完成指定的异构协同计算任务；
-- 能对CPU性能、高速缓冲存储器、虚拟存储器、异构计算机系统等进行性能建模分析和评价；
-- 能根据任务要求进行硬件功能部件及CPU软硬协同设计。包括设计满足特定功能要求的运算器、控制器、存储器等硬件功能件及CPU，具备硬件系统的开发能力。
+- Identify hardware–software co-design considerations in computer components and system design.
+- Allocate work across general-purpose and AI processors to complete heterogeneous computing tasks on representative hardware.
+- Model, analyze, and evaluate the performance of CPUs, cache memory, virtual memory, and heterogeneous systems.
+- Design ALUs, control units, memory components, and CPUs to meet functional requirements using hardware–software co-design.
 
-## 适用对象
+## Intended Audience
 
-可适配计算机类专业计算机组成原理课程使用
+This material can be used in a computer organization course for computing majors.
 
-## 整体学习目标
+## Learning Objective
 
-以“通算-智算融合”为导向，重构系统性知识体系，通过深度整合从CPU、NPU到异构系统软件栈的全栈知识，并引入华为昇腾芯片指令集、任务调度等真实案例，帮助学生建立软硬件协同、通算智算一体的全局系统观。
+The course connects CPUs and NPUs with the heterogeneous software stack. Case studies on Huawei Ascend instruction sets and task scheduling help students understand how hardware and software work together across general-purpose and AI computing workloads.
 
-## 课程实验环境
+## Lab Environments
 
-课程支持**在线体验环境**和**离线实验环境**二种模式。
+The course supports an **online lab environment** and an **offline hardware environment**.
 
-### 在线体验环境（CANNLab）
+### Online Lab Environment (CANNLab)
 
-**软硬件配套说明**
+**Hardware and software requirements**
 
-| 项目 | 要求 |
+| Component | Requirement |
 | --- | --- |
-| 支持硬件 | Atlas A2 训练/推理系列产品 |
-| CANN 版本 | 8.5.2 及以上 |
+| Supported hardware | Atlas A2 training and inference products |
+| CANN version | 8.5.2 or later |
 | Python | 3.11 |
 
-**具体在线体验环境说明**
+**Online environment configuration**
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Lab environment | Image template / Version | Python kernel | Notes |
 | --- | --- | --- | --- |
-| CANNLab 云开发环境 | cann_8.5.2_py3.11-A2-arm | Python 3.11 | 参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) 创建 CANNLab 环境运行 notebook |
+| CANNLab cloud development environment | `cann_8.5.2_py3.11-A2-arm` | Python 3.11 | Use the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** Notebook 用于阅读教程和章节练习；涉及 ATC 编译、ACL/GeSession 执行的动手实践需在配备 Ascend NPU 的服务器或昇腾云环境上运行（「基础概念入门」章节除外，无需 NPU）。
+> **Running the labs**. Use the notebooks for reading and chapter exercises. Hands-on ATC compilation and ACL or GeSession execution require a server with an Ascend NPU or an Ascend cloud environment. The introductory concepts chapter can run without an NPU.
 
-### 离线实验环境（香橙派AIpro 开发板）
+### Offline Lab Environment (OrangePi AIPro Development Board)
 
-**硬件环境：**
+**Hardware configuration**
 
-| 组件 | 配置说明 |
+| Component | Specification |
 |------|----------|
-| 主控开发板 | 香橙派AIpro（8T），华为昇腾AI处理器（4核64位CPU + AI处理器）|
-| 存储 | 板载32MB SPI Flash，Micro SD卡槽，≥ 32GB SD卡 |
-| 内存 | 8GB / 16GB LPDDR4X |
-| 系统镜像 | openEuler 22.03 或 Ubuntu 22.04（开发板出厂预装）|
-| 网络连接 | 以太网或Wi-Fi，确保开发板可访问互联网 |
-| PC主机 | x86_64架构，用于SSH远程连接开发板 |
+| Development board | OrangePi AIPro (8 TOPS) with a Huawei Ascend AI processor (64-bit, four-core CPU and AI accelerator) |
+| Storage | 32 MB onboard SPI flash, microSD slot, and an SD card of at least 32 GB |
+| Memory | 8 GB or 16 GB LPDDR4X |
+| System image | openEuler 22.03 or Ubuntu 22.04 (factory installed) |
+| Network connectivity | Ethernet or Wi-Fi with internet access from the board |
+| Host PC | x86_64 computer for remote access to the board over SSH |
 
-**软件环境：**
+**Software configuration**
 
-| 软件组件 | 版本/说明 |
+| Software component | Version or description |
 |----------|-----------|
-| 操作系统 | Ubuntu 22.04 或 openEuler 22.03（开发板端）|
-| CANN Toolkit | 昇腾CANN社区版 8.0.RC1 或更高版本 |
-| ATC工具 | CANN Toolkit内置的模型转换工具 |
-| AscendCL（ACL） | CANN运行时API库，提供Python（pyACL）和C++接口 |
-| 深度学习框架 | ONNX Runtime / PyTorch ≥ 1.10（用于模型导出）|
-| 编程语言 | Python 3.8+ |
+| Operating system | Ubuntu 22.04 or openEuler 22.03 on the board |
+| CANN Toolkit | Ascend CANN Community Edition 8.0.RC1 or later |
+| ATC | Model conversion tool bundled with CANN Toolkit |
+| AscendCL (ACL) | CANN runtime API library with Python (pyACL) and C++ interfaces |
+| Deep learning frameworks | ONNX Runtime or PyTorch ≥ 1.10 for model export |
+| Programming language | Python 3.8 or later |
 
-> **注意：** 如需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)
+> **Installing CANN**. See the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html) if you need to install it manually.
 
-**硬件组装步骤：**
-1. 将SD卡插入开发板卡槽（SD卡的准备请参看“OrangePi_AI_Pro_昇腾_用户手册”）。
-2. 使用USB Type-C连接线为开发板提供电源（5V/4A快充适配器或电源）。
-3. 通过Mini HDMI-HDMI转接线连接显示器；若使用远程控制，可省略此步骤，直接通过SSH连接。
-4. 连接键盘和鼠标（USB或蓝牙）；有线键鼠插入USB接口，蓝牙外设需在系统桌面环境下完成配对。
-5. 通过网络接口连接网线或以图形界面配置Wi-Fi联网；建议优先使用有线网络以确保下载稳定。
-6. 开启电源，等待系统启动；Ubuntu桌面版本会自动进入桌面环境，openEuler可能进入命令行界面；通过IP地址建立SSH远程连接。
+**Hardware setup**
+1. Insert the SD card into the board's card slot. For preparation instructions, see the OrangePi AIPro Ascend user manual.
+2. Connect a USB Type-C cable to power the board from a 5 V/4 A adapter or power supply.
+3. Connect a monitor using a Mini HDMI-to-HDMI cable, or connect remotely over SSH.
+4. Connect a keyboard and mouse. Wired peripherals use USB ports, while Bluetooth peripherals require pairing in the desktop environment.
+5. Connect an Ethernet cable or configure Wi-Fi in the graphical interface. A wired network is recommended for reliable downloads.
+6. Power on the board and wait for it to boot. Ubuntu Desktop opens the graphical desktop, while openEuler may start at a command prompt. Use the board's IP address to connect over SSH.
 
 
-## 计算机组成原理与体系结构（章节及实验安排）
+## Course Chapters and Labs
 
-### 第一章：计算机系统概论
+### Chapter 1. Introduction to Computer Systems
 
-1.1 现代计算机组成及工作原理
+1.1 Organization and operation of modern computers
 
-1.2 计算机系统的层次结构
+1.2 Computer system hierarchy
 
-1.3 性能评价指标
+1.3 Performance evaluation metrics
 
-### 第二章：数据表示
+### Chapter 2. Data Representation
 
-2.1 定点数数据表示
+2.1 Fixed-point representation
 
-2.2 浮点数据表示
+2.2 Floating-point representation
 
-2.3 张量数据表示
+2.3 Tensor representation
 
-2.4 校验码
+2.4 Error-detecting codes
 
-实验2：[CPU + CANN 异构环境验证](./02_representation_of_data/02.01_cpu_cann_heterogeneous_environment_verification.ipynb)
+Lab 2. [Verifying a Heterogeneous CPU and CANN Environment](./02_representation_of_data/02.01_cpu_cann_heterogeneous_environment_verification.ipynb)
 
-实验3：[单精度 / 半精度浮点运算正确性对比](./02_representation_of_data/02.02_fp16_vs_fp32.ipynb)
+Lab 3. [Comparing Single- and Half-Precision Floating-Point Correctness](./02_representation_of_data/02.02_fp16_vs_fp32.ipynb)
 
-实验4：[CANN 算子开发](./02_representation_of_data/02.03_cann_operator_develop.ipynb)
+Lab 4. [CANN Operator Development](./02_representation_of_data/02.03_cann_operator_develop.ipynb)
 
-### 第三章：运算方法与运算器
+### Chapter 3. Arithmetic Methods and Units
 
-3.1 定点数加法与减法运算
+3.1 Fixed-point addition and subtraction
 
-3.2 定点乘法运算
+3.2 Fixed-point multiplication
 
-3.3 定点除法运算
+3.3 Fixed-point division
 
-3.4 浮点运算
+3.4 Floating-point arithmetic
 
-3.5 运算器组织与 AI 算子设计
+3.5 Arithmetic unit organization and AI operator design
 
-实验1：[通用运算器设计](./03_computational_methods_and_units/03.01_mips_alu_design.ipynb)
+Lab 1. [Designing a General-Purpose Arithmetic Logic Unit](./03_computational_methods_and_units/03.01_mips_alu_design.ipynb)
 
-### 第四章：存储系统
+### Chapter 4. Memory Systems
 
-4.1 存储器概述
+4.1 Introduction to memory
 
-4.2 主存储器
+4.2 Main memory
 
-4.3 高速缓存存储器
+4.3 Cache memory
 
-4.4 虚拟存储器
+4.4 Virtual memory
 
-实验5：[寄存器堆设计](./04_storage_system/04.01_mips_register_file_design.ipynb)
+Lab 5. [Register File Design](./04_storage_system/04.01_mips_register_file_design.ipynb)
 
-实验6：[昇腾计算语言 ACL 应用](./04_storage_system/04.02_ascend_acl_application.ipynb)
+Lab 6. [Developing an Application with AscendCL (ACL)](./04_storage_system/04.02_ascend_acl_application.ipynb)
 
-### 第五章：指令系统
+### Chapter 5. Instruction Set Architecture
 
-5.1 指令格式
+5.1 Instruction formats
 
-5.2 寻址方式
+5.2 Addressing modes
 
-5.3 指令设计
+5.3 Instruction design
 
-实验7：[X86 + CANN异构指令系统认知与执行流程验证](./05_instruction_set_architecture/05.01_x86_and_cann_heterogeneous_instruction.ipynb)
+Lab 7. [Exploring x86 and CANN Instructions and Verifying Heterogeneous Execution](./05_instruction_set_architecture/05.01_x86_and_cann_heterogeneous_instruction.ipynb)
 
-### 第六章：中央处理器
+### Chapter 6. Central Processing Unit
 
-6.1 中央处理器的功能
+6.1 CPU functions
 
-6.2 指令周期与时序
+6.2 Instruction cycles and timing
 
-6.3 数据通路
+6.3 Datapath
 
-6.4 控制器设计
+6.4 Control unit design
 
-6.5 单周期CPU设计
+6.5 Single-cycle CPU design
 
-6.6 多周期CPU设计
+6.6 Multi-cycle CPU design
 
-6.7 异构计算的数据通路与控制
+6.7 Datapaths and control for heterogeneous computing
 
-实验8：[单/多周期CPU设计](./06_central_processing_unit/06.01_cpu_design.ipynb)
+Lab 8. [Single- and Multi-Cycle CPU Design](./06_central_processing_unit/06.01_cpu_design.ipynb)
 
-实验9：[CANN 开发环境搭建与模型离线推理体验](./06_central_processing_unit/06.02_cann_development_environment_and_inference.ipynb)
+Lab 9. [Setting Up CANN and Running Offline Model Inference](./06_central_processing_unit/06.02_cann_development_environment_and_inference.ipynb)
 
-实验10：[CANN 工具进行 AI 模型性能分析](./06_central_processing_unit/06.03_cann_performance_analysis.ipynb)
+Lab 10. [Profiling AI Models with CANN Tools](./06_central_processing_unit/06.03_cann_performance_analysis.ipynb)

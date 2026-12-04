@@ -1,62 +1,62 @@
-# Pthreads 多线程编程（第四章）
+# Chapter 4. Pthreads Multithreading
 
-## 课程简介
+## Overview
 
-本章进入**线程级并行**：多个线程在同一地址空间内并发执行，性能来自多个 CPU 核心，代价是必须自己管理同步与数据一致性。理论部分讲授 Fork-Join 模型与 Pthreads 核心 API、数据竞争与临界区、互斥量与死锁（Coffman 条件）、信号量、条件变量 / 屏障 / 读写锁等高级同步原语，以及伪共享与 C11 原子操作。
+This chapter introduces thread-level parallelism. Threads share an address space and run on multiple cores, so code must manage synchronization and data consistency. Topics include fork–join execution, Pthreads APIs, data races, critical sections, mutexes and the Coffman conditions for deadlock, semaphores, condition variables, barriers, reader–writer locks, false sharing, and C11 atomics.
 
-配套实验共 10 个，按"能跑 → 会错 → 会修 → 会选"的顺序组织：从 Hello World 观察 Fork-Join 与执行的非确定性开始，用 GEMV 练习数据分解与线程传参，用 π 估算复现数据竞争并比较锁粒度，用哲学家就餐理解死锁、活锁与资源分级，用消息传递与生产者-消费者对比四种同步策略的递进，再通过向量归一化（屏障）、并发链表（读多写少的锁策略）、伪共享（正确但很慢的程序）建立选型判断，最后以线程池综合实训收尾——把互斥锁、条件变量、生产者-消费者等单项技术组装为一个可复用的线程池，并用它完成 Mandelbrot 集渲染。
+Ten labs progress from launching threads to diagnosing defects and choosing synchronization mechanisms. Hello World illustrates nondeterminism, GEMV covers work decomposition and thread arguments, π estimation shows races and lock granularity, and dining philosophers covers deadlock, livelock, and resource ordering. Compare four synchronization approaches in message passing and producer–consumer exercises, then apply barriers to vector normalization and choose locks for a read-heavy concurrent list. Examine false sharing before implementing a reusable thread pool with mutexes, condition variables, and a producer–consumer queue to render the Mandelbrot set.
 
-线程池实训中安排了两组受控对照与两次故障注入：无池与动态队列的差异回答"为什么需要池"，粗粒度与细粒度的差异回答"为什么需要队列"；条件等待误用 `if` 导致的崩溃与关闭语义写反导致的静默任务丢失，则演示并发缺陷的两种典型面貌。
+The thread pool lab compares a configuration without a pool with a dynamic queue and compares coarse and fine task granularity. Two diagnostic cases illustrate failure modes: using `if` for condition waiting and reversing shutdown semantics so that queued tasks are lost.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C 语言基础、了解函数指针与结构体的学习者。建议先完成第二章，本章的伪共享实验直接使用第二章测得的缓存行大小。
+You should know C, function pointers, and structs. Complete Chapter 2 first. The false-sharing lab uses the cache line size measured there.
 
-本章不涉及 SIMD 与 NPU；第五章将用 OpenMP 重做其中若干问题，对照两种抽象层次的差异。
+This chapter focuses on CPU threading. Chapter 5 revisits several exercises with OpenMP so you can compare the two levels of abstraction.
 
-## 学习目标
+## Learning Objectives
 
-- 能够使用 Pthreads 核心 API 创建、传参与回收线程，并完成任务分解；
-- 能够判定一段代码是否存在数据竞争，并复现、解释竞争导致的结果不确定性；
-- 能够用互斥量正确保护共享数据，依据 Coffman 条件分析并破除死锁；
-- 能够用信号量实现同步与资源计数，实现有界缓冲的生产者-消费者模型；
-- 掌握条件变量"循环判定 + 等待"的标准范式，理解屏障的三种实现与读写锁的适用场景；
-- 能够识别并消除伪共享，在原子操作与互斥量之间做出合理选型；
-- 能够设计并实现一个可复用的线程池，用不均衡因子刻画负载分布、用粒度扫描建立任务粒度的权衡模型。
+- Create, pass arguments to, and join Pthreads and partition the workload.
+- Identify data races and explain their nondeterministic effects.
+- Protect shared data with mutexes and use the Coffman conditions to analyze and prevent deadlock.
+- Use semaphores for synchronization and resource counting in a bounded producer–consumer buffer.
+- Use a condition variable in a predicate-checking loop and understand three barrier implementations and when to use reader–writer locks.
+- Eliminate false sharing and choose between atomic operations and mutexes.
+- Implement a reusable thread pool. Measure load imbalance and vary task size to study granularity trade-offs.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`（含 answer 子目录）
+The notebooks are in this directory, with reference implementations in `answer/`.
 
-| 章节        | 说明                                  | 难度       | 参考时长     | 相对链接                                                   |
+| Section | Description | Difficulty | Estimated Time | Notebook |
 | --------- | ----------------------------------- | -------- | -------- | ------------------------------------------------------ |
-| 4.1 实验一   | Hello World：Fork-Join 与执行的非确定性      | ⭐ 入门     | 10～20 分钟 | [04.01_helloworld.ipynb](./04.01_helloworld.ipynb)     |
-| 4.2 实验二   | 矩阵向量乘法：数据分解与线程传参                    | ⭐⭐ 基础    | 20～30 分钟 | [04.02_gemv.ipynb](./04.02_gemv.ipynb)                 |
-| 4.3 实验三   | π 估算：数据竞争与锁粒度                       | ⭐⭐⭐ 进阶   | 20～30 分钟 | [04.03_pi.ipynb](./04.03_pi.ipynb)                     |
-| 4.4 实验四   | 哲学家就餐：死锁、活锁与资源分级                    | ⭐⭐⭐ 进阶   | 20～30 分钟 | [04.04_philosophers.ipynb](./04.04_philosophers.ipynb) |
-| 4.5 实验五   | 消息传递：四种同步策略的递进                      | ⭐⭐⭐ 进阶   | 20～30 分钟 | [04.05_sendmsg.ipynb](./04.05_sendmsg.ipynb)           |
-| 4.6 实验六   | 生产者-消费者：有界缓冲区的四种实现                  | ⭐⭐⭐⭐ 综合  | 40～50 分钟 | [04.06_prodcons.ipynb](./04.06_prodcons.ipynb)         |
-| 4.7 实验七   | 向量归一化与屏障                            | ⭐⭐⭐⭐ 综合  | 20～30 分钟 | [04.07_normalize.ipynb](./04.07_normalize.ipynb)       |
-| 4.8 实验八   | 并发链表：读多写少场景的锁策略                     | ⭐⭐⭐⭐ 综合  | 30～40 分钟 | [04.08_linkedlist.ipynb](./04.08_linkedlist.ipynb)     |
-| 4.9 实验九   | 伪共享：当正确的程序依然很慢                      | ⭐⭐⭐⭐ 综合  | 20～30 分钟 | [04.09_falsesharing.ipynb](./04.09_falsesharing.ipynb) |
-| 4.10 综合实训 | 基于 Pthreads 的线程池及其应用（Mandelbrot 渲染） | ⭐⭐⭐⭐⭐ 综合 | 60～90 分钟 | [04.10_threadpool.ipynb](./04.10_threadpool.ipynb)     |
+| 4.1 Lab 1 | Hello World: fork–join and nondeterminism | ⭐ | 10–20 min | [04.01_helloworld.ipynb](./04.01_helloworld.ipynb) |
+| 4.2 Lab 2 | Matrix–vector multiplication: data decomposition and thread arguments | ⭐⭐ | 20–30 min | [04.02_gemv.ipynb](./04.02_gemv.ipynb) |
+| 4.3 Lab 3 | Estimating π: data races and lock granularity | ⭐⭐⭐ | 20–30 min | [04.03_pi.ipynb](./04.03_pi.ipynb) |
+| 4.4 Lab 4 | Dining philosophers: deadlock, livelock, and resource ordering | ⭐⭐⭐ | 20–30 min | [04.04_philosophers.ipynb](./04.04_philosophers.ipynb) |
+| 4.5 Lab 5 | Message passing with four synchronization strategies | ⭐⭐⭐ | 20–30 min | [04.05_sendmsg.ipynb](./04.05_sendmsg.ipynb) |
+| 4.6 Lab 6 | Producer–consumer with four bounded buffer implementations | ⭐⭐⭐⭐ | 40–50 min | [04.06_prodcons.ipynb](./04.06_prodcons.ipynb) |
+| 4.7 Lab 7 | Vector normalization and barriers | ⭐⭐⭐⭐ | 20–30 min | [04.07_normalize.ipynb](./04.07_normalize.ipynb) |
+| 4.8 Lab 8 | Concurrent lists and locking for read-heavy workloads | ⭐⭐⭐⭐ | 30–40 min | [04.08_linkedlist.ipynb](./04.08_linkedlist.ipynb) |
+| 4.9 Lab 9 | False sharing in a correct program | ⭐⭐⭐⭐ | 20–30 min | [04.09_falsesharing.ipynb](./04.09_falsesharing.ipynb) |
+| 4.10 Lab Project | Pthreads thread pool and Mandelbrot rendering | ⭐⭐⭐⭐⭐ | 60–90 min | [04.10_threadpool.ipynb](./04.10_threadpool.ipynb) |
 
-扩展任务参考实现：[answer/threadpool2_ref.c](./answer/threadpool2_ref.c)
+Reference implementation: [answer/threadpool2_ref.c](./answer/threadpool2_ref.c).
 
-## 已验证的在线体验环境
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+## Verified Online Lab Environments
+| Lab Environment | Image Template | Python Kernel | Details |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | 各 Notebook 表格中的"在线体验"链接可直接打开运行 |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11.4 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| cann-learning-hub online notebooks | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.15 | Use the online links where provided to open and run the notebooks. |
+| CANNLab cloud development environment | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.4 | Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)，选择对应CANN版本文档。
+> For local use, install the required CANN release using the corresponding version of the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html).
 
-## 实验环境说明
+## Running the Labs
 
-- 运行前请用 `nproc` 确认可用核心数；核心数过少时请相应下调实验中的线程数配置，否则观察到的加速比不具备参考意义。
-- 所有源码通过 `%%writefile` 内嵌在 Notebook 中，请自上而下依次执行各单元格（Shift+Enter）。
-- **多线程程序每次运行的线程交错顺序可能不同**：Hello World 的输出顺序、π 估算的错误数值都不会每次一样，这正是本章要观察的现象，不是实验失败。
-- 涉及故障注入的单元格（如条件等待误用 `if`、关闭语义写反）会**故意产生错误结果或崩溃**，请按 Notebook 中的说明观察后再执行修复版本。
-- 参考耗时会随核心数、编译器版本与系统负载变化，学习时应关注版本之间的相对变化及其成因。
-- 遇到 🔧 **动手练习** 与 🤔 **思考题** 时，建议先独立完成，再阅读后续内容。
-- 在线体验链接由仓库维护人员配置，当前记为 `-`。
+- Use `nproc` to check the available cores and reduce thread counts if necessary for meaningful speedup measurements.
+- The notebooks generate source files with `%%writefile`. Run cells from top to bottom using Shift+Enter.
+- Thread interleavings vary across runs. Observe changes in Hello World output order and the incorrect values in the π race example.
+- The fault examples intentionally produce incorrect results or crash. Follow the notebook and observe them before running the corrected versions.
+- Compare relative changes and their causes. Timings depend on core count, compiler version, and system load.
+- Attempt the hands-on exercises and review questions before continuing.
+- The maintainers configure online lab links. Entries without a link currently show `-`.

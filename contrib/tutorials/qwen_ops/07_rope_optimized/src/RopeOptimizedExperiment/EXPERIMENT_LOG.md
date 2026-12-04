@@ -1,131 +1,131 @@
-# QwenRoPeCustomOpt 实验记录
+# QwenRoPeCustomOpt Experiment Log
 
-> **项目**: AscendC 自定义 RoPE 算子优化
-> **硬件**: Ascend 910B4 ×8 (CANN 8.5.0), Kunpeng-920
-> **模型**: Qwen2.5-0.5B (24 layers, 14 Q-heads / 2 KV-heads, head_dim=64)
-> **作者**: ChenHui 2026-07
-
----
-
-## 目录
-
-1. [优化总览](#1-优化总览)
-2. [V1: 紧凑布局 + 动态 Tiling](#2-v1-紧凑布局--动态-tiling)
-3. [V2: 增量索引](#3-v2-增量索引)
-4. [V3: 短序列 Tiling 启发](#4-v3-短序列-tiling-启发)
-5. [V4: Q/K 融合调用](#5-v4-qk-融合调用)
-6. [V5: NPU-Resident 算子路径](#6-v5-npu-resident-算子路径)
-7. [Profile 方法论](#7-profile-方法论)
-8. [E2E 性能数据](#8-e2e-性能数据)
-9. [版本历史](#9-版本历史)
+> **Project**: Optimizing a custom RoPE operator in Ascend C
+> **Hardware**: 8 × Ascend 910B4 (CANN 8.5.0), Kunpeng-920
+> **Model**: Qwen2.5-0.5B (24 layers, 14 Q heads, 2 KV heads, head_dim=64)
+> **Author**: ChenHui, 2026-07
 
 ---
 
-## 1. 优化总览
+## Contents
 
-| 版本 | 优化手段 | 作用原理 | 预期收益 |
+1. [Optimization Overview](#1-optimization-overview)
+2. [V1: Compact Layout and Dynamic Tiling](#2-v1-compact-layout-and-dynamic-tiling)
+3. [V2: Incremental Indexing](#3-v2-incremental-indexing)
+4. [V3: Short-Sequence Tiling Heuristic](#4-v3-short-sequence-tiling-heuristic)
+5. [V4: Fused Q/K Dispatch](#5-v4-fused-qk-dispatch)
+6. [V5: NPU-Resident Operator Path](#6-v5-npu-resident-operator-path)
+7. [Profiling Methodology](#7-profiling-methodology)
+8. [End-to-End Performance](#8-end-to-end-performance)
+9. [Version History](#9-version-history)
+
+---
+
+## 1. Optimization Overview
+
+| Version | Optimization | Mechanism | Expected Benefit |
 |:---:|---|---|---|
-| V1 | Layout + Tiling | cos/sin 紧凑存储减少 H2D；32 核动态分配提升并行 | trig 数据 8–16× 减少，kernel 3.7× 加速 |
-| V2 | Index | 边界自增替代 per-row 除法取模 | 消除 AI Core 上高开销除法 |
-| V3 | Heuristic | 短序列封顶 8 核，避免核调度反效 | 短序列稳定 |
-| V4 | Q/K Fusion | 一次 op 调用完成 Q 和 K 的 RoPE | 省 1 次 dispatcher + trig H2D + sync |
-| V5 | NPU-Resident | 输入输出在 NPU 上，跳过 CPU↔NPU 数据搬运 | 消除 ~430us/层 传输 |
+| V1 | Layout + Tiling | Compact cosine and sine tables reduce H2D traffic. Dynamic allocation across up to 32 cores increases parallelism. | 8–16× less trigonometric data and 3.7× kernel speedup |
+| V2 | Index | Incremental indexing at boundaries replaces division and modulo for every row. | Removes expensive AI Core division |
+| V3 | Heuristic | Cap short sequences at 8 cores to limit scheduling overhead. | More stable short-sequence performance |
+| V4 | Q/K Fusion | Apply RoPE to Q and K in one operator call. | Saves one dispatch, cosine and sine H2D transfer, and synchronization |
+| V5 | NPU-Resident | Keep inputs and outputs on the NPU. | Removes about 430 µs of transfers per layer |
 
 ---
 
-## 2. V1: 紧凑布局 + 动态 Tiling
+## 2. V1: Compact Layout and Dynamic Tiling
 
-### 2.1 紧凑 cos/sin 布局
+### 2.1 Compact Cosine and Sine Tables
 
-**问题**: 基线将 cos/sin 按 head 维度展开再传给 kernel。
+**Problem**: The baseline expands the cosine and sine tables across attention heads before passing them to the kernel.
 
 ```
-基线:
-  Q RoPE: cos/sin 形状 [batch × heads × seq, dim] = [1792, 64]  (458KB)
-  K RoPE: cos/sin 形状 [batch × kvheads × seq, dim] = [256, 64]  (65KB)
-  H2D 传输: 523KB
+Baseline:
+  Q RoPE: cos/sin shape [batch × heads × seq, dim] = [1792, 64] (458 KB)
+  K RoPE: cos/sin shape [batch × kvheads × seq, dim] = [256, 64] (65 KB)
+  H2D transfers: 523 KB
 
-优化:
-  Q RoPE: cos/sin 形状 [batch × seq, dim] = [128, 64]  (32KB)
-  K RoPE: 同上（所有 head 共享同一 trig 表）
-  H2D 传输: 32KB  (16× 减少)
+Optimized:
+  Q RoPE: cos/sin shape [batch × seq, dim] = [128, 64] (32 KB)
+  K RoPE: same shape; all heads share the same trigonometric table
+  H2D transfers: 32 KB (16× less)
 ```
 
-**原理**: cos/sin 只依赖 batch 和 seq position，与 head 无关。展开后同一个 seq 位置的 cos/sin 被复制了 `num_heads` 次。紧凑存储后，由 kernel 内部通过 row 索引映射到正确的 trig 行：
+**Approach**: The cosine and sine entries depend on the batch element and sequence position. The expanded layout duplicates the same entries `num_heads` times. With compact storage, the kernel maps the input row index to the corresponding table row:
 
 ```
 trig_row = batch × seqLen + seqPos
 ```
 
-Tiling 结构从 4 字段扩展到 8 字段，新增 `seqLen`、`numHeads`、`trigTokens`、`compactTrig`。
+The tiling structure grows from 4 fields to 8 with `seqLen`, `numHeads`, `trigTokens`, and `compactTrig`.
 
-### 2.2 动态 Tiling（多核分片）
+### 2.2 Dynamic Tiling Across Cores
 
-**问题**: 基线固定使用 8 核，对于大 token 量未充分利用 910B 的 32 核。
+**Problem**: The baseline uses a fixed 8 cores and underuses the 32 cores of the 910B for larger token counts.
 
-**原理**: 根据总行数动态选择核数，ceiling division 均分行：
+**Approach**: Select the core count dynamically from the number of rows and distribute the rows using ceiling division:
 
 ```cpp
 coreNum     = totalTokens <= 16 ? 8 : 32;
 rowsPerCore = (totalTokens + coreNum - 1) / coreNum;
 ```
 
-内核通过 `GetBlockIdx() × rowsPerCore` 分片，每核独立处理自己的行。
+The kernel uses `GetBlockIdx() × rowsPerCore` to find its starting row. Each core processes its rows independently.
 
-**效果**:
+**Results**:
 
-| totalTokens | blockDim=8 | blockDim=32 | 加速比 |
+| totalTokens | blockDim=8 | blockDim=32 | Speedup |
 |------------:|-----------:|------------:|------:|
-| 10 | 6.8 us | 7.8 us | 0.87× (核调度开销 > 计算) |
+| 10 | 6.8 us | 7.8 us | 0.87× (scheduling overhead exceeds compute time) |
 | 70 | 13.1 us | 7.4 us | 1.77× |
 | 1792 | 262.5 us | 69.8 us | **3.76×** |
 
 ---
 
-## 3. V2: 增量索引
+## 3. V2: Incremental Indexing
 
-### 3.1 问题
+### 3.1 Problem
 
-紧凑布局下，每行需要除法取模来映射 trig row：
+With compact storage, mapping an input row to its trigonometric row requires division and modulo:
 
 ```cpp
 for (row = startRow; row < endRow; row++) {
-    batch  = row / (numHeads * seqLen);   // 除法 (~30 cycles)
-    seqPos = row % seqLen;                // 取模
+    batch  = row / (numHeads * seqLen);   // Division (~30 cycles)
+    seqPos = row % seqLen;                // Modulo
     trigRow = batch * seqLen + seqPos;
 }
 ```
 
-### 3.2 原理
+### 3.2 Approach
 
-首行算一次，后续行通过边界自增替代除法：
+Compute the indices once for the first row. For subsequent rows, increment the indices and handle boundaries:
 
 ```cpp
-// 初始化（核内只执行一次）
+// Initialize once per core
 batch       = startRow / (numHeads * seqLen);
 rowInBatch  = startRow - batch * (numHeads * seqLen);
 seqPos      = rowInBatch % seqLen;
 
 for (row = startRow; row < endRow; row++) {
-    trigRow = batch * seqLen + seqPos;   // 只有乘法加法
+    trigRow = batch * seqLen + seqPos;   // Multiplication and addition only
 
-    seqPos++;                             // 自增，过 seqLen 回零
+    seqPos++;                             // Wrap at seqLen
     if (seqPos >= seqLen) seqPos = 0;
 
-    rowInBatch++;                         // 自增，过 rowsPerBatch 换 batch
+    rowInBatch++;                         // Move to the next batch element at rowsPerBatch
     if (rowInBatch >= numHeads * seqLen) {
         rowInBatch = 0; batch++; seqPos = 0;
     }
 }
 ```
 
-**不要求 tiling 对齐 batch 边界**——增量机制自动处理跨 batch、跨 head 的情况。切在任意位置都能正确推进。
+**Tiles can start at any row**. Incremental indexing handles transitions between batch elements and heads.
 
 ---
 
-## 4. V3: 短序列 Tiling 启发
+## 4. V3: Short-Sequence Tiling Heuristic
 
-**原理**: totalTokens ≤ 16 时，核调度开销 > 额外核的并行收益。封顶 8 核避免退化。
+**Approach**: When totalTokens ≤ 16, the cost of scheduling additional cores outweighs the parallelism gains. Cap execution at 8 cores for these inputs.
 
 ```cpp
 uint32_t choose_core_num(int64_t totalTokens) {
@@ -136,86 +136,86 @@ uint32_t choose_core_num(int64_t totalTokens) {
 
 ---
 
-## 5. V4: Q/K 融合调用
+## 5. V4: Fused Q/K Dispatch
 
-### 5.1 问题
+### 5.1 Problem
 
-基线每层发两次 op 调用，每次独立传输 cos/sin 和同步：
+The baseline submits two operator calls per layer, each transferring the cosine and sine tables and synchronizing independently:
 
 ```
 rope_compact(q, cos, sin) → H2D(q) + H2D(cos/sin) + launch + sync + D2H(q)
 rope_compact(k, cos, sin) → H2D(k) + H2D(cos/sin) + launch + sync + D2H(k)
 ```
 
-cos/sin 被传了两遍，做了两次 sync。
+This transfers the tables twice and performs two synchronizations.
 
-### 5.2 原理
+### 5.2 Approach
 
-合并为一次 op 调用 `rope_qk_compact(q, k, cos, sin, seq, q_heads, k_heads)`：
+Combine the dispatches in one call to `rope_qk_compact(q, k, cos, sin, seq, q_heads, k_heads)`:
 
 ```
-h2d(q) + h2d(k) + h2d(cos/sin 一次) + h2d(tiling_q + tiling_k)
+h2d(q) + h2d(k) + h2d(cos/sin once) + h2d(tiling_q + tiling_k)
 → launch Q kernel
-→ launch K kernel  (同 stream，不同 tiling)
-→ sync (一次)
+→ launch K kernel  (same stream, different tiling)
+→ sync (once)
 → d2h(q_out) + d2h(k_out)
 ```
 
-Q 和 K 仍然独立计算（head 数不同），只是 host 侧调度合并了。
+Q and K have different head counts and are computed separately. The fusion combines their host-side dispatch.
 
 ---
 
-## 6. V5: NPU-Resident 算子路径
+## 6. V5: NPU-Resident Operator Path
 
-### 6.1 问题
+### 6.1 Problem
 
-CPU-path 每层 RoPE 有固定的数据搬运开销：
+The CPU-input path incurs fixed transfer overhead for each RoPE layer:
 
-| 组件 | 耗时 |
+| Component | Duration |
 |---|---|
 | aclrtMemcpy (H2D/D2H ×8) | ~304 us |
 | aclrtSynchronizeStream | ~147 us |
 | Kernel compute | ~152 us |
-| **总计** | **~531 us** |
+| **Total** | **~531 us** |
 
-### 6.2 原理—PyTorch Dispatch 双路径
+### 6.2 Two PyTorch Dispatch Paths
 
-在 `rope_basline_torch.asc` 中注册两条 dispatch 路径：
+Register two dispatch paths in `rope_basline_torch.asc`:
 
 ```cpp
-// 路径 1: CPU tensor → H2D→kernel→D2H
+// Path 1: CPU tensor → H2D → kernel → D2H
 TORCH_LIBRARY_IMPL(qwen_rope_custom_opt, CompositeExplicitAutograd, m) {
     m.impl("rope_qk_compact", rope_qk_compact_npu);
 }
 
-// 路径 2: NPU tensor → 零拷贝
+// Path 2: NPU tensor → zero-copy operator
 TORCH_LIBRARY_IMPL(qwen_rope_custom_opt, AutogradPrivateUse1, m) {
     m.impl("rope_qk_compact", rope_qk_compact_npu_resident);
 }
 ```
 
-NPU-resident 实现的关键差异：
+Key differences in the NPU-resident implementation:
 
 ```cpp
-// CPU-path (旧):
-auto x_c = x.contiguous().to(at::kFloat);            // 强制 CPU 内存
+// CPU-input path (baseline):
+auto x_c = x.contiguous().to(at::kFloat);            // Use CPU memory
 aclrtMemcpy(g_xD, ..., x_c.data_ptr(), ..., HOST_TO_DEVICE);  // H2D
 // ... kernel ...
-auto y = at::empty({...}, at::kFloat);               // CPU 上分配
+auto y = at::empty({...}, at::kFloat);               // Allocate on CPU
 aclrtMemcpy(y.data_ptr(), ..., g_yD, ..., DEVICE_TO_HOST);    // D2H
 
-// NPU-resident (新):
-auto x_c = x.contiguous();                           // 已在 NPU 上
-auto y = at::empty({...}, x_c.options());            // 在 NPU 上分配
+// NPU-resident path:
+auto x_c = x.contiguous();                           // Already on the NPU
+auto y = at::empty({...}, x_c.options());            // Allocate on the NPU
 ACLRT_LAUNCH_KERNEL(rope_baseline_kernel)(
-    ..., x_c.data_ptr(),           // ★ NPU 设备指针，零 H2D
-    ..., y.data_ptr(),             // ★ NPU 设备指针，零 D2H
+    ..., x_c.data_ptr(),           // NPU device pointer; no H2D transfer
+    ..., y.data_ptr(),             // NPU device pointer; no D2H transfer
     ...);
 ```
 
-### 6.3 何时生效
+### 6.3 When the NPU-Resident Path Is Selected
 
-当 `model.to("npu")` 后，所有权重和激活在 NPU 上，Q/K/V projection 输出自然在 NPU 上。monkey-patch `apply_rotary_pos_emb` 后，dispatcher 自动选 NPU-resident 路径。
+After `model.to("npu")`, the weights, activations, and outputs of the Q/K/V projections are on the NPU. After overriding `apply_rotary_pos_emb`, the dispatcher selects the NPU-resident path automatically.
 
 ```
 q_proj(hidden_states) → NPU tensor
@@ -223,29 +223,29 @@ q_proj(hidden_states) → NPU tensor
         → dispatcher: tensor.device = "npu:0"
             → AutogradPrivateUse1
                 → rope_qk_compact_npu_resident()
-                    → data_ptr() 直接传 NPU 指针
-                    → 零 H2D/D2H
+                    → data_ptr() passes the NPU pointer directly
+                    → no H2D or D2H transfer
 ```
 
-### 6.4 验证
+### 6.4 Validation
 
-msprof profile 原生 NPU forward 证实 100% 算子在 NPU 上：
+The msprof trace for native NPU forward execution showed all operators running on the NPU:
 
-| 算子类型 | 执行引擎 |
+| Operator Type | Execution Engine |
 |---|---|
 | MatMulV2 (Q/K/V/O + FFN) | AI_CORE (Cube) |
 | FlashAttentionScore | MIX_AIC |
-| RoPE 子算子 | AI_VECTOR_CORE |
+| RoPE suboperators | AI_VECTOR_CORE |
 | Swish/Silu | AI_VECTOR_CORE |
 | RMSNorm | AI_VECTOR_CORE |
 
 ---
 
-## 7. Profile 方法论
+## 7. Profiling Methodology
 
-### 7.1 msprof 驱动优化决策
+### 7.1 Using msprof to Guide Optimization
 
-V4 完成后，使用 CANN 8.5 的 `msprof` 对 fused QK RoPE op 进行完整 profile：
+After V4, profile the fused Q/K RoPE operator with `msprof` from CANN 8.5:
 
 ```bash
 "$ASCEND_HOME_PATH/tools/profiler/bin/msprof" \
@@ -255,49 +255,49 @@ V4 完成后，使用 CANN 8.5 的 `msprof` 对 fused QK RoPE op 进行完整 pr
     --aic-metrics=Memory --sys-hardware-mem=on
 ```
 
-### 7.2 关键发现
+### 7.2 Key Measurements
 
-| 组件 | 耗时 (us) | 占比 |
+| Component | Duration (µs) | Share |
 |---|---|---|
 | aclrtMemcpy | ~304 | 57% |
 | aclrtSynchronizeStream | ~147 | 28% |
 | Kernel compute | ~152 | 29% |
 
-**AI Vector 内存带宽仅 0.089 GB/s**（HBM 标称 1200 GB/s 的 0.007%）——标量 GM 访问是 kernel 瓶颈。
+**AI Vector memory bandwidth was 0.089 GB/s**, or 0.007% of the rated 1200 GB/s HBM bandwidth. Scalar GM accesses were the kernel bottleneck.
 
-### 7.3 数据驱动决策链
+### 7.3 Optimization Order
 
 ```
-msprof → memcpy+sync 占 85% → 先做 NPU-resident (V5)
-      → kernel 仅占 29%   → 后做 vector/UB/pipeline (Route B)
-      → 带宽 0.089 GB/s   → vector 化优先级 > pipeline
+msprof → copies and synchronization account for 85% → prioritize NPU residency (V5)
+      → kernel accounts for 29% → then optimize vectorization, UB, and pipelines (Route B)
+      → bandwidth is 0.089 GB/s → prioritize vectorization before pipelining
 ```
 
 ---
 
-## 8. E2E 性能数据
+## 8. End-to-End Performance
 
 ### 8.1 CPU-path E2E
 
-| seq | 原生 RoPE (ms) | 自定义 CPU-path (ms) | speedup |
+| seq | Native RoPE (ms) | Custom CPU-Input Path (ms) | Speedup |
 |----:|---------------:|---------------------:|--------:|
 | 32 | 934 | 971 | 0.96× |
 | 64 | 2038 | 1569 | 1.30× |
 | 128 | 847 | 480 | 1.76× |
 
-自定义 CPU-path H2D/D2H 开销固定 ~12ms，序列越长原生 CPU RoPE 越重，custom 反超。
+Transfers on the custom CPU-input path cost about 12 ms. At longer sequence lengths, native CPU RoPE takes more time and the custom path overtakes it.
 
 ### 8.2 NPU E2E (model.to("npu"))
 
-| seq | 原生 NPU (ms) | 自定义 NPU-resident (ms) | speedup |
+| seq | Native NPU (ms) | Custom NPU-Resident (ms) | Speedup |
 |----:|--------------:|-------------------------:|--------:|
 | 8 | 40.9 | 38.9 | 1.05× |
 | 32 | 43.6 | 41.0 | 1.06× |
 | 64 | 40.8 | 41.7 | 0.98× |
 
-短序列下 FFN (4864→896→4864 matmul) 占主导，RoPE 差异淹没在噪声中。自定义的 `.contiguous()` 在长序列引入 NPU 内部 device copy 抵消了 fused kernel 收益。
+The FFN (4864→896→4864 MatMul) dominates short sequences, making RoPE timing differences hard to distinguish from noise. At longer sequences, the custom path's `.contiguous()` introduces an on-device copy that offsets the fused kernel savings.
 
-### 8.3 单算子 NPU-resident
+### 8.3 NPU-Resident Operator in Isolation
 
 | seq | CPU-path (us) | NPU-resident (us) | speedup |
 |----:|--------------:|------------------:|--------:|
@@ -306,28 +306,28 @@ msprof → memcpy+sync 占 85% → 先做 NPU-resident (V5)
 
 ---
 
-## 9. 版本历史
+## 9. Version History
 
 ```
-f74ff1b  基线 (QwenRoPeCustom)
+f74ff1b  Baseline (QwenRoPeCustom)
   │
-ae6d295  V1: 紧凑 cos/sin layout + 动态 core count (8→32)
-bd79231  V2: 增量索引替代 per-row 除法取模
-c758adf  V3: 短序列 Tiling 启发 (≤16 tokens → 8 cores)
-2b639ef  V4: Q/K fused RoPE op (一次调用完成 QK)
+ae6d295  V1: Compact cos/sin tables and dynamic core count (8→32)
+bd79231  V2: Replace per-row division and modulo with incremental indexing
+c758adf  V3: Short-sequence tiling heuristic (≤16 tokens → 8 cores)
+2b639ef  V4: Fused Q/K RoPE in one operator call
 05891ba  V5: NPU-resident tensor path (AutogradPrivateUse1 dispatch)
-06073a0  测试脚本: test_npu_e2e.py + test_npu_benchmark.py
-6e0c1d3  自动环境: _setup_env.py (detect CANN + os.execve inject)
+06073a0  Tests: test_npu_e2e.py and test_npu_benchmark.py
+6e0c1d3  Environment setup: _setup_env.py detects CANN and injects the environment with os.execve
 ```
 
-### 项目测试脚本
+### Test Scripts
 
-| 脚本 | 用途 |
+| Script | Purpose |
 |---|---|
-| `tests/test_torch_op.py` | CPU-path 单算子正确性 |
-| `tests/test_npu_resident.py` | NPU-resident 三算子正确性 (baseline/compact/fused) |
-| `tests/test_npu_e2e.py` | E2E 前向 token 匹配验证 |
-| `tests/test_npu_benchmark.py` | NPU 原生 vs 自定义性能对比 |
-| `tests/_setup_env.py` | 自动 CANN 环境检测注入 |
+| `tests/test_torch_op.py` | Single-operator correctness for CPU inputs |
+| `tests/test_npu_resident.py` | Correctness for three NPU-resident variants: baseline, compact, and fused |
+| `tests/test_npu_e2e.py` | End-to-end token matching |
+| `tests/test_npu_benchmark.py` | Native and custom NPU performance comparison |
+| `tests/_setup_env.py` | Automatic CANN environment detection and setup |
 
-运行方式: `cd ~/Projects/QwenRoPeCustomOpt && python3 tests/<script>.py`
+To run a test: `cd ~/Projects/QwenRoPeCustomOpt && python3 tests/<script>.py`.

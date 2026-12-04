@@ -1,129 +1,129 @@
-# 第五章：多模态机械臂控制系统（香橙派部署）
+# Chapter 5. Multimodal Robot Arm Control on Orange Pi
 
-> ⚠️ 本章为**硬件端综合实验**，部署在香橙派 OrangePi AIPro + JAKA 机械臂上，**不在 CANNLab 上运行**。本章是前 4 章（YOLO 视觉 / 语音 OCR / LLM 微调 / VLA 训练）的**综合应用与真机落地**。
+> ⚠️ This **integrated hardware lab** runs on an Orange Pi AI Pro and a JAKA robot arm. It applies concepts from the first four chapters on YOLO vision, speech and OCR, LLM fine-tuning, and VLA training.
 >
-> 📖 章节概述详见 [`05.00_chapter_intro.ipynb`](./05.00_chapter_intro.ipynb)
+> 📖 See [`05.00_chapter_intro.ipynb`](./05.00_chapter_intro.ipynb) for the chapter overview.
 
-## 与前序章节的关系
+## Concepts Used from Earlier Chapters
 
-| 前序章节 | 本章复用的能力 |
+| Earlier Chapter | Application in This Lab |
 |----------|----------------|
-| 第 1 章 YOLO 目标检测 | YOLO 模型转 OM，在昇腾 310 上做水果检测 |
-| 第 2 章 语音 OCR | 华为云 SIS 语音识别（ASR）+ 语音合成（TTS） |
-| 第 3 章 LLM 微调 | DeepSeek API 做意图解析与多轮对话 |
-| 第 4 章 VLA 训练 | VLA 训练的 ACT 模型也可部署到香橙派（见 04.04） |
+| Chapter 1. YOLO Object Detection | Convert a YOLO model to OM and run fruit detection on Ascend 310. |
+| Chapter 2. Speech and OCR | Use Huawei Cloud SIS for automatic speech recognition (ASR) and text-to-speech (TTS). |
+| Chapter 3. LLM Fine-Tuning | Use the DeepSeek API for intent parsing and multi-turn dialogue. |
+| Chapter 4. VLA Training | The ACT policy can also be deployed on the Orange Pi. See 04.04. |
 
-## 简介
+## Overview
 
-本系统整合了**视觉（YOLO）+ 语音（华为云 SIS）+ 大模型（DeepSeek）**三种模态，在香橙派 + JAKA 机械臂上实现多模态水果分拣任务。
+The system combines **vision (YOLO)**, **speech (Huawei Cloud SIS)**, and **language (DeepSeek)** to sort fruit with an Orange Pi and a JAKA robot arm.
 
-## 系统架构
+## System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                 多模态控制中枢 (start.py)             │
-├─────────────┬─────────────────┬─────────────────────┤
-│  👁️ 视觉    │   🎤 语音        │   🧠 LLM 大模型      │
-│  YOLO识别   │   华为云SIS      │   DeepSeek API      │
-│  水果检测   │   ASR→文字       │   意图解析+多轮对话   │
-│             │   TTS←播报       │                     │
-├─────────────┴─────────────────┴─────────────────────┤
-│              意图调度（parse_intent）                 │
-│   pick / detect / chat / calib / quit / status      │
+│           Multimodal controller (start.py)          │
+├──────────────┬──────────────────┬───────────────────┤
+│ Vision       │ Speech           │ LLM               │
+│ YOLO         │ Huawei Cloud SIS │ DeepSeek API      │
+│ Detection    │ ASR → text       │ Intent + dialogue │
+│              │ TTS ← response   │                   │
+├──────────────┴──────────────────┴───────────────────┤
+│            Intent dispatch (parse_intent)           │
+│     pick / detect / chat / calib / quit / status    │
 ├─────────────────────────────────────────────────────┤
-│        机械臂执行层（不动，原样保留）                 │
-│   JAKA SDK (TCP) + 夹爪 PWM (GPIO) + 手眼标定        │
+│                 Robot arm execution                 │
+│    JAKA SDK (TCP), GPIO gripper PWM, calibration    │
 └─────────────────────────────────────────────────────┘
 ```
 
-## 硬件要求
+## Hardware Requirements
 
-| 硬件 | 说明 |
+| Hardware | Description |
 |------|------|
-| 香橙派 OrangePi AIPro 20T | 昇腾 Ascend 310B4 NPU，主控 |
-| JAKA miniCOBO 机械臂 | 6 自由度协作臂，TCP 连接（IP `10.5.5.100`） |
-| USB 摄像头 ×2 | 前置 + 腕部 |
-| PWM 夹爪 | wiringPi GPIO 控制（Pin 19） |
+| Orange Pi AI Pro 20T | Main controller with an Ascend 310B4 NPU |
+| JAKA miniCOBO robot arm | 6-DOF collaborative arm, TCP connection (IP `10.5.5.100`) |
+| Two USB cameras | Front and wrist |
+| PWM gripper | wiringPi GPIO control (pin 19) |
 
-## 目录结构
+## Directory Structure
 
 ```
 05_OrangePi-JAKAArm/
-├── README.md                 ← 本文件
-├── 0-StarterPack/            香橙派开机配置（教师用）
-└── 4-FruitSorter/            ★ 综合主项目（多模态水果分拣）
-    ├── start.py              ← 主程序入口（多模态控制）
+├── README.md                 ← This file
+├── 0-StarterPack/            Orange Pi boot setup for instructors
+└── 4-FruitSorter/            Integrated fruit sorting project
+    ├── start.py              ← Multimodal control entry point
     ├── speech/
-    │   ├── huawei_voice.py   华为云 SIS 语音（ASR/TTS）
-    │   └── llm_deepseek.py   DeepSeek LLM（意图解析+对话）
-    ├── perception/           YOLO 视觉检测
-    ├── control/              JAKA 机械臂 + 夹爪控制
-    ├── agent/                任务调度
-    └── tools/                标定工具
+    │   ├── huawei_voice.py   Huawei Cloud SIS (ASR and TTS)
+    │   └── llm_deepseek.py   DeepSeek LLM (intent and dialogue)
+    ├── perception/           YOLO object detection
+    ├── control/              JAKA arm and gripper control
+    ├── agent/                Task scheduling
+    └── tools/                Calibration tools
 ```
 
-### 分步教学脚本（按需下载）
+### Downloadable Teaching Examples
 
-香橙派分步教学脚本（语音+LLM 基础 / YOLO 推理 3 种方式 / JAKA 机械臂 SDK 样例）托管在 ModelScope，按需下载到本章目录：
+Download the Orange Pi teaching scripts from ModelScope into this chapter directory as needed. They cover speech and language models, three YOLO inference approaches, and JAKA SDK examples.
 
 ```bash
 pip install modelscope -q
 modelscope download --dataset Kumako/orange_pi_teaching_scripts --local_dir ./teaching_scripts
 ```
 
-下载后得到 `1-Speech&LLMs/`、`2-YOLO/`、`3-JAKAMinicobo/` 三个分步教学目录，配合 05.00 章节概述中的目录说明使用。
+The download provides `1-Speech&LLMs/`, `2-YOLO/`, and `3-JAKAMinicobo/`. See the 05.00 chapter overview for how to use them.
 
-## 三种控制方式
+## Control Interfaces
 
-### 1. 👁️ 视觉控制（YOLO）
-- 说"打开摄像头"或"检测" → YOLO 识别水果并播报
-- 说"抓芒果" → 持续检测直到确认目标，自动抓取放置
+### 1. Vision Control with YOLO
+- The commands `打开摄像头` (“open the camera”) or `检测` (“detect”) start YOLO fruit recognition and announce the result.
+- The command `抓芒果` (“pick up a mango”) starts detection and, after confirming the target, runs the pick-and-place action.
 
-### 2. 🎤 语音控制（华为云 SIS）
-- ASR：录音 → 华为云一句话识别（`chinese_16k_general`）
-- TTS：华为云语音合成播报（`chinese_xiaoyan_common`）
-- 麦克风不可用时自动退化为键盘输入
+### 2. Speech Control with Huawei Cloud SIS
+- ASR sends recorded audio to Huawei Cloud's short utterance recognition model (`chinese_16k_general`).
+- TTS announces results with the Huawei Cloud voice `chinese_xiaoyan_common`.
+- If the microphone is unavailable, the system switches to keyboard input.
 
-### 3. 🧠 大模型控制（DeepSeek）
-- 意图解析：把自然语言解析成结构化意图
-- 多轮对话：可以问"你能做什么"等，DeepSeek 理解并回复
-- 未匹配预设意图时自动交给 DeepSeek 处理
+### 3. LLM Control with DeepSeek
+- Intent parsing converts natural language to structured intents.
+- Multi-turn dialogue supports questions such as “What can you do?”
+- Requests that do not match a built-in intent go to DeepSeek.
 
-## 配置
+## Configuration
 
-在 `4-FruitSorter/` 目录下创建 `.env`（参考 `.env.example`）：
+Create a `.env` file in `4-FruitSorter/` using `.env.example` as a reference:
 
 ```bash
-# 华为云 SIS（语音）
-HUAWEI_SIS_AK=你的AccessKey
-HUAWEI_SIS_SK=你的SecretKey
+# Huawei Cloud SIS (speech)
+HUAWEI_SIS_AK=YOUR_ACCESS_KEY
+HUAWEI_SIS_SK=YOUR_SECRET_KEY
 HUAWEI_SIS_REGION=cn-east-3
-HUAWEI_SIS_PROJECT_ID=你的项目ID
+HUAWEI_SIS_PROJECT_ID=YOUR_PROJECT_ID
 
-# DeepSeek（大模型）
-DEEPSEEK_API_KEY=你的Key    # https://platform.deepseek.com/ 获取
+# DeepSeek (language model)
+DEEPSEEK_API_KEY=YOUR_API_KEY    # Obtain from https://platform.deepseek.com/
 ```
 
-> 💡 三个模块都可缺失降级：无华为凭证→跳过语音；无 DeepSeek→退化为关键词规则；无麦克风→键盘输入。
+> The program skips speech if Huawei Cloud credentials are absent, uses keyword rules if DeepSeek is unavailable, and switches to keyboard input if there is no microphone.
 
-## 运行
+## Run
 
 ```bash
 cd 4-FruitSorter
-sudo python3 start.py    # sudo 是因为夹爪 GPIO 需要 root
+sudo python3 start.py    # The gripper GPIO requires root access.
 ```
 
-启动后系统播报"多模态机械臂控制系统已就绪"，然后进入语音主循环。
+At startup, the system announces in Chinese that the multimodal robot arm controller is ready, then starts the speech loop.
 
-## 各模块说明
+## Components
 
-| 模块 | 文件 | 说明 |
+| Component | File | Purpose |
 |------|------|------|
-| 主控调度 | `4-FruitSorter/start.py` | 多模态主循环，意图分发 |
-| 语音 | `4-FruitSorter/speech/huawei_voice.py` | 华为云 SIS 语音识别+合成 |
-| LLM | `4-FruitSorter/speech/llm_deepseek.py` | DeepSeek 意图解析+多轮对话 |
-| 视觉 | `4-FruitSorter/perception/yolo_detector.py` | YOLO OM 模型推理（Ascend 310） |
-| 机械臂 | `4-FruitSorter/control/jaka_arm.py` | JAKA SDK 逆解+移动 |
-| 夹爪 | `4-FruitSorter/control/gripper_pwm.py` | GPIO 软 PWM |
+| Main controller | `4-FruitSorter/start.py` | Multimodal main loop and intent dispatch |
+| Speech | `4-FruitSorter/speech/huawei_voice.py` | Huawei Cloud SIS speech recognition and synthesis |
+| LLM | `4-FruitSorter/speech/llm_deepseek.py` | DeepSeek intent parsing and multi-turn dialogue |
+| Vision | `4-FruitSorter/perception/yolo_detector.py` | YOLO OM inference on Ascend 310 |
+| Robot arm | `4-FruitSorter/control/jaka_arm.py` | JAKA SDK inverse kinematics and motion |
+| Gripper | `4-FruitSorter/control/gripper_pwm.py` | GPIO software PWM |
 
-详细的各子模块说明见各子目录的 README。
+See each component's README for details.

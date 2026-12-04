@@ -1,75 +1,75 @@
-# 实验4 昇腾 NPU 训练集成说明
+# Lab 4. Ascend NPU Training Setup
 
-> 本方案基于 CANN 官方样例 [cann-recipes-embodied-intelligence/manipulation/act/train](https://gitcode.com/cann/cann-recipes-embodied-intelligence/tree/master/manipulation/act/train) 裁剪适配，让实验4的 **SO-101 真机数据**能在 **CANNLab 昇腾 NPU** 上训练。
+> This workflow adapts the official CANN [ACT training example](https://gitcode.com/cann/cann-recipes-embodied-intelligence/tree/master/manipulation/act/train) to train on **real SO-101 robot data** using a **CANNLab Ascend NPU**.
 
-## 一、方案定位（先看这个）
+## 1. Workflow Scope
 
-官方样例是「仿真数据 + 仿真评测 + MuJoCo 渲染」的完整闭环，本方案**只取其中的训练部分**，适配真机场景：
+The official example trains and evaluates on simulated data and renders video with MuJoCo. This lab adapts the training stage for a real robot dataset.
 
-| 环节 | 官方样例 | 本方案（实验4真机） |
+| Stage | Official Example | Lab 4 |
 |------|----------|---------------------|
-| 数据 | aloha_sim 仿真（14维双臂） | **so101_block 真机（6维单臂）** |
-| 训练设备 | 昇腾 NPU 8卡 | 昇腾 NPU（默认单卡） |
-| 评测 | MuJoCo 在线仿真（68%成功率） | **禁用**（真机无仿真环境） |
-| 渲染 | osmesa 渲染视频 | **不用**（真机数据已是mp4） |
+| Data | aloha_sim simulation (14-dimensional, two arms) | **so101_block real robot data (6-dimensional, one arm)** |
+| Training hardware | 8 Ascend NPUs | Ascend NPU (one device by default) |
+| Evaluation | Online MuJoCo simulation (68% success rate) | Disabled because the real robot dataset has no simulator |
+| Rendering | Video rendered with OSMesa | Uses existing MP4 recordings |
 
-**为什么这样裁剪**：真机数据没有对应的 MuJoCo 仿真场景，无法做"在线成功率"评测和渲染可视化。真机的评测方式是训练后在 04.04 notebook 做离线动作对比，或部署到真机评估。
+The real robot dataset has no corresponding MuJoCo environment for online success-rate evaluation or rendering. Compare action predictions offline in Notebook 04.04 after training, or deploy the policy to the real robot for evaluation.
 
-## 二、目录结构
+## 2. Directory Structure
 
 ```
 04_vla_lerobot/src/npu_support/
-├── SETUP_NPU.md                          ← 本文件
+├── SETUP_NPU.md                          ← This file
 ├── patches/
-│   └── lerobot_ascend_train_common.patch ← 官方 NPU 补丁（来自 CANN 仓库）
+│   └── lerobot_ascend_train_common.patch ← Official NPU patch from the CANN repository
 ├── configs/
-│   ├── act_so101_smoke.yaml              ← smoke 测试配置（20步）
-│   └── act_so101.yaml                    ← 完整训练配置（5000步）
+│   ├── act_so101_smoke.yaml              ← Smoke test configuration (20 steps)
+│   └── act_so101.yaml                    ← Full training configuration (5,000 steps)
 ├── scripts/
-│   ├── setup_lerobot_npu.sh              ← 环境准备（下载lerobot+补丁+装依赖）
-│   └── run_train_npu.sh                  ← 训练启动脚本
-├── lerobot/                              ← setup 后下载的 lerobot 源码（运行时生成）
-├── .cache/                               ← 缓存（含 ResNet18 权重，运行时生成）
-├── logs/                                 ← 训练日志（运行时生成）
-└── ../ckpt/                              ← 训练产物 checkpoint（运行时生成）
+│   ├── setup_lerobot_npu.sh              ← Downloads LeRobot, applies the patch, and installs dependencies
+│   └── run_train_npu.sh                  ← Training launcher
+├── lerobot/                              ← LeRobot source downloaded during setup
+├── .cache/                               ← Runtime cache, including ResNet18 weights
+├── logs/                                 ← Training logs generated at runtime
+└── ../ckpt/                              ← Checkpoints generated at runtime
 ```
 
-## 三、运行步骤（完整流程，已验证）
+## 3. Verified Setup and Training Workflow
 
-### 前置条件
+### Prerequisites
 
-1. CANNLab 云开发环境，模板 `cann_8.5.2-py3.11-A2-arm`，规格 `1*NPU 910B3 16vCPUs 32GiB`
-2. 已激活 **`Python 3.11.4 (CANN)`** 内核（该内核通常已预装 torch / torch_npu）
-3. 已 source CANN 环境（内核通常自动完成）：
+1. A CANNLab cloud environment using image `cann_8.5.2-py3.11-A2-arm` and instance specification `1*NPU 910B3 16vCPUs 32GiB`.
+2. The **`Python 3.11.4 (CANN)`** kernel, which normally includes torch and torch_npu.
+3. The CANN environment loaded. The kernel usually handles this step:
    ```bash
    source /usr/local/Ascend/ascend-toolkit/set_env.sh
    ```
 
-> 📌 **关于 Python 版本**：CANN 官方样例文档写的是 "Python 3.10"，但那只是官方**验证时**的版本。补丁代码使用的是 3.10+ 语法，**Python 3.11.4 完全兼容**。CANNLab 的 `Python 3.11.4 (CANN)` 内核就是 3.11.4，无需降级。
+> 📌 The official example was validated with Python 3.10. The patch uses Python 3.10+ syntax and works with CANNLab's **Python 3.11.4 (CANN)** kernel.
 
-### 步骤 1：准备 NPU 训练环境（首次，约 5-10 分钟）
+### Step 1. Prepare the NPU Training Environment (5–10 Minutes)
 
-在 `04_vla_lerobot/` 目录下执行：
+From `04_vla_lerobot/`, run:
 
 ```bash
 cd contrib/tutorials/ascend_multimodal_practice/04_vla_lerobot
 bash src/npu_support/scripts/setup_lerobot_npu.sh
 ```
 
-脚本会（**已针对 CANNLab 优化**）：
-1. 从 **GitCode 仓库的 `lerobot-source` 分支**下载 lerobot 源码（commit `58f70b6b`，约 3MB）
-   > ⚠️ 不直接 clone GitHub（CANNLab 访问 GitHub 极不稳定，经常卡死）。源码已预先上传到本课程 GitCode 仓库。
-2. 应用 NPU 补丁（让 LeRobot 识别 ascend 设备 + 放宽视频时间戳容差）
-3. 安装 ACT 训练依赖（**保留当前环境的 torch/torch_npu 不变**）
-4. 校验 `torch` / `torch_npu` 可用
+The setup script performs the following steps:
+1. Downloads LeRobot source from the GitCode repository's **`lerobot-source` branch** (commit `58f70b6b`, about 3 MB).
+   > The course mirrors the source on GitCode because GitHub access from CANNLab can be unreliable.
+2. Applies the NPU patch to recognize Ascend devices and widen video timestamp tolerance.
+3. Installs ACT training dependencies while retaining the existing torch and torch_npu versions.
+4. Verifies that `torch` and `torch_npu` are available.
 
-成功标志：最后显示 `[SUCCESS] ✅ LeRobot 昇腾 NPU 训练环境已就绪`
+A successful setup prints a line beginning with `[SUCCESS]` and confirms the LeRobot Ascend NPU training environment is ready.
 
-> ⚠️ 若报 `torch/torch_npu 不可用`：确认选了 CANN 模板并激活了 Python 3.11.4 (CANN) 内核。确认无误后可加 `--skip-torch-check`。
+> If the script reports that `torch` or `torch_npu` is unavailable, verify the CANN image template and select the Python 3.11.4 (CANN) kernel. After confirming that the packages work, you can pass `--skip-torch-check`.
 
-### 步骤 2：缓存 ResNet18 权重（重要，否则训练会卡在下载）
+### Step 2. Cache the ResNet18 Weights
 
-ACT 用 ResNet18 做视觉主干，首次会尝试从 `download.pytorch.org` 下载权重（44.7MB）。**CANNLab 访问 pytorch.org 很慢（10-50 kB/s，可能卡几十分钟）**，必须提前缓存：
+ACT uses a ResNet18 vision backbone and initially tries to download its 44.7 MB weights from `download.pytorch.org`. Observed download rates from CANNLab were 10–50 kB/s, so cache the weights before running training:
 
 ```bash
 cd contrib/tutorials/ascend_multimodal_practice/04_vla_lerobot
@@ -79,118 +79,118 @@ curl -L -o src/npu_support/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth \
 ls -lh src/npu_support/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
 ```
 
-> 💡 用 `curl` 直接下载会比 Python 的 torch.hub 快（curl 走单连接，约 1-2 分钟下完 44.7MB）。
-> 如果 pytorch.org 也慢，可用镜像：
+> A direct download with `curl` can be faster than torch.hub. The course reports about 1–2 minutes for the 44.7 MB file using curl.
+> If pytorch.org remains slow, use the mirror:
 > ```bash
 > curl -L -o src/npu_support/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth \
 >   "https://hub.gitmirror.com/https://download.pytorch.org/models/resnet18-f37072fd.pth"
 > ```
 
-### 步骤 3：运行 smoke 测试（20步，约 2-3 分钟）
+### Step 3. Run the Smoke Test (20 Steps, About 2–3 Minutes)
 
 ```bash
 bash src/npu_support/scripts/run_train_npu.sh act_so101_smoke
 ```
 
-**成功标志**（看日志 `tail -f src/npu_support/logs/train_act_so101_smoke_*.log`）：
+**Expected progress** (follow `tail -f src/npu_support/logs/train_act_so101_smoke_*.log`):
 
 ```
 INFO ... Start offline training on a fixed dataset
-Training:   5%|▌  | 1/20 ... loss:89.456       ← 第1步 loss 出来
-Training:  50%|█████  | 10/20 ... loss:xx       ← loss 在下降
-Training: 100%|██████████| 20/20 ... loss:10.2  ← 🎉 全部完成
+Training:   5%|▌  | 1/20 ... loss:89.456       ← First recorded loss
+Training:  50%|█████  | 10/20 ... loss:xx       ← Loss is decreasing
+Training: 100%|██████████| 20/20 ... loss:10.2  ← Run complete
 INFO ... Checkpoint policy after step 20
 INFO ... End of training
 ```
 
-**验证通过的 loss 趋势参考**（实测）：
+**Observed loss trend**:
 - step 1：loss ≈ 89.5
 - step 17：loss ≈ 10.3
-- step 20：loss ≈ 10.2（收敛，降了 88%）
+- Step 20: loss ≈ 10.2, down about 88%.
 
-训练产物：`src/ckpt/act_so101_smoke_<时间戳>/`（含 checkpoints）
+Training outputs are in `src/ckpt/act_so101_smoke_<timestamp>/`, including checkpoints.
 
-> ✅ **smoke 通过 = NPU 训练链路完全打通**：数据加载 → 视频解码(pyav) → ResNet18 → ACT模型 → NPU前向反向 → checkpoint 保存，全链路 OK。
+> A passing smoke test verifies data loading, video decoding with PyAV, ResNet18 and ACT execution, the NPU forward and backward passes, and checkpoint saving.
 
-### 步骤 4：完整训练（5000步，约 2-4 小时）
+### Step 4. Run Full Training (5,000 Steps, About 2–4 Hours)
 
 ```bash
 bash src/npu_support/scripts/run_train_npu.sh act_so101
 ```
 
-训练日志：`src/npu_support/logs/train_act_so101_*.log`（用 `tail -f` 实时查看）
-训练产物：`src/ckpt/act_so101_<时间戳>/`（含 checkpoints / final / config.json）
+Training logs: `src/npu_support/logs/train_act_so101_*.log`. Follow with `tail -f`.
+Training outputs: `src/ckpt/act_so101_<timestamp>/`, including checkpoints, final, and config.json.
 
-> 💡 完整训练耗时较长，可放后台跑（脚本已用 `nohup` 启动，关掉终端不影响）。用 `tail -f` 随时看进度。
+> The launcher uses `nohup`, so a full training run continues after the terminal closes. Use `tail -f` to check progress.
 
-### 步骤 5：用训练结果做离线评测
+### Step 5. Evaluate the Trained Policy Offline
 
-训练完成后，回到 notebook `04.04_eval_practice.ipynb`，把模型路径指向新训练的 checkpoint：
+Open `04.04_eval_practice.ipynb` after training and point it to the new checkpoint:
 
 ```python
 model_paths = [
-    "src/ckpt/act_so101_<时间戳>/checkpoints/last",   # ← 自己训练的
-    "src/pretrained_model",                              # 课程提供的预训练模型
+    "src/ckpt/act_so101_<timestamp>/checkpoints/last",   # Checkpoint from your run
+    "src/pretrained_model",                              # Pretrained model supplied with the course
 ]
 ```
 
-## 四、关键配置说明（已在 configs/*.yaml 中预设）
+## 4. Settings in configs/*.yaml
 
-本方案针对 CANNLab 环境做了以下**关键调整**（已写死在配置里，学习者无需手动改）：
+The following CANNLab settings are included in the configuration files:
 
-| 配置项 | 官方默认 | 本方案 | 原因 |
+| Setting | Official Default | Lab Setting | Reason |
 |--------|----------|--------|------|
-| `video_backend` | `torchcodec` | **`pyav`** | torchcodec 和 NPU 版 PyTorch 不兼容（加载不了 libtorchcodec），pyav 可用 |
-| `num_workers` | `4` | **`0`** | CANNLab `/dev/shm`（共享内存）太小，多 worker 会 Bus error 崩溃 |
-| `policy.device` | `cuda` | **`npu`** | NPU 补丁注册了 ascend 设备 |
-| `policy.use_amp` | `true` | **`false`** | NPU 上 AMP 支持不完善，关闭更稳 |
+| `video_backend` | `torchcodec` | **`pyav`** | torchcodec cannot load libtorchcodec in the NPU PyTorch environment. PyAV works. |
+| `num_workers` | `4` | **`0`** | CANNLab's `/dev/shm` can be too small for multiple workers, causing a bus error. |
+| `policy.device` | `cuda` | **`npu`** | The patch registers the Ascend device. |
+| `policy.use_amp` | `true` | **`false`** | Disabling AMP improves stability in this NPU environment. |
 
-## 五、数据说明
+## 5. Dataset
 
-本方案**直接使用课程提供的真机数据**（04.02 自动下载）：
+Section 04.02 downloads the real robot dataset used by this lab:
 
-| 项 | 值 |
+| Item | Value |
 |----|-----|
-| 数据集 | `local/so101_block` |
-| 路径 | `src/data_final/`（100 episodes，449MB，从 ModelScope 自动下载） |
-| 格式 | LeRobot v3（parquet + mp4） |
-| 动作维度 | 6（SO-101 单臂） |
-| 摄像头 | front + wrist（640×360@30fps，av1 编码） |
+| Dataset | `local/so101_block` |
+| Path | `src/data_final/` (100 episodes, 449 MB, downloaded automatically from ModelScope) |
+| Format | LeRobot v3 (Parquet and MP4) |
+| Action dimension | 6 (one SO-101 arm) |
+| Cameras | Front and wrist (640 × 360 at 30 fps, AV1 encoding) |
 
-## 六、与 notebook 训练方式的关系
+## 6. Notebook and Script Training Paths
 
-实验4 提供两条训练路径，按你的环境二选一：
+Choose the Lab 4 training path that matches your environment:
 
-| 路径 | 适用环境 | 怎么用 |
+| Path | Environment | How to Run |
 |------|----------|--------|
-| **A. notebook 训练**（04.03 Cell[1]） | 有 NVIDIA GPU，或仅做 CPU 流程验证 | 直接在 notebook 里跑 `lerobot-train`（pip 安装版） |
-| **B. NPU 脚本训练**（本方案） | **CANNLab 昇腾 NPU** | 用 `npu_support/scripts/` 下的脚本（需下载源码打补丁） |
+| **A. Notebook training** (04.03 Cell[1]) | NVIDIA GPU or CPU workflow check | Run the pip-installed `lerobot-train` from the notebook. |
+| **B. NPU script training** | **CANNLab Ascend NPU** | Use the scripts in `npu_support/scripts/` to download and patch the source. |
 
-> LeRobot 官方至今**不支持昇腾 NPU**（`is_torch_device_available` 硬编码只认 cuda/mps/xpu/cpu），必须用补丁。所以 **NPU 训练走脚本（路径B）**，不能直接在 notebook 里 `pip install lerobot` 了事。04.03 的 Cell[1] 会自动检测设备并引导你走对应路径。
+> In the LeRobot revision used by the course, `is_torch_device_available` recognizes cuda, mps, xpu, and cpu. Ascend training requires the patch in Path B. Cell[1] in 04.03 detects the device and directs you to the corresponding workflow.
 
-## 七、常见问题（FAQ）
+## 7. Troubleshooting
 
-| 问题 | 原因 | 解决 |
+| Issue | Cause | Resolution |
 |------|------|------|
-| `import torch_npu` 失败 | 未激活 CANN 环境 | 选 CANN 模板 + 激活 Python 3.11.4 (CANN) 内核 |
-| `git fetch` 卡死（GitHub） | CANNLab 访问 GitHub 不稳定 | 本方案已改用 GitCode 下载（步骤1），不依赖 GitHub |
-| ResNet18 下载卡住 | pytorch.org 慢 | 按步骤2用 curl 预先缓存权重 |
-| `Could not load libtorchcodec` | torchcodec 和 NPU 不兼容 | 已在配置改用 `pyav`（步骤1的补丁+配置已处理） |
-| `DataLoader worker Bus error` | `/dev/shm` 共享内存不足 | 已在配置改 `num_workers: 0`（配置已处理） |
-| `KeyError: 'observation.images.front'` | stats.json 缺图片特征统计 | 数据集已更新 stats.json（ModelScope 上的版本已修复） |
-| `query timestamps violate the tolerance` | 真机数据时间戳微秒级偏差 | 已在补丁放宽 torchvision 容差（步骤1的补丁已处理） |
-| 视频解码报错（av1） | av1 编码兼容性 | pyav 已能解 av1；若仍报错可转 h264（见下方） |
-| wandb 警告 | wandb 版本不匹配 | 配置已 `enable: false`，无需登录，忽略警告 |
+| `import torch_npu` fails | CANN environment inactive | Select a CANN template and activate the Python 3.11.4 (CANN) kernel. |
+| `git fetch` from GitHub stalls | Unreliable GitHub access from CANNLab | The setup script downloads from GitCode in Step 1. |
+| ResNet18 download stalls | Slow access to pytorch.org | Cache the weights with curl as in Step 2. |
+| `Could not load libtorchcodec` | torchcodec is incompatible with this NPU environment | The Step 1 configuration uses `pyav`. |
+| `DataLoader worker Bus error` | Insufficient shared memory in `/dev/shm` | Use the provided `num_workers: 0` setting. |
+| `KeyError: 'observation.images.front'` | stats.json lacks image feature statistics | Use the updated dataset on ModelScope, which includes these statistics. |
+| `query timestamps violate the tolerance` | Microsecond timestamp discrepancies in real robot recordings | Apply the Step 1 patch, which increases the torchvision tolerance. |
+| AV1 decoding error | Codec compatibility | PyAV can decode AV1. If the error persists, convert the videos to H.264 as shown below. |
+| wandb warning | wandb version mismatch | The configuration sets `enable: false`, so training can proceed without a wandb login. |
 
-**视频转 h264（备用，仅当 pyav 解 av1 报错时）**：
+**Fallback: convert videos to H.264 if PyAV fails to decode AV1**:
 ```bash
 for f in src/data_final/videos/*/chunk-*/*.mp4; do
   ffmpeg -y -i "$f" -c:v libx264 -preset fast -crf 23 "$f.tmp.mp4" && mv "$f.tmp.mp4" "$f"
 done
 ```
 
-## 八、参考来源
+## 8. References
 
-- CANN 官方样例：https://gitcode.com/cann/cann-recipes-embodied-intelligence/tree/master/manipulation/act/train
-- 官方验证结果：ACT on aloha_sim，8卡，100k步（官方），68% 成功率（仿真评测，本方案未采用）
-- 补丁原理：在 lerobot 的 `utils.py` 注册 `npu` 设备，在 `lerobot_train.py` 注入 `transfer_to_npu`，在 `video_utils.py` 放宽视频时间戳容差
+- Official CANN example: https://gitcode.com/cann/cann-recipes-embodied-intelligence/tree/master/manipulation/act/train
+- Official validation: ACT on aloha_sim, 8 devices, 100,000 steps, 68% simulated success rate.
+- The patch registers the `npu` device in LeRobot's `utils.py`, inserts `transfer_to_npu` in `lerobot_train.py`, and widens video timestamp tolerance in `video_utils.py`.

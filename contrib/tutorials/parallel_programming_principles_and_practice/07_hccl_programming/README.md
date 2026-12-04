@@ -1,50 +1,50 @@
-![HCCL 编程](./images/readme_cover.png)
+![HCCL Programming](./images/readme_cover.png)
 
 ---
 
-# HCCL 编程（CANN 模块 4.4）
+# HCCL Programming (CANN Module 4.4)
 
-## 课程简介
+## Overview
 
-本课程对应 CANN 教学体系模块 4.4，学习 HCCL（华为集合通信库）多设备通信编程。课程以分布式 SpMV 为实验对象，从 HCCL rank 与通信域概念出发，梳理 Broadcast/AllGather 数据流，完成 HCCL SpMV 通信实验实现，并进行多 NPU 扩展性分析。实验材料基于 hccl-spmv 工程，是 MPI 分布式编程在昇腾多设备场景的延续。
+Learn multi-device communication using the Huawei Collective Communication Library (HCCL). The lab introduces ranks and communicators, traces Broadcast and AllGather for distributed SpMV, and implements and measures the communication path. It uses hccl-spmv and extends the MPI programming lab to Ascend devices.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C/C++、MPI 分布式编程与昇腾设备基础的学习者，建议先完成 3.3 MPI 课程；本课程当前以单 rank（world1）通信域为主，多卡场景尚未完成真机验证。
+You should know C or C++, distributed programming with MPI, and Ascend hardware. Complete Module 3.3 first. The documented path uses a single-rank communicator (world1). Multi-device execution still requires hardware validation.
 
-## 学习目标
+## Learning Objectives
 
-- 理解 HCCL rank、device、communicator 与集合通信原语；
-- 建立分布式 SpMV 的 Broadcast/AllGather 数据流模型；
-- 完成 HCCL 通信实验实现并验证正确性；
-- 分析多 NPU 扩展性，识别通信开销对性能的影响。
+- Explain HCCL ranks, devices, communicators, and collective primitives.
+- Model the Broadcast and AllGather data flow of distributed SpMV.
+- Implement the HCCL communication workflow and verify correctness.
+- Analyze multi-NPU scaling and identify its communication costs when measurement data are available.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`（含 answer / images / src 子目录）
+This directory contains the lab materials, with solutions in `answer/`, images in `images/`, and code in `src/`.
 
-| 章节 | 说明 | 相对链接 |
+| Section | Description | Notebook |
 |------|------|----------|
-| 7.1 章节介绍 | 课程总览 | [07.01_chapter_intro.ipynb](./07.01_chapter_intro.ipynb) |
-| 7.2 Rank 与通信域 | 概念与初始化 | [07.02_hccl_rank_and_communicator.ipynb](./07.02_hccl_rank_and_communicator.ipynb) |
-| 7.3 分布式 SpMV 数据流 | 通信模式设计 | [07.03_distributed_spmv_dataflow.ipynb](./07.03_distributed_spmv_dataflow.ipynb) |
-| 7.4 HCCL 通信实验实现 | 实现与验证 | [07.04_hccl_spmv_implementation.ipynb](./07.04_hccl_spmv_implementation.ipynb) |
-| 7.5 多 Rank 扩展性 | 多 NPU 性能分析 | [07.05_multi_npu_scaling_analysis.ipynb](./07.05_multi_npu_scaling_analysis.ipynb) |
-| 7.6 章节实践 | 章节测试 | [07.06_chapter_test.ipynb](./07.06_chapter_test.ipynb) |
+| 7.1 Introduction | Lab overview | [07.01_chapter_intro.ipynb](./07.01_chapter_intro.ipynb) |
+| 7.2 Ranks and Communicators | Concepts and initialization | [07.02_hccl_rank_and_communicator.ipynb](./07.02_hccl_rank_and_communicator.ipynb) |
+| 7.3 Distributed SpMV Data Flow | Communication pattern design | [07.03_distributed_spmv_dataflow.ipynb](./07.03_distributed_spmv_dataflow.ipynb) |
+| 7.4 HCCL Communication Implementation | Implementation and validation | [07.04_hccl_spmv_implementation.ipynb](./07.04_hccl_spmv_implementation.ipynb) |
+| 7.5 Multi-Rank Scaling | Multi-NPU performance analysis | [07.05_multi_npu_scaling_analysis.ipynb](./07.05_multi_npu_scaling_analysis.ipynb) |
+| 7.6 Chapter Exercise | Chapter test | [07.06_chapter_test.ipynb](./07.06_chapter_test.ipynb) |
 
-## 课程支持的硬件产品与已验证的在线体验环境
+## Supported Hardware and Verified Lab Environment
 
-| 项目 | 说明 |
+| Item | Details |
 |------|------|
-| 支持硬件 | Atlas A3（SoC Ascend910_9362）；world1（单 rank 通信域）路径已建立；HCCL 2/4/8 多卡未验证，不得写成多卡通过 |
-| CANNLab 环境 | A3，SoC `Ascend910_9362`，CANN 9.0，Device 0 |
-| 镜像模板 | `cann_9.0.0-py3.11-A3-arm-20260829` |
-| Notebook 内核 | `Python 3.11.4 (CANN)`，kernelspec 为 `python3` |
-| CANNLab 指南 | [CANNLab 环境体验指南](../../../../docs/CANNLab_env_experience_guide.md) |
+| Supported hardware | Atlas A3 (SoC Ascend910_9362). Single-rank world1 path available. HCCL with 2, 4, or 8 devices still requires validation. |
+| CANNLab | Atlas A3, SoC `Ascend910_9362`, CANN 9.0, device 0 |
+| Image template | `cann_9.0.0-py3.11-A3-arm-20260829` |
+| Notebook kernel | Python 3.11.4 (CANN), kernelspec `python3` |
+| CANNLab guide | [CANNLab Environment Guide](../../../../docs/CANNLab_env_experience_guide.md) |
 
-## 实验环境说明
+## Lab Environment
 
-- 实验需要匹配版本的 Ascend Toolkit 与 HCCL 库；历史实验验证硬件为 Ascend 910B/910B3，历史实验记录使用的 CANN 版本为 CANN 9.0.0。
-- 当前执行边界：world1（单 rank 通信域）路径已建立；HCCL 2/4/8 多卡场景尚未完成真机验证，不得声称多 NPU 扩展性已通过。
-- 使用 `$ASCEND_TOOLKIT_HOME`、`$ASCEND_HOME_PATH` 等环境变量定位实际安装，不假定固定路径。
-- Notebook 为教学重组内容，本地开发阶段保持未执行状态；实现、构建方式与参考结果来自对应原实验工程的 README、源码、脚本、CSV 与历史运行记录，不将历史日志或静态检查写成当前机器真机 PASS。本课程不解释为完整 AI Core SpMV 性能实验。
+- Use matching Ascend Toolkit and HCCL versions. Historical runs used Ascend 910B or 910B3 and CANN 9.0.0.
+- The documented execution path is world1. Multi-NPU scaling conclusions require fresh runs on 2, 4, or 8 devices.
+- Locate CANN through environment variables such as `$ASCEND_TOOLKIT_HOME` or `$ASCEND_HOME_PATH`.
+- The teaching notebooks were kept unexecuted during local development. Build notes and reference results come from the original project's documentation, source, scripts, CSVs, and run logs. Use current hardware evidence for a PASS. The lab focuses on communication within the distributed SpMV workflow.

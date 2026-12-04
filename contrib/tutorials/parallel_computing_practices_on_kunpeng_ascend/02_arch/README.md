@@ -1,47 +1,47 @@
-# 并行软硬件架构（第二章）
+# Chapter 2. Parallel Hardware and Software Architecture
 
-## 课程简介
+## Overview
 
-本章是全课程的硬件基础。理论部分讲授现代处理器的执行机制（流水线、超标量、乱序执行、分支预测）、存储子系统（存储层次、Cache 与 TLB、3C 缺失模型、MESI 协议）、并行硬件架构（Flynn 分类、SIMD、UMA/NUMA）与并行软件运行机制。
+This chapter establishes the hardware foundations for the course. The theory covers processor pipelines, superscalar execution, out-of-order execution, and branch prediction. It also covers the memory hierarchy, caches and TLBs, the 3C cache miss model, MESI, Flynn's taxonomy, SIMD, UMA and NUMA, and parallel software execution.
 
-配套实验只有一个，但它是本章的**综合实训**：用三个递进的对照实验把"存储系统是性能的核心关键"这句话变成可测量的数字。遍历顺序实验呈现"仅交换循环次序即导致执行时间相差一个数量级"的现象；访存步长实验由单次读取代价的拐点测出有效搬运粒度（缓存行大小）；指针追逐实验通过随机化的指针追逐测出各级缓存的容量与延迟。三者所得参数可与硬件参数值逐项核对，并反过来定量解释第一个实验中的每一个比值。扩展任务以分块矩阵转置收尾，把空间局部性从"观察到的现象"变成"可主动使用的优化手段"。
+The integrated lab uses three controlled experiments to measure how the memory system affects performance. First, change only loop order and observe an order-of-magnitude runtime difference. Next, identify the effective transfer granularity (cache line size) from a change in the cost per read as stride increases. Finally, use randomized pointer chasing to measure cache capacity and latency at each level. Compare measured and documented hardware parameters and use them to explain the traversal time ratios. The extension exercise applies blocking to matrix transposition to exploit spatial locality.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C 语言基础、了解数组与指针的学习者。无需并行编程经验，本章不涉及多线程与 NPU。
+You should know C, arrays, and pointers. This chapter runs on a single CPU thread and introduces its performance concepts from the ground up.
 
-建议在阅读实验前先了解存储层次结构与局部性原理的基本概念。本章测得的缓存行大小与各级缓存容量，将在第三章（NEON 分块与打包）、第四章（伪共享）、第五章（伪共享与数组段归约）中反复被引用。
+Review memory hierarchies and locality before starting. The cache line size and cache capacities measured here inform the NEON blocking and packing in Chapter 3, false sharing in Chapter 4, and false sharing and array-section reductions in Chapter 5.
 
-## 学习目标
+## Learning Objectives
 
-- 掌握存储层次结构与局部性原理，理解"越靠近处理器容量越小、速度越快"的成因；
-- 能够用 3C 缓存缺失模型解释缓存缺失的来源；
-- 能够实测本机的缓存行大小以及各级缓存的容量与访问延迟；
-- 能够用实测得到的硬件参数，定量解释同一计算量下不同遍历顺序的时间差异；
-- 能够运用分块把空间局部性转化为主动使用的优化手段。
+- Explain locality and why memory levels closer to the processor are smaller and faster.
+- Identify the sources of cache misses with the 3C model.
+- Measure cache line size and cache capacity and access latency at each level.
+- Use measured hardware parameters to explain runtime differences between traversal orders that perform the same amount of computation.
+- Use blocking to exploit spatial locality.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`（含 answer 子目录）
+The notebooks are in this directory, with reference implementations in `answer/`.
 
-| 章节       | 说明                                       | 难度     | 参考时长     | 相对链接                                             |
+| Section | Description | Difficulty | Estimated Time | Notebook |
 | -------- | ---------------------------------------- | ------ | -------- | ------------------------------------------------ |
-| 2.1 综合实训 | 存储层次实测与访存优化（遍历顺序 / 访存步长 / 指针追逐 / 分块矩阵转置） | ⭐⭐⭐ 综合 | 40～60 分钟 | [02.01_arch_perf.ipynb](./02.01_arch_perf.ipynb) |
+| 2.1 Lab Project | Measuring the memory hierarchy and optimizing access with traversal order, stride, pointer chasing, and blocked transposition | ⭐⭐⭐ | 40–60 min | [02.01_arch_perf.ipynb](./02.01_arch_perf.ipynb) |
 
-扩展任务参考实现：[answer/transpose_ext_ref.c](./answer/transpose_ext_ref.c)
+Reference implementation: [answer/transpose_ext_ref.c](./answer/transpose_ext_ref.c).
 
-## 已验证的在线体验环境
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+## Verified Online Lab Environments
+| Lab Environment | Image Template | Python Kernel | Details |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | 各 Notebook 表格中的"在线体验"链接可直接打开运行 |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11.4 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| cann-learning-hub online notebooks | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.15 | Use the online links where provided to open and run the notebooks. |
+| CANNLab cloud development environment | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.4 | Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)，选择对应CANN版本文档。
+> For local use, install the required CANN release using the corresponding version of the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html).
 
-## 实验环境说明
+## Running the Labs
 
-- 本实验仅依赖标准 C 库与 GCC，不依赖 CANN、NEON 或多线程库。
-- 所有源码通过 `%%writefile` 内嵌在 Notebook 中，请自上而下依次执行各单元格（Shift+Enter）。
-- 实测数值随处理器型号、内存频率与系统负载变化，学习时应关注**拐点位置与比值关系**，而非绝对时间。
-- 若指针追逐实验测出的层级数与本机 `lscpu` 报告的缓存层级不一致，请先确认运行环境是真实硬件而非虚拟化 / 模拟环境。
-- 在线体验链接由仓库维护人员配置，当前记为 `-`。
+- This lab requires the standard C library and GCC. It runs without CANN, NEON, or threading libraries.
+- The notebooks generate source files with `%%writefile`. Run cells from top to bottom using Shift+Enter.
+- Focus on transition points and ratios. Timing varies with processor model, memory frequency, and system load.
+- If pointer chasing suggests a different cache hierarchy from `lscpu`, check whether you are running on physical hardware, in a virtual machine, or in an emulator.
+- The maintainers configure online lab links. Entries without a link currently show `-`.

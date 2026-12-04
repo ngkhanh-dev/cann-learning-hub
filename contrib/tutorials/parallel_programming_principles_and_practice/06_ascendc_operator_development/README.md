@@ -1,80 +1,80 @@
-![算子开发：SpMV + RoPE](./images/readme_cover.png)
+![Operator Development: SpMV and RoPE](./images/readme_cover.png)
 
 ---
 
-# 算子开发（CANN 模块 4.3）
+# Operator Development (CANN Module 4.3)
 
-## 统一入口与统一考核
+## Shared Entry Point and Assessment
 
-本实验在目录层面计为**一个实验（4.3，共 4 课时）**，内部包含**两条子路径**，不是两个实验编号。学习请从统一入口开始，以统一考核收尾：
+This four-hour lab has **two tracks** under a single module number, 4.3. Start with the shared introduction and finish with the shared assessment.
 
-- 统一实验入口：[06.01_chapter_intro.ipynb](./06.01_chapter_intro.ipynb)
-- 统一考核：[06.02_chapter_test.ipynb](./06.02_chapter_test.ipynb)
-- 考核答案：[answer/06.02_chapter_test_answer.md](./answer/06.02_chapter_test_answer.md)
-- 子路径 A：SpMV 后端开发（`01_ascendc_spmv/`）：[01.01_chapter_intro.ipynb](./01_ascendc_spmv/01.01_chapter_intro.ipynb)
-- 子路径 B：RoPE 算子开发（`02_rope_operator/`）：[02.01_chapter_intro.ipynb](./02_rope_operator/02.01_chapter_intro.ipynb)
+- Shared introduction: [06.01_chapter_intro.ipynb](./06.01_chapter_intro.ipynb)
+- Shared assessment: [06.02_chapter_test.ipynb](./06.02_chapter_test.ipynb)
+- Assessment solutions: [answer/06.02_chapter_test_answer.md](./answer/06.02_chapter_test_answer.md)
+- Track A, SpMV backend development (`01_ascendc_spmv/`): [01.01_chapter_intro.ipynb](./01_ascendc_spmv/01.01_chapter_intro.ipynb)
+- Track B, RoPE operator development (`02_rope_operator/`): [02.01_chapter_intro.ipynb](./02_rope_operator/02.01_chapter_intro.ipynb)
 
-## 课程简介
+## Overview
 
-本课程对应 CANN 教学体系模块 4.3（算子开发），一个实验、两条子路径：
+Module 4.3 covers operator development through two tracks:
 
-- **子路径 A：SpMV 后端开发**（`01_ascendc_spmv/`）：基于真实 Ascend C SIMD/Vector Core kernel 与 A3 真机证据，忠实教授 `Ascend-SpMV` 当前可支撑的 backend/precision/partition/persistent 原型，以及构建、正确性与性能验证方法；
-- **子路径 B：RoPE 算子开发**（`02_rope_operator/`）：围绕旋转位置编码（RoPE）算子在昇腾平台上的开发，实现 SIMD（AIV / Vector Core）正式路径与 SIMT（Ascend 950 only）模板路径，并通过 Ascend C RTC（运行时编译）打通算子链路。
+- **Track A: SpMV backend development** (`01_ascendc_spmv/`). Study Ascend-SpMV's backend, mixed-precision, partitioning, and persistent prototypes together with an Ascend C SIMD Vector Core kernel verified on A3. Verify builds, correctness, and performance.
+- **Track B: RoPE operator development** (`02_rope_operator/`). Run rotary positional embedding (RoPE) on the supported SIMD (AIV/Vector Core) path and examine the SIMT template for Ascend 950. Use Ascend C runtime compilation (RTC) for the operator workflow.
 
-## 适用人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C/C++、稀疏矩阵和 Ascend C 基础的学习者。RoPE 路径还要求理解张量布局、Vector Core 与 Stream 同步。
+You should know C or C++, sparse matrices, and Ascend C basics. The RoPE track also requires tensor layouts, Vector Core execution, and stream synchronization.
 
-## 学习目标
+## Learning Objectives
 
-子路径 A（SpMV 后端开发）：
+Track A. SpMV backend development:
 
-- 理解可替换 SpMV backend 的接口与执行模型；
-- 理解 mixed precision、nnz-aware partition 与 persistent CSR 的设计；
-- 能够用构建与调用证据判断真实执行位置，审计 backend 正确性。
+- Explain the interface and execution model for interchangeable SpMV backends.
+- Explain the design of mixed precision, nnz-aware partitioning, and persistent CSR.
+- Identify where the code actually executes using build and API evidence, and verify backend correctness.
 
-子路径 B（RoPE 算子开发）：
+Track B. RoPE operator development:
 
-- 理解 RoPE pair-planar 数据布局；
-- 运行 A3（SoC Ascend910_9362）SIMD/Vector Core RTC 链路（`dav-2201` 是编译目标说明，910B3 是历史实现/验证背景，均不等同于本轮 A3）；
-- 对照 Ascend 950 SIMT 模板理解线程级映射，并明确其未验证状态。
+- Explain the RoPE pair-planar layout.
+- Run SIMD/Vector Core RTC on Atlas A3 (SoC Ascend910_9362). The compiler target identifier is `dav-2201`; earlier implementations and validation used 910B3.
+- Study thread-level mapping with the Ascend 950 SIMT template, which still requires device validation.
 
-## 课程章节目录
+## Lab Outline
 
-### 子路径 A：SpMV 后端开发
+### Track A. SpMV Backend Development
 
-章节目录：`01_ascendc_spmv/`（含 answer / images / src 子目录）
+The `01_ascendc_spmv/` directory contains `answer/`, `images/`, and `src/`.
 
-| 章节 | 说明 | 相对链接 |
+| Section | Description | Notebook |
 |------|------|----------|
-| 1.1 章节介绍 | 课程总览 | [01.01_chapter_intro.ipynb](./01_ascendc_spmv/01.01_chapter_intro.ipynb) |
-| 1.2 后端接口与执行模型 | backend 接口设计 | [01.02_backend_interface_and_execution_model.ipynb](./01_ascendc_spmv/01.02_backend_interface_and_execution_model.ipynb) |
-| 1.3 精度压缩与分区 | mixed precision 与分区 | [01.03_precision_and_partition.ipynb](./01_ascendc_spmv/01.03_precision_and_partition.ipynb) |
-| 1.4 Persistent CSR Context | persistent 设计 | [01.04_persistent_context.ipynb](./01_ascendc_spmv/01.04_persistent_context.ipynb) |
-| 1.5 构建、正确性与性能 | 构建与验证方法 | [01.05_build_validation_and_performance.ipynb](./01_ascendc_spmv/01.05_build_validation_and_performance.ipynb) |
-| 1.6 章节实践 | 章节测试 | [01.06_chapter_test.ipynb](./01_ascendc_spmv/01.06_chapter_test.ipynb) |
+| 1.1 Introduction | Lab overview | [01.01_chapter_intro.ipynb](./01_ascendc_spmv/01.01_chapter_intro.ipynb) |
+| 1.2 Backend Interface and Execution Model | Backend interface design | [01.02_backend_interface_and_execution_model.ipynb](./01_ascendc_spmv/01.02_backend_interface_and_execution_model.ipynb) |
+| 1.3 Precision and Partitioning | Mixed precision and partitioning | [01.03_precision_and_partition.ipynb](./01_ascendc_spmv/01.03_precision_and_partition.ipynb) |
+| 1.4 Persistent CSR Context | Designing a persistent context | [01.04_persistent_context.ipynb](./01_ascendc_spmv/01.04_persistent_context.ipynb) |
+| 1.5 Build, Correctness, and Performance | Building and validating the implementation | [01.05_build_validation_and_performance.ipynb](./01_ascendc_spmv/01.05_build_validation_and_performance.ipynb) |
+| 1.6 Chapter Exercise | Chapter test | [01.06_chapter_test.ipynb](./01_ascendc_spmv/01.06_chapter_test.ipynb) |
 
-### 子路径 B：RoPE 算子开发
+### Track B. RoPE Operator Development
 
-章节目录：`02_rope_operator/`（含 answer / images / src 子目录）
+The `02_rope_operator/` directory contains `answer/`, `images/`, and `src/`.
 
-| 章节 | 说明 | 相对链接 |
+| Section | Description | Notebook |
 |------|------|----------|
-| 2.1 章节介绍 | RoPE 语义、SIMD/SIMT 边界 | [02.01_chapter_intro.ipynb](./02_rope_operator/02.01_chapter_intro.ipynb) |
-| 2.2 SIMD 与 SIMT | SIMD RTC 真机执行与 SIMT 模板 | [02.02_rope_simd_simt.ipynb](./02_rope_operator/02.02_rope_simd_simt.ipynb) |
-| 2.3 章节测试 | SIMD 真机综合实践 | [02.03_chapter_test.ipynb](./02_rope_operator/02.03_chapter_test.ipynb) |
+| 2.1 Introduction | RoPE semantics and SIMD/SIMT scope | [02.01_chapter_intro.ipynb](./02_rope_operator/02.01_chapter_intro.ipynb) |
+| 2.2 SIMD and SIMT | SIMD RTC hardware run and SIMT template | [02.02_rope_simd_simt.ipynb](./02_rope_operator/02.02_rope_simd_simt.ipynb) |
+| 2.3 Chapter Test | End-to-end SIMD hardware exercise | [02.03_chapter_test.ipynb](./02_rope_operator/02.03_chapter_test.ipynb) |
 
-RoPE 章节快速开始：进入课程目录后执行 `bash 02_rope_operator/src/run_rope_lab.sh --warmup 2 --repeat 5`。
+To run the RoPE lab, enter this module directory and run `bash 02_rope_operator/src/run_rope_lab.sh --warmup 2 --repeat 5`.
 
-## 实验条件与适用范围
+## Validation Scope
 
-- **SpMV 正式可执行路径是 SIMD/Vector Core**：已有真实 Ascend C SIMD/Vector Core kernel 与 A3 真机证据；当前**没有**可声称通过的 SpMV SIMT 真机路径。
-- **RoPE SIMD/RTC 在 A3 通过**（本轮验证硬件为 Atlas A3，SoC Ascend910_9362；`dav-2201` 是编译目标说明，910B3 是历史实现/验证背景，均不等同于本轮 A3）。
-- **RoPE SIMT 仅是 Ascend 950 模板**：当前 A3 不支持，状态为 `DEFERRED_UNSUPPORTED_TARGET`，不得写成已在真机通过。
+- **SpMV device path**: Ascend C SIMD/Vector Core was verified on A3. SpMV SIMT still requires device validation.
+- **RoPE SIMD/RTC**: Verified on Atlas A3 (SoC Ascend910_9362). `dav-2201` is the compiler target identifier. Earlier implementations and validation used 910B3.
+- **RoPE SIMT**: Ascend 950 template. On the current A3 the status is `DEFERRED_UNSUPPORTED_TARGET`.
 
-## 课程支持的硬件产品与已验证的在线体验环境
+## Supported Hardware and Verified Lab Environment
 
-- 已验证硬件：Atlas A3（SoC Ascend910_9362）；
-- CANNLab 镜像模板：`cann_9.0.0-py3.11-A3-arm-20260829`；
-- Notebook 内核：`Python 3.11.4 (CANN)`，kernelspec 为 `python3`；
-- CANNLab 使用方法：[CANNLab 环境体验指南](../../../../docs/CANNLab_env_experience_guide.md)；
+- Verified hardware: Atlas A3 (SoC Ascend910_9362).
+- CANNLab image: `cann_9.0.0-py3.11-A3-arm-20260829`.
+- Notebook kernel: Python 3.11.4 (CANN), kernelspec `python3`.
+- CANNLab setup: [CANNLab Environment Guide](../../../../docs/CANNLab_env_experience_guide.md).

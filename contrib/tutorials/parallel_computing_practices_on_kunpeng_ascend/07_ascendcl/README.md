@@ -1,60 +1,60 @@
-# AscendCL 应用开发（第七章）
+# Chapter 7. AscendCL Application Development
 
-## 课程简介
+## Overview
 
-第六章解决的是"如何把一个算子写到昇腾上去"，本章解决的是"如何把一个应用跑起来、跑得快、并说清楚时间花在哪里"。理论部分讲授 AscendCL 的应用框架与运行时资源模型（Device / Context / Stream 四级抽象、资源配对释放）、三类内存与数据传输机制、Stream 与任务级并行、Event 与设备侧计时、aclnn 两段式单算子接口，以及从 ATC 到 aclmdl 的模型推理链路。
+This chapter builds on Ascend C operator development to run, optimize, and measure complete applications. It covers the AscendCL runtime and resource lifecycle, including device, context, and stream, memory types and transfers, stream-level concurrency, events and device-side timing, the two-phase aclnn operator API, and the ATC-to-aclmdl inference workflow.
 
-配套实验共 7 个：应用框架实验建立七步流程与资源生命周期的骨架，且不做任何性能测量——环境规格查询、资源配对自检与错误码定位这三件事，是任何性能测量能够得出可信结论的前提；内存实验建立锁页内存与传输带宽模型；Stream 实验用多流构造传输与计算的重叠流水；Event 实验解决"主机侧计时为什么失真"并给出设备侧计时与跨流依赖的正确做法；aclnn 实验掌握两段式接口与 workspace 管理；模型推理实验走通 ATC 转换与 aclmdl 加载执行。
+Seven labs cover: creating a seven-step application skeleton and validating resource setup and cleanup; measuring page-locked memory and transfer bandwidth; overlapping transfers and computation across streams; using events for timing and cross-stream dependencies; managing workspace for aclnn; converting and loading models through ATC and aclmdl; and deploying an object detector. Verify environment information, resource cleanup, and error reporting before starting performance measurements.
 
-最后的综合实训把一个**真实的 YOLOv13 检测模型**从 PyTorch 权重完整部署为可运行的 AscendCL 推理程序，链路固定为四步：权重导出 ONNX → ATC 转出 `.om` → 编写 AscendCL 应用 → 编译运行并核对结果。在最后一步上实现两个版本：v1 由主机 CPU 完成转 FLOAT、除以 255、HWC 换 CHW 三步预处理，v2 把这三步交给静态 AIPP 在模型内部完成。
+The final project deploys YOLOv13 from PyTorch weights as an AscendCL inference program. Export ONNX, convert to `.om` with ATC, implement an AscendCL application, then build, run, and validate it. Version 1 converts inputs to FLOAT, divides by 255, and changes HWC to CHW on the CPU. Version 2 runs those steps inside the model with static AIPP.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向已完成第六章 Ascend C 学习的学习者——理解了核函数与异步下发，才能理解本章的 Stream 语义与同步管理。要求具备 C/C++ 基础；综合实训还需要基本的 Python 与深度学习模型使用经验。
+Complete Chapter 6 first. Kernel launch and asynchronous submission concepts underpin stream semantics and synchronization. You should know C or C++. The project also requires basic Python and familiarity with deep learning models.
 
-## 学习目标
+## Learning Objectives
 
-- 掌握 AscendCL 初始化—资源申请—释放的标准框架，能够正确管理 Device、Context 与 Stream 的生命周期；
-- 能够区分并正确使用普通内存、页锁定内存与设备内存，实测并解释 H2D / D2H 传输带宽曲线；
-- 能够用多 Stream 构造拷贝-计算-拷贝重叠流水，估算并验证流水线加速比上界；
-- 能够用 Event 完成设备侧计时与跨流依赖构造，说明主机侧计时在异步下发场景中的失真原因；
-- 掌握 aclnn 两段式接口的调用规范，正确管理 workspace 与 executor 生命周期；
-- 能够用 ATC 完成模型转换，用 aclmdl 完成离线模型加载与推理；
-- 能够完成检测模型的端到端部署，把时延拆解为预处理、推理、后处理三段并定位优化空间；
-- 能够用静态 AIPP 把预处理从 Host CPU 转移到 Device，并定量说明收益与代价。
+- Initialize AscendCL and manage the lifecycle of device, context, and stream resources.
+- Use pageable host, page-locked host, and device memory, and measure and explain H2D and D2H bandwidth.
+- Pipeline copies and computation across streams, and estimate and verify the upper bound on speedup.
+- Use events for device timing and cross-stream dependencies, and explain why host timing is misleading for asynchronous submissions.
+- Follow the two-phase aclnn API and manage workspace and executor lifetimes.
+- Convert models with ATC and load and execute offline models with aclmdl.
+- Deploy an object detector end to end and break down latency into preprocessing, inference, and postprocessing.
+- Offload preprocessing to static AIPP and measure the trade-offs.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`
+The notebooks are in this directory.
 
-| 章节       | 说明                                 | 难度      | 参考时长     | 相对链接                                                   |
+| Section | Description | Difficulty | Estimated Time | Notebook |
 | -------- | ---------------------------------- | ------- | -------- | ------------------------------------------------------ |
-| 7.1 实验一  | 应用框架与运行时资源：七步流程与资源生命周期             | ⭐⭐ 基础   | 30～40 分钟 | [07.01_acl_skeleton.ipynb](./07.01_acl_skeleton.ipynb) |
-| 7.2 实验二  | Host 与 Device 的内存和数据传输：锁页内存与传输带宽模型 | ⭐⭐⭐ 进阶  | 50～60 分钟 | [07.02_acl_memory.ipynb](./07.02_acl_memory.ipynb)     |
-| 7.3 实验三  | Stream 与任务级并行：传输与计算的重叠             | ⭐⭐ 基础   | 约 40 分钟  | [07.03_acl_stream.ipynb](./07.03_acl_stream.ipynb)     |
-| 7.4 实验四  | 同步管理与性能度量：Event、跨流依赖与设备侧计时         | ⭐⭐ 基础   | 40～50 分钟 | [07.04_acl_event.ipynb](./07.04_acl_event.ipynb)       |
-| 7.5 实验五  | 单算子调用：aclnn 两段式接口                  | ⭐⭐⭐ 进阶  | 40～50 分钟 | [07.05_aclnn_op.ipynb](./07.05_aclnn_op.ipynb)         |
-| 7.6 实验六  | 模型推理：从 ATC 到 aclmdl                | ⭐⭐⭐ 进阶  | 50～60 分钟 | [07.06_acl_model.ipynb](./07.06_acl_model.ipynb)       |
-| 7.7 综合实训 | 检测算法推理部署（YOLOv13 端到端 + 静态 AIPP 对照） | ⭐⭐⭐⭐ 综合 | 60～80 分钟 | [07.07_acl_detect.ipynb](./07.07_acl_detect.ipynb)     |
+| 7.1 Lab 1 | Application framework, seven-step workflow, and resource lifecycle | ⭐⭐ | 30–40 min | [07.01_acl_skeleton.ipynb](./07.01_acl_skeleton.ipynb) |
+| 7.2 Lab 2 | Host and device memory and transfers: page-locked memory and bandwidth | ⭐⭐⭐ | 50–60 min | [07.02_acl_memory.ipynb](./07.02_acl_memory.ipynb) |
+| 7.3 Lab 3 | Streams and task parallelism: overlapping transfers and compute | ⭐⭐ | About 40 min | [07.03_acl_stream.ipynb](./07.03_acl_stream.ipynb) |
+| 7.4 Lab 4 | Synchronization and profiling: events, cross-stream dependencies, and device timing | ⭐⭐ | 40–50 min | [07.04_acl_event.ipynb](./07.04_acl_event.ipynb) |
+| 7.5 Lab 5 | Single-operator calls with the two-phase aclnn API | ⭐⭐⭐ | 40–50 min | [07.05_aclnn_op.ipynb](./07.05_aclnn_op.ipynb) |
+| 7.6 Lab 6 | Model inference from ATC to aclmdl | ⭐⭐⭐ | 50–60 min | [07.06_acl_model.ipynb](./07.06_acl_model.ipynb) |
+| 7.7 Lab Project | End-to-end YOLOv13 deployment with a static AIPP comparison | ⭐⭐⭐⭐ | 60–80 min | [07.07_acl_detect.ipynb](./07.07_acl_detect.ipynb) |
 
-> 实验之间存在依赖：实验一建立的资源管理骨架被后续全部实验复用，请按序完成。
+> Complete the labs in order. Lab 1 establishes the resource management skeleton used throughout the chapter.
 
-## 已验证的在线体验环境
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+## Verified Online Lab Environments
+| Lab Environment | Image Template | Python Kernel | Details |
 | --- | --- | --- | --- |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11.4 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| CANNLab cloud development environment | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.4 | Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)，选择对应CANN版本文档。     
+> For local use, install the required CANN release using the corresponding version of the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html).
 
-## 实验环境说明
+## Running the Labs
 
-- 运行前请确认：`npu-smi info` 能查到设备，`$ASCEND_TOOLKIT_HOME` 已设置；实验六、七还需 `which atc` 有输出。
-- **若环境检查未通过**：先重新运行 Notebook 中的环境准备单元格；仍不通过则在终端执行 `source $ASCEND_TOOLKIT_HOME/set_env.sh` 并重启内核。
-- 所有源码通过 `%%writefile` 内嵌在 Notebook 中，请自上而下依次执行各单元格（Shift+Enter）。
-- **实验一不做性能测量**，其目的是把环境规格查询、资源配对自检与错误码定位这三件前提工作做扎实；性能测量从实验二开始。
-- **主机侧计时在异步下发场景中会失真**：实验三之后的所有耗时数据均应以 Event 设备侧计时为准，这一点在实验四中专门讨论。
-- 实验七需要联网下载 YOLOv13 权重与依赖包，并会在本地生成 ONNX 与 `.om` 文件；离线环境下请提前准备好权重与转换产物。
-- ATC 转换耗时较长（分钟级），属正常现象；转换参数一旦改变需重新转换。
-- 参考耗时与带宽会随芯片型号、CANN 版本、PCIe 规格与系统负载变化，学习时应关注三段时延的**构成比例**及其变化趋势。
-- 遇到 🔧 **动手练习** 与 🤔 **思考题** 时，建议先独立完成，再阅读后续内容。
-- 在线体验链接由仓库维护人员配置，当前记为 `-`。
+- Verify device visibility with `npu-smi info` and confirm that `$ASCEND_TOOLKIT_HOME` is set. For Labs 6 and 7, also check that `which atc` finds ATC.
+- If checks fail, rerun the setup cell. If they still fail, run `source $ASCEND_TOOLKIT_HOME/set_env.sh` in the terminal and restart the kernel.
+- The notebooks generate source files with `%%writefile`. Run cells from top to bottom using Shift+Enter.
+- Lab 1 covers environment checks, matching allocation with cleanup, and tracing error codes. Performance measurement starts in Lab 2.
+- Host elapsed time can be misleading for asynchronous submissions. From Lab 3 onward, report device timing from events. Lab 4 examines this distinction.
+- Lab 7 downloads YOLOv13 weights and dependencies and generates ONNX and `.om` files locally. For offline use, prepare them in advance.
+- ATC conversion can take several minutes. Convert again after changing the conversion parameters.
+- Timings and bandwidth depend on processor, CANN version, PCIe configuration, and load. Compare the proportion of time spent in each stage and how that changes.
+- Attempt the hands-on exercises and review questions before continuing.
+- The maintainers configure online lab links. Entries without a link currently show `-`.

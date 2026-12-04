@@ -1,59 +1,59 @@
-# ARM NEON SIMD 编程（第三章）
+# Chapter 3. ARM NEON SIMD Programming
 
-## 课程简介
+## Overview
 
-本章进入**数据级并行**：在单个 CPU 核心内部，用一条指令同时处理多个数据元素。理论部分讲授 NEON 的寄存器体系与向量数据类型、六类核心指令（访存、算术、比较、类型转换与舍入、位运算、逻辑运算），以及可迁移的优化方法论。
+This chapter introduces data-level parallelism: one instruction processes multiple elements on a CPU core. The theory covers NEON registers and vector types, six instruction categories (memory, arithmetic, comparison, conversion and rounding, bitwise, and logical), and optimization methods that apply beyond these examples.
 
-配套实验共 7 个，沿"标量 → 向量 → 结构化访存 → 综合优化"的路径递进：从最简单的 AXPY 开始建立向量化思维，经 GEMV 引入规约与多累加变量展开，再通过 RGB↔BGR、白平衡、RGB2Gray、YUV2RGB 四个图像处理案例掌握交织存取、类型提升与定点化等工程细节，最后以 GEMM 综合实训收尾——在单核范围内做五级递进优化（标量基准 → NEON 向量化 → 4×4 寄存器分块 → Cache 三方向分块 → B 块内存打包），把第二章测得的存储层次参数真正用起来。
+Seven labs progress from scalar code to vectorized code, structured memory access, and combined optimizations. AXPY introduces vectorization and GEMV introduces reduction, multiple accumulators, and unrolling. Four image exercises (RGB↔BGR, white balance, RGB-to-grayscale, and YUV-to-RGB) cover interleaving, widening, and fixed-point arithmetic. The final single-core GEMM applies the memory parameters measured in Chapter 2 in five stages: scalar baseline, NEON vectorization, 4×4 register blocking, cache blocking across three dimensions, and packing B tiles.
 
-每个实验都采用**递增式版本组织**：后一版本在前一版本基础上只新增一个实现方法，输出表格相应增加一行，便于对照阅读、理解优化的引入过程。所有版本均带正确性校验，且因浮点加法不满足结合律，校验采用随累加长度缩放的相对容差。
+Each version adds one technique and one results row so its effects can be compared with the previous version. Every version is validated with a relative tolerance that scales with accumulation length, since floating-point addition is not associative.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C 语言基础、了解数组与指针的学习者。建议先完成第二章，本章的 Cache 分块与内存打包直接使用第二章测得的缓存行大小与各级缓存容量。
+You should know C, arrays, and pointers. Complete Chapter 2 first. The cache blocking and packing labs use the cache line size and capacities measured there.
 
-本章不涉及多线程与 NPU；第五章的综合实训会在本章 GEMM 实现之上叠加 OpenMP 线程级并行。
+The labs run on one CPU thread. Chapter 5 adds OpenMP parallelism to the GEMM implementation developed here.
 
-## 学习目标
+## Learning Objectives
 
-- 掌握 NEON 寄存器体系与向量数据类型的对应关系，能够根据元素类型选择正确的 intrinsic；
-- 掌握访存、算术、比较、类型转换、位运算、逻辑运算六类指令的语义与使用场景；
-- 能够独立完成典型算法的 NEON 向量化改写，并正确处理尾块、对齐与交织存取；
-- 理解多累加器打破依赖链、Cache 分块提高算术强度、内存打包改善访存连续性的作用机理；
-- 能够对向量化前后的结果做正确性校验，并对性能做定量对比与归因；
-- 建立"测量 → 归因 → 优化 → 验证"的优化闭环意识。
+- Match NEON registers and vector types and choose intrinsics for the element type.
+- Explain and use memory, arithmetic, comparison, conversion, bitwise, and logical instructions.
+- Vectorize common algorithms and handle tails, alignment, and interleaving correctly.
+- Explain how multiple accumulators break dependency chains, cache blocking improves arithmetic intensity, and packing makes memory access more contiguous.
+- Verify vectorized outputs and quantify performance changes.
+- Measure, identify the cause of a bottleneck, optimize, and verify.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`
+The notebooks are in this directory.
 
-| 章节       | 说明                                            | 难度      | 参考时长     | 相对链接                                                   |
+| Section | Description | Difficulty | Estimated Time | Notebook |
 | -------- | --------------------------------------------- | ------- | -------- | ------------------------------------------------------ |
-| 3.1 实验一  | AXPY 向量数乘累加（y ← a·x + y）：串行 → NEON 向量化 → 循环展开 | ⭐ 入门    | 20～30 分钟 | [03.01_axpy.ipynb](./03.01_axpy.ipynb)                 |
-| 3.2 实验二  | 矩阵-向量乘 GEMV：NEON 规约、多累加变量、寄存器分块               | ⭐⭐ 进阶   | 30～40 分钟 | [03.02_gemv.ipynb](./03.02_gemv.ipynb)                 |
-| 3.3 实验三  | RGB → BGR 通道重排：结构化访存与解交织                      | ⭐⭐ 进阶   | 20～30 分钟 | [03.03_rgb2bgr.ipynb](./03.03_rgb2bgr.ipynb)           |
-| 3.4 实验四  | 白平衡 Gray World：读交织 → 统计 → 增益 → 写回             | ⭐⭐⭐ 综合  | 30～40 分钟 | [03.04_whitebalance.ipynb](./03.04_whitebalance.ipynb) |
-| 3.5 实验五  | RGB → Gray 灰度转换：类型提升与定点化                      | ⭐⭐ 进阶   | 30～40 分钟 | [03.05_rgb2gray.ipynb](./03.05_rgb2gray.ipynb)         |
-| 3.6 实验六  | YUV420 → RGB 格式转换（综合案例）                       | ⭐⭐⭐ 综合  | 40～50 分钟 | [03.06_yuv2rgb.ipynb](./03.06_yuv2rgb.ipynb)           |
-| 3.7 综合实训 | 通用矩阵乘法 GEMM（C = A · B）：五级递进优化                 | ⭐⭐⭐⭐ 综合 | 60～90 分钟 | [03.07_gemm.ipynb](./03.07_gemm.ipynb)                 |
+| 3.1 Lab 1 | AXPY (y ← a·x + y): serial baseline, NEON vectorization, and loop unrolling | ⭐ | 20–30 min | [03.01_axpy.ipynb](./03.01_axpy.ipynb) |
+| 3.2 Lab 2 | GEMV with NEON reductions, multiple accumulators, and register blocking | ⭐⭐ | 30–40 min | [03.02_gemv.ipynb](./03.02_gemv.ipynb) |
+| 3.3 Lab 3 | RGB-to-BGR channel rearrangement with structured memory operations and deinterleaving | ⭐⭐ | 20–30 min | [03.03_rgb2bgr.ipynb](./03.03_rgb2bgr.ipynb) |
+| 3.4 Lab 4 | Gray World white balance: interleaved input, statistics, gains, and writeback | ⭐⭐⭐ | 30–40 min | [03.04_whitebalance.ipynb](./03.04_whitebalance.ipynb) |
+| 3.5 Lab 5 | RGB-to-grayscale conversion with type widening and fixed-point arithmetic | ⭐⭐ | 30–40 min | [03.05_rgb2gray.ipynb](./03.05_rgb2gray.ipynb) |
+| 3.6 Lab 6 | YUV420-to-RGB format conversion | ⭐⭐⭐ | 40–50 min | [03.06_yuv2rgb.ipynb](./03.06_yuv2rgb.ipynb) |
+| 3.7 Lab Project | GEMM (C = A · B) with five stages of optimization | ⭐⭐⭐⭐ | 60–90 min | [03.07_gemm.ipynb](./03.07_gemm.ipynb) |
 
-> 实验之间存在依赖：实验二建立在实验一之上，综合实训建立在前六个实验之上，建议按序完成。
+> Complete the labs in order. Lab 2 builds on Lab 1, and the project uses the first six labs.
 
 
-## 已验证的在线体验环境
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+## Verified Online Lab Environments
+| Lab Environment | Image Template | Python Kernel | Details |
 | --- | --- | --- | --- |
-| cann-learning-hub 在线体验 notebook | cann_9.0.0_py3.11-A2-arm | Python 3.11.15 | 各 Notebook 表格中的"在线体验"链接可直接打开运行 |
-| CANNLab 云开发环境 | cann_9.0.0_py3.11-A2-arm | Python 3.11.4 |参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建CANNLab环境运行notebook |
+| cann-learning-hub online notebooks | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.15 | Use the online links where provided to open and run the notebooks. |
+| CANNLab cloud development environment | `cann_9.0.0_py3.11-A2-arm` | Python 3.11.4 | Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create an environment and run the notebooks. |
 
-> **注意：** 如在本地环境离线体验，需自行安装配套的 CANN 软件，具体请参考 [CANN 安装指南](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html)，选择对应CANN版本文档。    
+> For local use, install the required CANN release using the corresponding version of the [CANN Installation Guide](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/600alpha003/softwareinstall/instg/atlasdeploy_03_0001.html).
 
-## 实验环境说明
+## Running the Labs
 
-- 本章实验依赖 AArch64 + NEON，在 x86 平台上无法编译；请确认 `uname -m` 输出为 `aarch64`。
-- 所有源码通过 `%%writefile` 内嵌在 Notebook 中，请自上而下依次执行各单元格（Shift+Enter）。
-- 每个实验的多个版本在同一次运行中完成计时与校验，面对完全相同的数据与运行环境，版本之间具有可比性。
-- 浮点结果校验采用随累加长度缩放的**相对容差**：向量化改变了累加顺序，与标量顺序求和存在微小差异属正常现象。
-- 参考加速比会随处理器型号、编译器版本与系统负载变化，学习时应关注版本之间的相对变化及其成因。
-- 遇到 🔧 **动手练习** 与 🤔 **思考题** 时，建议先独立完成，再阅读后续内容。
-- 在线体验链接由仓库维护人员配置，当前记为 `-`。
+- These labs require AArch64 and NEON. Confirm that `uname -m` returns `aarch64`.
+- The notebooks generate source files with `%%writefile`. Run cells from top to bottom using Shift+Enter.
+- Time and verify every version in the same run so they use identical data and environment conditions.
+- The relative tolerance scales with accumulation length. Changing the addition order through vectorization can introduce small deviations from scalar summation.
+- Use relative changes across versions and explain their causes. Speedup depends on the processor, compiler, and system load.
+- Attempt the hands-on exercises and review questions before continuing.
+- The maintainers configure online lab links. Entries without a link currently show `-`.

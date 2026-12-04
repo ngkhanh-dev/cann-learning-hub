@@ -1,49 +1,49 @@
-![毕昇编译器安装](./images/readme_cover.png)
+![Installing the BiSheng Compiler](./images/readme_cover.png)
 
 ---
 
-# 毕昇编译器安装（CANN 模块 3.1）
+# Installing the BiSheng Compiler (CANN Module 3.1)
 
-## 课程简介
+## Overview
 
-本课程对应 CANN 教学体系模块 3.1（毕昇编译器安装），是 CANN 3.1–5.3 十个实验的起步环境实验，为后续 OpenMP、MPI、ACL 与算子开发实验准备环境与构建知识。课程从 CANN 开发环境检查出发，验证云沙箱中的鲲鹏毕昇 Host 编译器，并区分 CANN 异构毕昇编译入口，随后完成 Host C++ 构建与 HPC 工具链依赖检查。
+This is the first of ten CANN labs (3.1–5.3). It prepares the build environment for the OpenMP, MPI, ACL, and operator development labs. Check the CANN environment and verify the Kunpeng BiSheng host compiler in the cloud sandbox. Identify the CANN heterogeneous compiler entry point, build a host C++ program, and check the HPC toolchain dependencies.
 
-## 适合人群与前置要求
+## Audience and Prerequisites
 
-面向具备 C/C++ 或 Python 基础、准备进入 CANN 与高性能计算系列实验的学习者；本课程是工具链与环境准备实验，无 NPU 算子开发前置要求，适合作为 3.1–5.3 十个实验的起点。
+This lab is for learners with basic C, C++, or Python who are starting the CANN and HPC labs. You can complete it before studying NPU operator development.
 
-## 学习目标
+## Learning Objectives
 
-- 检查 CANN 9.0 开发环境，区分 Host 编译链与 Ascend C/AI Core 编译链；
-- 区分鲲鹏毕昇 Host 编译器（`clang`/`clang++`）与 CANN 异构毕昇编译器（`bisheng`）；
-- 掌握 Host C++ 构建流程与 HPC 工具链依赖的配置方法；
-- 能够独立完成后续课程实验所需的环境诊断与构建准备。
+- Check the CANN 9.0 environment and distinguish the host compiler toolchain from the Ascend C and AI Core toolchain.
+- Identify the Kunpeng BiSheng host compiler (`clang` and `clang++`) and the separate CANN heterogeneous compiler (`bisheng`).
+- Build a host C++ program and configure HPC toolchain dependencies.
+- Diagnose the environment and prepare builds for the later labs.
 
-## 课程章节目录
+## Lab Outline
 
-章节目录：`本目录`（含 answer / images / src 子目录）
+This directory contains the lab materials, with solutions in `answer/`, images in `images/`, and code in `src/`.
 
-| 章节 | 说明 | 相对链接 |
+| Section | Description | Notebook |
 |------|------|----------|
-| 1.1 章节介绍 | 课程总览 | [01.01_chapter_intro.ipynb](./01.01_chapter_intro.ipynb) |
-| 1.2 CANN 开发环境 | 环境检查与编译链区分 | [01.02_cann_development_environment.ipynb](./01.02_cann_development_environment.ipynb) |
-| 1.3 毕昇编译器基础 | 编译器概念与基本用法 | [01.03_bisheng_compiler_basics.ipynb](./01.03_bisheng_compiler_basics.ipynb) |
-| 1.4 Host C++ 构建流程 | Host 侧构建实践 | [01.04_host_cpp_build_workflow.ipynb](./01.04_host_cpp_build_workflow.ipynb) |
-| 1.5 HPC 工具链依赖 | 依赖识别与配置 | [01.05_hpc_toolchain_dependencies.ipynb](./01.05_hpc_toolchain_dependencies.ipynb) |
-| 1.6 章节实践 | 章节测试 | [01.06_chapter_test.ipynb](./01.06_chapter_test.ipynb) |
+| 1.1 Introduction | Lab overview | [01.01_chapter_intro.ipynb](./01.01_chapter_intro.ipynb) |
+| 1.2 CANN Development Environment | Environment checks and compiler toolchains | [01.02_cann_development_environment.ipynb](./01.02_cann_development_environment.ipynb) |
+| 1.3 BiSheng Compiler Basics | Compiler concepts and basic usage | [01.03_bisheng_compiler_basics.ipynb](./01.03_bisheng_compiler_basics.ipynb) |
+| 1.4 Host C++ Build Workflow | Hands-on host builds | [01.04_host_cpp_build_workflow.ipynb](./01.04_host_cpp_build_workflow.ipynb) |
+| 1.5 HPC Toolchain Dependencies | Dependency identification and configuration | [01.05_hpc_toolchain_dependencies.ipynb](./01.05_hpc_toolchain_dependencies.ipynb) |
+| 1.6 Chapter Exercise | Chapter test | [01.06_chapter_test.ipynb](./01.06_chapter_test.ipynb) |
 
-## 课程支持的硬件产品与已验证的在线体验环境
+## Supported Hardware and Verified Lab Environment
 
-| 项目 | 说明 |
+| Item | Details |
 |------|------|
-| 支持硬件 | 工具链检查在 CANNLab Atlas A3（SoC Ascend910_9362）环境进行 |
-| CANNLab 环境 | A3，SoC `Ascend910_9362`，CANN 9.0，Device 0 |
-| 镜像模板 | `cann_9.0.0-py3.11-A3-arm-20260829` |
-| Notebook 内核 | `Python 3.11.4 (CANN)`，kernelspec 为 `python3` |
-| CANNLab 指南 | [CANNLab 环境体验指南](../../../../docs/CANNLab_env_experience_guide.md) |
+| Supported hardware | Toolchain checks were run in CANNLab on Atlas A3 (SoC Ascend910_9362) |
+| CANNLab | Atlas A3, SoC `Ascend910_9362`, CANN 9.0, device 0 |
+| Image template | `cann_9.0.0-py3.11-A3-arm-20260829` |
+| Notebook kernel | Python 3.11.4 (CANN), kernelspec `python3` |
+| CANNLab guide | [CANNLab Environment Guide](../../../../docs/CANNLab_env_experience_guide.md) |
 
-## 实验环境说明
+## Lab Environment
 
-- CANNLab A3 镜像提供的 `bisheng` 是 CANN 异构编译器；鲲鹏毕昇 Host 编译器是独立软件包，安装后通过 `clang`/`clang++` 使用，二者不能互相替代。
-- 鲲鹏毕昇 Host 编译器的下载、完整性校验和安装步骤以[官方安装指南](https://www.hikunpeng.com/document/detail/zh/kunpengdevps/compilation/ug-bisheng/kunpengbisheng_06_0005.html)为准。配置完成后执行 `hash -r`，再用 `clang -v` 与 `clang++ -v` 验证。
-- 使用 `$ASCEND_TOOLKIT_HOME`、`$ASCEND_HOME_PATH` 等环境变量定位 CANN，不假定固定安装路径。
+- The CANNLab A3 image provides `bisheng`, the heterogeneous compiler. Install the Kunpeng BiSheng host compiler separately to obtain `clang` and `clang++`.
+- Follow the [official installation guide](https://www.hikunpeng.com/document/detail/zh/kunpengdevps/compilation/ug-bisheng/kunpengbisheng_06_0005.html) to download, verify, and install the host compiler. Run `hash -r` after setup, then verify with `clang -v` and `clang++ -v`.
+- Locate CANN through environment variables such as `$ASCEND_TOOLKIT_HOME` or `$ASCEND_HOME_PATH`.

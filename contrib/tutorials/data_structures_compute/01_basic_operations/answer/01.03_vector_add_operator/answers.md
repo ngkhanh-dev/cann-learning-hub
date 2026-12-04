@@ -1,74 +1,74 @@
-# 01.03 课后实践参考解析
+# 01.03 Vector Add Lab: Reference Explanation
 
-本目录中的 `run_case.py` 是第 7 题的参考实现。它把参数组织和结果判定拆成两个函数：命令列表保持每个参数为独立元素，判定函数同时检查 Shape、Tile 长度和精度结果，不能只依据进程退出码。
+`run_case.py` is the reference implementation for Exercise 7. It separates argument construction from result validation. Each command argument is a separate list element. The validator checks shape, tile length, and numerical accuracy in addition to process status.
 
-本页用于完成实验后的核对。性能数值会随设备、频率和系统负载变化，因此应核对参数、精度和计时口径，不应要求耗时与某个示例逐字一致。
+Use this page to check completed work. Runtime varies with device, clock frequency, and system load. Compare arguments, numerical results, and timing scope instead of matching one example duration.
 
-## 1. 新配置的数据切分
+## 1. Partitioning the New Configuration
 
-题目参数为 `N=32768`、`blockDim=4`、`tileCount=16`，数据类型仍为 `float32`。
+The exercise uses `N=32768`, `blockDim=4`, and `tileCount=16` with `float32` elements.
 
-### 推导
+### Derivation
 
 ```text
-blockLength = 32768 / 4 = 8192 个元素
-tileLength  = 8192 / 16 = 512 个元素
+blockLength = 32768 / 4 = 8192 elements
+tileLength  = 8192 / 16 = 512 elements
 tileBytes   = 512 × 4 = 2048 Byte
 ```
 
-三道参数检查依次为：
+Apply the following three validation checks in order:
 
 - `32768 % 4 == 0`；
 - `8192 % 16 == 0`；
 - `2048 % 32 == 0`。
 
-### 结论
+### Result
 
-这是一组合法配置。每个逻辑 Block 处理 8192 个元素，并依次处理 16 个真实 GM Tile，每个 Tile 包含 512 个 `float32` 元素。
+The configuration is valid. Each logical block processes 8,192 elements across 16 GM tiles of 512 `float32` elements each.
 
-### 实验现象
+### What to Observe
 
-在已经完成构建的目录中，可运行：
+From the built project directory, run:
 
 ```bash
 ./vector_add --length 32768 --block-dim 4 --tile-count 16 \
   --seed 7 --warmup 1 --iterations 5
 ```
 
-成功时 `METRIC` 行至少应满足：
+On success, the `METRIC` line should contain at least:
 
 - `length=32768`、`block_dim=4`、`tile_count=16`；
 - `tile_length=512`、`buffer_num=1`；
-- `correctness=PASS`，且 `max_abs_error<=1e-6`；
+- `correctness=PASS` and `max_abs_error<=1e-6`.
 - `timing_scope=launch_plus_sync`。
 
-### 常见错误
+### Common Errors
 
-- 修改了 `N`，却仍拿默认配置的 `blockLength=2048` 和 `tileLength=256` 对照；
-- 认为 `tileCount=16` 会自动启用 16 缓冲。实验 01 默认是单缓冲，`buffer_num=1`；
-- 只看到进程退出码为 0，没有核对 `METRIC` 中的 Shape、Tile 长度和精度字段。
+- Changing `N` while still expecting the default `blockLength=2048` and `tileLength=256`.
+- Assuming `tileCount=16` turns on 16 buffers. Lab 01 uses single buffering by default (`buffer_num=1`).
+- Checking the exit code alone and missing shape, tile length, and correctness in `METRIC`.
 
-## 2. `tileCount` 与队列槽位
+## 2. `tileCount` and Queue Slots
 
-### 推导
+### Derivation
 
-`tileCount` 参与数据切分：
+`tileCount` determines the partition:
 
 ```text
 tileLength = blockLength / tileCount
 ```
 
-`Process` 的循环次数也是 `tileCount`，所以它表示每个 Block 真正覆盖的 GM Tile 数。`TQue` 的 queue depth 固定为 `kQueueDepth=1`；`kBufferNum` 只传给 `InitBuffer`，决定 Local Memory 中每个队列可轮换使用的物理缓冲块数量。
+`Process` runs `tileCount` iterations, so each block covers that many GM tiles. `TQue` has fixed queue depth `kQueueDepth=1`. `InitBuffer` receives `kBufferNum`, which sets how many physical buffers in Local Memory the queue can rotate through.
 
-### 结论
+### Result
 
-两者是独立概念：
+These parameters control independent properties:
 
-- `tileCount=16`：每个 Block 需要完成 16 次 Tile 数据处理；
-- `buffer_num=1`：每个队列只有 1 个 LocalTensor 缓冲槽，即单缓冲；
-- 改变队列槽位数不应改变 `Process` 覆盖的 Tile 数和最终数学结果。
+- `tileCount=16`: Each block processes 16 tiles.
+- `buffer_num=1`: Each queue has one LocalTensor slot and uses single buffering.
+- Changing queue slots should preserve the number of tiles covered by `Process` and the numerical result.
 
-对本题，三个队列的教学统计量为：
+The course reports the following totals for the three queues:
 
 ```text
 queue_bytes = 3 × buffer_num × tileLength × sizeof(float)
@@ -76,130 +76,130 @@ queue_bytes = 3 × buffer_num × tileLength × sizeof(float)
             = 6144 Byte
 ```
 
-### 实验现象
+### What to Observe
 
-输出同时出现 `tile_count=16` 和 `buffer_num=1` 是正确现象，并不矛盾。默认配置则是 `tile_count=8`、`buffer_num=1`：每核处理 8 个真实 Tile，但仍是单缓冲。
+`tile_count=16` and `buffer_num=1` can appear together. In the default configuration, `tile_count=8` and `buffer_num=1` mean that each core processes eight tiles with one buffer slot.
 
-### 常见错误
+### Common Errors
 
-- 把循环次数写成 `tileCount / buffer_num`，从而在双缓冲时只处理一半数据；
-- 用 `buffer_num` 计算 `tileLength`；
-- 把 `queue_bytes` 当作全局输入输出总字节数。它只是课程程序报告的核内队列缓冲统计量。
+- Looping only `tileCount / buffer_num` times, which skips half the input under double buffering.
+- Computing `tileLength` from `buffer_num`.
+- Treating `queue_bytes` as total GM traffic. The field reports on-core queue buffer size.
 
-## 3. 非法长度 `N=32769`
+## 3. Invalid Length `N=32769`
 
-### 推导
+### Derivation
 
 ```text
 32769 % 4 = 1
 ```
 
-因此它首先违反 `N % blockDim == 0`。若仍用整数除法计算，每个 Block 只能得到 `32769 / 4 = 8192` 个元素，4 个 Block 合计覆盖 32768 个元素，最后一个元素没有归属。
+The first violated constraint is `N % blockDim == 0`. Integer division would give only `32769 / 4 = 8192` elements to each block. The four blocks would cover 32,768 elements and leave the last unassigned.
 
-### 结论
+### Result
 
-Host 必须在分配和 Kernel 启动前拒绝该 Shape，并返回退出码 2。当前实验只支持均匀分核，不包含尾核处理。
+The host must reject the shape with exit code 2 before allocating resources and launching the kernel. The lab partitions evenly across blocks and has no tail-core handling.
 
-### 实验现象
+### What to Observe
 
-运行：
+Run:
 
 ```bash
 ./vector_add --length 32769 --block-dim 4 --tile-count 16 \
   --seed 7 --warmup 1 --iterations 5
 ```
 
-应看到包含 `length must be divisible by blockDim=4` 的第一条错误信息，进程退出码为 2，且不会打印成功的 `correctness=PASS` 指标。
+The first error should contain `length must be divisible by blockDim=4`. Expect exit code 2 and no successful `correctness=PASS` metric.
 
-### 常见错误
+### Common Errors
 
-- 期待 Kernel 自动处理余数；
-- 在 Host 中向下取整后仍返回成功，这会隐藏最后一个元素未计算的问题；
-- 只检查结果前 32768 个元素，因而漏掉尾元素。
+- Relying on the kernel to handle the remainder.
+- Returning success after rounding down on the host and leaving the final element uncomputed.
+- Validating only the first 32,768 elements and missing the tail.
 
-## 4. 遗漏 `GetBlockIdx()` 偏移
+## 4. Omitting the `GetBlockIdx()` Offset
 
-### 推导
+### Derivation
 
-正确的 GM 起点应为：
+Compute the GM start offset as:
 
 ```text
 blockOffset = blockLength × GetBlockIdx()
 ```
 
-若把 `blockOffset` 固定为 0，4 个逻辑 Block 的 `GlobalTensor` 都绑定到 `[0, 8192)`，而不是分别绑定到四个互不重叠的区间。
+If `blockOffset` is always 0, the four logical blocks bind their GlobalTensors to `[0, 8192)` rather than to disjoint intervals.
 
-### 结论
+### Result
 
-首个 Block 区间会被多个逻辑 Block 重复读写，形成写冲突；`[8192, 32768)` 没有被正确写入。即使各 Block 写入首区间的数值相同，这个程序仍然是错误的，因为全局覆盖范围不完整且存在并发写入。
+Multiple logical blocks access and write the first range, and `[8192, 32768)` is left incomplete. Equal values in the first range do not resolve incomplete coverage or concurrent writes.
 
-### 实验现象
+### What to Observe
 
-CPU Golden 会检查全部 `N` 个元素，所以最终应出现 `correctness=FAIL` 或精度用例失败。错误通常呈现为“前一段可能看似正确，后续大段错误”，不能因为前几个输出值正确就判断 Kernel 正确。
+The CPU reference compares all `N` elements. Expect `correctness=FAIL` or failure of a numerical test. The initial range may look correct even though many later values are wrong.
 
-### 常见错误
+### Common Errors
 
-- 只抽查数组开头，未检查完整输出；
-- 误以为多核执行相同计算只会浪费性能，不会影响正确性；
-- 在 `CopyIn` 中临时叠加 Block 偏移，却没有让 `CopyOut` 使用一致的地址体系。
+- Spot-checking only the first few values.
+- Assuming redundant multicore work affects performance alone.
+- Applying the block offset in `CopyIn` without using the same addressing scheme in `CopyOut`.
 
-## 5. 一个 Tile 的队列状态变化
+## 5. Queue States for One Tile
 
-### 推导
+### Derivation
 
-输入 Tile 和输出 Tile 分别经过以下状态：
+The input and output tile lifecycles are:
 
-| 阶段 | 输入队列 `inQueueX/inQueueY` | 输出队列 `outQueueZ` |
+| Stage | Input Queues `inQueueX/inQueueY` | Output Queue `outQueueZ` |
 | --- | --- | --- |
-| `CopyIn` | `AllocTensor → DataCopy(GM→Local) → EnQue` | 暂不使用 |
-| `Compute` | `DeQue → 读取 → FreeTensor` | `AllocTensor → Add 写入 → EnQue` |
-| `CopyOut` | 槽位已经归还 | `DeQue → DataCopy(Local→GM) → FreeTensor` |
+| `CopyIn` | `AllocTensor → DataCopy(GM→Local) → EnQue` | Idle |
+| `Compute` | `DeQue → Read → FreeTensor` | `AllocTensor → Add writes output → EnQue` |
+| `CopyOut` | Slot returned | `DeQue → DataCopy(Local→GM) → FreeTensor` |
 
-`EnQue` 表示生产者已经完成当前 LocalTensor 的写入，下一阶段才可以 `DeQue` 取得它；`FreeTensor` 表示消费者已经完成使用，队列槽位可以交给后续 Tile 复用。
+`EnQue` makes the produced LocalTensor available to the next stage through `DeQue`. `FreeTensor` returns the slot once the consumer finishes.
 
-### 结论
+### Result
 
-输入数据的依赖顺序是：
+The input dependencies are:
 
 ```text
 CopyIn EnQue → Compute DeQue → Compute FreeTensor
 ```
 
-输出数据的依赖顺序是：
+The output dependencies are:
 
 ```text
 Compute EnQue → CopyOut DeQue → CopyOut FreeTensor
 ```
 
-默认单缓冲时，每个队列只有一个槽位，因此完整归还当前 Tile 的槽位后，后续 Tile 才能持续推进。
+With the default single buffer, each queue provides one slot. A later tile can advance once the current tile releases its slot.
 
-### 实验现象
+### What to Observe
 
-生命周期正确时，一个 Tile 从 GM 搬入、完成 Vector 加法并搬回 GM，随后队列恢复为可分配状态。遗漏 `EnQue` 会破坏生产者到消费者的就绪通知；遗漏 `FreeTensor` 则会使槽位一直处于占用状态，后续 `AllocTensor` 无法正常取得缓冲。
+One tile moves from GM to local storage, goes through vector addition, and returns to GM. The slot becomes available again. Omitting `EnQue` breaks producer-to-consumer notification. Omitting `FreeTensor` leaves the slot occupied and prevents later `AllocTensor` calls from acquiring it.
 
-### 常见错误
+### Common Errors
 
-- `DataCopy` 后直接在另一阶段访问 LocalTensor，没有通过 `EnQue/DeQue` 建立阶段依赖；
-- 在 `Add` 尚未完成前释放输入；
-- `CopyOut` 尚未消费输出就提前释放 `zLocal`；
-- 只给 `x` 完成入队和释放，遗漏 `y` 的对称操作。
+- Reading a LocalTensor from another stage after `DataCopy` without establishing the dependency through `EnQue/DeQue`.
+- Releasing inputs before `Add` finishes.
+- Freeing `zLocal` before `CopyOut` consumes the output.
+- Enqueuing and freeing `x` while omitting the corresponding operations for `y`.
 
-## 6. 如何解释 `avg_kernel_us`
+## 6. Interpreting `avg_kernel_us`
 
-### 推导
+### Derivation
 
-程序在预热后，用 Host 侧时钟包围多次 Kernel launch 和随后的一次 Stream 同步，再用总时间除以迭代次数。H2D、D2H 和 CPU Golden 校验不在该计时区间内，但 Host 发射开销及同步开销会计入或被均摊。
+After warm-up, the host timer covers multiple kernel launches and one final stream synchronization. The program divides the elapsed time by the number of iterations. It excludes H2D, D2H, and CPU reference validation and includes amortized host launch and synchronization overhead.
 
-### 结论
+### Result
 
-`avg_kernel_us` 的准确口径是 Host 侧 `launch_plus_sync` 平均耗时，不是设备侧纯 Kernel Task Duration。若要得到设备任务执行时间，应使用性能分析工具中的设备侧指标，并清楚标注数据来源。
+`avg_kernel_us` measures the mean host-observed `launch_plus_sync` time. Use device-side profiler metrics to report kernel task duration and label the source.
 
-### 实验现象
+### What to Observe
 
-同一程序的 `avg_kernel_us` 可能与 `msprof` 报告的 Task Duration 不同，这是计时边界不同造成的正常现象。多次运行也可能有小幅波动，应优先比较同一环境、同一参数和同一口径下的结果。
+`avg_kernel_us` can differ from the Task Duration reported by `msprof` because they use different timing boundaries. Compare runs with the same environment, parameters, and timing definition.
 
-### 常见错误
+### Common Errors
 
-- 把字段名中的 `kernel` 理解为“已经排除了所有 Host 开销”；
-- 将一次 `msprof` Task Duration 与 Host 多轮平均值直接相减后归因于算子实现；
-- 只记录耗时，不记录 `N`、`blockDim`、`tileCount`、`buffer_num` 和计时口径。
+- Inferring from the field name that host overhead was excluded.
+- Subtracting one msprof task duration from the multi-run host mean and attributing the difference to the kernel implementation.
+- Reporting timing without `N`, `blockDim`, `tileCount`, `buffer_num`, and the measurement scope.

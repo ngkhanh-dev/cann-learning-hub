@@ -1,6 +1,6 @@
-# acl-c：Ascend ACL C/C++ 算子库调用实验
+# acl-c: Calling Ascend Operator Libraries from C and C++
 
-本项目只调用已经安装的 ACL/ops-sparse 算子库，不实现算子 kernel，也不依赖 Python。两个实验可以分别编译：
+This project calls the installed ACL and ops-sparse libraries directly and requires no Python or custom kernel build. Build the two examples separately:
 
 ```text
 acl-c/
@@ -18,25 +18,25 @@ acl-c/
     └── results/
 ```
 
-## 本地构建
+## Local Build
 
-本地没有 CANN 时，脚本会构建一个明确提示“需要 Ascend 环境”的 stub，用于验证 CMake/目录流程；它不会伪装成 ACL 计算结果。昇腾主机上先加载 CANN 环境，再执行真实构建：
+Without CANN, the scripts build an explicitly labeled stub to check the CMake configuration and project layout. On an Ascend host, load CANN before building the device backend:
 
-### SpMV 依赖：安装与 CANN 配套的 ops-sparse
+### Installing the Matching ops-sparse Package
 
-`ops-sparse` 是独立组件，CANNLab 镜像可能只有源码而没有已安装的头文件和动态库。先检查常用安装位置：
+`ops-sparse` is packaged separately. A CANNLab image may provide the source without installing headers or shared libraries. Check the common locations first:
 
 ```bash
-for root in "${OPS_SPARSE_ROOT:-}" "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}"; do
+for root in "${OPS_SPARSE_ROOT:-}" "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}"; do
   [[ -n "$root" ]] || continue
   [[ -f "$root/include/cann_ops_sparse.h" && -f "$root/lib64/libops_sparse.so" ]] && echo "OPS_SPARSE_ROOT=$root"
 done
 ```
 
-若没有输出，优先使用 CANNLab 中与当前 CANN 镜像配套的 `ops-sparse` 源码；环境未预置时，从官方仓库获取与当前 CANN 版本配套的分支或标签。Atlas A3（Ascend910_9362）使用官方构建标识 `ascend910_93`：
+If no files are found, use the ops-sparse source matching the current CANNLab image. If it is unavailable, obtain the upstream branch or tag for your CANN release. Atlas A3 (Ascend910_9362) uses the build identifier `ascend910_93`:
 
 ```bash
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
 git clone https://gitcode.com/cann/ops-sparse.git
 cd ops-sparse
 bash build.sh --pkg --soc=ascend910_93 --ops=spmv
@@ -48,24 +48,24 @@ test -f "$OPS_SPARSE_ROOT/include/cann_ops_sparse.h"
 test -f "$OPS_SPARSE_ROOT/lib64/libops_sparse.so"
 ```
 
-源码与 CANN 必须配套；镜像版本变化时按官方 README 选择对应 tag，不要混用头文件和动态库。将 `OPS_SPARSE_ROOT` 设置为实际的 ops-sparse 安装根目录。
+Use matching source, headers, libraries, and CANN releases. Consult the upstream README for the correct tag. Set `OPS_SPARSE_ROOT` to the actual installation root.
 
 ```bash
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
-export OPS_SPARSE_ROOT=/path/to/ops-sparse   # 按实际安装目录修改
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
+export OPS_SPARSE_ROOT=/path/to/ops-sparse   # Replace with the actual installation directory
 
 cd SpMV-acl && bash scripts/build.sh
 cd ../GEMM-acl && bash scripts/build.sh
 ```
 
-也可以显式指定 toolkit：`cmake -S . -B build -DASCEND_HOME=/path/to/ascend-toolkit -DOPS_SPARSE_ROOT=/path/to/ops-sparse`。
+You can also specify both directories explicitly: `cmake -S . -B build -DASCEND_HOME=/path/to/ascend-toolkit -DOPS_SPARSE_ROOT=/path/to/ops-sparse`.
 
-## 远程昇腾测试
+## Testing on a Remote Ascend Host
 
 ```bash
 git clone git@gitcode.com:maeveyixue/acl-c.git
 cd acl-c
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
 export OPS_SPARSE_ROOT=/path/to/ops-sparse
 
 cd SpMV-acl
@@ -77,11 +77,11 @@ bash scripts/build.sh
 bash scripts/run.sh --m 1024 --k 1024 --n 1024 --warmup 10 --repeat 100
 ```
 
-SpMV 默认沿用已有 `SpMV` 项目的 U1 规模（100,000×100,000、1,000,000 nnz），可用 `--rows/--cols/--nnz` 选择其它规模。它在 CPU 生成 CSR `row_offsets/col_indices/values` 与 `x`，将三组 CSR 数组和向量拷贝到 Device，构造 `aclsparseCreateCsr`/`aclsparseCreateDnVec` 描述符，调用 `aclsparseSpMV`，同步并回读 `y`。SpMV 不查询、不分配 workspace：`aclsparseSpMV` 最后一个参数传 `nullptr`，使用 API 默认 workspace。`ops-sparse` 当前公开接口名是 `aclsparseSpMV`，不是 aclnn tensor 接口。
+SpMV defaults to U1 from the reference `SpMV` project (100,000 × 100,000 and 1,000,000 nnz). Use `--rows`, `--cols`, and `--nnz` for other sizes. The CPU generates the CSR arrays `row_offsets/col_indices/values` and vector `x`. The program copies them to the device, creates descriptors with `aclsparseCreateCsr` and `aclsparseCreateDnVec`, calls `aclsparseSpMV`, synchronizes, and reads `y` back. Passing `nullptr` as the last argument selects default workspace. The public ops-sparse entry point is `aclsparseSpMV`.
 
-GEMM 生成固定种子 FP32 的 `A[M,K]`、`B[K,N]`，CPU 计算 reference，然后通过 `aclnnGemmGetWorkspaceSize` 规划并分配 workspace、`aclnnGemm` 执行，回读 C 并计算相对 L2 误差。workspace 查询与 executor 只属于 GEMM 的 ACLNN 链。
+GEMM generates FP32 `A[M,K]` and `B[K,N]` with a fixed seed and computes a CPU reference. It queries workspace and obtains an executor with `aclnnGemmGetWorkspaceSize`, allocates the workspace, executes `aclnnGemm`, then reads C back and calculates relative L2 error.
 
-输出格式分别为：
+The programs report:
 
 ```text
 Actual Backend=ACL/CANN ops-sparse
@@ -110,11 +110,11 @@ CPU Reference Error=...
 Correctness=...
 ```
 
-## 设备、版本与链接检查
+## Device, Version, and Linkage Checks
 
 ```bash
 npu-smi info
-cat "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/version.info"
+cat "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/version.info"
 find "${OPS_SPARSE_ROOT}" -maxdepth 2 -type f \( -name 'cann_ops_sparse.h' -o -name 'libops_sparse.so' \)
 ldd SpMV-acl/build/bin/spmv_acl | grep -E 'ops_sparse|ascendcl|c_sec'
 ldd GEMM-acl/build/bin/gemm_acl | grep -E 'opapi|ascendcl'
@@ -122,13 +122,13 @@ nm -D "${OPS_SPARSE_ROOT}/lib64/libops_sparse.so" | grep aclsparseSpMV
 nm -D "${ASCEND_HOME_PATH}/lib64/libopapi.so" | grep aclnnGemm
 ```
 
-如果 `nm` 找不到符号，通常是库目录未加入 `OPS_SPARSE_ROOT`/`ASCEND_HOME_PATH`，或没有先 `source set_env.sh`。如果头文件与库来自不同 CANN/ops-sparse 版本，请使用同一套安装包。
+If `nm` cannot find the symbol, verify the library search paths under `OPS_SPARSE_ROOT` and `ASCEND_HOME_PATH` and confirm that you loaded `set_env.sh`. Use headers and libraries from the same CANN and ops-sparse installations.
 
-## 远程实测记录（历史数据，非当前设备实测）
+## Historical Remote Results
 
-以下数字来自整改前的远程测试环境（CANN 9.0.0、Ascend 设备，固定随机种子，SpMV `100000×100000 / 1000000 nnz`，GEMM `M=K=N=1024`，warmup=10，repeat=100），只作为历史参考，不能冒充当前设备实测结果。实际运行请以本次实验的输出为准。
+An earlier Ascend run used CANN 9.0.0, a fixed seed, SpMV with 100,000 × 100,000 and 1,000,000 nnz, GEMM with M=K=N=1024, 10 warm-up runs, and 100 repetitions. Use these results only as historical reference and report measurements from your current device separately.
 
-SpMV 实测：
+Historical SpMV results:
 
 ```text
 ACL SpMV:
@@ -137,7 +137,7 @@ Correctness:
 error = 7.581571451e-08
 ```
 
-该误差小于 `1e-6`，SpMV 正确性通过。历史记录中，平均一次 ACL SpMV（包含 Device 同步）耗时约 76.68 ms；该数字只代表当时的远程测试环境，不代表当前设备实测。
+The error was below `1e-6`. The average ACL SpMV call, including device synchronization, took about 76.68 ms in the historical remote environment.
 
 GEMM ：
 
@@ -151,9 +151,9 @@ Correctness:
   error = 6.409110591e-07
 ```
 
-该 GEMM 运行成功，历史记录中 `cubeMathType=0`（KEEP_DTYPE，严格 FP32），正确性通过，误差小于 `1e-6`；同样只代表当时的远程测试环境。
+The historical GEMM run used `cubeMathType=0` (KEEP_DTYPE, strict FP32) and passed with error below `1e-6`.
 
-## Git 提交
+## Git Commit
 
 ```bash
 git status

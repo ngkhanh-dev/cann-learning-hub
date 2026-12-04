@@ -1,8 +1,8 @@
-# Ascend-Xyce：Xyce + Ascend GMRES 实验框架
+# Ascend-Xyce: Xyce-Style Workload with Ascend GMRES
 
-Ascend-Xyce 提供 Xyce 风格 workload 到真实 Ascend Device GMRES 的 adapter。CPU 完成矩阵装配和参考解；稀疏求解阶段的 SpMV、Dot、Norm、AXPY、Scale 与残差更新通过 Ascend C RTC kernel 执行，Krylov 向量在一次 solve 内常驻 Device。
+Ascend-Xyce connects a Xyce-style workload to device-resident Ascend GMRES. The CPU assembles the matrix and computes the reference. Ascend C RTC kernels perform SpMV, Dot, Norm, AXPY, Scale, and residual updates. Krylov vectors stay on the device during each solve.
 
-本项目的目标调用链是：
+The target call flow is:
 
 ```text
 Xyce
@@ -23,26 +23,26 @@ FP32 CSR SpMV + Device vector kernels
 Ascend AI Core
 ```
 
-当前工程采用 wrapper/adapter 方式接入，不修改 Xyce 核心源码。Xyce 侧通过统一的线性求解接口调用：
+The project connects through a wrapper and adapter, leaving upstream Xyce source intact. The common linear solver interface is:
 
 ```text
 solve(A, b, x)
 ```
 
-Device solver 复用第 07 章 `dis_gmres` 的 ACL RTC/HCCL 实现；CPU single/OpenMP solver 仅作为基线。该 wrapper 证明求解热点进入 NPU，但不等于完整 Xyce 二进制已经运行。
+The device solver reuses ACL RTC and HCCL from `dis_gmres`. The single-threaded CPU and OpenMP solvers are baselines. This workflow verifies the sparse solve path through the wrapper. Running the full Xyce binary requires separate validation.
 
-## 运行环境
+## Environment
 
-本项目面向 Ascend NPU 机器运行，推荐环境：
+Use an Ascend NPU host with:
 
-- Device：支持 `dav-2201` 目标的 Ascend NPU
+- Device: Ascend NPU supporting the `dav-2201` target
 - CANN：9.0.0
-- 编译器：支持 C++17 的 GCC/g++
-- 构建工具：CMake 3.16 或更高
-- CPU 多线程：OpenMP
-- Git：用于拉取 Ascend-Xyce、Ascend-GMRES 和 Xyce 源码
+- Compiler: GCC/g++ with C++17 support
+- Build tool: CMake 3.16 or later
+- CPU parallelism: OpenMP
+- Git to obtain Ascend-Xyce, Ascend-GMRES, and Xyce source
 
-进入机器后先检查：
+Check the host environment:
 
 ```bash
 npu-smi info
@@ -51,17 +51,17 @@ g++ --version
 git --version
 ```
 
-加载 CANN 环境：
+Load the CANN environment:
 
 ```bash
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
 ```
 
-如果机器上的 CANN 路径不同，请替换成实际路径下的 `set_env.sh`。
+If CANN is installed elsewhere, source `set_env.sh` from that installation.
 
-## 获取代码
+## Obtain the Source
 
-第一次部署：
+First checkout:
 
 ```bash
 cd /mnt/workspace
@@ -69,14 +69,14 @@ git clone git@gitcode.com:maeveyixue/Ascend-Xyce.git
 cd Ascend-Xyce
 ```
 
-如果已经拉取过：
+Existing checkout:
 
 ```bash
 cd /mnt/workspace/Ascend-Xyce
 git pull origin main
 ```
 
-## 工程结构
+## Project Layout
 
 ```text
 Ascend-Xyce/
@@ -97,72 +97,72 @@ Ascend-Xyce/
 └── docs/
 ```
 
-关键目录说明：
+Key paths:
 
-- `third_party/Xyce/source`：Xyce 上游源码的可选目录，仅 `ASCEND_XYCE_FETCH_XYCE=1` 时拉取，不直接修改。
-- `backend/gmres`：Ascend-GMRES backend 接入位置。
-- `backend/spmv`：BF16 persistent CSR SpMV 说明。
-- `backend/precision`：BF16-FP32 mixed precision 说明。
-- `benchmark/xyce_benchmark.cpp`：统一 benchmark 入口。
-- `docs/xyce_solver_flow.md`：Xyce-style adapter -> Device GMRES 原型流程说明（描述 wrapper 侧装配与求解调用，不是已完成的 upstream 调用链）。
-- `results/xyce_benchmark.csv`：最终 benchmark 结果。
+- `third_party/Xyce/source`: Optional upstream source, fetched only with `ASCEND_XYCE_FETCH_XYCE=1`.
+- `backend/gmres`: Ascend-GMRES integration.
+- `backend/spmv`: BF16 persistent CSR SpMV notes.
+- `backend/precision`: BF16 and FP32 mixed-precision notes.
+- `benchmark/xyce_benchmark.cpp`: Benchmark entry point.
+- `docs/xyce_solver_flow.md`: Assembly and solver calls in the Xyce-style adapter and device GMRES prototype.
+- `results/xyce_benchmark.csv`: Benchmark results.
 
-## 构建
+## Build
 
-直接运行：
+Run the build script:
 
 ```bash
 bash scripts/build.sh
 ```
 
-构建脚本默认**只构建 wrapper benchmark，不拉取 Xyce 上游源码**：
+By default, the script builds the wrapper benchmark without fetching upstream Xyce:
 
-1. 查找或拉取 `Ascend-GMRES`。
-2. 构建 Ascend-Xyce wrapper benchmark（默认不执行 `fetch_xyce.sh`）。
-3. 仅当 `ASCEND_XYCE_FETCH_XYCE=1` 时才把 Xyce 源码拉到 `third_party/Xyce/source`；仅当 `ASCEND_XYCE_BUILD_XYCE=1` 时才尝试构建完整 upstream Xyce。
+1. Locate or fetch `Ascend-GMRES`.
+2. Build the Ascend-Xyce wrapper benchmark.
+3. Set `ASCEND_XYCE_FETCH_XYCE=1` to fetch Xyce into `third_party/Xyce/source`, and `ASCEND_XYCE_BUILD_XYCE=1` to attempt a full upstream build.
 
-`Ascend-GMRES` 查找顺序：
+The script locates `Ascend-GMRES` in this order:
 
-1. 环境变量 `ASCEND_GMRES_DIR`
-2. 相邻目录 `../Ascend-GMRES`
-3. 自动 clone `git@gitcode.com:maeveyixue/Ascend-GMRES.git`
+1. Environment variable `ASCEND_GMRES_DIR`.
+2. Adjacent directory `../Ascend-GMRES`.
+3. Clone `git@gitcode.com:maeveyixue/Ascend-GMRES.git`.
 
-如果 Ascend-GMRES 已经在固定路径，可以显式指定：
+To use an existing Ascend-GMRES checkout:
 
 ```bash
 export ASCEND_GMRES_DIR=/mnt/workspace/Ascend-GMRES
 bash scripts/build.sh
 ```
 
-构建成功后，主程序位于：
+The built executable is at:
 
 ```text
 build/bin/xyce_benchmark
 ```
 
-如果只想构建 wrapper benchmark，而不拉取 Xyce 上游源码（默认行为，也可显式声明）：
+To explicitly request the default wrapper-only build:
 
 ```bash
 ASCEND_XYCE_FETCH_XYCE=0 bash scripts/build.sh
 ```
 
-如果需要尝试完整构建 upstream Xyce 源码（必须先显式拉取）：
+To try a full upstream Xyce build, first enable fetching:
 
 ```bash
 ASCEND_XYCE_FETCH_XYCE=1 ASCEND_XYCE_BUILD_XYCE=1 bash scripts/build.sh
 ```
 
-Xyce 完整源码构建依赖较多；当前 benchmark 使用 wrapper/adapter 路径，跑通的是 “Xyce-style adapter -> Device GMRES 原型链”：CPU 装配类 Xyce 的稀疏线性系统，`XyceLinearSolverAdapter::solve` 调用 Device GMRES。完整的 upstream Xyce 整链（真实 netlist 解析、Newton 迭代、时域步进、Trilinos/Epetra 接口、`TYPE=ASCEND` 线性求解器注册）仍未验证，也不能由 wrapper 结果证明。
+Upstream Xyce has additional build dependencies. The verified prototype has the CPU assemble a Xyce-style sparse system and calls device GMRES via `XyceLinearSolverAdapter::solve`. A complete upstream deployment still needs validation for netlist parsing, Newton iteration, transient stepping, Trilinos/Epetra, and the `TYPE=ASCEND` solver registration.
 
-## 运行 Benchmark
+## Run the Benchmark
 
-正式运行：
+Run:
 
 ```bash
 bash scripts/run.sh
 ```
 
-该命令默认等价于：
+The default equivalent command is:
 
 ```bash
 ./build/bin/xyce_benchmark \
@@ -173,65 +173,65 @@ bash scripts/run.sh
   --csv results/xyce_benchmark.csv
 ```
 
-只运行单个矩阵，例如 U2：
+To run one matrix, for example U2:
 
 ```bash
 ./build/bin/xyce_benchmark --matrix U2 --warmup 0 --repeat 10
 ```
 
-未知矩阵名在打开/截断 CSV 之前就会被拒绝并返回非零退出码，已有 CSV 不会被覆盖：
+An unknown matrix name exits nonzero before opening or truncating the CSV:
 
 ```bash
 ./build/bin/xyce_benchmark --matrix UNKNOWN --warmup 0 --repeat 10
 echo $?   # 2
 ```
 
-无 NPU 的 host 聚焦校验（只检查矩阵名与支持列表的匹配，不运行 solver、不写 CSV）：
+On a host without an NPU, this check verifies matrix names only and does not run a solver or write CSV:
 
 ```bash
 ./build/bin/xyce_benchmark --check-matrix U1; echo $?   # 0
 ./build/bin/xyce_benchmark --check-matrix NOPE; echo $? # 2
 ```
 
-运行结束后查看 CSV：
+Read the output CSV:
 
 ```bash
 cat results/xyce_benchmark.csv
 ```
 
-或：
+Alternatively:
 
 ```bash
 column -s, -t < results/xyce_benchmark.csv | less -S
 ```
 
-## 验收门禁
+## Acceptance Checks
 
-- **残差门禁**：每个 solver 必须收敛（相对残差 `< 1e-6`），否则 `XyceApplicationWrapper::run` 抛错、benchmark 退出非零。
-- **解误差门禁**：`kSolutionErrorTolerance = 1.0e-3`（与 dis_gmres 章节的 solution-error 门禁一致）。每个 solver 结果在返回/写 CSV 前必须同时满足“相对构造的 `expected_solution` 的真实解误差”与（提供 CPU reference 时）“相对 CPU reference 的误差”都低于该阈值；任何一项超限都明确报错并返回非零，不会留下 pass 数据。CPU reference 不是唯一门禁：`expected_solution` 始终独立校验，CPU reference（提供时）也独立校验，避免 reference 掩盖真实解误差。
-- **行数门禁**：运行结束后校验 CSV 行数：每个选中的矩阵必须恰好有 3 行 solver 结果（CPU single / CPU OpenMP16 / Ascend Device），只写表头或行数不符都会返回非零。
-- **CSV 精度**：正确性字段（`final_residual`、`solution_error_vs_cpu`）以 scientific 格式输出且至少 9 位有效数字；timing 字段保持 fixed 6 位小数，两种格式互不污染。
+- **Convergence**. Every solver must achieve relative residual `< 1e-6`. Otherwise, `XyceApplicationWrapper::run` throws and the benchmark exits nonzero.
+- **Solution error**. Apply `kSolutionErrorTolerance = 1.0e-3`, matching dis_gmres. Before returning or writing a result, check error against the constructed `expected_solution` and independently against the CPU reference if provided. A failed check exits nonzero without a passing row.
+- **Row count**. Each selected matrix requires exactly three solver rows (CPU single, CPU OpenMP16, Ascend Device). Header-only or mismatched output exits nonzero.
+- **CSV precision**. Write `final_residual` and `solution_error_vs_cpu` in scientific notation with at least nine significant digits. Time fields use fixed six-decimal precision.
 
-## Solver 对比
+## Solver Variants
 
-每个矩阵会运行三个版本：
+Run three solvers per matrix:
 
 - `Xyce CPU single GMRES`
 - `Xyce CPU OpenMP16 GMRES`
 - `Xyce Ascend Device GMRES (Ascend C RTC)`
 
-GMRES 参数固定：
+Fixed GMRES parameters:
 
 - restart：`30`
 - max iteration：`10000`
 - tolerance：`1e-6`
-- 停止条件：`||b-Ax|| / ||b|| < 1e-6`
+- Stopping condition: `||b-Ax|| / ||b|| < 1e-6`
 
-## 测试矩阵
+## Test Matrices
 
-支持六个 CSR 矩阵：
+Six CSR matrices are supported:
 
-| Matrix | rows | cols | nnz 级别 | 类型 |
+| Matrix | rows | cols | Nonzero Count | Structure |
 |---|---:|---:|---:|---|
 | U1 | 100,000 | 100,000 | 1,000,000 | Uniform |
 | U2 | 1,000,000 | 1,000,000 | 10,000,000 | Uniform |
@@ -240,7 +240,7 @@ GMRES 参数固定：
 | B1 | 100,000 | 100,000 | 1,000,000 | Block structured |
 | B2 | 1,000,000 | 1,000,000 | 10,000,000 | Block structured |
 
-矩阵格式：
+Matrix format:
 
 ```text
 row_ptr
@@ -248,55 +248,55 @@ col_idx
 values
 ```
 
-程序读取顺序：
+The search order is:
 
-1. 优先读取当前工程 `matrices/*.csrbin`。
-2. 如果不存在，尝试读取相邻 `../Ascend-GMRES/matrices`。
-3. 如果仍然不存在，自动生成兼容 Ascend-GMRES 的 synthetic CSR 矩阵。
+1. Read `matrices/*.csrbin` in this project.
+2. Otherwise try the adjacent `../Ascend-GMRES/matrices`.
+3. If neither is available, generate compatible synthetic CSR matrices.
 
-## CSV 字段说明
+## CSV Fields
 
-`results/xyce_benchmark.csv` 每个 solver 一行，主要字段如下：
+`results/xyce_benchmark.csv` records one row per solver:
 
-- `matrix`：矩阵名称。
-- `rows` / `cols` / `nnz`：矩阵规模。
-- `solver`：当前 solver。
-- `total_simulation_ms`：Xyce wrapper 总模拟时间。
-- `matrix_assembly_ms`：矩阵/RHS 组装时间。
-- `linear_solver_ms`：GMRES 线性求解时间。
-- `iterations`：GMRES 迭代次数。
-- `final_residual`：最终相对残差（scientific，≥9 位有效数字）。
-- `converged`：是否收敛。
-- `speedup_vs_cpu_single`：相对 CPU single 的总模拟加速比。
-- `solution_error_vs_cpu`：相对 CPU single 解的误差（scientific，≥9 位有效数字）；`run()` 同时校验相对构造 `expected_solution` 的真实解误差并执行 1e-3 门禁。
-- `spmv_ms`：GMRES 内部 SpMV 总时间。
-- `dot_ms`：Dot product 总时间。
-- `axpy_ms`：AXPY 总时间。
-- `norm_ms`：Norm 总时间。
-- `givens_ms`：Givens/Hessenberg 更新时间。
-- `residual_ms`：显式 residual check 时间。
-- `other_ms`：其他 solver overhead。
-- `device_transfer_ms`：Host/Device 向量搬移（H2D/D2H）总时间。
-- `hccl_ms`：HCCL collective（AllReduce/AllGather）从调用到同步完成的累计时间。
-- `kernel_launch_ms`：Device kernel 启动（launch 调用本身）总时间。
-- `synchronization_ms`：Stream 同步等待累计时间；它与相应算子阶段及 `hccl_ms` 存在包含关系，不能直接相加做总时间分解。
-- `avg_spmv_per_iteration`：平均每次迭代 SpMV 时间。
-- `avg_dot_per_iteration`：平均每次迭代 Dot 时间。
-- `avg_axpy_per_iteration`：平均每次迭代 AXPY 时间。
+- `matrix`: Matrix name.
+- `rows` / `cols` / `nnz`: Dimensions and nonzero count.
+- `solver`: Solver.
+- `total_simulation_ms`: Complete wrapper runtime.
+- `matrix_assembly_ms`: Matrix and RHS assembly time.
+- `linear_solver_ms`: GMRES solve time.
+- `iterations`: GMRES iteration count.
+- `final_residual`: Final relative residual in scientific notation with at least nine significant digits.
+- `converged`: Convergence status.
+- `speedup_vs_cpu_single`: Total-runtime speedup versus the single-threaded CPU.
+- `solution_error_vs_cpu`: Relative error against the single-threaded CPU solution in scientific notation with at least nine significant digits. `run()` checks error against constructed `expected_solution` independently with a 1e-3 threshold.
+- `spmv_ms`: Total SpMV time inside GMRES.
+- `dot_ms`: Total dot product time.
+- `axpy_ms`: Total AXPY time.
+- `norm_ms`: Total norm time.
+- `givens_ms`: Givens and Hessenberg update time.
+- `residual_ms`: Explicit residual check time.
+- `other_ms`: Other solver overhead.
+- `device_transfer_ms`: Total H2D and D2H vector transfer time.
+- `hccl_ms`: Accumulated HCCL collective time (AllReduce and AllGather) from submission through synchronization.
+- `kernel_launch_ms`: Total duration of the device launch calls themselves.
+- `synchronization_ms`: Accumulated stream wait time. It overlaps with operator-stage and HCCL timings.
+- `avg_spmv_per_iteration`: Mean SpMV time per iteration.
+- `avg_dot_per_iteration`: Mean Dot time per iteration.
+- `avg_axpy_per_iteration`: Mean AXPY time per iteration.
 
-## 最新实验结果
+## Historical Benchmark Results
 
-> **历史 Host 原型数据，非 NPU 实测。** 以下表格仅保留用于复现实验结构和比较 CPU 实现；所有 “Host prototype” 数值均来自 CPU/OpenMP。它们不能证明 HBM、NPU persistent kernel 或 Ascend 加速效果，也不能代表当前 `AscendDevice` 求解器的 NPU 实测；当前版本的 NPU 结果必须在昇腾真机重新采集，并同时记录设备型号、CANN 版本和 profiler 证据。
+> **Historical CPU/OpenMP prototype results.** These tables document the experimental setup and CPU comparisons. Collect fresh device data with `AscendDevice`, recording hardware model, CANN version, and profiler evidence, to evaluate NPU performance.
 
-运行命令：
+Launch command:
 
 ```bash
 bash scripts/run.sh
 ```
 
-### 总体时间
+### Total Runtime
 
-单位：ms。`Host prototype speedup` 使用 `total_simulation_ms` 计算。下表结果来自原实验工程已有测试记录，用于展示典型性能趋势；实际结果会受到硬件、软件版本和运行配置影响，不作为课程的固定标准答案。
+Times are in ms. `Host prototype speedup` uses `total_simulation_ms`. These are historical records from the original project. New results vary with hardware, software, and configuration.
 
 | Matrix | Iter | CPU single sim | CPU OpenMP16 sim | Host prototype optimized sim | Host prototype speedup vs CPU single | Host prototype vs OpenMP16 | Host prototype solution error |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -307,11 +307,11 @@ bash scripts/run.sh
 | B1 | 12 | 64.742 | 36.779 | 22.138 | 2.92x | 1.66x | 0.000697 |
 | B2 | 12 | 757.500 | 218.736 | 234.437 | 3.23x | 0.93x | 0.000701 |
 
-所有矩阵均成功收敛，最终 residual 满足 `1e-6` 要求。Host prototype 解相对 CPU single 解的误差约为 `7e-4` 到 `2.2e-3`，符合 BF16 storage + FP32 accumulation 的预期。
+All matrices converged with the `1e-6` residual target. Host prototype solution error against the single-threaded CPU reference was approximately `7e-4` to `2.2e-3` with BF16 storage and FP32 accumulation.
 
-### Linear Solver 时间
+### Linear Solver Runtime
 
-单位：ms。
+Times are in ms.
 
 | Matrix | CPU single linear | CPU OpenMP16 linear | Host prototype optimized linear | Host prototype linear speedup vs CPU single |
 |---|---:|---:|---:|---:|
@@ -322,9 +322,9 @@ bash scripts/run.sh
 | B1 | 59.324 | 31.194 | 15.330 | 3.87x |
 | B2 | 693.179 | 154.864 | 158.004 | 4.39x |
 
-从 linear solver 时间看，Host prototype optimized 相比 CPU single 全部超过 `2x`，大矩阵 U2/L2 分别达到 `4.98x` 和 `5.27x`。
+The optimized host prototype exceeded `2x` on all matrices in linear solver time compared with the single-threaded baseline. U2 and L2 reached `4.98x` and `5.27x`.
 
-### Host prototype Persistent CSR 统计
+### Persistent CSR in the Host Prototype
 
 | Matrix | cold start(ms) | warm(ms) | FP32 bytes | BF16 bytes | compression ratio |
 |---|---:|---:|---:|---:|---:|
@@ -335,13 +335,13 @@ bash scripts/run.sh
 | B1 | 3.934 | 13.231 | 9,200,004 | 7,000,004 | 1.314286 |
 | B2 | 42.205 | 126.819 | 92,000,004 | 70,000,004 | 1.314286 |
 
-BF16 persistent CSR 的压缩比稳定在 `1.314x`。对 100 万行、约 1100 万 nnz 的大矩阵，CSR footprint 从约 `92MB` 降到约 `70MB`，这直接降低了 SpMV 的访存压力。
+Persistent BF16 CSR achieved a `1.314x` compression ratio. For the large matrix with one million rows and about 11 million nonzeros, footprint fell from about 92 MB to 70 MB, reducing SpMV memory traffic.
 
-## 结果解读
+## Analysis
 
-### 1. Host prototype 明显快于 CPU single
+### 1. Host Prototype Speedup over the Single-Threaded CPU
 
-按总时间看，Host prototype optimized 相比 CPU single：
+Using total time, the optimized prototype compared as follows:
 
 - U1：`1.87x`
 - U2：`3.23x`
@@ -350,28 +350,28 @@ BF16 persistent CSR 的压缩比稳定在 `1.314x`。对 100 万行、约 1100 �
 - B1：`2.92x`
 - B2：`3.23x`
 
-除 U1 这种较小规模、固定开销占比更高的矩阵外，其余矩阵都超过 `2x`。如果只看 GMRES linear solver 本体，U1 也达到 `2.29x`。这说明在旧 Host 原型实现中，核心线性求解阶段已经稳定超过 CPU single；该结论只属于历史 Host prototype 版本，不涉及当前 `AscendDevice` Device 路径。
+Every matrix except the smaller U1 case exceeded `2x`. U1 achieved `2.29x` for linear solve time alone. These results describe the historical host prototype.
 
-### 2. SpMV 仍然是 GMRES 最核心瓶颈
+### 2. SpMV Dominates GMRES
 
-CPU single 中，SpMV 占比非常高：
+SpMV accounted for a large fraction of single-threaded CPU time:
 
 - U2：`624.461ms / 1070.211ms = 58.35%`
 - L2：`2283.970ms / 3716.399ms = 61.46%`
 - B2：`304.036ms / 693.179ms = 43.86%`
 
-Residual check 中也包含显式 `A*x`，本质上仍然是一次 SpMV 相关操作。以 U2 为例：
+The residual check also computes explicit `A*x`. For U2:
 
 - CPU single SpMV：`624.461ms`
 - CPU single Residual：`327.254ms`
-- 两者合计：`951.715ms`
-- 占 linear solver：约 `88.9%`
+- Combined time: `951.715ms`.
+- Share of linear solver time: about `88.9%`.
 
-这说明 Xyce/GMRES 的主要性能压力不是 Givens 或 Hessenberg 小矩阵操作，而是稀疏矩阵向量乘及相关 residual 检查。
+Sparse multiplication and residual checks dominate. Givens rotations and small Hessenberg operations account for little of the cost.
 
-### 3. Host prototype 优化的主要收益来自 SpMV
+### 3. The Prototype Mainly Reduces SpMV Time
 
-Host prototype optimized 相比 CPU single 的 SpMV 加速非常明显：
+The optimized host prototype reduced SpMV time relative to the single-threaded CPU:
 
 | Matrix | CPU single SpMV | Host prototype SpMV | SpMV speedup |
 |---|---:|---:|---:|
@@ -382,73 +382,73 @@ Host prototype optimized 相比 CPU single 的 SpMV 加速非常明显：
 | B1 | 25.338 | 3.058 | 8.29x |
 | B2 | 304.036 | 39.240 | 7.75x |
 
-平均到每次迭代：
+Mean per iteration:
 
 - U2：CPU single `104.077ms/iter`，Host prototype `15.820ms/iter`
 - L2：CPU single `95.165ms/iter`，Host prototype `15.469ms/iter`
 - B2：CPU single `25.336ms/iter`，Host prototype `3.270ms/iter`
 
-该结果只说明旧 Host 原型中的持久化数据结构与 BF16 存储改变了 CPU 侧访存量，不能据此推断 NPU 带宽或传输收益；当前版本已接入 Ascend C Device kernel（`LinearSolverKind::AscendDevice`），NPU 结论必须以真机实测为准。
+Persistence and BF16 storage changed the host memory footprint and traffic. The current `LinearSolverKind::AscendDevice` path uses Ascend C kernels. Measure it directly to assess NPU bandwidth and transfers.
 
-### 4. CPU OpenMP16 是强 baseline，Host prototype 与其接近，部分矩阵超过
+### 4. Comparison with the 16-Thread OpenMP Baseline
 
-CPU OpenMP16 对 SpMV、dot、axpy、norm 都做了 16 线程并行，因此是很强的 CPU baseline。
+CPU OpenMP16 parallelizes SpMV, Dot, AXPY, and Norm across 16 threads.
 
-按总模拟时间对比：
+Using total runtime:
 
-- U1：Host prototype 比 OpenMP16 快约 `1.09x`
-- U2：Host prototype 约为 OpenMP16 的 `0.94x`
-- L1：Host prototype 约为 OpenMP16 的 `0.69x`
-- L2：Host prototype 约为 OpenMP16 的 `0.97x`
-- B1：Host prototype 比 OpenMP16 快约 `1.66x`
-- B2：Host prototype 约为 OpenMP16 的 `0.93x`
+- U1: Host prototype about `1.09x` faster than OpenMP16.
+- U2: Host prototype speedup versus OpenMP16 about `0.94x`.
+- L1: Host prototype speedup versus OpenMP16 about `0.69x`.
+- L2: Host prototype speedup versus OpenMP16 about `0.97x`.
+- B1: Host prototype about `1.66x` faster than OpenMP16.
+- B2: Host prototype speedup versus OpenMP16 about `0.93x`.
 
-结论是：Host prototype 优化版已经稳定超过 CPU single；和 CPU OpenMP16 相比，整体接近，在 U1/B1 上超过，在 U2/L2/B2 上基本同一量级。L1 上 OpenMP16 更快，主要因为该矩阵迭代数较多，Dot/AXPY 在 Host prototype 版本中占比更高。
+The optimized prototype exceeded the single-threaded baseline. It beat OpenMP16 on U1 and B1 and was close on U2, L2, and B2. OpenMP16 was faster on L1, where more iterations made Dot and AXPY a larger share of host prototype time.
 
-### 5. BLAS-1 没有完全成为瓶颈，但会影响不同矩阵的 Host prototype 表现
+### 5. BLAS-1 Cost Varies by Matrix
 
-Host prototype optimized 中，Dot 和 AXPY 占比：
+Dot and AXPY shares in the optimized host prototype:
 
 - U2：Dot `4.20%`，AXPY `4.95%`
 - L2：Dot `15.48%`，AXPY `10.76%`
 - B2：Dot `21.25%`，AXPY `18.63%`
 - L1：Dot `35.34%`，AXPY `33.73%`
 
-这说明对 U2 这种 uniform 大矩阵，SpMV 仍然占主导，BLAS-1 不是主要瓶颈；但对 L1/B2 这类矩阵，Dot/AXPY 的占比会明显上升。整体上，BLAS-1 没有破坏 Host prototype 相比 CPU single 的加速，但会影响它相对 OpenMP16 的表现。
+SpMV remained dominant for large uniform U2. Dot and AXPY mattered more for L1 and B2, affecting the comparison with OpenMP16 while preserving speedup versus the single-threaded CPU.
 
-### 6. Givens/Hessenberg 开销可以忽略
+### 6. Givens and Hessenberg Cost
 
-所有矩阵中 Givens 时间都在 `0.003ms` 到 `0.042ms` 量级，占比接近 `0%`。这说明 restarted GMRES 中的小规模 Hessenberg 更新不是性能瓶颈，主要成本来自大向量操作和 SpMV。
+Givens timings ranged from `0.003ms` to `0.042ms`, close to `0%` of runtime. Large vector operations and SpMV account for most of the cost.
 
-### 7. Xyce wrapper 总时间中存在 assembly/adapter 开销
+### 7. Wrapper Runtime Includes Assembly and Adapter Overhead
 
-`total_simulation_ms` 比 `linear_solver_ms` 更大，因为它包含：
+`total_simulation_ms` exceeds `linear_solver_ms` because it includes:
 
-- RHS 构造
+- RHS construction.
 - Xyce matrix adapter
 - solver prepare
-- linear solve 调用包装
+- Wrapping the linear solve call.
 
-例如 U2：
+U2 example:
 
 - CPU single simulation：`1263.038ms`
 - CPU single linear solver：`1070.211ms`
 - Host prototype simulation：`390.688ms`
 - Host prototype linear solver：`215.011ms`
 
-因此，评估 GMRES backend 本身时应重点看 `linear_solver_ms` 和 profiling breakdown；评估 Xyce 应用整体时看 `total_simulation_ms`。
+Use `linear_solver_ms` and stage profiles to analyze the backend. Use `total_simulation_ms` for the full wrapper workload.
 
-## 最终结论（历史 Host prototype 版本）
+## Historical Host Prototype Conclusions
 
-本次 Host-only 结果只能证明：
+The historical results show:
 
-- Ascend-Xyce 三个 solver 均能成功收敛。
-- Host prototype optimized 版本相对 CPU single 在总时间上达到 `1.87x` 到 `4.42x` 加速。
-- Host prototype optimized 版本相对 CPU single 在线性求解阶段达到 `2.29x` 到 `5.27x` 加速。
-- GMRES 的核心瓶颈来自 SpMV 和 residual check。
-- Host 原型中的 BF16 persistent CSR 相比所选 CPU single baseline 达到约 `6x` 到 `8x`；这不是 NPU 加速比。
-- BF16 CSR footprint 压缩比稳定在 `1.314x`。
-- Givens/Hessenberg 不是瓶颈。
-- CPU OpenMP16 是强 baseline，Host prototype optimized 与其整体接近，并在部分矩阵上超过。
+- All three solvers converged.
+- The optimized host prototype achieved `1.87x` to `4.42x` total speedup over the single-threaded CPU.
+- Linear solve speedup was `2.29x` to `5.27x`.
+- SpMV and residual verification dominated GMRES.
+- Persistent BF16 CSR in the host prototype achieved about `6x` to `8x` for SpMV over the selected CPU baseline.
+- The BF16 CSR compression ratio was `1.314x`.
+- Givens and Hessenberg costs were small.
+- The optimized prototype was broadly comparable to OpenMP16 and faster for some matrices.
 
-上述结论只属于历史 Host prototype 版本，不能证明 Ascend NPU 已参与计算。当前版本已实现真实设备 backend：`LinearSolverKind::AscendDevice` 经 `XyceLinearSolverAdapter::solve` 调用 `dis_gmres::distributed_gmres`（CMake 目标 `xyce_npu_solver` 直接编译第 07 章 `dis_gmres` 源码，vendored `backend/gmres/Ascend-GMRES` 只是 CPU baselines/legacy Host prototype 源码）；NPU 加速结论必须以当前真机运行时 backend/device 输出、数值误差和 profiler 时间线重新验收。
+The current device backend calls `dis_gmres::distributed_gmres` from `XyceLinearSolverAdapter::solve` for `LinearSolverKind::AscendDevice`. CMake target `xyce_npu_solver` compiles the separate `dis_gmres` source. The vendored `backend/gmres/Ascend-GMRES` provides CPU baselines and legacy host prototypes. Evaluate NPU acceleration using current hardware backend and device output, numerical error, and profiler timelines.

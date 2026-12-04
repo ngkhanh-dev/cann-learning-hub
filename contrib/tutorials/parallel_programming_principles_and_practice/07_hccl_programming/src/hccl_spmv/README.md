@@ -1,8 +1,8 @@
 # HCCL Distributed SpMV
 
-本实验在参考 `SpMV` 单 NPU 工程的 CSR、缓存和 benchmark 规模基础上，演示多昇腾 NPU 的 HCCL 编程流程。每个 rank 持有相同的 CSR 元数据，按 row block 计算自己的 `A_r x`，然后使用 HCCL `Broadcast` 同步输入向量、使用 `AllGather` 汇总固定大小的输出块。
+This lab demonstrates multi-NPU HCCL programming using the CSR representation, cache, and benchmark sizes from the single-device `SpMV` project. Ranks share CSR metadata and each computes its row block `A_r x`. A Broadcast distributes the input vector and an AllGather assembles fixed-size output blocks.
 
-## 目录
+## Directory Structure
 
 ```text
 hccl-spmv/
@@ -14,9 +14,9 @@ hccl-spmv/
 └── results/
 ```
 
-`U1/U2/L1/L2/B1/B2` 的 rows/cols/nnz 与参考工程保持一致：小规模为 100,000/100,000/1,000,000，大规模为 1,000,000/1,000,000/10,000,000。缓存采用参考工程兼容的 `CSR1` 二进制头（`int32 rows, int32 cols, int64 nnz`）。
+`U1/U2/L1/L2/B1/B2` match the reference matrix sizes: 100,000 rows and columns with 1,000,000 nnz for small matrices; 1,000,000 rows and columns with 10,000,000 nnz for large matrices. Cached files use the reference-compatible `CSR1` header (`int32 rows, int32 cols, int64 nnz`).
 
-## 本地构建（无 CANN）
+## Local Build Without CANN
 
 ```bash
 cd hccl-spmv
@@ -24,37 +24,37 @@ HCCL_SPMV_STUB=1 bash scripts/build.sh
 bash scripts/run.sh --matrix U1 --warmup 1 --repeat 3
 ```
 
-无 CANN 时只有显式 `-DHCCL_SPMV_STUB=ON` 才能进行 Host 侧编译诊断；正式可执行程序会拒绝把 Stub 当作实验结果。
+Use explicit `-DHCCL_SPMV_STUB=ON` for host-side build diagnostics without CANN. The hardware workflow rejects stub output as device evidence.
 
-## Ascend 构建与单卡检查
+## Ascend Build and Single-Device Check
 
 ```bash
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
 bash scripts/build.sh
 bash scripts/run.sh --matrix U1 --warmup 10 --repeat 100
 ```
 
-CMake 自动查找 `acl/acl.h`、`hccl/hccl.h`、`ascendcl` 和 `hccl`；其他安装路径可设置 `ASCEND_HOME_PATH`。
+CMake looks for `acl/acl.h`, `hccl/hccl.h`, `ascendcl`, and `hccl`. Set `ASCEND_HOME_PATH` for a different installation path.
 
-## HCCL 多卡运行
+## Multi-Device HCCL Runs
 
-先执行 `npu-smi info` 并 source CANN 环境。910B/CANN 9.0 建议使用 JSON rank table。先查询每张卡的 HCCN IP：
+Run `npu-smi info` and load the CANN environment first. For 910B with CANN 9.0, the lab recommends a JSON rank table. Query the HCCN IP of each device:
 
 ```bash
 for d in 0 1 2 3 4 5 6 7; do hccn_tool -i "$d" -ip -g; done
 ```
 
-查询到 IP 后可以使用仓库脚本生成 rank table（参数顺序必须对应设备 0 到 7）：
+Use the repository tool to generate a rank table with device addresses in order from 0 to 7:
 
 ```bash
 python3 scripts/generate_rank_table.py \
-  --server-ip <管理网或服务端实际IP> \
+  --server-ip <ACTUAL_MANAGEMENT_OR_SERVER_IP> \
   --device-ip <HCCN_DEVICE_IP_0> <HCCN_DEVICE_IP_1> <HCCN_DEVICE_IP_2> <HCCN_DEVICE_IP_3> \
               <HCCN_DEVICE_IP_4> <HCCN_DEVICE_IP_5> <HCCN_DEVICE_IP_6> <HCCN_DEVICE_IP_7> \
   --output /tmp/hccl_spmv_rank_table.json
 ```
 
-单机 2 卡 JSON 示例（用实际 IP 替换占位符）：
+Here is a two-device example. Substitute the actual addresses:
 
 ```json
 {
@@ -70,32 +70,32 @@ python3 scripts/generate_rank_table.py \
 }
 ```
 
-8 卡时把 `device` 数组扩展到 `device_id/rank_id = 0...7`。保存为 `/tmp/hccl_spmv_rank_table.json`，所有 rank 共享该文件：
+For eight devices, expand the `device` array to include `device_id/rank_id = 0...7`, save it to `/tmp/hccl_spmv_rank_table.json`, and share the file across ranks:
 
 ```bash
 mkdir -p results
 bash scripts/run.sh --npus 8 --rank-table /tmp/hccl_spmv_rank_table.json --matrix U1 --warmup 10 --repeat 100
 ```
 
-如果系统没有安装 `hccn_tool`，也可以省略 `--rank-table`。`scripts/run.sh` 会在单机多卡场景下由 rank 0 生成共享 root-info 文件，其他 rank 自动读取：
+On a single node without `hccn_tool`, omit `--rank-table`. In that mode, `scripts/run.sh` has rank 0 create a shared root-info file that the other ranks read:
 
 ```bash
 bash scripts/run.sh --npus 8 --matrix U1 --warmup 10 --repeat 100
 ```
 
-默认测试单机常见的 2/4/8 卡 scaling：
+The default single-node scaling sweep uses 2, 4, and 8 devices:
 
 ```bash
 bash scripts/run_scaling.sh --matrix U1 --warmup 10 --repeat 100
 ```
 
-若平台确认支持 6-rank communicator，可显式加入 6 卡；其中一个配置失败时脚本仍会继续后续测试：
+If the platform supports a 6-rank communicator, add it explicitly. A failed configuration does not stop the remaining tests:
 
 ```bash
 bash scripts/run_scaling.sh --matrix U1 --npus-list 2,4,6,8 --warmup 10 --repeat 100
 ```
 
-测试全部矩阵（每个矩阵分别运行 2/4/8 卡）：
+To test all matrices at 2, 4, and 8 devices:
 
 ```bash
 for matrix in U1 U2 L1 L2 B1 B2; do
@@ -103,41 +103,41 @@ for matrix in U1 U2 L1 L2 B1 B2; do
 done
 ```
 
-结果保存在 `results/<matrix>_<n>npu.log`。`run.sh` 在全部子进程结束后按 rank 顺序回放每个 `results/rank_N.log`（带 `===== rank N =====` 标题），因此每个 case 的日志文件都保留所有 rank 的完整证据，不会只显示 rank 0 摘要；`results/rank_N.log` 同时保留本次运行的每 rank 原文。
+Results are stored in `results/<matrix>_<n>npu.log`. When all child processes exit, `run.sh` replays each `results/rank_N.log` under `===== rank N =====`. Each case log therefore contains the full per-rank evidence, and the original current-run rank logs remain available.
 
-调度器分别启动进程时，每个进程设置不同的 `RANK_ID`（0 到 N-1），并传入相同的 `RANK_SIZE`、`DEVICE_ID` 和 rank table。所有 rank 必须同时进入 Broadcast/AllGather；超时先检查 IP、rank 数、端口和设备映射。
+If a scheduler starts the processes, assign each process a distinct `RANK_ID` (0 to N−1) and its corresponding `DEVICE_ID`, and share the same `RANK_SIZE` and rank table. All ranks must enter the collectives. For a timeout, check IP addresses, rank count, ports, and device mappings.
 
-## 分布式实现方式
+## Distributed Implementation
 
-程序采用单机多进程、一进程对应一个 rank 和一个 NPU 的执行模型。`scripts/run.sh` 为每个进程设置 `RANK_ID`、`RANK_SIZE` 和 `DEVICE_ID`；有 rank table 时调用 `HcclCommInitClusterInfo`，没有 `hccn_tool` 的单机环境则由 rank 0 调用 `HcclGetRootInfo`，通过临时文件把 `HcclRootInfo` 传给其他 rank，所有进程再调用 `HcclCommInitRootInfo` 创建 communicator。
+Each process controls one rank and one NPU on a single host. `scripts/run.sh` sets `RANK_ID`, `RANK_SIZE`, and `DEVICE_ID`. With a rank table, the application calls `HcclCommInitClusterInfo`. For single-node root-info setup, rank 0 calls `HcclGetRootInfo`, shares `HcclRootInfo` through a temporary file, and all processes call `HcclCommInitRootInfo`.
 
-一次 Distributed SpMV 的数据流如下：
+One distributed SpMV uses the following data flow:
 
-1. 所有 rank 使用完全相同的 CSR 矩阵和输入向量种子。
-2. rank 0 通过 `HcclBroadcast` 同步完整输入向量 `x`。
-3. 按连续行块划分 CSR：`chunk = ceil(rows / world_size)`，rank `r` 负责 `[r * chunk, min(rows, (r + 1) * chunk))`。
-4. 每个 rank 只计算自己的 `A_r x`，不足一个 chunk 的尾部用零填充。
-5. 使用 `HcclAllGather` 收集所有固定大小的局部输出块。
-6. 按 rank 顺序去掉 padding，恢复完整的 `y_distributed`。
-7. 与 CPU CSR reference 比较最大逐元素相对误差，要求 `< 1e-6`。
+1. All ranks use the same CSR matrix and input-vector seed.
+2. Rank 0 broadcasts the complete input vector `x` using `HcclBroadcast`.
+3. Partition CSR into contiguous row blocks. Set `chunk = ceil(rows / world_size)`; rank `r` gets `[r * chunk, min(rows, (r + 1) * chunk))`.
+4. Each rank computes `A_r x`, then pads its output to one chunk with zeros.
+5. Gather the fixed-size local blocks with `HcclAllGather`.
+6. Remove padding in rank order to reconstruct `y_distributed`.
+7. Check that maximum elementwise relative error against the CPU CSR reference is `< 1e-6`.
 
-HCCL 的 Broadcast 和 AllGather 缓冲区使用 ACL device memory。缓冲区在第一次迭代分配，之后复用，避免把反复 `aclrtMalloc/aclrtFree` 的成本计入 steady-state（warmup 是可复用 buffer/steady-state 语义，无需强制为 0）。当前输出字段含义：
+The Broadcast and AllGather buffers use ACL device memory. They are allocated on the first iteration and reused, avoiding repeated `aclrtMalloc/aclrtFree` overhead during steady-state measurements. A nonzero warm-up count can exercise that reuse before timing. Output fields:
 
-- 每个 rank 先输出自己的本地摘要（`Local Total Time`、`Local HCCL Communication`、`Local Data Transfer` 等），保留每 rank 的可审计证据。
-- 汇总耗时是 wall-time 性质，rank 0 通过 `HcclAllReduce(MAX)` 取各 rank 的最大值（关键路径）：`Total Time (MAX across ranks)`、`Kernel launch overhead (MAX)`、`Local SpMV launch-to-complete (MAX)`、`HCCL Communication (MAX)`、`Data Transfer (MAX)`、`Synchronization (MAX)`。MAX 才是分布式端到端 wall time；SUM/world_size 的 rank 均值会低估真实墙钟时间，不作为 total 或 scaling 结论。
-- `HCCL Communication`：Broadcast、AllGather 及相应 stream synchronize 的时间。
-- `Data Transfer`：collective 前后的 H2D/D2H 拷贝时间。
-- `Local SpMV launch-to-complete`：本 rank 的 Ascend C local SpMV 从 kernel 提交到 stream 同步完成的时间（内部字段 `local_spmv_launch_to_complete_ms`），不是 Host 计算时间。
-- `Kernel launch overhead`、`Synchronization`：launch 提交与 stream 同步的分项。
-- `Total Time`：包含 collective、传输、局部 SpMV 与同步的端到端时间。
+- Each rank prints local summaries such as `Local Total Time`, `Local HCCL Communication`, and `Local Data Transfer` for auditability.
+- Rank 0 reports the maximum across ranks with `HcclAllReduce(MAX)`. The fields include `Total Time (MAX across ranks)`, `Kernel launch overhead (MAX)`, `Local SpMV launch-to-complete (MAX)`, `HCCL Communication (MAX)`, `Data Transfer (MAX)`, and `Synchronization (MAX)`. Use MAX for critical-path wall time. SUM/world_size measures the mean rank time.
+- `HCCL Communication`: Broadcast, AllGather, and associated stream synchronization.
+- `Data Transfer`: H2D and D2H copies around the collectives.
+- `Local SpMV launch-to-complete`: Time from submission to stream completion of the rank's Ascend C local SpMV, stored as `local_spmv_launch_to_complete_ms`.
+- `Kernel launch overhead` and `Synchronization`: Separate submission and stream synchronization costs.
+- `Total Time`: End-to-end time for collectives, transfers, local SpMV, and synchronization.
 
-当前版本的 Broadcast/AllGather 与 local row-block SpMV 均在 Device 上执行：HCCL collective 直接处理 Device Buffer，local SpMV 使用 RTC 编译的 Ascend C FP32 Kernel。Host `spmv_cpu` 仅生成 correctness reference，不进入被测分布式计算路径。旧历史表的字段名（`HCCL collectives`/`ACL transfers`/`SpMV compute`/`Distributed time`）来自整改前的 Host-local 实现，只用于理解旧字段，不能作为当前 NPU 性能结论。
+The device executes Broadcast, AllGather, and local row-block SpMV. HCCL accesses device buffers directly, and the local SpMV uses an RTC-compiled Ascend C FP32 kernel. Host `spmv_cpu` generates the correctness reference outside the measured path. The historical `HCCL collectives`, `ACL transfers`, `SpMV compute`, and `Distributed time` fields describe the earlier host-local version.
 
-## Ascend 910B 实测结果（历史 Host-local + HCCL，非当前 Ascend C local SpMV）
+## Historical 910B Results: Host-Local SpMV with HCCL
 
-下表结果来自整改前 Host-local 版本的旧实验工程记录，用于展示历史趋势。其 `SpMV compute` 列是旧 Host 计算的数值，不是当前 Ascend C Device kernel 实测；实际结果会受到硬件、软件版本和运行配置影响，不作为课程的固定标准答案。
+These records illustrate trends in the older host-local implementation. The `SpMV compute` column measures host computation. Use current measurements for the device path.
 
-测试环境为单机 8 张 Ascend 910B、CANN 9.0，使用 root-info 初始化；测试卡数为 2/4/8，`warmup=10`、`repeat=100`。时间单位均为 ms。每行的 speedup 使用同一次运行中测得的 Single baseline 除以 Distributed total，因此能够反映该次运行的端到端对比。所有 18 组结果误差均为 0。
+The historical host had eight Ascend 910B devices, CANN 9.0, and root-info initialization. The sweep used 2, 4, and 8 devices, `warmup=10`, and `repeat=100`. Times are in milliseconds. Speedup divides the single baseline by distributed total from the same run. All 18 cases reported zero error.
 
 | Matrix | NPU | Single baseline | Distributed total | HCCL collectives | ACL transfers | SpMV compute | Speedup | Error |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -160,48 +160,48 @@ HCCL 的 Broadcast 和 AllGather 缓冲区使用 ACL device memory。缓冲区�
 | B2 | 4 | 127.104311 | 55.724947 | 15.258833 | 5.886794 | 33.330564 | 2.280923x | 0 |
 | B2 | 8 | 114.111645 | 53.966385 | 31.784828 | 4.067025 | 17.164223 | 2.114495x | 0 |
 
-### 正确性
+### Correctness
 
-历史记录中的误差仅说明旧实现的数据划分与拼接口径。真实 Ascend C + HCCL 路径必须在当前 NPU 环境重新运行，并以 `< 1e-6` 阈值、退出码和 Rank 日志重新验收。
+Historical error measurements verify partitioning and reconstruction for the older implementation. Revalidate the Ascend C and HCCL path in the current NPU environment using the `< 1e-6` tolerance, exit codes, and rank logs.
 
-### 小矩阵 U1/L1/B1（历史 Host-local 分析）
+### Small Matrices U1/L1/B1 (Historical Host-Local Results)
 
-以下分析均针对上表的历史 Host-local 实现。小矩阵均为 10 万行、100 万 nnz。局部计算在增加 rank 后明显缩短，例如 U1 从 2 卡的 1.784 ms 降至 8 卡的 0.695 ms；但 HCCL 延迟从 1.518 ms 增至 6.030 ms，最终 8 卡总时间反而达到 7.489 ms。L1 和 B1 也呈现相同趋势。
+These matrices have 100,000 rows and 1,000,000 nnz. For U1, local compute fell from 1.784 ms with two devices to 0.695 ms with eight, but HCCL rose from 1.518 ms to 6.030 ms and the eight-device total reached 7.489 ms. L1 and B1 show the same trend.
 
-4 卡是小矩阵的最佳点：U1、L1、B1 分别得到 1.148x、1.260x 和 1.049x。2 卡基本持平或略慢，8 卡则只有 0.49x 到 0.68x。说明小矩阵的有效计算量不足以摊薄 Broadcast、AllGather 和多进程同步的固定延迟。
+Four devices performed best on small matrices: 1.148× for U1, 1.260× for L1, and 1.049× for B1. Two devices were close to baseline or slightly slower. Eight devices achieved 0.49× to 0.68× because the small local workload could not amortize collective and synchronization latency.
 
-### 大矩阵 U2/L2/B2
+### Large Matrices U2/L2/B2
 
-大矩阵均为 100 万行、1000 万 nnz，计算占比明显增加，多卡能够产生实际收益：
+These matrices have 1,000,000 rows and 10,000,000 nnz. Their larger computational share makes multi-device execution more beneficial:
 
-- U2 随卡数持续改善：2 卡 1.472x、4 卡 1.817x、8 卡 2.440x。8 卡局部计算降至 17.717 ms，即使 collective 达到 24.928 ms，仍获得本次测试的最高 speedup。
-- L2 的最佳点是 4 卡 2.133x。8 卡计算降至 15.869 ms，但 HCCL 时间从 11.058 ms 增至 31.520 ms，因此总时间从 47.475 ms 回升到 51.070 ms。
-- B2 同样在 4 卡达到最高 2.281x。8 卡计算继续下降，但 collective 翻倍到 31.785 ms，使 speedup 回落到 2.114x。
+- U2 scaled from 1.472× on two devices to 1.817× on four and 2.440× on eight. On eight, local computation dropped to 17.717 ms, offsetting 24.928 ms of collective time.
+- L2 peaked on four devices at 2.133×. Eight reduced local computation to 15.869 ms, but HCCL rose from 11.058 ms to 31.520 ms and total time increased from 47.475 ms to 51.070 ms.
+- B2 reached 2.281× on four devices. With eight, compute fell again, but collective time doubled to 31.785 ms and speedup fell to 2.114×.
 
-这说明 Distributed SpMV 的最优卡数取决于 `nnz/world_size` 带来的计算收益能否超过 collective 增长。增加卡数只会减少每个 rank 的 CSR row block；完整 `x` 仍需要广播，完整 `y` 仍需要聚合，因此通信量不会随局部 nnz 同比例下降。
+The best device count depends on whether partitioning the work by `nnz/world_size` saves more time than the collectives add. Each rank handles fewer CSR rows as device count increases, while communication still distributes all of `x` and reconstructs all of `y`.
 
-### 通信开销分析
+### Communication Overhead
 
-FP32 下，小矩阵的 `x` 和最终 `y` 各约 0.4 MB，大矩阵各约 4 MB。row partition 模型每轮至少需要一次完整 `x` Broadcast 和一次完整 `y` AllGather。随 rank 增加，SpMV 计算量近似按 `1/N` 下降，而 collective 的消息组织、同步和数据交换成本不会按 `1/N` 下降。
+For FP32, `x` and final `y` are about 0.4 MB each on small matrices and 4 MB each on large ones. Each iteration needs at least one complete `x` Broadcast and one complete `y` AllGather. Compute work is roughly proportional to `1/N`, while message scheduling, synchronization, and exchange follow different scaling.
 
-8 卡时 HCCL 在 U1/L1/B1 上约为 6.0--6.8 ms，已经远大于 0.62--0.69 ms 的局部计算；在 L2/B2 上约为 31.5--31.8 ms，也超过局部计算约两倍。U2 的 8 卡仍然获益，是因为其 single baseline 较高且计算缩短幅度足够大。
+On eight devices HCCL took 6.0–6.8 ms for U1/L1/B1 versus 0.62–0.69 ms of local compute. For L2/B2 it took 31.5–31.8 ms, roughly twice local compute. U2 still benefited because its single baseline was higher and distribution saved enough compute time.
 
-ACL transfer 在大矩阵上约 2.9--7.0 ms。历史实现中，本地计算还需要把 Broadcast 后的 `x` 从 device 回读到 host，并把局部 `y` 重新传到 device 参加 AllGather；当前版本已改为 Device-resident：`x` 和局部 `y` 常驻 device，Broadcast 后的 local SpMV 与 AllGather 之间不再经过 Host，因此该历史结论不适用于当前实现。
+On large matrices, historical ACL transfers took about 2.9–7.0 ms. The old path copied the broadcast vector back to the host and uploaded local `y` for AllGather. The current path keeps both vectors on-device between Broadcast and AllGather, so those historical transfer costs describe a different implementation.
 
-### 实验结论（历史 Host-local + HCCL）
+### Historical Conclusions for Host-Local SpMV with HCCL
 
-以下结论全部针对上表的历史 Host-local 实现，不代表当前 Ascend C local SpMV 实测：
+The following observations apply to the historical records:
 
-- HCCL communicator、Broadcast、AllGather、2/4/8 rank 协同和结果拼接已在旧实现上验证（历史记录）。
-- 所有矩阵和所有卡数的误差均为 0，正确性通过（旧实现）。
-- 小矩阵推荐 4 卡；8 卡由通信和同步主导，不适合当前数据规模。
-- U2 推荐 8 卡，实测最高 2.440x；L2/B2 推荐 4 卡，分别达到 2.133x 和 2.281x。
-- 6 卡在当前机器的 root-info communicator 初始化中返回参数错误，正式 scaling 使用硬件拓扑稳定支持的 2/4/8 卡。
+- The earlier implementation verified HCCL communicator setup, Broadcast, AllGather, collaboration across 2, 4, and 8 ranks, and result assembly.
+- All matrix and device-count combinations returned zero error in the earlier implementation.
+- Four devices performed best for small matrices. On eight, communication and synchronization dominated.
+- U2 peaked at 2.440× on eight devices. L2 and B2 peaked at 2.133× and 2.281× on four.
+- Six devices produced a parameter error during root-info communicator initialization on the historical host. The sweep used the supported 2-, 4-, and 8-device configurations.
 
-当前实现已经把 Ascend C FP32 kernel 接入本地 row-block，并让 CSR、广播后的 `x` 与局部 `y` 位于 Device；后续性能工作的重点是减少剩余初始化传输，并评估通信计算重叠。
+The current implementation uses an Ascend C FP32 row-block kernel with device-resident CSR, broadcast `x`, and local `y`. Further tuning can target initialization transfers and overlap between computation and communication.
 
-## 输出与复现实验
+## Outputs and Reproduction
 
-rank 0 输出矩阵尺寸、NPU 数量、分布式总时间（MAX 聚合的关键路径 wall time）、通信时间、SpMV 时间、加速比和误差（要求 `<1e-6`）；`results/rank_*.log` 保存各 rank 日志（含每 rank 本地 `Local ...` 摘要）。
+Rank 0 reports matrix dimensions, NPU count, critical-path distributed runtime (MAX), communication time, SpMV time, speedup, and error (required `<1e-6`). Per-rank logs in `results/rank_*.log` include `Local ...` summaries.
 
-课程复现流程：初始化当前 CANN 环境 → `npu-smi info` → 准备与 communicator size 匹配的 rank table → `HCCL_SPMV_REQUIRE_REAL=1 bash scripts/build.sh` → `bash scripts/run.sh --npus N --rank-table FILE`。上表属于原实验工程随附的历史记录，不要求学习者复现相同数值。
+To run the lab, load CANN, check `npu-smi info`, prepare the rank table for the communicator size, build with `HCCL_SPMV_REQUIRE_REAL=1 bash scripts/build.sh`, and run `bash scripts/run.sh --npus N --rank-table FILE`. The table above provides historical context for interpreting new results.

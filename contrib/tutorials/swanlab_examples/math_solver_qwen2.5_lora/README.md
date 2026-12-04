@@ -1,69 +1,69 @@
-# 基于昇腾 NPU 的数学解题大模型微调实战
+# Fine-Tuning a Math Problem Solver on Ascend NPUs
 
-本项目演示如何在华为昇腾 NPU 上，使用 **LoRA 微调**技术对 **Qwen2.5-0.5B-Instruct** 大语言模型进行微调，使其成为解答小学数学题的"数学解题专家"。
+Fine-tune **Qwen2.5-0.5B-Instruct** with **LoRA** on a Huawei Ascend NPU for elementary-school math problems.
 
-## 环境准备
+## Environment Setup
 
-### 安装依赖
+### Install Dependencies
 
-如果你使用的是魔搭（ModelScope）在线环境，以下库通常已预装。否则请执行：
+ModelScope's online environment usually includes these packages. To install them elsewhere, run:
 
 ```bash
 pip install transformers==5.14.1 modelscope==1.35.4 peft swanlab torch_npu
 ```
 
-## 课程学习
+## Notebook Walkthrough
 
-打开 `math_solver.ipynb`，按照 notebook 中的章节顺序逐步学习：
+Open `math_solver.ipynb` and follow the sections in order:
 
-1. 项目背景与整体流程概览
-2. 环境准备与依赖安装
-3. 数据集探索与分析
-4. 模型下载与加载
-5. 数据预处理
-6. LoRA 微调配置与原理
-7. 在昇腾 NPU 上启动训练
-8. 模型推理
-9. 交互式体验
+1. Project context and workflow
+2. Environment and dependencies
+3. Dataset exploration and analysis
+4. Model download and loading
+5. Data preprocessing
+6. LoRA configuration and principles
+7. Training on an Ascend NPU
+8. Model inference
+9. Interactive testing
 
 ---
 
-## 教师使用指导：基于 SwanLab 的课后作业与性能/精度排行
+## Instructor Guide: Assignments and SwanLab Leaderboards
 
-本教程支持作为课后作业发布，学生提交训练结果后，教师可通过 SwanLab 平台查看**精度排行榜**和**性能排行榜**。
+Instructors can assign this notebook and use SwanLab to compare model quality and training performance after students submit runs.
 
-### 第一步：创建组织（教师操作）
+### Step 1. Create an Organization
 
-1. 登录 [SwanLab 官网](https://swanlab.cn)，点击左上方「**创建空间**」
-2. 填写组织名（如 `npu-math-class`）和组织昵称，完成创建
-3. 记下**组织名**（username），后续发给学生
+1. Sign in to [SwanLab](https://swanlab.cn) and select **Create Space**.
+2. Enter an organization name, such as `npu-math-class`, and a display name.
+3. Save the organization username to share with students.
 
-### 第二步：邀请学生加入
+### Step 2. Invite Students
 
-1. 进入组织空间 →「管理」→「成员管理」
-2. 点击「**邀请成员**」，复制邀请链接
-3. 将链接和组织名发给学生
+1. Open the organization space and go to Management → Members.
+2. Select **Invite Members** and copy the invitation link.
+3. Share the link and organization username with students.
 
-### 第三步：配置 SwanLab API Key（学生操作）
+### Step 3. Configure Student API Keys
 
-学生首次使用需在终端登录 SwanLab：
+On first use, students sign in to SwanLab from the terminal:
 
 ```bash
 pip install swanlab
 swanlab login
 ```
 
-按提示粘贴 API Key（在 SwanLab 网页端「用户设置 → API Key」获取）。
+Paste the API key when prompted. It is available under User Settings → API Key on the SwanLab website.
 
-### 第四步：学生提交作业
+### Step 4. Submit an Assignment Run
 
-学生在 notebook 的 SwanLab 配置 cell 中，将 `workspace` 设为教师创建的组织名：
+In the notebook SwanLab configuration cell, set `workspace` to the instructor's organization:
 
 ```python
 swanlab_callback = SwanLabCallback(
-    workspace="npu-math-class",              # 教师创建的组织名
-    project="math-solver-homework",          # 统一项目名（所有学生相同）
-    experiment_name="张三-2024001",          # 学生姓名-学号（每人不同）
+    workspace="npu-math-class",              # Instructor's organization
+    project="math-solver-homework",          # Shared project for all students
+    experiment_name="ZhangSan-2024001",      # Unique student name and ID
     config={
         "model": "Qwen2.5-0.5B-Instruct",
         "lora_r": 8,
@@ -74,124 +74,124 @@ swanlab_callback = SwanLabCallback(
 )
 ```
 
-运行训练后，结果自动上传到组织空间下的统一项目中。
+Training metrics are uploaded to the shared project in the organization.
 
-### 第五步：查看排行榜（教师操作）
+### Step 5. View the Leaderboards
 
-打开 SwanLab 组织空间 → 项目 `math-solver-homework` → **表格视图**，可以看到所有学生的实验汇总：
+Open the `math-solver-homework` project and select **Table View** to see all student runs.
 
-**精度排行榜**（按模型效果排）：
+**Model quality leaderboard**:
 
-| 排名 | 实验 | val_loss | accuracy | batch_size | lr |
+| Rank | Experiment | val_loss | accuracy | batch_size | lr |
 |------|------|----------|----------|------------|-----|
-| 1 | 张三-2024001 | 0.32 | 92.1% | 64 | 1e-4 |
-| 2 | 李四-2024002 | 0.35 | 90.8% | 32 | 1e-4 |
-| 3 | 王五-2024003 | 0.41 | 88.5% | 16 | 1e-4 |
+| 1 | ZhangSan-2024001 | 0.32 | 92.1% | 64 | 1e-4 |
+| 2 | LiSi-2024002 | 0.35 | 90.8% | 32 | 1e-4 |
+| 3 | WangWu-2024003 | 0.41 | 88.5% | 16 | 1e-4 |
 
-**性能排行榜**（按训练效率排）：
+**Training performance leaderboard**:
 
-| 排名 | 实验 | 总时间(s) | 吞吐量(样本/s) | NPU显存(MB) |
+| Rank | Experiment | Total Time (s) | Throughput (samples/s) | NPU Memory (MB) |
 |------|------|-----------|----------------|-------------|
-| 1 | 张三-2024001 | 935 | 64.2 | 24500 |
-| 2 | 李四-2024002 | 1870 | 32.1 | 18000 |
-| 3 | 王五-2024003 | 3745 | 16.0 | 12000 |
+| 1 | ZhangSan-2024001 | 935 | 64.2 | 24500 |
+| 2 | LiSi-2024002 | 1870 | 32.1 | 18000 |
+| 3 | WangWu-2024003 | 3745 | 16.0 | 12000 |
 
-操作方式：在表格视图中点击列头即可排序。按 `val_loss` 升序排为精度榜，按 `perf/throughput_samples_per_s` 降序排为性能榜。
+Select a column header to sort. Use ascending `val_loss` for model quality and descending `perf/throughput_samples_per_s` for throughput.
 
-### 作业评分建议
+### Suggested Grading Rubric
 
-| 维度 | 指标 | 权重 | 说明 |
+| Criterion | Metric | Weight | Purpose |
 |------|------|------|------|
-| 模型精度 | `val_loss` 越低越好 | 50% | 核心能力 |
-| 训练效率 | `perf/throughput_samples_per_s` 越高越好 | 30% | NPU 优化能力 |
-| 资源利用 | `perf/npu_memory_MB` 越低越好 | 10% | 工程素养 |
-| 代码规范 | notebook 注释完整性 | 10% | 教师主观评分 |
+| Model quality | Lower `val_loss` | 50% | Core modeling skill |
+| Training efficiency | Higher `perf/throughput_samples_per_s` | 30% | NPU optimization |
+| Resource use | Lower `perf/npu_memory_MB` | 10% | Resource efficiency |
+| Code quality | Completeness of notebook comments | 10% | Instructor review |
 
-### 可选：设置实验标签区分作业批次
+### Optional: Tag Assignment Cohorts
 
-在 SwanLab 实验页面可以为不同批次打标签（如 `batch-2026-spring`），便于按学期筛选排行。
+Add tags such as `batch-2026-spring` to SwanLab runs to filter leaderboards by semester.
 
 ---
 
-## 防作弊分析（教师手册）
+## Academic Integrity Checks
 
-以下是学生可能作弊的手段及对应防范措施，教师需了解并提前布防。
+Use these checks to investigate whether submitted results match the recorded configuration and actual training.
 
-### 高风险作弊手段
+### Higher-Risk Cases
 
-| 手段 | 说明 | 危害 | 防范 |
+| Risk | Example | Severity | Check |
 |------|------|------|------|
-| **直接伪造指标** | 在代码中 `swanlab.log({"val_loss": 0.01})` 写死好成绩，不实际训练 | 极高 | 见下方「指标防伪」 |
-| **替换更大模型** | 把 Qwen2.5-0.5B 换成 7B/14B，精度碾压同学 | 高 | 在 config 中校验 `model` 字段，SwanLab 表格可见 |
-| **验证集过拟合** | 反复在验证集上调参，val_loss 很高但泛化差 | 高 | 教师保留独立测试集，最终用测试集排名 |
-| **直接 log 假性能** | `swanlab.log({"perf/throughput": 9999})` 虚报速度 | 中 | 见下方「性能防伪」 |
+| **Fabricated quality metrics** | Hard-coded `swanlab.log({"val_loss": 0.01})` without actual training | Very high | Cross-check the training trace |
+| **Larger model substitution** | Replacing Qwen2.5-0.5B with a 7B or 14B model | High | Verify the `model` configuration in SwanLab |
+| **Validation overfitting** | Repeated tuning on the validation set produces misleading validation results and poor generalization | High | Rank on a separate instructor-held test set |
+| **Fabricated throughput** | Hard-coded `swanlab.log({"perf/throughput": 9999})` | Medium | Cross-check performance evidence |
 
-### 中低风险作弊手段
+### Other Cases
 
-| 手段 | 说明 | 危害 | 防范 |
+| Risk | Example | Severity | Check |
 |------|------|------|------|
-| **抄袭同学代码** | 复制他人的 notebook，改个 experiment_name 提交 | 中 | 要求提交 git 仓库链接，查 commit 历史 |
-| **用预训练权重** | 加载已有数学模型权重，跳过训练直接推理 | 中 | 要求训练曲线完整（SwanLab 有记录） |
-| **篡改数据集** | 把难题删掉，只留简单题 | 低 | 教师提供统一数据集路径，禁止修改 |
-| **虚报 batch_size** | 实际用 bs=4 但 config 里写 64 | 低 | SwanLab 自动记录硬件日志，可交叉验证 |
+| **Copied work** | A copied notebook with a changed experiment_name | Medium | Review the associated Git commit history |
+| **Pretrained weight substitution** | Loading other math-trained weights and skipping training | Medium | Request the full training trace |
+| **Dataset tampering** | Removing difficult examples | Low | Provide a shared fixed dataset |
+| **Misreported batch size** | Running with bs=4 while declaring 64 | Low | Compare the declared settings with runtime logs |
 
-### 防范措施
+### Review Procedures
 
-#### 1. 指标防伪：验证训练过程真实性
+#### 1. Cross-Check the Training Trace
 
-SwanLab 会自动记录**训练曲线**（每步的 loss 变化）。真训练的曲线是平滑下降的，伪造的指标没有曲线或曲线不自然。
+SwanLab records loss over training steps. A missing or unusual curve can warrant review. Curve shape alone does not establish whether a run is genuine.
 
-**检查方法**：在 SwanLab 实验页面查看 loss 曲线，如果：
-- 曲线为空但 val_loss 很低 → 直接伪造，判作弊
-- 曲线只有一两个点 → 可能只跑了几步就 log 假结果
-- 曲线正常平滑下降 → 大概率真实训练
+Review the loss curve in the SwanLab run:
+- A low val_loss and no training curve warrant checking the actual run and logging code.
+- One or two data points may indicate incomplete training or logging.
+- A plausible declining curve is consistent with training. Confirm it against other evidence.
 
-#### 2. 性能防伪：交叉验证性能数据
+#### 2. Validate Performance Measurements
 
-训练吞吐量（样本/秒）和 batch_size、模型大小、硬件型号之间有物理约束：
+Throughput depends on batch size, model size, and hardware. Use like-for-like settings when checking reported measurements:
 
 ```
-合理吞吐量 ≈ batch_size × NPU算力 / 模型计算量
+Estimated throughput ≈ batch size × NPU compute capacity / model computation
 ```
 
-**检查方法**：
-- 0.5B 模型 + bs=64 + 910B3 的合理吞吐量在 40-80 样本/秒
-- 如果有人报 500 样本/秒 → 物理上不可能，判作弊
-- 对比 `perf/total_time_s` 和 SwanLab 自动记录的训练时间戳是否一致
+Check:
+- For the course's 0.5B model, batch size 64, and 910B3, the example range is 40–80 samples/s.
+- A report of 500 samples/s is outside that reference range and should be investigated using the actual settings and timing.
+- Compare `perf/total_time_s` against the recorded training timestamps.
 
-#### 3. 代码审查：要求提交完整代码
+#### 3. Review Complete Submissions
 
-要求学生提交：
-- 完整 notebook 文件（含所有 cell 的执行输出）
-- Git 仓库链接（有 commit 历史，不是一次性 push）
+Ask students to submit:
+- The complete notebook including executed cell output.
+- A Git repository link with the development history.
 
-**检查方法**：
-- notebook 中 `model` 加载代码是否为 Qwen2.5-0.5B
-- `TrainingArguments` 中的参数与 SwanLab config 是否一致
-- 是否有 `swanlab.log()` 直接写死指标的代码
+Check:
+- The `model` loader uses Qwen2.5-0.5B.
+- `TrainingArguments` agrees with the recorded SwanLab configuration.
+- Metrics passed to `swanlab.log()` are measured rather than hard-coded.
 
-#### 4. 统一测试集：教师保留最终评测
+#### 4. Evaluate on a Shared Held-Out Test Set
 
-训练完成后，教师用**自己保留的独立测试集**重新评测所有学生的模型权重：
+After training, evaluate each submitted checkpoint on the instructor's held-out test set:
 
 ```python
-# 教师评测脚本（不公开测试集）
+# Instructor evaluation script (test set held privately)
 for student_checkpoint in all_checkpoints:
     model = load_model(student_checkpoint)
-    score = evaluate(model, teacher_test_set)  # 教师的独立测试集
+    score = evaluate(model, teacher_test_set)  # Instructor-held test data
     ranking.append((student, score))
 ```
 
-这样即使学生在验证集上过拟合，最终排名也以教师测试集为准。
+Use the held-out results for the final ranking to reduce the effect of validation-set overfitting.
 
-#### 5. SwanLab 配置校验
+#### 5. Verify the SwanLab Configuration
 
-在 SwanLab 表格视图中，检查以下字段一致性：
+In Table View, cross-check the following:
 
-| 检查项 | 正常值 | 异常信号 |
+| Field | Expected | Review Signal |
 |--------|--------|----------|
-| `config.model` | Qwen2.5-0.5B-Instruct | 出现 7B/14B 等更大模型 |
-| `config.batch_size` | 与 perf/batch_size 一致 | 不一致说明虚报 |
-| 训练曲线点数 | 与总步数接近 | 远少于总步数说明中途伪造 |
-| Git commit 数 | ≥ 3（多次提交） | 仅 1 个 commit 说明一次性抄袭 |
+| `config.model` | Qwen2.5-0.5B-Instruct | A different model, such as a 7B or 14B version |
+| `config.batch_size` | Matches perf/batch_size | A mismatch warrants checking actual settings |
+| Training trace points | Consistent with the total steps and logging interval | Unexpectedly few points warrant checking the run |
+| Git commits | At least three in the suggested rubric | A single commit offers limited history and warrants further review |
 

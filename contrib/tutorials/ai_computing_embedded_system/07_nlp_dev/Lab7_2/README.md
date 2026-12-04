@@ -1,8 +1,8 @@
-# 实验7.2 嵌入式轻量化大模型部署与测试实验
+# Lab 7.2. Deploying and Testing a Lightweight Embedded LLM
 
-> **实验平台**：GitCode 昇腾 910B3 CANNLab在线实验
+> **Platform**: GitCode CANNLab online lab (Ascend 910B3)
 
-本实验是实验7.1（LoRA 微调训练）的延续。在训练实验中，我们使用 LoRA 方法对 Qwen1.5-0.5B-Chat 进行了参数高效微调，使其成为"华为昇腾 AI 助手"。训练产物已保存在 output/ 目录下，本实验完成微调模型的部署与推理测试。
+Lab 7.1 used LoRA to fine-tune Qwen1.5-0.5B-Chat as a Huawei Ascend AI assistant and saved the training artifacts in `output/`. Deploy the fine-tuned model and test inference.
 
 ## Notebook
 

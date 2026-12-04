@@ -1,20 +1,20 @@
-# Lecture6 智能视觉系统开发
+# Lecture 6. Computer Vision Systems Development
 
-本节是第 6 章的导引课，建立智能视觉系统开发的完整认知框架，理解在昇腾 NPU 上开发视觉应用的全流程与关键技术。
+This introduction to Chapter 6 presents the end-to-end workflow and key technologies for developing computer vision applications on Ascend NPUs.
 
-## 章节结构
+## Lecture Outline
 
-- 1. 什么是智能视觉系统
-- 2. 视觉系统开发全流程
-- 3. 昇腾视觉开发三大关键技术
-- 4. 模型部署链路：PT → ONNX → OM
-- 5. 动手实践：在昇腾 NPU 上体验视觉推理
-- 6. 四条推理路径与性能对比
+- 1. What is a computer vision system?
+- 2. End-to-end vision development workflow
+- 3. Three key technologies for Ascend vision development
+- 4. Model deployment from PT to ONNX to OM
+- 5. Hands-on vision inference on an Ascend NPU
+- 6. Performance comparison of four inference paths
 
 ## Notebook
 
 - [Lecture6_vision_system_dev.ipynb](./Lecture6_vision_system_dev.ipynb)
 
-## 配套课件
+## Slides
 
-- [第6章-智能视觉系统开发.pdf](https://www.qmpan.com/f/w4O2HQ/Chapter6_Intelligent_Vision_System_Development.pdf)
+- [Chapter 6. Computer Vision Systems Development (PDF)](https://www.qmpan.com/f/w4O2HQ/Chapter6_Intelligent_Vision_System_Development.pdf)

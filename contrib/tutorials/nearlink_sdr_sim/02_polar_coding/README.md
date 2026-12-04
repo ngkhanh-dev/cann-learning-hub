@@ -1,15 +1,15 @@
-# 第二章 Polar 编码与性能对比
+# Chapter 2. Polar Coding and Performance Comparison
 
-## 章节概述
+## Chapter Overview
 
-本章介绍信道编码的基本概念，从无编码 BPSK 的 BER 基线出发，深入 Polar 码的信道极化原理、Arikan 生成矩阵构造和 SC 逐次消除解码算法，通过编码增益定量分析帮助学生理解以冗余换可靠性的核心思想。
+This chapter introduces channel coding, starting from the BER baseline for uncoded BPSK. It explains channel polarization, construction of Arıkan's generator matrix, and successive cancellation (SC) decoding. Students measure coding gain to understand how redundancy improves reliability.
 
-## 在线体验
+## Online Labs
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | -- | -- | -- |
-| 2.1 章节介绍 | - | ✅ 已发布 |
-| 2.2 信道编码与 Polar 码原理 | - | ✅ 已发布 |
-| 2.3 无编码 BPSK BER 扫描 | - | ✅ 已发布 |
-| 2.4 Polar 编码性能对比与分析 | - | ✅ 已发布 |
-| 2.5 章节实践 | - | ✅ 已发布 |
+| 2.1 Chapter Introduction | - | ✅ Published |
+| 2.2 Channel Coding and Polar Code Fundamentals | - | ✅ Published |
+| 2.3 BER Sweep for Uncoded BPSK | - | ✅ Published |
+| 2.4 Polar Coding Performance Comparison and Analysis | - | ✅ Published |
+| 2.5 Chapter Exercise | - | ✅ Published |

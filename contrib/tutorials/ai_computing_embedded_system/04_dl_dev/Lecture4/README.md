@@ -1,17 +1,17 @@
-# Lecture4 智能系统深度学习开发
+# Lecture 4. Deep Learning Development for Intelligent Systems
 
-本章节讲解深度学习网络架构体系、模型设计与实现、模型训练开发流程，为后续轻量化模型压缩与端侧部署实验奠定理论基础。
+This lecture introduces neural network architectures, model design and implementation, and the training workflow. It prepares you for the model compression and edge deployment labs.
 
-## 章节结构
+## Lecture Outline
 
-- 4.1 深度学习网络架构体系
-- 4.2 深度学习模型设计与实现
-- 4.3 深度学习模型训练开发
+- 4.1 Deep learning architectures
+- 4.2 Model design and implementation
+- 4.3 Model training workflows
 
 ## Notebook
 
 - [Lecture4_deep_learning_development.ipynb](./Lecture4_deep_learning_development.ipynb)
 
-## 配套课件
+## Slides
 
-- [第4章-智能系统深度学习开发.pdf](https://www.qmpan.com/f/JwNJID/Chapter4_Deep_Learning_Development.pdf)
+- [Chapter 4. Deep Learning Development (PDF)](https://www.qmpan.com/f/JwNJID/Chapter4_Deep_Learning_Development.pdf)

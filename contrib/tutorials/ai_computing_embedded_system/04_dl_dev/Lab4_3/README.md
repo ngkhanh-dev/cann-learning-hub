@@ -1,8 +1,8 @@
-# 实验4.3 网络裁剪（Pruning）实验
+# Lab 4.3. Network Pruning
 
-> **实验平台**：GitCode CANNLab在线实验（昇腾 910B3）
+> **Platform**: GitCode CANNLab online lab (Ascend 910B3)
 
-本实验使用 PyTorch 实现 L1 非结构化裁剪、微调恢复、QAT 量化感知训练及 INT8 转换，并对比各阶段模型精度、推理速度与大小，掌握裁剪与量化组合压缩技术。
+Use PyTorch for L1 unstructured pruning, fine-tune to recover accuracy, and apply quantization-aware training (QAT) and INT8 conversion. Compare accuracy, inference speed, and model size at each stage to assess the effect of combining pruning and quantization.
 
 ## Notebook
 

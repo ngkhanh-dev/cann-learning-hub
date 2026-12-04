@@ -1,8 +1,8 @@
-# 实验2.1 昇腾嵌入式AI开发基础探究实验
+# Lab 2.1. Ascend Embedded AI Development Fundamentals
 
-> **实验平台**：GitCode CANNLab在线实验（昇腾 Atlas NPU · Ascend 910B3）
+> **Platform**: GitCode CANNLab online lab (Atlas with an Ascend 910B3 NPU)
 
-本实验基于已预先调通并搭建好的CANNLab在线实验基础环境，聚焦昇腾嵌入式 AI 开发基础中的关键问题点进行设计。学生将在已配置完成的环境中直接进入核心实践环节，围绕昇腾嵌入式 AI 开发的基础知识与核心能力展开探究。
+Explore core embedded AI development concepts on Ascend. The preconfigured and tested CANNLab environment lets you start with the hands-on work.
 
 ## Notebook
 

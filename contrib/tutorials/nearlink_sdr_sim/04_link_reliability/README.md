@@ -1,15 +1,15 @@
-# 第四章 HARQ 重传、AMC 自适应与流控
+# Chapter 4. HARQ Retransmission, AMC, and Flow Control
 
-## 章节概述
+## Chapter Overview
 
-本章聚焦于星闪 SLE MAC 层的三项链路可靠性保障机制——HARQ Chase Combining 重传、AMC 滑动窗口驱动的 MCS 自适应跟踪和 QoS 流控背压。通过帧级仿真定量分析重传次数与吞吐量的权衡、MCS 对 SNR 时变的跟踪响应，以及高/低水位线对突发数据流量的调节效果。
+This chapter covers three NearLink SLE MAC mechanisms: HARQ retransmission with Chase combining, sliding-window AMC for adaptive MCS selection, and QoS flow control with backpressure. Frame-level simulation quantifies the trade-off between retransmissions and throughput, how MCS selection tracks time-varying SNR, and how high and low watermarks regulate bursty data traffic.
 
-## 在线体验
+## Online Labs
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | -- | -- | -- |
-| 4.1 章节介绍 | - | ✅ 已发布 |
-| 4.2 HARQ、AMC 与流控原理 | - | ✅ 已发布 |
-| 4.3 HARQ 重传仿真 | - | ✅ 已发布 |
-| 4.4 AMC 跟踪与 QoS 流控 | - | ✅ 已发布 |
-| 4.5 章节实践 | - | ✅ 已发布 |
+| 4.1 Chapter Introduction | - | ✅ Published |
+| 4.2 HARQ, AMC, and Flow Control Fundamentals | - | ✅ Published |
+| 4.3 HARQ Retransmission Simulation | - | ✅ Published |
+| 4.4 AMC Tracking and QoS Flow Control | - | ✅ Published |
+| 4.5 Chapter Exercise | - | ✅ Published |

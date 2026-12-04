@@ -1,2 +1,2 @@
-本实验复用基础版（04_gemm_baseline）的 ACL host 侧校验、分配与 tiling 契约；仅替换 AscendC kernel。
-这样 benchmark 和 PyTorch 测试的输入、布局、启动参数均与基础版可比。
+This lab replaces the Ascend C kernel and reuses the baseline (`04_gemm_baseline`) for ACL host-side validation, allocation, and tiling.
+The benchmarks and PyTorch tests use comparable inputs, layouts, and launch parameters across both implementations.

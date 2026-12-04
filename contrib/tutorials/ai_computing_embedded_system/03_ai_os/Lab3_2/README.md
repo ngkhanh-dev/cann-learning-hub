@@ -1,19 +1,19 @@
-# 实验3.2 昇腾香橙派 GPIO 驱动与 SPI 回环检测实验
+# Lab 3.2. Orange Pi GPIO Driver and SPI Loopback Testing
 
-> **实验平台**：Orange Pi AI Pro 开发板
-> **副标题**：基于 Orange Pi AI Pro 的 GPIO 驱动程序与 SPI 回环检测实践
+> **Platform**: Orange Pi AI Pro development board
+> **Topic**: GPIO driver development and SPI loopback testing on Orange Pi AI Pro
 
-本实验基于 Orange Pi AI Pro 开发板，围绕 GPIO 驱动程序开发与 SPI 回环检测展开实践，通过 wiringOP 组件实现外设通讯与协议解析。
+Develop a GPIO driver and perform an SPI loopback test on the Orange Pi AI Pro. Use wiringOP to communicate with peripherals and parse the protocol.
 
 ## Notebook
 
 - [lab3.2_orange_pi_driver.ipynb](./lab3.2_orange_pi_driver.ipynb)
 
-## 依赖说明
+## Dependencies
 
-本实验依赖 **wiringOP** 库。开发板系统通常已在 `/usr/src` 下预装 wiringOP 源码，可直接编译安装；若系统中未预装，可通过以下任一方式获取：
+This lab uses **wiringOP**. The board image usually includes source under `/usr/src`, where you can build and install it. If the source is absent, use one of the following methods:
 
-**方式一：直接下载压缩包（推荐）**
+**Option 1. Download the archive (recommended)**
 
 ```bash
 wget -O wiringOP.zip https://www.qmpan.com/f/L1Jptr/wiringOP.zip
@@ -22,7 +22,7 @@ cd wiringOP
 sudo ./build
 ```
 
-**方式二：从源码仓库克隆**
+**Option 2. Clone the source repository**
 
 ```bash
 git clone https://gitcode.com/orangepi/wiringOP.git
@@ -30,4 +30,4 @@ cd wiringOP
 sudo ./build
 ```
 
-> 仓库不再随附 `wiringOP.zip` 压缩包，请按上述方式获取并安装。
+> Obtain and install wiringOP using one of the methods above. The repository no longer bundles `wiringOP.zip`.

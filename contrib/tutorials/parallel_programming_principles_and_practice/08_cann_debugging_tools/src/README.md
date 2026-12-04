@@ -1,10 +1,10 @@
-# 调试实验源码
+# Debugging Lab Source Code
 
-- `add_sanitizer.asc` + `CMakeLists.txt`：独立 ASC 可执行程序；
-- `operator_project_sanitizer/`：标准 `op_host + op_kernel + 算子包 + ACLNN Host` 工程；
-- `UPSTREAM.md`、`LICENSE.asc-devkit`：样例来源与许可证。
+- `add_sanitizer.asc` and `CMakeLists.txt` form a standalone ASC executable.
+- `operator_project_sanitizer/` contains a standard operator project with `op_host`, `op_kernel`, an operator package, and an ACLNN host application.
+- `UPSTREAM.md` and `LICENSE.asc-devkit` document the sample's origin and license.
 
-独立 ASC：
+Run the standalone ASC example:
 
 ```bash
 MODE=memcheck
@@ -13,9 +13,9 @@ cmake --build build-$MODE -j
 mssanitizer --tool=$MODE ./build-$MODE/lab05_add_sanitizer
 ```
 
-`MODE` 可替换为 `racecheck`、`initcheck`、`synccheck`。故障程序可能返回非零，必须同时记录退出码并
-检查 MODE 对应诊断；匹配时状态是 `EXPECTED_DIAGNOSTIC`，不是正常程序 `PASS`。标准算子工程的
-完整直接命令见 `operator_project_sanitizer/README.md`。
+Set `MODE` to `racecheck`, `initcheck`, or `synccheck` as needed. The fault-injection sample may return a nonzero exit code. Record the exit code and check for the diagnostic expected for the selected mode.
+When the diagnostic matches, record `EXPECTED_DIAGNOSTIC`. The standard operator project commands are documented in
+`operator_project_sanitizer/README.md`.
 
-msDebug 只读检查 `/proc/debug_switch` 和 `/dev/drv_debug`。课程不执行 `sudo`、`chmod`、`chown`，
-也不写系统调试开关；权限不足时记录 `BLOCKED`。
+For msDebug, inspect `/proc/debug_switch` and `/dev/drv_debug` in read-only mode. Leave permissions, ownership, and the system debug switch as configured.
+If access is insufficient, record `BLOCKED`.

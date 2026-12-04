@@ -1,8 +1,8 @@
-# 实验4.4 网络知识蒸馏（Knowledge Distillation）实验
+# Lab 4.4. Knowledge Distillation
 
-> **实验平台**：GitCode CANNLab在线实验（昇腾 910B3）
+> **Platform**: GitCode CANNLab online lab (Ascend 910B3)
 
-本实验使用 PyTorch 实现知识蒸馏全流程，包括教师网络训练、蒸馏损失设计（硬标签+软标签）、学生网络蒸馏训练与基线对比，并通过可视化深入理解温度软化与暗知识。
+Implement knowledge distillation in PyTorch. Train a teacher network, design a loss using hard and soft labels, train the student, and compare it with a baseline. Visualize temperature scaling and the information conveyed by soft targets.
 
 ## Notebook
 

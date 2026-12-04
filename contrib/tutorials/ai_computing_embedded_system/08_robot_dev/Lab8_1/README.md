@@ -1,8 +1,8 @@
-# 实验8.1 基于深度强化学习的机器人避障开发实验
+# Lab 8.1. Robot Obstacle Avoidance with Deep Reinforcement Learning
 
-> **实验平台**：GitCode CANNLab在线实验（昇腾 NPU）
+> **Platform**: GitCode CANNLab online lab (Ascend NPU)
 
-本 Notebook 对应《第8章-智能机器人系统开发》的 8.4 基于深度强化学习的机器人避障开发，从马尔可夫决策过程建模出发，逐步实现 Dueling DQN 算法，并在昇腾 NPU 上训练与推理。
+This notebook accompanies Section 8.4 of Chapter 8, Robotics Systems Development. Formulate obstacle avoidance as a Markov decision process, implement a Dueling DQN, and run training and inference on an Ascend NPU.
 
 ## Notebook
 

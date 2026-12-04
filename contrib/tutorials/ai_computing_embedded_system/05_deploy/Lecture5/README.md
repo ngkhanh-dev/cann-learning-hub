@@ -1,21 +1,21 @@
-# Lecture5 智能系统部署与实现
+# Lecture 5. Intelligent System Deployment
 
-本章节讲解智能系统部署方案与流程、CANN 异构计算架构与核心组件详解、模型部署全流程案例、深度学习模型优化技术，并通过 AscendCL 推理验证进行动手实践。
+This lecture covers deployment approaches and workflows, the CANN architecture and its components, a complete model deployment example, and deep learning model optimization. It includes an AscendCL inference validation exercise.
 
-## 章节结构
+## Lecture Outline
 
-- 1. 智能系统部署方案概述
-- 2. 智能系统部署流程
-- 3. CANN 异构计算架构
-- 4. CANN 核心组件详解
-- 5. CANN 应用案例：模型部署全流程
-- 6. 深度学习模型优化技术
-- 7. 动手实践：AscendCL 推理验证
+- 1. Deployment approaches
+- 2. Deployment workflow
+- 3. CANN heterogeneous computing architecture
+- 4. Core CANN components
+- 5. CANN case study: end-to-end model deployment
+- 6. Deep learning model optimization
+- 7. Hands-on AscendCL inference validation
 
 ## Notebook
 
 - [lecture5_intelligent_system_deployment.ipynb](./lecture5_intelligent_system_deployment.ipynb)
 
-## 配套课件
+## Slides
 
-- [第5章 智能系统部署与实现.pdf](https://www.qmpan.com/f/zLjghm/Chapter5_Intelligent_System_Deployment_and_Implementation.pdf)
+- [Chapter 5. Intelligent System Deployment (PDF)](https://www.qmpan.com/f/zLjghm/Chapter5_Intelligent_System_Deployment_and_Implementation.pdf)

@@ -1,3 +1,3 @@
-# 实验插图
+# Lab Illustrations
 
-本目录用于存放 Notebook 与实验手册引用的配套插图。
+This directory contains the images referenced by the notebooks and lab manual.

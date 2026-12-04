@@ -1,3 +1,3 @@
-# 示例代码
+# Example Code
 
-本实验的可执行示例位于上级 Notebook；本目录用于存放课程配套源码。
+The notebook in the parent directory contains the runnable examples. This directory holds supplementary course source files.

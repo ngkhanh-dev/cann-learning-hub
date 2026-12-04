@@ -1,3 +1,3 @@
-# 源码说明
+# Source Code
 
-本目录从工作区原实验 `hccl-spmv/hccl-spmv` 按课程所需文件白名单复制。课程迁移未修改原工程；未包含 `.git`、`build`、矩阵缓存和生成日志。
+This directory contains the files selected for the course from the original `hccl-spmv/hccl-spmv` lab. The migration copied the source files as provided and omitted Git metadata, build outputs, matrix caches, and generated logs.

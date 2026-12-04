@@ -1,16 +1,16 @@
-# 第五章 跳频抗干扰、接入与功率控制
+# Chapter 5. Frequency Hopping, Channel Access, and Power Control
 
-## 章节概述
+## Chapter Overview
 
-本章聚焦于星闪 SLE 标准中的三项高级信道适应技术——跳频扩频（对抗多径衰落）、六阶段接入建链流程（G/T 角色协商与调度器配置）和发射功率自适应控制（闭环失败检测与功率步进）。通过对比跳频与固定信道的 FER、扫描接入成功率、观察功率阶梯轨迹，帮助学生理解系统级抗干扰与链路管理的实现原理。
+This chapter covers three advanced methods in NearLink SLE: frequency-hopping spread spectrum to mitigate multipath fading, a six-stage access and link establishment procedure for G/T role negotiation and scheduler configuration, and adaptive transmit power control with closed-loop failure detection and stepwise power adjustment. Compare FER for frequency hopping and fixed-channel operation, measure access success rates across conditions, and observe the stepped power trajectory.
 
-## 在线体验
+## Online Labs
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | -- | -- | -- |
-| 5.1 章节介绍 | - | ✅ 已发布 |
-| 5.2 跳频、接入与功率控制原理 | - | ✅ 已发布 |
-| 5.3 跳频分集仿真 | - | ✅ 已发布 |
-| 5.4 接入建链仿真 | - | ✅ 已发布 |
-| 5.5 功率自适应仿真 | - | ✅ 已发布 |
-| 5.6 章节实践 | - | ✅ 已发布 |
+| 5.1 Chapter Introduction | - | ✅ Published |
+| 5.2 Frequency Hopping, Access, and Adaptive Power Control Fundamentals | - | ✅ Published |
+| 5.3 Frequency-Hopping Diversity Simulation | - | ✅ Published |
+| 5.4 Access and Link Establishment Simulation | - | ✅ Published |
+| 5.5 Adaptive Power Control Simulation | - | ✅ Published |
+| 5.6 Chapter Exercise | - | ✅ Published |

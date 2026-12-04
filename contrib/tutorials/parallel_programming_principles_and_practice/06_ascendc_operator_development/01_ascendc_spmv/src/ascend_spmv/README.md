@@ -1,10 +1,10 @@
 # Ascend C FP32 CSR SpMV
 
-本工程包含一条真实 Ascend C FP32 SpMV 路径，以及若干明确标记的 Host mixed-precision prototypes。两类结果必须分开解释。
+This project contains an Ascend C FP32 SpMV device implementation and labeled mixed-precision host prototypes. Interpret the device and host measurements separately.
 
-## 真实 Device 调用链
+## Device Execution Path
 
-`AscendCSpmvBackend` 的调用链为：
+`AscendCSpmvBackend` executes these steps:
 
 ```text
 aclInit / aclrtSetDevice / aclrtCreateStream
@@ -21,30 +21,30 @@ aclInit / aclrtSetDevice / aclrtCreateStream
   → CPU reference error
 ```
 
-Kernel 按行分配任务，每个 AI Core 写互不重叠的 `y[row]`。当前 baseline 使用 FP32 CSR、FP32 输入和 FP32 累加，目标架构沿用课程现有 RTC 示例的 `dav-2201`（Ascend 910B3）。
+The kernel partitions work by row so that each AI Core writes to a distinct `y[row]` location. The baseline uses FP32 CSR values, FP32 inputs, and FP32 accumulation. It uses the `dav-2201` target (Ascend 910B3), as in the course's other RTC examples.
 
-原来的 FP16、BF16 和 persistent 实现仍由 Host C++/OpenMP 循环执行，类型和 CSV 字段已改为 `HostPrototype*` / `host_prototype_*`。它们只用于数据布局和算法实验，不能记录为 NPU Kernel 性能。
+The FP16, BF16, and persistent variants continue to run in host-side C++ and OpenMP loops. Their types and CSV fields use `HostPrototype*` and `host_prototype_*`, respectively. Use their results to study data layouts and algorithms and report them only as host measurements.
 
-## 正式构建与运行
+## Building and Running on the Device
 
 ```bash
-source "${ASCEND_HOME:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}/set_env.sh"
+source "${ASCEND_HOME:?Set ASCEND_HOME to the CANN Toolkit root directory}/set_env.sh"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPMV_REAL_ASCENDC=ON
 cmake --build build -j
 ./build/bin/spmv_benchmark --matrix U1 --warmup 3 --repeat 10 \
   --results-dir results/current --csv results/current/spmv_benchmark.csv
 ```
 
-`SPMV_REAL_ASCENDC=ON` 是默认正式模式。找不到 `acl/acl.h`、`libascendcl` 或 `libacl_rtc` 时 CMake 直接失败，不自动回退。只有本地 Host 语法诊断才可显式使用：
+`SPMV_REAL_ASCENDC=ON` is the default device mode. CMake fails if it cannot find `acl/acl.h`, `libascendcl`, or `libacl_rtc`. Use the following host configuration only for local syntax checks:
 
 ```bash
 cmake -S . -B build-host -DSPMV_REAL_ASCENDC=OFF
 ```
 
-该模式生成的 Host Prototype 数据不是 Ascend 实测。
+This configuration produces host prototype results.
 
-## 验收字段
+## Required Run Data
 
-正式运行必须记录：日志 `Actual Backend=Ascend C RTC`（CSV 中 `actual_backend=ascend_c`）、Device ID、矩阵规模、H2D（`ascendc_transfer_in_ms`）、Kernel+Sync（`ascendc_launch_to_complete_ms`，launch-to-complete 口径）、D2H（`ascendc_transfer_out_ms`）、CPU Reference Error 和退出码。FP32 相对误差阈值为 `1e-6`。仓库历史 CSV 来自旧 Host 模拟实现，仅用于了解旧字段，不代表当前 Kernel 结果；真实数据必须由上述命令重新生成。
+For a device run, record `Actual Backend=Ascend C RTC` in the log (`actual_backend=ascend_c` in CSV), the device ID, matrix dimensions, host-to-device transfer time (`ascendc_transfer_in_ms`), kernel launch-to-completion time including synchronization (`ascendc_launch_to_complete_ms`), device-to-host transfer time (`ascendc_transfer_out_ms`), error relative to the CPU reference, and the exit code. The FP32 relative error tolerance is `1e-6`. The historical CSV files document fields from the earlier host simulation. Generate device results using the commands above.
 
-Ascend 950 SIMT 内容仍为独立的待验证模板，不能用 910B3 RTC 结果代替。
+The Ascend 950 SIMT template requires separate validation on Ascend 950.

@@ -1,22 +1,22 @@
-# 实验8.2 CANN 云平台机器人开发实验案例
+# Lab 8.2. Robotics Development on the CANN Cloud Platform
 
-> **实验平台**：CANN 云开发环境（ASCEND 1*NPU 910B3）
-> **镜像**：`cann_9.0.0-py3.11-A2-arm`
+> **Platform**: CANN cloud development environment (1 × Ascend 910B3 NPU)
+> **Image**: `cann_9.0.0-py3.11-A2-arm`
 
-结合第8章智能机器人系统开发理论与香橙派实验，在 CANN 云开发平台上运行演示。机器人作为实体物件，不太好在云平台上直接操作。本 Notebook 将第8章的理论知识与香橙派实验的核心概念数字化，在 CANN 云平台上用代码仿真完整的"感知-建图-规划-控制-学习"链路，让你在云端就能深入理解智能机器人系统的每一个环节，以及昇腾 NPU 在机器人智能中的加速作用。
+This cloud demonstration brings together the robotics concepts in Chapter 8 and the Orange Pi lab. Simulate perception, mapping, planning, control, and learning to study each stage of a robotics system and evaluate the effect of Ascend NPU acceleration.
 
-## 目录
+## Contents
 
-1. 环境检查：昇腾 NPU 与 CANN
-2. 机器人运动学：差速底盘仿真
-3. 传感器仿真：里程计与激光雷达
-4. SLAM 建图：占据栅格地图构建
-5. 自主定位：AMCL 粒子滤波
-6. 路径规划：A* 与 Nav2 仿真
-7. 深度强化学习：DQN 避障训练（NPU 加速）
-8. 端到端演示：完整导航闭环
-9. 昇腾 NPU 加速对比
-10. 课后练习
+1. Environment checks for Ascend NPU and CANN
+2. Robot kinematics and differential-drive simulation
+3. Odometry and lidar sensor simulation
+4. SLAM mapping with an occupancy grid
+5. Autonomous localization with AMCL particle filtering
+6. Path planning with A* and Nav2 simulation
+7. Deep reinforcement learning for obstacle avoidance with DQN and NPU acceleration
+8. End-to-end closed-loop navigation
+9. Ascend NPU acceleration comparison
+10. Review exercises
 
 ## Notebook
 

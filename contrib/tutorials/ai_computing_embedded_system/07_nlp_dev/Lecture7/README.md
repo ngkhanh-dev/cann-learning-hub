@@ -1,21 +1,21 @@
-# Lecture7 智能语音与语言处理
+# Lecture 7. Speech and Language Processing
 
-本课程对应《第7章 - 智能嵌入式语音和语言处理》，系统介绍智能语音系统的核心技术体系，并在昇腾 NPU 平台上亲手实践语音与语言处理的关键环节。
+This lecture introduces the main components of embedded speech systems and provides hands-on experience with speech and language processing on Ascend NPUs.
 
-## 章节结构
+## Lecture Outline
 
-- 1. 智能语音系统概述
-- 2. 语音采集与前处理技术
-- 3. 语音识别与合成
-- 4. 自然语言理解（NLU）
-- 5. 大语言模型（LLM）与昇腾部署
-- 6. 昇腾平台语音处理实践
-- 7. 性能调优与参数配置
+- 1. Introduction to speech systems
+- 2. Audio acquisition and preprocessing
+- 3. Speech recognition and synthesis
+- 4. Natural language understanding (NLU)
+- 5. LLM deployment on Ascend
+- 6. Hands-on speech processing on Ascend
+- 7. Performance tuning and configuration
 
 ## Notebook
 
 - [Lecture7_intelligent_speech_nlp.ipynb](./Lecture7_intelligent_speech_nlp.ipynb)
 
-## 配套课件
+## Slides
 
-- [第7章-智能语音系统开发.pdf](https://www.qmpan.com/f/VwNosG/Chapter7_Intelligent_Speech_System_Development.pdf)
+- [Chapter 7. Speech Systems Development (PDF)](https://www.qmpan.com/f/VwNosG/Chapter7_Intelligent_Speech_System_Development.pdf)

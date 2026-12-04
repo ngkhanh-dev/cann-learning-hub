@@ -1,9 +1,9 @@
-# 实验3.1 昇腾平台 GPIO 驱动与 CANN Runtime 协同控制仿真实验
+# Lab 3.1. Simulating Coordinated GPIO and CANN Runtime Control
 
-> **实验平台**：GitCode CANNLab在线实验（仿真环境）
-> **副标题**：基于仿真环境的嵌入式 AI 外设控制与硬件资源调度实践
+> **Platform**: GitCode CANNLab online lab (simulation)
+> **Topic**: Simulated peripheral control and hardware resource scheduling for embedded AI
 
-本实验基于CANNLab在线实验仿真环境，聚焦 GPIO 驱动与 AI 算力调用中的关键问题点。学生通过 libgpiod 库完成 GPIO 外设控制（硬件/仿真双模式），通过 CANN Runtime 接口调用 AI 算力，实践 Stream 并行调度与硬件资源协同运行。
+The lab focuses on GPIO drivers and AI computation in the CANNLab simulation environment. Control GPIO peripherals with libgpiod in hardware and simulation modes, invoke AI workloads with the CANN Runtime API, and practice parallel stream scheduling and hardware resource coordination.
 
 ## Notebook
 

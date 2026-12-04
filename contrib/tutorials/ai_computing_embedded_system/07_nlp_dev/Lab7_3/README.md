@@ -1,8 +1,8 @@
-# 实验7.3 Qwen1.5-0.5B 大语言模型在昇腾香橙派部署实验
+# Lab 7.3. Deploying Qwen1.5-0.5B on Orange Pi
 
-> **实验平台**：昇腾香橙派嵌入式开发板
+> **Platform**: Ascend-powered Orange Pi development board
 
-本实验在昇腾香橙派嵌入式开发板上部署 Qwen1.5-0.5B-Chat 大语言模型。实验流程为：首先在昇腾CANNLab在线实验平台上将模型导出为 ONNX 格式，然后将 ONNX 模型传输到香橙派开发板，使用 ATC（Ascend Tensor Compiler）命令将 ONNX 模型编译为昇腾专用的 .om 离线模型，再利用 AscendCL 接口在 NPU 上执行推理。
+Export Qwen1.5-0.5B-Chat to ONNX in CANNLab and transfer the ONNX model to the Orange Pi. Use the Ascend Tensor Compiler (ATC) to compile the model to an Ascend `.om` offline model, then run inference on the NPU with AscendCL.
 
 ## Notebook
 

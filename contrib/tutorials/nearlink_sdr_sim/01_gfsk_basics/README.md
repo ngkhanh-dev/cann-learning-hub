@@ -1,14 +1,14 @@
-# 第一章 GFSK 调制解调与 BER 性能分析
+# Chapter 1. GFSK Modulation, Demodulation, and BER Analysis
 
-## 章节概述
+## Chapter Overview
 
-本章为星闪通信链路仿真的入门奠基章节，主要讲解 GFSK（高斯频移键控）调制的完整流程——从 NRZ 映射到 IQ 信号生成的四步分解，AWGN 信道与 SNR 的基本概念，以及 GFSK 非相干解调与误码率统计方法，帮助开发者建立从比特到物理信号的完整认知。
+This chapter introduces NearLink link simulation. It breaks Gaussian frequency-shift keying (GFSK) modulation into four stages from non-return-to-zero (NRZ) mapping to I/Q signal generation, covers additive white Gaussian noise (AWGN) channels and signal-to-noise ratio (SNR), and explains noncoherent demodulation and bit error rate (BER) measurement.
 
-## 在线体验
+## Online Labs
 
-| Notebook | Link | 状态 |
+| Notebook | Link | Status |
 | -- | -- | -- |
-| 1.1 章节介绍 | - | ✅ 已发布 |
-| 1.2 GFSK 调制解调完整流程 | - | ✅ 已发布 |
-| 1.3 BER 扫描与参数分析 | - | ✅ 已发布 |
-| 1.4 章节实践 | - | ✅ 已发布 |
+| 1.1 Chapter Introduction | - | ✅ Published |
+| 1.2 End-to-End GFSK Modulation and Demodulation | - | ✅ Published |
+| 1.3 BER Parameter Sweeps and Analysis | - | ✅ Published |
+| 1.4 Chapter Exercise | - | ✅ Published |

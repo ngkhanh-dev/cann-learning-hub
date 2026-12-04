@@ -1,12 +1,12 @@
-# 源码说明
+# Source Code
 
-本目录从工作区原实验 `Ascend-SpMV` 按课程所需文件白名单迁移 CPU/OpenMP 子集。课程迁移未修改原工程；未包含 `.git`、`build`、矩阵缓存、生成日志以及 NPU 模拟 backend。
+This directory contains the CPU and OpenMP subset of the original `Ascend-SpMV` project, selected for this course. The migration copied the selected files from the original project. Git metadata, build outputs, matrix caches, generated logs, and the simulated NPU backend are omitted.
 
-为支持章节中的单变量实验，课程副本对主机端代码做了最小教学适配：
+For controlled experiments, the course copy includes these host-side changes:
 
-- 从公共头文件和构建目标中移除未迁移的 NPU backend；
-- 将 `CpuOpenMp16Backend` 改名为 `CpuOpenMpBackend`；
-- 构建脚本明确使用鲲鹏毕昇 Host 编译器 `clang++`；
-- 原工程固定 16 线程和 `schedule(static)`，课程副本允许通过 `OMP_NUM_THREADS` 与 `OMP_SCHEDULE` 配置；未设置变量时仍默认 16 线程和 static。
+- Remove the simulated NPU backend references from shared headers and build targets.
+- Rename `CpuOpenMp16Backend` to `CpuOpenMpBackend`.
+- Select the Kunpeng BiSheng host compiler `clang++` explicitly in the build script.
+- Expose the thread count and scheduling policy via `OMP_NUM_THREADS` and `OMP_SCHEDULE`. Both default to the original settings of 16 threads and static scheduling.
 
-这些改动不改变 CSR 数据结构和 SpMV 数值计算。基准结果文件由实验运行时生成，不随仓库提交，也不能作为当前环境实测结果。
+The CSR data structures and SpMV calculations follow the original implementation. Run the lab to generate measurements for your environment. Generated benchmark files are excluded from the repository.

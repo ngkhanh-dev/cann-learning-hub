@@ -1,6 +1,6 @@
-# 标准算子工程中的 msSanitizer
+# msSanitizer in a Standard Operator Project
 
-本目录是 `op_host + op_kernel + 算子包 + ACLNN Host` 工程。四种故障与上级独立 ASC 样例相同，但 Kernel 编译选项通过 CANN 算子工程接口注入：
+The project contains `op_host`, `op_kernel`, an operator package, and an ACLNN host application. It runs the same four diagnostic cases as the standalone ASC example. It sets kernel compilation options through the CANN operator project APIs:
 
 ```cmake
 if(COMMAND add_ops_compile_options)
@@ -10,7 +10,7 @@ elseif(COMMAND npu_op_kernel_options)
 endif()
 ```
 
-## 完整命令
+## Build and Run Commands
 
 ```bash
 MODE=memcheck
@@ -37,10 +37,10 @@ set -e
 echo "mssanitizer exit_code=$RC log=$BUILD/mssanitizer.log"
 ```
 
-把 `MODE` 替换为 `memcheck`、`racecheck`、`initcheck` 或 `synccheck`。预期诊断依次为 illegal
-write、Potential RAW hazard、uninitialized read、Unpaired set_flag。故障程序退出码需要记录，但只有
-日志同时匹配当前 MODE 的诊断签名时才能写 `EXPECTED_DIAGNOSTIC`。
+Set `MODE` to `memcheck`, `racecheck`, `initcheck`, or `synccheck`. The expected diagnostics are `illegal write`, `Potential RAW hazard`, `uninitialized read`, and `Unpaired set_flag`, respectively.
+Record the exit code.
+Report `EXPECTED_DIAGNOSTIC` only when the log also matches the expected diagnostic for the selected mode.
 
-> 本工程默认同时生成 910B（`ascend910b`）与 A3 系列（`ascend910_93`，Ascend910_9362 对应此编译标识）
-> 两个计算单元的算子产物；如需只编某一平台，可在配置阶段追加
-> `-DASCEND_COMPUTE_UNIT=ascend910b`（或 `ascend910_93`）覆盖默认值。
+> The default build includes operator artifacts for 910B (`ascend910b`) and A3 (`ascend910_93`, the target identifier for Ascend910_9362).
+> To build for a single target, override the default at configuration time with
+> `-DASCEND_COMPUTE_UNIT=ascend910b` or `-DASCEND_COMPUTE_UNIT=ascend910_93`.

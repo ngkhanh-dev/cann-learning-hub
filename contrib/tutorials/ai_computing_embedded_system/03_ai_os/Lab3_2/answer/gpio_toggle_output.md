@@ -1,47 +1,47 @@
-# GPIO 驱动测试程序预期输出
+# Expected GPIO Driver Test Output
 
-程序文件：`code/gpio_toggle.c`
+Source: `code/gpio_toggle.c`
 
-## 情形一：10µs 高速翻转（默认参数）
+## Case 1. Fast Switching with the Default 10 µs Half-Period
 
-运行命令：`sudo ./gpio_toggle`
+Command: `sudo ./gpio_toggle`
 
-终端输出：
+Console output (English translation):
 
 ```
-GPIO 驱动测试程序
-  物理引脚: 40 (wPi 25)
-  半周期:   10 us
-  理论频率: 50.00 kHz
-  按 Ctrl+C 停止
+GPIO driver test
+  Physical pin: 40 (wPi 25)
+  Half-period:  10 us
+  Theoretical frequency: 50.00 kHz
+  Press Ctrl+C to stop
 ```
 
-示波器观测（探头接物理引脚 40，GND 接开发板 GND）：
+Oscilloscope readings (probe at physical pin 40 and ground at board GND):
 
-| 观测项 | 预期结果 |
+| Observation | Expected Result |
 |---|---|
-| 波形形状 | 规则方波，边沿陡峭清晰 |
-| 电平幅度 | 0 ~ 3.3V 完整摆幅 |
-| 时钟周期 | 约 20µs（半周期 10µs） |
-| 实测频率 | 约 45~48kHz（受 digitalWrite 本身耗时影响，略低于理论 50kHz） |
-| 周期稳定性 | 周期均匀一致，无明显抖动（已提升 SCHED_FIFO 实时优先级） |
+| Waveform | Regular square wave with sharp edges |
+| Voltage swing | Full swing from 0 to 3.3 V |
+| Period | About 20 µs (10 µs half-period) |
+| Measured frequency | About 45–48 kHz, slightly below the theoretical 50 kHz because of digitalWrite overhead |
+| Period stability | Consistent periods without noticeable jitter after raising SCHED_FIFO priority |
 
-> 结论：GPIO 翻转与信号质量良好，以 10µs 为周期的 SPI 通讯可以轻松胜任。
+> The measured GPIO waveform shows clean switching and adequate signal quality for the timing exercise.
 
-## 情形二：降速为 LED 闪烁
+## Case 2. Slower Switching for an LED
 
-运行命令：`sudo ./gpio_toggle 500000`（半周期 500000µs = 0.5s）
+Command: `sudo ./gpio_toggle 500000` (500000 µs = 0.5 s half-period)
 
-终端输出：
+Console output (English translation):
 
 ```
-GPIO 驱动测试程序
-  物理引脚: 40 (wPi 25)
-  半周期:   500000 us
-  理论频率: 0.00 kHz
-  按 Ctrl+C 停止
+GPIO driver test
+  Physical pin: 40 (wPi 25)
+  Half-period:  500000 us
+  Theoretical frequency: 0.00 kHz
+  Press Ctrl+C to stop
 ```
 
-硬件效果：在引脚 40 与 GND 之间串接 LED + 330Ω 电阻，可观察到 LED 以 0.5s 亮、0.5s 灭的频率闪烁（1Hz）。
+Connect an LED and 330 Ω resistor in series between pin 40 and GND. The LED turns on for 0.5 seconds and off for 0.5 seconds, a 1 Hz blink.
 
-> 结论：同一套 GPIO 电平翻转机制，改变速率即可从高速 SPI 时钟降速为 LED 闪烁，体现“一套底层机制、多种上层应用”的设计思想。
+> Changing the half-period lets the same GPIO switching mechanism produce either a fast clock-like waveform or a slow LED blink.

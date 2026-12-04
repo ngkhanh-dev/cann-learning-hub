@@ -1,63 +1,63 @@
-# MNIST 手写数字识别 —— 昇腾 NPU 入门教程
+# Handwritten Digit Recognition with MNIST on Ascend NPUs
 
-在昇腾 NPU 上完成深度学习的"Hello World"：训练一个 CNN 卷积神经网络识别手写数字。本教程面向零基础学习者，无需任何 GPU/CUDA 知识，从环境初始化到模型训练、评估、保存全流程跑通。
+Train a convolutional neural network to recognize handwritten digits on an Ascend NPU. This introductory tutorial covers environment initialization, training, evaluation, and saving the model and assumes no prior GPU or CUDA experience.
 
-完整代码与分步说明见 `mnist.ipynb`。
+See `mnist.ipynb` for the complete code and step-by-step instructions.
 
-## 体验配置
+## Configuration
 
-| 项目 | 数值 |
+| Item | Value |
 | --- | --- |
-| NPU 卡数 | 单卡（实测环境为昇腾 910B3） |
-| 模型 | 两层卷积 + 两层全连接的 CNN（~28K 参数） |
-| 数据集 | MNIST（60000 训练 / 10000 测试，28×28 灰度图） |
-| 训练轮数 | 12 epoch |
+| NPU count | One device (verified on Ascend 910B3) |
+| Model | CNN with two convolutional and two fully connected layers (~28K parameters) |
+| Dataset | MNIST (60,000 training, 10,000 test, 28 × 28 grayscale images) |
+| Training epochs | 12 |
 | batch size | 256 |
-| 学习率 | 1e-4 |
-| 训练耗时 | 约 222s（3.7 分钟） |
-| 最终准确率 | 约 97.7% |
+| Learning rate | 1e-4 |
+| Training duration | About 222 s (3.7 minutes) |
+| Final accuracy | About 97.7% |
 
-## 前置条件
+## Prerequisites
 
-| 项目 | 要求 |
+| Component | Requirement |
 | --- | --- |
-| 硬件 | 昇腾 910B 系列及以上 |
+| Hardware | Ascend 910B series or later |
 | CANN | 9.2.0 |
 | PyTorch / torch_npu | PyTorch 2.7.1 / torch_npu 2.7.1.post4 |
 | Python | 3.11 |
-| 其他依赖 | `pip install torchvision swanlab` |
+| Additional dependencies | `pip install torchvision swanlab` |
 
-### 配置 SwanLab API Key
+### Configure the SwanLab API Key
 
-首次使用需要在 [SwanLab 官网](https://swanlab.cn/) 注册账号，在终端环境中完成登录：
+Register on the [SwanLab website](https://swanlab.cn/) and sign in from the terminal:
 
 ```bash
 swanlab login
 ```
 
-### 打开 Notebook
+### Open the Notebook
 
 ```bash
 jupyter notebook mnist.ipynb
 ```
 
-## 教程结构
+## Tutorial Outline
 
-| 步骤 | 内容 |
+| Step | Contents |
 | --- | --- |
-| 第 1-2 步 | 初始化 CANN 环境，导入工具库 |
-| 第 3 步 | 检查 NPU 设备 |
-| 第 4-5 步 | 加载 MNIST 数据集，划分训练集/验证集 |
-| 第 6-7 步 | 构建 CNN 模型，放到 NPU 上 |
-| 第 8-9 步 | 定义损失函数和优化器，初始化 SwanLab |
-| 第 10-11 步 | 编写训练/验证函数，开始训练 |
-| 第 12-13 步 | 保存模型，可视化预测结果 |
-| 第 14 步 | 查看训练曲线与分享 |
-| 课后练习 | 10 道客观题 + 3 道实践题（初/中/高） |
+| Steps 1–2 | Initialize CANN and import the libraries |
+| Step 3 | Check the NPU |
+| Steps 4–5 | Load MNIST and split training and validation data |
+| Steps 6–7 | Build the CNN and move it to the NPU |
+| Steps 8–9 | Define the loss and optimizer and initialize SwanLab |
+| Steps 10–11 | Implement training and validation functions and start training |
+| Steps 12–13 | Save the model and visualize predictions |
+| Step 14 | Review and share training curves |
+| Review exercises | 10 objective questions and 3 practical exercises (basic, intermediate, and advanced) |
 
-## 目录说明
+## Files
 
-| 文件 | 作用 |
+| File | Purpose |
 | --- | --- |
-| `README.md` | 本文档 |
-| `mnist.ipynb` | 完整教程：环境初始化 → 数据加载 → 模型构建 → 训练 → 评估 → 课后练习 |
+| `README.md` | This guide |
+| `mnist.ipynb` | Complete tutorial from environment setup and data loading through model development, training, evaluation, and exercises |

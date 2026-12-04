@@ -1,54 +1,54 @@
-# 第 12 章知识测验 — 参考答案与解析
+# Chapter 12 Quiz Solutions and Explanations
 
-## 选择题
+## Multiple-Choice Questions
 
-### 题目 1：答案 B
+### Question 1. B
 
-融合的本质是子图压缩：三个中间张量（scores [N,E]、gate_scores [N,E]、
-topk_scores [N,K]）在 4 算子序列中各经历一次"写 GM + 读 GM"，
-合计 16·N·E + 8·N·K 字节（2 字节元素）；融合后它们全部驻留 UB，
-GM 流量清零。x / W 的读取与最终输出的写回在融合前后不变。
+Fusion combines a subgraph. In the four-operator sequence, each of the three intermediates, scores [N,E],
+gate_scores [N,E], and topk_scores [N,K], is written to and read from GM once. The lab's traffic model
+gives 16·N·E + 8·N·K bytes for two-byte elements. Keeping these tensors in UB eliminates those transfers.
+Reads of x and W and final output writes are common to both implementations.
 
-### 题目 2：答案 B
+### Question 2. B
 
-K 轮 "取最大 + 掩蔽" 是选择类算法（selection）：每轮线性扫描 E 个元素取最大，
-共 K 轮，复杂度 O(K·E)，与 K 无关的排序代价。Top-K 是选择问题而非排序问题——
-只需"前 K 个"，不需要全序。E ≤ 32、K ≤ 8 时 K 轮 max 是最朴素且足够快的选择。
+Perform K rounds of maximum selection and masking. Each round scans E elements, giving O(K·E).
+For comparison, the cost of a full sort is independent of K. Top-K needs only the K selected elements.
+When E ≤ 32 and K ≤ 8, K maximum-selection passes are simple and sufficiently fast.
 
-### 题目 3：答案 B
+### Question 3. B
 
-910B 上 kernel 的标量 GM 写（SetValue）经 L2 缓存（line=64B）。
-多核并发写同一条 line 时，核间没有写一致性/原子 RMW 保证，
-先写入的核可能被后写入的核覆盖（或部分字节丢失），表现为非确定性的输出错误。
-修复方式是切分上保证每条 line 只被一个核写入（连续块 + 64B 对齐）。
+On 910B, scalar GM stores through SetValue pass through L2 with 64-byte cache lines.
+Multiple cores writing to the same line have no write-coherence or atomic read-modify-write guarantee.
+A later write may overwrite an earlier update or lose some written bytes, causing nondeterministic output errors.
+Use cache-line-aligned contiguous partitions so that each line has exactly one writer.
 
-### 题目 4：答案 C
+### Question 4. C
 
-K=2：2K=4，gcd(4,64)=4，R_align = 64/4 = 16 行。
-含义：16 行的 wt 输出 = 16×(2×2) = 64B 恰为一条 line；
-idx 输出 = 16×(2×4) = 128B = 两条 line，同样对齐。
+For K=2, 2K=4, gcd(4,64)=4, and R_align = 64/4 = 16 rows.
+Sixteen rows of wt occupy 16 × (2 × 2) = 64 B, exactly one cache line.
+The same number of rows of idx occupy 16 × (2 × 4) = 128 B, two aligned lines.
 
-### 题目 5：答案 B
+### Question 5. B
 
-开发历程中，向量路线（路线 B）实测发现向量 Cast 指令不支持 BF16↔FP32
-（"not support bf16 type cast"），接口改为 FP16 并重新生成了测试数据；
-最终的纯标量路线沿用 FP16，与数据、参考实现和第 8 章保持一致。
-（纯标量下 C++ 类型转换不依赖向量指令，理论上可以支持 BF16，属可选扩展。）
+The vector implementation (Track B) reported that vector Cast did not support BF16↔FP32
+("not support bf16 type cast"). The interface switched to FP16 and the test data were regenerated.
+The final scalar implementation also uses FP16, consistent with the data, reference, and Chapter 8.
+Scalar C++ conversions do not depend on vector Cast and could support BF16 in a separate extension.
 
-## 填空题
+## Fill-in-the-Blank Questions
 
-### 题目 6：64
+### Question 6. 64
 
-`kernel_utils_constants.h` 中 `const uint32_t CACHE_LINE_SIZE = 64;`。
+`kernel_utils_constants.h` defines `const uint32_t CACHE_LINE_SIZE = 64;`.
 
-### 题目 7：≤（不超过）；跨核
+### Question 7. ≤; Cross-core
 
-融合可行性判据：中间张量按行分块后容量 ≤ 单核 UB（192KB），
-且切分维度上无跨核依赖（本算子按 token 行切分，逐行独立）。
-反例：E 极大（单块超 UB）或 softmax 需要全局归一（跨行/跨核依赖）。
+Fusion is feasible when row-tiled intermediates fit within per-core UB capacity (192 KB) and the partitioned dimension
+has no cross-core dependencies. Here, token rows are independent.
+Counterexamples include very large E, causing a tile to exceed UB, or softmax with cross-row normalization.
 
-### 题目 8：4；1
+### Question 8. 4; 1
 
-matmul、softmax、topk、div 四次发射合并为 1 次。
-小 N 场景下发射/调度开销占比高（4 算子序列约 0.22~0.31ms 中计算占比 < 10%），
-发射次数减少是融合在小 N 下的主要收益。
+Matmul, softmax, topk, and division are combined into one launch.
+For small N, launch and scheduling overhead dominate. Compute accounts for less than 10% of the four-operator path's roughly 0.22–0.31 ms,
+so reducing launch count provides the main benefit at small N.

@@ -1,50 +1,50 @@
-# UPSTREAM：MuduoXinyu 上游信息与候选溯源
+# MuduoXinyu Upstream and Candidate Provenance
 
-## 上游仓库
+## Upstream Repository
 
-- 仓库：`https://gitcode.com/fffjjjlll1005/muduoXinyu`
-- 许可证：MIT（见本目录 `LICENSE-MuduoXinyu`，Copyright (c) 2025 BNU-SYS）
-- 基线提交（本课程 A/B 对比的 Path A 版本）：
+- Repository: `https://gitcode.com/fffjjjlll1005/muduoXinyu`
+- License: MIT (see `LICENSE-MuduoXinyu` in this directory, Copyright (c) 2025 BNU-SYS)
+- Baseline commit (Path A in the course comparison):
   `60c6371cd30894d9896dfa979b86c6f892b6cbda`
 
-## 候选改动溯源
+## Candidate Provenance
 
-- 候选归档 SHA256：
+- Candidate archive SHA256:
   `6c33c9a296d6b12ddc041099327fc8c443709c314f02bf7ccedb615c3c477a33`
-- 候选关键文件（应用补丁后）`src/backend/npuBackend.cpp` SHA256：
+- SHA256 of `src/backend/npuBackend.cpp` after applying the patch:
   `3dbe660a5933584fc9d434100ea4dc5c1600186a494b46df96da6aea55612126`
-- 当前 `patch/muduoxinyu_flashattention_v1.patch` SHA256：
+- Current SHA256 of `patch/muduoxinyu_flashattention_v1.patch`:
   `ecb725364fb9ecfae8ee1b4530890438af88164c244fd730b778a19773e6223a`
-- 补丁内容源于经过真机验证的 MuduoXinyu 候选工作树。2026-08-15 发现精简版补丁缺少
-  先前暂存的前置差异，无法直接应用到声明的基线提交，因此使用本地保留的原始 Git blob
-  重建为“基线提交 → 已验证候选”的自包含 6 文件补丁。重建后已在全新基线 worktree 执行
-  `git apply --check`、实际应用并复核上述 `npuBackend.cpp` SHA256；该操作只验证补丁一致性，
-  不等同于重新完成 NPU 性能验收。
+- The patch comes from a candidate worktree verified on hardware. On 2026-08-15, the condensed patch was found to lack
+  an earlier staged prerequisite diff and could not apply to its stated baseline. The preserved Git blobs were used
+  to reconstruct a self-contained six-file patch from baseline to validated candidate. A fresh baseline worktree was used to run
+  `git apply --check`, apply the patch, and verify the `npuBackend.cpp` SHA256 above. This verified patch consistency.
+  Device performance requires a separate NPU run.
 
-## 补丁覆盖内容（6 个文件）
+## Patch Contents (Six Files)
 
-| 文件 | 变更要点 |
+| File | Changes |
 |--|--|
-| `src/backend/npuBackend.cpp` | Path B：`prepareFlashAttention` / `attentionAllHeadsFlashDevice`；FP16 持久 KV cache；每层每步 4 次 `aclnnCast`；调用计数与 marker |
-| `src/backend/npuBackend.hpp` | 新接口声明与私有成员 |
-| `src/infer/infer.cpp` | Path B 初始化挂接与参数组合门禁（`--useNpuFlashAttention` 要求 `--backend npu --enableDeviceOpt`） |
-| `src/model/model.cpp` | `useNpuFlashAttention` 默认 false |
-| `src/model/model.hpp` | `useNpuFlashAttention` 成员 |
-| `src/model/modelForwardOpt.cpp` | forward 内 A/B 分支选择（Path B 跳过 FP32 KV 写入与分解 attention） |
+| `src/backend/npuBackend.cpp` | Path B preparation and attention calls (`prepareFlashAttention` and `attentionAllHeadsFlashDevice`), persistent FP16 KV cache, four `aclnnCast` calls per layer and step, counters and markers |
+| `src/backend/npuBackend.hpp` | Interface declarations and private members |
+| `src/infer/infer.cpp` | Path B initialization and argument validation. `--useNpuFlashAttention` requires `--backend npu --enableDeviceOpt`. |
+| `src/model/model.cpp` | Defaults `useNpuFlashAttention` to false |
+| `src/model/model.hpp` | Adds the `useNpuFlashAttention` member |
+| `src/model/modelForwardOpt.cpp` | Selects A or B in forward. Path B skips FP32 KV writes and decomposed attention. |
 
-## 验证边界
+## Validation Scope
 
-- 本课程提供补丁、执行脚本与日志分析器；性能结论由学生本次真实运行产生；
-- 不包含模型、tokenizer、构建产物或原始大日志；
-- 补丁应用后 `npuBackend.cpp` 的 SHA256 可通过 `apply_patch.sh` 校验；
-- `run_ab_benchmark.sh` 在运行任何 case 前执行构建来源证据门禁：从 `apply_patch.sh` 读取
-  基线提交 `60c6371cd30894d9896dfa979b86c6f892b6cbda`、patch SHA256 与候选 `npuBackend.cpp`
-  SHA256，并强制校验仓库 HEAD、`patch/muduoxinyu_flashattention_v1.patch` 与
-  `src/backend/npuBackend.cpp` 均与上述值一致；当前 tracked diff（`git diff --binary
-  --no-ext-diff`）必须与课程 patch byte-for-byte 一致；必填的 `--build-log`（非空）与 binary
-  的 mtime 都必须不早于 patch 涉及的最新 tracked 源码 mtime。binary、模型、tokenizer 以绝对
-  路径、大小与 SHA256 绑定进 `run_manifest.json`，构建日志与 diff 复制到输出目录。任一证据
-  缺失或失配都会在运行前非零退出，不会输出 `RUN_AB=PASS`；这是构建来源证据绑定，不是数学
-  上的可重复构建证明；
-- 性能数据绑定候选哈希与参考环境（Ascend 910B3 / CANN 9.0.0，2026-08-07 验证），
-  不保证其他环境得到相同结果。
+- The course supplies the patch, runner, and log analyzer. Benchmark conclusions require a current hardware run.
+- Obtain the model, tokenizer, and any build artifacts separately.
+- Use `apply_patch.sh` to verify the patched `npuBackend.cpp` SHA256.
+- Before any benchmark, `run_ab_benchmark.sh` reads the baseline commit
+  `60c6371cd30894d9896dfa979b86c6f892b6cbda`, patch SHA256, and candidate `npuBackend.cpp`
+  SHA256 from `apply_patch.sh`. It verifies HEAD and both file hashes against those values.
+  The tracked diff (`git diff --binary
+  --no-ext-diff`) must match the patch byte for byte. The required nonempty `--build-log` and binary must
+  be at least as recent as the latest affected tracked source. The binary, model, and tokenizer paths,
+  sizes, and SHA256 digests are recorded in `run_manifest.json` along with copies of the log and diff. Missing or mismatched
+  evidence causes a nonzero exit before the benchmark and prevents a `RUN_AB=PASS` result. These checks bind build provenance.
+  Reproducible builds require separate verification.
+- The historical performance data correspond to the candidate hash and the Ascend 910B3 / CANN 9.0.0 environment verified on 2026-08-07.
+  Re-run benchmarks for other environments.

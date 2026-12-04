@@ -1,54 +1,54 @@
-# 工程部署及性能分析实验 — 平台运行指南
+# Deployment and Performance Analysis Lab: Platform Guide
 
-## 环境要求
+## Requirements
 
-| 项目 | 要求 |
+| Component | Requirement |
 |------|------|
-| 芯片 | 华为昇腾 910B3（Atlas A2 系列） |
+| Processor | Huawei Ascend 910B3 (Atlas A2 series) |
 | CANN SDK | 9.0.0+ (ascend-toolkit) |
-| Python | 3.11+ (含 numpy / torch) |
-| 编译工具 | cmake, gcc |
+| Python | 3.11 or later with NumPy and PyTorch |
+| Build tools | CMake and GCC |
 
-## 确认目标平台
+## Identify the Target Platform
 
 ```bash
-# 查看 NPU 型号
+# Check the NPU model
 npu-smi info
 
-# 确认 CANN 环境
+# Verify the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 ```
 
-| NPU 型号 | TARGET 值 | SoC 版本 |
+| NPU Model | TARGET Value | SoC Version |
 |----------|-----------|----------|
 | Ascend910B3 (Atlas A2) | `ascend910b` | ascend910b |
 
-## 一键运行
+## Running the Lab
 
 ```bash
-# 1. 设置 CANN 环境
+# 1. Load the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 
-# 2. 进入实验目录
+# 2. Enter the lab directory
 cd src/attention_op
 
-# 3. 编译算子（含打包、安装到 ${HOME}/vendors/customize）
+# 3. Build and package the operator, then install to ${HOME}/vendors/customize
 bash scripts/build_ops.sh
 
-# 4. 设置自定义 OPP 路径（自动配置 LD_LIBRARY_PATH）
+# 4. Set the custom OPP path and configure LD_LIBRARY_PATH automatically
 source scripts/env_custom_opp.sh
 
-# 5. 编译 runner
+# 5. Build the runner
 bash scripts/build_runner.sh
 
-# 6. 生成测试数据（512/1024/2048/4096）
+# 6. Generate test cases for 512, 1024, 2048, and 4096
 python3 scripts/gen_data.py
 
-# 7. 运行 benchmark（精度验证 + 计时）
+# 7. Run the benchmark for correctness and timing
 aclnn_runner/build/main_attention_benchmark data 512 64
 ```
 
-## 预期输出
+## Expected Output
 
 ```
 [Attention] seq_len=512 dim=64 time=85.0 ms (0.4 GFLOPS)
@@ -56,68 +56,68 @@ aclnn_runner/build/main_attention_benchmark data 512 64
   result: PASS
 ```
 
-多 seq_len 实测（40 AIV 核）：
+Measurements for different seq_len values using 40 AIV cores:
 
 | seq_len | 512 | 1024 | 2048 | 4096 |
 |---------|-----|------|------|------|
-| 耗时 (ms) | 85 | 355 | 1386 | 5506 |
+| Duration (ms) | 85 | 355 | 1386 | 5506 |
 
-## 性能采集与复杂度演示
+## Profiling and Complexity Analysis
 
 ```bash
-# msProf 上板采集（512，约 1-2 分钟）
+# Collect msProf data on-device for length 512 (about 1–2 minutes)
 bash scripts/run_profiling.sh 512 --output prof
-# 报告位于 prof/prof_512/OPPROF_*/，解读 OpBasicInfo.csv / PipeUtilization.csv
+# Reports are in prof/prof_512/OPPROF_*/; inspect OpBasicInfo.csv and PipeUtilization.csv
 
-# msSanitizer 内存检查（插桩运行）
+# Enable instrumentation for msSanitizer memory checking
 mssanitizer -t memcheck aclnn_runner/build/main_attention_benchmark data 512 64 1 1
 ```
 
-## 平台差异说明
+## Platform Details
 
-| 项目 | 910B3（Atlas A2） |
+| Item | 910B3 (Atlas A2) |
 |------|-------------------|
-| AI Core（AIV）数量 | 40 |
-| UB 大小 | ~192KB/核（实测 GetCoreMemSize=196352 B） |
-| TARGET 值 | ascend910b |
-| 多核切分 | 行间独立：`row = blockIdx; row < S; row += blockDim`，blockDim=40 |
-| 教学约束 | seq_len ≤ 4096、dim ≤ 64（Kernel 栈帧限制 32KB） |
+| AI Core (AIV) count | 40 |
+| UB capacity | ~192 KB per core (GetCoreMemSize reported 196352 B) |
+| TARGET value | ascend910b |
+| Multicore partitioning | Independent rows: `row = blockIdx; row < S; row += blockDim`, blockDim=40 |
+| Lab limits | seq_len ≤ 4096, dim ≤ 64 (32 KB kernel stack-frame limit) |
 
-## 常见问题
+## Troubleshooting
 
 ### 1. `stack frame size (33312) exceeds limit (32768)`
 
-**原因**：Kernel 内局部/成员数组过大，超出 AIV 栈帧限制。
+**Cause**: Local or member arrays in the kernel exceed the AIV stack-frame limit.
 
-**解决**：减小数组规模（如 seq_len 上限 4096 时 scoresRow 用 4096×4B=16KB），
-复用数组（scoresRow 原地 softmax 变 P），避免同时声明多个大数组。
+**Resolution**: Reduce array sizes. For example, with seq_len capped at 4096, scoresRow occupies 4096 × 4 B = 16 KB.
+Reuse arrays where possible. Apply softmax in place to turn scoresRow into P.
 
 ### 2. `Get regInfo failed, socVersion does not support opType`
 
-**原因**：msOpGen 的 `-c` 参数与实际 NPU SoC 版本不匹配。
+**Cause**: The msOpGen `-c` option does not match the target SoC.
 
-**解决**：用 `npu-smi info` 确认芯片型号，910B3 使用 `-c ai_core-ascend910b`。
+**Resolution**: Identify the model with `npu-smi info`. Use `-c ai_core-ascend910b` for 910B3.
 
-### 3. msProf 报告中 `aiv_vec_ratio` 为 0
+### 3. msProf Reports `aiv_vec_ratio` of 0
 
-**原因**：本实验为纯标量实现（GM 标量访问 + UB 普通数组），没有向量指令，
-属预期现象——这正是性能分析的切入点（瓶颈在标量 GM 访问延迟）。
+**Cause**: The reference kernel is scalar. It uses scalar GM accesses and ordinary UB arrays, so it issues no vector instructions.
+Scalar GM access latency is the bottleneck to investigate.
 
-**解决**：结合 `PipeUtilization.csv` 的 `aiv_time` 与 `Task Duration` 分析流水占用；
-向量化改造见 08.03 实践题。
+**Resolution**: Analyze `aiv_time` in `PipeUtilization.csv` alongside `Task Duration`.
+See the 08.03 exercise for vectorization.
 
-### 4. 编译环境无 msopgen / msprof / mssanitizer
+### 4. The Build Environment Cannot Find msopgen, msprof, or mssanitizer
 
-**原因**：未加载 CANN 环境或安装的是精简版。
+**Cause**: The CANN environment is inactive or the installed package omits those tools.
 
-**解决**：`source $ASCEND_HOME_PATH/set_env.sh` 后确认
+**Resolution**: Run `source $ASCEND_HOME_PATH/set_env.sh` and verify the tools:
 `ls $ASCEND_HOME_PATH/bin/ | grep -E "msopgen|msprof|msdebug|mssanitizer"`。
 
-## 注意事项
+## Implementation Notes
 
-1. 算子包安装到 `${HOME}/vendors/customize`（用户目录），无需 root 权限
-2. 本实验刻意使用纯标量实现 + 多核切分，规避环境对高级特性的限制
-   （MIX 任务 / TQue / UB GetValue 与大循环组合），与 02 章节 StackExprOps 模式同构
-3. msDebug 需要驱动调试通道（`--full` / `/proc/debug_switch`），云环境可能不可用，
-   此时以命令演示与能力清单学习为主
-4. 复杂度演示为 O(S²)：seq_len 翻倍耗时约 ×4，采集 4096 单次约 5-6 秒
+1. Install the operator package to `${HOME}/vendors/customize` with user privileges.
+2. The lab uses the scalar multicore pattern from Chapter 02 StackExprOps to avoid advanced combinations that are unreliable in this environment,
+   including MIX tasks and combinations of TQue or UB GetValue with large loops.
+3. msDebug requires the driver debug channel (`--full` / `/proc/debug_switch`), which may be unavailable in the cloud environment.
+   If unavailable, review the commands and supported operations.
+4. The measurements illustrate O(S²) scaling: doubling seq_len produces roughly 4× the runtime, and a single run at 4096 takes about 5–6 seconds.

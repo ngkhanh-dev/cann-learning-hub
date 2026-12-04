@@ -1,59 +1,59 @@
-# 实验 12 平台运行指南（MoE 融合算子）
+# Lab 12. Fused MoE Operator Platform Guide
 
-## 环境要求
+## Requirements
 
-| 项目 | 要求 |
+| Component | Requirement |
 |------|------|
-| 芯片 | 华为昇腾 910B3（Atlas A2 系列） |
+| Processor | Huawei Ascend 910B3 (Atlas A2 series) |
 | CANN SDK | 9.0.0+ (ascend-toolkit) |
-| Python | 3.11+（含 numpy / torch / torch_npu，torch_npu 仅 baseline 计时需要） |
-| 编译工具 | cmake 3.19+、gcc |
+| Python | 3.11 or later with NumPy, PyTorch, and torch_npu. Only baseline timing requires torch_npu. |
+| Build tools | CMake 3.19 or later and GCC |
 
-## 确认目标平台
+## Identify the Target Platform
 
 ```bash
-# 查看 NPU 型号
+# Check the NPU model
 npu-smi info
 
-# 确认 CANN 环境
+# Verify the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 ```
 
-| NPU 型号 | TARGET 值 | SoC 版本 |
+| NPU Model | TARGET Value | SoC Version |
 |----------|-----------|----------|
 | Ascend910B3 (Atlas A2) | `ascend910b` | ascend910b |
 
-## 一键运行
+## Running the Lab
 
 ```bash
-# 1. 设置 CANN 环境
+# 1. Load the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 
-# 2. 进入实验目录
+# 2. Enter the lab directory
 cd 12_moe_fused
 
-# 3. 生成测试数据（8 组边界用例，固定 seed=42，幂等）
+# 3. Generate 8 boundary cases with fixed seed=42 (repeatable generation)
 python3 tools/gen_test_data.py
 
-# 4. 编译算子包（约 2-3 分钟）
+# 4. Build the operator package (about 2–3 minutes)
 cd src/custom_op && bash build.sh && cd ../..
 
-# 5. 单用例验证（以标准形态 case_128_512_16_2 为例）
+# 5. Verify one case, e.g. case_128_512_16_2
 bash src/custom_op/test/run.sh data/case_128_512_16_2
 
-# 6. 全部 8 用例一键回归
+# 6. Run the regression suite for all 8 cases
 bash tools/run_all.sh
 
-# 7. 性能测量（事件计时，--bench 后跟迭代次数）
+# 7. Measure with events using --bench followed by the iteration count
 bash src/custom_op/test/run.sh data/case_128_512_16_2 --bench 100
 ```
 
-`test/run.sh` 自动完成：部署算子包到 `build_out/opp_pkg`（作为 `ASCEND_CUSTOM_OPP_PATH`，
-无需 root 权限安装）→ 编译 aclnn 测试程序 → 运行并输出比对结果。
+`test/run.sh` deploys the operator package to `build_out/opp_pkg` (used as `ASCEND_CUSTOM_OPP_PATH`),
+builds the aclnn test program, runs the test, and reports comparisons. Deployment uses user privileges.
 
-## 预期输出
+## Expected Output
 
-单用例（case_128_512_16_2）：
+Single case (case_128_512_16_2):
 
 ```text
 [tiling] moe_router_fused N=128 D=512 E=16 realE=16 K=2 blockDim=8 rowsPerCore=16
@@ -63,67 +63,67 @@ bash src/custom_op/test/run.sh data/case_128_512_16_2 --bench 100
 PASS
 ```
 
-回归（`tools/run_all.sh`）：8/8 PASS。idx 逐元素精确匹配，wt 误差为
-FP16 量化量级（实测 max_abs ≤ 7.6e-4，阈值 1e-2）。
+Regression (`tools/run_all.sh`): 8/8 PASS. idx matches elementwise. The error in wt is on the scale of
+FP16 quantization, with measured max_abs ≤ 7.6e-4 against a 1e-2 tolerance.
 
-性能（纯标量融合版，910B3，40 AIV 核）：
+Scalar fused performance on 910B3 with 40 AIV cores:
 
-| 用例 (N·D·E·K) | blockDim | fused 实测 | 4 算子 baseline | 说明 |
+| Case (N·D·E·K) | blockDim | Measured Fused Runtime | Four-Operator Baseline | Notes |
 | -- | -- | -- | -- | -- |
-| 16·256·8·2 | 1 | ~0.34 ms | —（发射开销下限 ~0.23 ms） | 小 N 发射主导 |
-| 128·512·16·2 | 8 | ~2.4 ms | 0.226 ms | 标量读延迟主导 |
-| 1024·1024·32·4 | 32 | ~106 ms | 0.263 ms | 计算密集 |
-| 4096·2048·8·2 | 37 | ~61 ms | 0.310 ms | 计算密集 |
+| 16·256·8·2 | 1 | ~0.34 ms | — (launch floor ~0.23 ms) | Launch-bound at small N |
+| 128·512·16·2 | 8 | ~2.4 ms | 0.226 ms | Dominated by scalar load latency |
+| 1024·1024·32·4 | 32 | ~106 ms | 0.263 ms | Compute-intensive |
+| 4096·2048·8·2 | 37 | ~61 ms | 0.310 ms | Compute-intensive |
 
-结论（详见 12.02 步骤 7）：融合的访存收益为真（中间张量零落 GM、4 发射合 1），
-但纯标量实现的计算吞吐是新瓶颈——这是"融合改变访存形态、不改变计算吞吐"的实例。
+As shown in Step 7 of 12.02, fusion removes intermediate GM transfers and reduces four launches to one.
+Scalar computation throughput then limits performance, despite the reduced memory traffic.
 
-## 平台差异说明
+## Platform Details
 
-| 项目 | 910B3（Atlas A2） |
+| Item | 910B3 (Atlas A2) |
 |------|-------------------|
-| AI Core（AIV）数量 | 40 |
-| UB 大小 | ~192KB/核（本算子仅用 < 0.5KB） |
+| AI Core (AIV) count | 40 |
+| UB capacity | ~192 KB per core (this operator uses < 0.5 KB) |
 | L2 cache line | 64B（`kernel_utils_constants.h: CACHE_LINE_SIZE = 64`） |
-| TARGET 值 | ascend910b |
-| 多核切分 | 连续块：`[c*rowsPerCore, (c+1)*rowsPerCore)`，尾核收尾 |
+| TARGET value | ascend910b |
+| Multicore partitioning | Contiguous blocks: `[c*rowsPerCore, (c+1)*rowsPerCore)`, with the last core handling the tail |
 
-## 常见问题
+## Troubleshooting
 
-### 1. 多核下输出元素随机错（丢写成 0），单核正常？
+### 1. Why Are Some Multicore Output Elements Randomly Zero While Single-Core Results Pass?
 
-**原因**：标量 GM 写（`SetValue`）经 L2 缓存，**多核并发写同一条 64B
-cache line 会非确定性丢失部分写**（核间无写一致性）。若输出小张量采用
-跨步行进切分（`n = coreId; n += blockDim`），各核输出按字节交错，必然共写
-同一 line。
+**Cause**: Scalar GM writes in `SetValue` go through L2. Concurrent writes by multiple cores to the same 64-byte cache line
+can lose updates nondeterministically because writes are not coherent between cores. With strided row partitioning
+(`n = coreId; n += blockDim`), adjacent rows interleave their output bytes across cores.
+This can make several cores write to the same line.
 
-**解决**：本工程 host TilingFunc 已采用连续块切分 + 64B 对齐块边界
-（`R_align = 64/gcd(2K,64)` 行），保证每条 line 只被一个核写入；
-rowsPerCore 向上取整均衡各核负载。详见 `docs/design.md` §3。
+**Resolution**: The host TilingFunc splits rows into contiguous blocks and aligns boundaries to 64 bytes with
+`R_align = 64/gcd(2K,64)` rows, giving each cache line one writer.
+Round up rowsPerCore for balanced partitions. See `docs/design.md`, Section 3.
 
-### 2. 为什么不用向量指令/高阶库加速？
+### 2. Why Does the Lab Use Scalar Code?
 
-本环境（910B + CANN 9.0.0）实测存在多处工具链缺陷（向量 Cast 不支持
-BF16、SyncAll 触发 MIX 模式、reduce 指令族失效、"循环内标量读 + 向量指令混用"
-误编译等），本章刻意采用与第 8 章同构的纯标量范式以聚焦融合的数据结构分析。
-向量化的收益与风险作为 12.03 实践题（困难）讨论。
+On 910B with CANN 9.0.0 the authors observed toolchain issues involving
+BF16 vector Cast, SyncAll selecting MIX mode, reduction instructions, and code generation for loops that mix scalar loads with vector instructions.
+The chapter uses the same scalar approach as Chapter 8 to focus on the data layout required for fusion.
+The advanced exercise in 12.03 discusses vectorization trade-offs.
 
-### 3. `SetL2CacheHint(CACHE_MODE_DISABLE)` 能绕过多核写冲突吗？
+### 3. Does `SetL2CacheHint(CACHE_MODE_DISABLE)` Resolve Multicore Write Conflicts?
 
-不能。3510（910B）架构上 `SetValue`/`GetValue` 内部会屏蔽地址高位的
-cache 模式位，该 hint 为死代码（实测无效）。正确做法是切分上避免共写。
+On 3510 (910B), `SetValue` and `GetValue` mask the high address bits that carry the
+cache mode, and the hint was ineffective in testing. Use cache-line-aligned partitions to avoid shared writes.
 
-### 4. 编译环境找不到 msopgen / msprof 等工具？
+### 4. Why Are msopgen or msprof Missing?
 
-**原因**：未加载 CANN 环境。
+**Cause**: The CANN environment has not been loaded.
 
-**解决**：`source $ASCEND_HOME_PATH/set_env.sh` 后
+**Resolution**: Run `source $ASCEND_HOME_PATH/set_env.sh`, then verify:
 `ls $ASCEND_HOME_PATH/bin/ | grep -E "msopgen|msprof|mssanitizer"`。
 
-## 注意事项
+## Implementation Notes
 
-1. 算子包通过 `ASCEND_CUSTOM_OPP_PATH` 环境变量加载（`test/run.sh` 自动部署），
-   不修改系统目录，无需 root；
-2. 测试数据（`data/`，约 59MB）不入库，由 `tools/gen_test_data.py` 再生（幂等）；
-3. `test/main.cpp` 支持 `--dump <prefix>` 导出内核输出（离线逐行分析）、
-   `--bench <iters>` 事件计时（性能测量）。
+1. `test/run.sh` deploys the operator package automatically through `ASCEND_CUSTOM_OPP_PATH`.
+   It uses a user-writable location.
+2. Recreate `data/` (about 59 MB) with `tools/gen_test_data.py`. The generated test data are excluded from Git.
+3. `test/main.cpp` supports `--dump <prefix>` to export kernel outputs for offline comparison and
+   `--bench <iters>` for event-based timing.

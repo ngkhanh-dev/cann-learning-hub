@@ -1,41 +1,41 @@
-# 树形任务队列与流水线调度 — 910B 平台运行指南
+# Tree-Structured Task Queues and Pipeline Scheduling: 910B Guide
 
-## 环境要求
+## Requirements
 
-| 项目 | 要求 |
+| Component | Requirement |
 |------|------|
-| 芯片 | 华为昇腾 Ascend 910B3 |
-| CANN SDK | CANN 9.1.0（已验证） |
-| Python | 3.8+（仅标准库，无需额外依赖） |
-| 编译工具 | cmake, gcc |
+| Processor | Huawei Ascend 910B3 |
+| CANN SDK | CANN 9.1.0 (verified) |
+| Python | 3.8 or later, standard library only |
+| Build tools | CMake and GCC |
 
-## 一键运行
+## Running the Lab
 
 ```bash
-# 1. 设置 CANN 环境（路径根据实际安装位置调整）
+# 1. Load CANN using the actual installation path
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
-# 或
+# Alternatively
 source /home/developer/Ascend/cann-8.5.2/set_env.sh
 
-# 2. 进入实验目录
+# 2. Enter the lab directory
 cd src/tree_queue_lab
 
-# 3. 编译算子（TARGET=ascend910b，默认目标）
+# 3. Build the operator (default TARGET=ascend910b)
 TARGET=ascend910b bash scripts/build_ops.sh
 
-# 4. 设置自定义 OPP 路径
+# 4. Set the custom OPP path
 source scripts/env_custom_opp.sh
 
-# 5. 编译 runner
+# 5. Build the runner
 bash scripts/build_runner.sh
 
-# 6. 生成测试数据并运行 benchmark
+# 6. Generate test data and run the benchmark
 python3 scripts/gen_data.py --num_nodes 31 --seed 10 --output data
 aclnn_runner/build/main_tree_queue_benchmark data priority
 aclnn_runner/build/main_tree_queue_benchmark data fifo
 ```
 
-## 预期输出
+## Expected Output
 
 ```
 === Tree Queue Pipeline 910B Benchmark ===
@@ -44,45 +44,45 @@ tasks=31 order=priority queue_depth=2 compute_lanes=2 block_dim=1
 [dependency] value=1 PASS
 ```
 
-`max_error=0` 表示设备 `stage_end` 与 Python reference 完全一致；`dependency value=1` 表示父子依赖约束全部满足。
+`max_error=0` means the device `stage_end` matches the Python reference exactly. `dependency value=1` means all parent–child ordering constraints are satisfied.
 
-## 远程验证状态
+## Remote Validation
 
-本实验已在远程 Ascend 910B 环境完成运行验证，Python reference、算子构建、ACLNN runner 以及 priority/FIFO 两种 benchmark 流程均已跑通。提交 PR 时请将远程环境中的 CANN 版本、设备具体型号和实际终端输出同步到 PR 描述，便于 Reviewer 复核。
+The Python reference, operator build, ACLNN runner, and priority and FIFO benchmarks were verified on a remote Ascend 910B environment. Record the actual CANN version, exact device model, and terminal results in the pull request for review.
 
-## 已完成的 910B3 验证
+## Verified 910B3 Results
 
-验证环境为 CANN 9.1.0 + Ascend 910B3。验证时曾将工程复制到 `/tmp` 下的纯英文路径，以规避原中文章节目录导致的 `msopgen` 路径解析错误；当前章节目录已经改为 `10_tree_queue_pipeline`，可直接在仓库路径下构建。
+Validation used CANN 9.1.0 and Ascend 910B3. At the time, the project was copied to an ASCII-only path under `/tmp` because msopgen could not parse the old Chinese directory name. The current `10_tree_queue_pipeline` directory can be built in place.
 
-- 算子编译、部署、运行：PASS
-- `priority` 模式：`max_error=0.0000 PASS`
-- `fifo` 模式：`max_error=0.0000 PASS`
-- 父子依赖约束检查：PASS
-- `CopyIn → Compute → CopyOut` 流水线时序验证：PASS
+- Operator build, deployment, and execution: PASS
+- `priority` mode: `max_error=0.0000 PASS`
+- `fifo` mode: `max_error=0.0000 PASS`
+- Parent–child ordering: PASS
+- `CopyIn → Compute → CopyOut` timing: PASS
 
-## 910B 与 310B 的差异
+## 910B and 310B Differences
 
-| 项目 | 310B | 910B |
+| Item | 310B | 910B |
 |------|------|------|
-| 构建目标 | `TARGET=ascend310b bash scripts/build_ops.sh` | `TARGET=ascend910b bash scripts/build_ops.sh` |
-| AI Core 数量 | 8 | 20+ |
-| Kernel 并行模型 | 同左 | 同左，调度含跨任务依赖，使用一个 control block 保持时序确定 |
-| 数据切分 | 由 tiling 的 `taskCount` / `queueDepth` / `computeLanes` 决定 | 同左，不在 Kernel 中写死树规模和层数 |
+| Build target | `TARGET=ascend310b bash scripts/build_ops.sh` | `TARGET=ascend910b bash scripts/build_ops.sh` |
+| AI Core count | 8 | 20+ |
+| Kernel execution model | One control block, as on 910B | One control block for deterministic scheduling of dependent tasks |
+| Partitioning | Tiling supplies `taskCount`, `queueDepth`, and `computeLanes` | The same tiling fields determine tree size and level scheduling |
 
-调度循环存在跨任务依赖，不能伪装成无依赖的逐元素并行算子；910B 的 Compute lane 并行度在 Kernel 内用 `COMPUTE_LANES` 表示，Host 侧通过 tiling 数据传入 `taskCount`、`queueDepth`、`computeLanes`。
+The scheduling loop has inter-task dependencies. On 910B, `COMPUTE_LANES` models compute concurrency in-kernel. The host passes `taskCount`, `queueDepth`, and `computeLanes` in the tiling data.
 
-## 迁移思路
+## Porting Approach
 
-1. 在 Host 侧生成 `parent`、`depth`、frontier 边界和待处理任务索引（见 `scripts/scheduler.py`）。
-2. 将同一 frontier 的节点属性连续搬入 Local Memory，避免指针跳转和递归。
-3. 在 Compute 阶段批量执行节点属性变换。
-4. 使用输入/输出 TQue 组织 `CopyIn → Compute → CopyOut`，先从队列深度 2 的双缓冲开始。
-5. 对比 Python reference 与设备输出，确认节点顺序、父子约束和任务结果一致。
+1. Generate `parent`, `depth`, frontier bounds, and task indices on the host (see `scripts/scheduler.py`).
+2. Copy node attributes for one frontier into contiguous Local Memory to avoid pointer chasing and recursion.
+3. Batch node attribute transformations during Compute.
+4. Use input and output TQue instances for `CopyIn → Compute → CopyOut`, starting with double buffering at depth 2.
+5. Check that node order, parent–child constraints, and task results match the Python reference.
 
-## 注意事项
+## Implementation Notes
 
-1. **使用 ASCII 工程路径**：本章目录及其构建路径已采用 ASCII 名称，可直接执行 `build_ops.sh`，无需复制到临时目录。
-2. **输出大小动态传递**：`stage_end` 长度与 `parent` 一致，通过 tiling 数据的 `taskCount` 传给 Kernel，避免硬编码。
-3. **910B 标量写 workspace 会触发 D-cache 错误**：Kernel 不建位置表，父子约束检查用在线扫描完成（任务规模 31，开销可忽略）。
-4. **设备结果不可用 Python 模拟代替**：`end_to_end` 与 `stage_end` 必须在 910B 主机上补录，不能用本地 Python 结果代替设备输出。
-5. **队列深度从 1 改为 2 后**：阶段时序应出现重叠，结果顺序和数值不能改变。
+1. **ASCII paths**. The project and its build paths now use ASCII names. Run `build_ops.sh` in place.
+2. **Dynamic output shape**. `stage_end` matches the length of `parent`, which is passed to the kernel as tiling field `taskCount`.
+3. **Scalar workspace writes on 910B can trigger D-cache errors**. The kernel checks parent–child constraints by scanning at runtime instead of writing a position table. The overhead is small for 31 tasks.
+4. **Collect device results on hardware**. Record `end_to_end` and `stage_end` on the 910B. Report Python simulation data separately.
+5. **Queue depth 1 versus 2**. At depth 2, stages should overlap while the result sequence and numerical outputs remain consistent.

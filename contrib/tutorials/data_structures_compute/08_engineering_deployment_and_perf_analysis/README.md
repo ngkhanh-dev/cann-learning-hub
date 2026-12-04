@@ -1,94 +1,94 @@
-# 第 8 章：工程部署及性能分析
+# Chapter 8. Deployment and Performance Analysis
 
-基于注意力算子（QKᵀ → scale → softmax → AV）打通 Ascend C 自定义算子工程全流程：**msOpGen 工程生成 → Host/Kernel 实现 → 编译打包部署 → aclnn 单算子调用 → msProf 性能分析 → msSanitizer 异常检测**，并完成大模型注意力算子的 **O(S²) 复杂度推导与实测验证**。
+Use an attention operator (QKᵀ → scale → softmax → AV) to practice the Ascend C workflow: **generate with msOpGen, implement the host and kernel, build and package, deploy, call through aclnn, profile with msProf, and diagnose with msSanitizer**. Derive and measure the O(S²) scaling of the attention computation.
 
-## 支持平台
+## Supported Platforms
 
-| 平台 | 芯片 | SoC 版本 | 状态 |
+| Platform | Processor | SoC Version | Status |
 |------|------|----------|------|
-| 昇腾 910B3 | Ascend910B | ascend910b | ✅ 已验证 |
+| Ascend 910B3 | Ascend910B | ascend910b | ✅ Verified |
 
-已验证软件版本：CANN 9.0.0+（Atlas A2 系列，40 个 AIV 核）。
+Verified with CANN 9.0.0 or later on Atlas A2 with 40 AIV cores.
 
-## 在线体验环境
+## Online Lab Environment
 
-本课程已在 **CANNLab 云开发环境** 中完成运行验证：
+The lab was verified in the **CANNLab cloud development environment**:
 
-| 环境 | 状态 | 说明 |
+| Environment | Status | Details |
 | -- | -- | -- |
-| CANNLab 云开发环境 | ✅ 已验证 | NPU 镜像模板：`cann_9.0.0_py3.11-A2-arm`，规格：`1*NPU 910B3 16vCPUs 32GiB`，Python 内核：Python 3.11.15 |
+| CANNLab cloud development environment | ✅ Verified | NPU image: `cann_9.0.0_py3.11-A2-arm`. Instance: `1*NPU 910B3 16vCPUs 32GiB`. Python kernel: Python 3.11.15. |
 
-CANNLab 环境创建与使用方法请参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)。
+See the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) for setup and usage.
 
-## 核心教学目标
+## Learning Objectives
 
-1. **msOpGen 工程生成**：基于 ops.json 原型定义一键生成算子工程
-2. **Host + Kernel 全流程**：Tiling / InferShape / InferDataType + 朴素三步注意力实现
-3. **编译 → 打包 → 部署**：build.sh → .run 安装包 → 用户目录安装 + aclnn 单算子调用
-4. **msProf 性能分析**：上板采集 op_summary（OpBasicInfo / PipeUtilization 报告解读）
-5. **复杂度演示**：多 seq_len 实测耗时曲线验证 O(S²)，Flash Attention 理论对比
-6. **msSanitizer / msDebug**：异常检测与调试工具使用
+1. **Generate a project with msOpGen** from the ops.json prototype.
+2. **Implement host and kernel logic** with Tiling, InferShape, InferDataType, and a straightforward three-stage attention algorithm.
+3. **Build, package, and deploy** with build.sh and a .run installer, then call the operator through aclnn.
+4. **Profile with msProf** and interpret op_summary, OpBasicInfo, and PipeUtilization.
+5. **Analyze O(S²) scaling** across sequence lengths and compare the theory with FlashAttention.
+6. **Use msSanitizer and msDebug** to diagnose errors.
 
-## 为什么用"纯标量 + 多核"实现注意力？
+## Why Use Scalar Attention Across Multiple Cores?
 
-本实验刻意采用**纯标量实现（GM 标量访问 + UB 普通数组）+ 40 核按行切分**，原因：
+The kernel uses **scalar GM accesses and ordinary UB arrays**, distributing rows across 40 cores:
 
-- 与已验证稳定的 API 子集同构，规避环境对高级特性（MIX 任务 / TQue / UB GetValue 与大循环组合）的限制；
-- 复杂度演示更直接：O(S²) 增长与实现方式无关，标量版曲线（85 / 355 / 1386 / 5506 ms）清晰呈现 ×4 规律；
-- 多核切分（SPMD）是独立教学点：`row = blockIdx; row < S; row += blockDim`，加速比 38×。
+- This matches the verified API subset and avoids combinations that are unreliable in the lab environment, including MIX tasks and long loops combining TQue or UB GetValue operations.
+- The scalar results (85, 355, 1386, and 5506 ms) illustrate approximately 4× growth each time sequence length doubles.
+- Row partitioning is a separate SPMD exercise: `row = blockIdx; row < S; row += blockDim`. The measured speedup was 38×.
 
-Matmul（Cube）与 Softmax 的向量化实现作为课后实践题（见 08.03）。
+The 08.03 exercise explores Cube Matmul and vectorized softmax.
 
-## 前置知识
+## Prerequisites
 
-建议先完成：
-- `01`-`07` 全部课程（数据组织、内存访问、并行计算、矩阵乘法分块、栈的表达式求值、算子工程与性能基础等）
-- 昇腾 C 基础：工程生成 / Tiling / Kernel 结构（如 add_custom 模板）
+Complete the following before starting:
+- Chapters `01`–`07`, covering data layout, memory access, parallel computing, matrix multiplication tiling, stack-based expression evaluation, and operator and profiling fundamentals.
+- Ascend C project generation, tiling, and kernel structure, for example through the add_custom template.
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 设置环境
+# Load the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
-# 或 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
+# Alternatively: source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 
-# 编译算子（约 2-3 分钟）
+# Build the operator (about 2–3 minutes)
 cd src/attention_op
 bash scripts/build_ops.sh
 
-# 编译 runner + 生成测试数据 + 运行 benchmark
+# Build the runner, generate test data, and run the benchmark
 source scripts/env_custom_opp.sh
 bash scripts/build_runner.sh
 python3 scripts/gen_data.py 512 1024 2048 4096 --dim 64
 aclnn_runner/build/main_attention_benchmark data 512 64
 
-# msProf 性能采集
+# Collect msProf data
 bash scripts/run_profiling.sh 512 --output prof
 ```
 
-## 章节目录
+## Chapter Outline
 
-| Notebook | 内容 | 状态 |
+| Notebook | Contents | Status |
 | -- | -- | -- |
-| [08.01 章节介绍](08.01_chapter_intro.ipynb) | 前置要求 / 章节目标 / 内容导航 / 数据流图 | ✅ 已验证 |
-| [08.02 动手实验](08.02_attention_operator_lab.ipynb) | 全流程 6 步骤（环境 → 工程 → 实现 → 部署 → 性能 → 复杂度） | ✅ 已验证 |
-| [08.03 章节实践](08.03_chapter_test.ipynb) | 综合编程实践 + 知识测验 | ✅ 已验证 |
+| [08.01 Introduction](08.01_chapter_intro.ipynb) | Prerequisites, objectives, navigation, and data flow | ✅ Verified |
+| [08.02 Hands-On Lab](08.02_attention_operator_lab.ipynb) | Six stages: setup, project creation, implementation, deployment, profiling, and complexity analysis | ✅ Verified |
+| [08.03 Chapter Exercise](08.03_chapter_test.ipynb) | Programming exercise and quiz | ✅ Verified |
 
-## 目录结构
+## Directory Structure
 
 ```
 08_engineering_deployment_and_perf_analysis/
-├── 08.01_chapter_intro.ipynb   # 章节介绍
-├── 08.02_attention_operator_lab.ipynb  # 动手实验
-├── 08.03_chapter_test.ipynb    # 章节实践与测试
-├── 910b_guide.md               # 910B 平台运行指南
-├── answer/                     # 参考答案
-├── images/                     # 示意图（数据流 / 工程流程 / O(S²) 曲线）
-└── src/attention_op/           # 算子工程源码
-    ├── custom_ops/             # ops.json + msOpGen 生成的算子工程
-    ├── aclnn_runner/           # aclnn API 调用 runner（benchmark）
-    ├── scripts/                # 构建 / 打包 / 部署 / 性能采集脚本
-    └── data/                   # 测试数据与 torch 参考输出
+├── 08.01_chapter_intro.ipynb   # Chapter introduction
+├── 08.02_attention_operator_lab.ipynb  # Hands-on lab
+├── 08.03_chapter_test.ipynb    # Chapter exercise and test
+├── 910b_guide.md               # 910B platform guide
+├── answer/                    # Reference solutions
+├── images/                    # Data flow, workflow, and O(S²) diagrams
+└── src/attention_op/           # Operator project source
+    ├── custom_ops/            # ops.json and msOpGen-generated project
+    ├── aclnn_runner/          # aclnn benchmark runner
+    ├── scripts/               # Build, packaging, deployment, and profiling scripts
+    └── data/                  # Test data and PyTorch reference outputs
 ```
 
-> CANNLab / 910B 平台运行指引见 [910b_guide.md](./910b_guide.md)。
+> See [910b_guide.md](./910b_guide.md) for CANNLab and 910B setup instructions.

@@ -1,75 +1,75 @@
-# Qwen3 医学场景全参微调与 NPU 推理接入实战
+# Full-Parameter Qwen3 Fine-Tuning for Medical Question Answering and NPU Inference
 
-在昇腾 NPU 上，参考 [SwanLab Qwen3 医学模型微调教程](https://docs.swanlab.cn/course/llm_train_course/03-sft/4.qwen3-medical-finetune/) 完成 Qwen3-1.7B 的全参微调，训练出一个具备医学问答能力的模型；再把训练产出的权重接入昇腾官方推理框架 [cann-recipes-infer](https://gitcode.com/cann/cann-recipes-infer)，在 NPU 上跑起来验证效果。
+Following the [SwanLab Qwen3 medical fine-tuning tutorial](https://docs.swanlab.cn/course/llm_train_course/03-sft/4.qwen3-medical-finetune/), fine-tune all parameters of Qwen3-1.7B on an Ascend NPU for medical question answering. Load the resulting weights into Ascend's [cann-recipes-infer framework](https://gitcode.com/cann/cann-recipes-infer) and verify inference on the NPU.
 
-完整代码与分步说明见 `qwen3_medical_sft.ipynb`；本 README 仅覆盖环境相关信息与文件导览。
+See `qwen3_medical_sft.ipynb` for code and step-by-step instructions. This README covers the environment and files.
 
-## 体验配置
+## Verified Configuration
 
-| 项目 | 数值 |
+| Item | Value |
 | --- | --- |
-| NPU 卡数 | 单卡（本文实测环境为昇腾 Atlas A3，910C 芯片，64GB HBM） |
-| 基座模型 | Qwen3-1.7B |
-| 训练精度 | BF16 |
-| 训练样本数 | 2166 条（训练集）/ 241 条（验证集），共 2407 条，按 9:1 切分 |
+| NPU count | One Ascend Atlas A3 device (910C processor, 64 GB HBM) |
+| Base model | Qwen3-1.7B |
+| Training precision | BF16 |
+| Dataset size | 2,407 samples: 2,166 training and 241 validation, split 9:1 |
 | max_length | 2048 |
-| 训练步数控制 | `max_steps=680`（约合 5 个 epoch 上限），配合 `EarlyStoppingCallback` 提前停止，实测收敛于约 650 步附近 |
-| batch size / 梯度累积 | `per_device_train_batch_size=2`，`gradient_accumulation_steps=8` |
-| 推理耗时（`cann-recipes-infer` 实测，两次独立复现结果一致） | Prefill 27.95 ms，Decode 平均 5.18 ms |
+| Training steps | `max_steps=680` (approximately 5 epochs at most) with `EarlyStoppingCallback`. The run converged near 650 steps. |
+| Batch size and gradient accumulation | `per_device_train_batch_size=2` and `gradient_accumulation_steps=8` |
+| Inference latency (`cann-recipes-infer`, consistent across two independent runs) | Prefill 27.95 ms; mean decode 5.18 ms |
 
-以上配置为本文实际验证环境，未测试更低配置下的可行性；若显存较小，可参考 Notebook 训练部分的 `per_device_train_batch_size`、`gradient_accumulation_steps` 参数，酌情调小 batch size 或开启更激进的显存优化策略。
+The recorded run used the configuration above. Lower-memory devices need separate verification. The notebook provides `per_device_train_batch_size` and `gradient_accumulation_steps` for tuning batch size and testing memory-saving settings.
 
-## 前置条件
+## Prerequisites
 
-| 项目 | 要求 |
+| Component | Requirement |
 | --- | --- |
-| 硬件 | 昇腾 Atlas A2/A3 系列产品（`cann-recipes-infer` 官方支持的产品型号） |
+| Hardware | Ascend Atlas A2 or A3 hardware supported by `cann-recipes-infer` |
 | CANN | 9.0.0 |
 | PyTorch / torch_npu | PyTorch 2.7.1 / torch_npu 2.7.1.post4 |
 | Python | 3.11 |
-| 仓库支持权重 | `cann-recipes-infer` 官方验证过 Qwen3-8B、Qwen2.5-7B-Instruct；本文验证的 Qwen3-1.7B 通过复用 Qwen3-8B 配置模板接入，详见「统一执行器配置模版」相关说明 |
+| Model weights | The framework authors verified Qwen3-8B and Qwen2.5-7B-Instruct. This lab uses the Qwen3-8B configuration template to load Qwen3-1.7B through the unified executor. |
 
-### 安装教程层依赖
+### Install Tutorial Dependencies
 
-在以上底层环境（CANN、PyTorch、torch_npu）已就绪的基础上，还需要安装以下 Python 库：
+After setting up CANN, PyTorch, and torch_npu, install these Python packages:
 
 ```bash
 pip install modelscope transformers==5.14.1 accelerate swanlab --break-system-packages
 pip install torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-### 配置 SwanLab API Key
+### Configure the SwanLab API Key
 
-首次使用需要在 [SwanLab 官网](https://swanlab.cn/) 注册账号，在终端环境中完成登录：
+Register on the [SwanLab website](https://swanlab.cn/) and sign in from the terminal:
 
 ```bash
 swanlab login
 ```
 
-执行后按提示粘贴账号 API Key（在 SwanLab 网页端「用户设置 → API Key」页面获取）。
+When prompted, paste the API key from User Settings → API Key on the SwanLab website.
 
-### 打开 Notebook
+### Open the Notebook
 
 ```bash
 jupyter notebook qwen3_medical_sft.ipynb
 ```
 
-## 目录说明
+## Files
 
-| 文件 | 作用 |
+| File | Purpose |
 | --- | --- |
-| `README.md` | 本文档，环境信息与文件导览 |
-| `qwen3_medical_sft.ipynb` | 完整代码与分步说明：下载数据 → 加载模型并构建监督标签 → BF16 全参数 SFT → Transformer 原生推理 → cann-recipes-infer 统一执行器部署 |
-| `qwen3_medical_sft.yaml` | `cann-recipes-infer` 官方 Qwen3-8B 单卡推理配置模板，接入自定义权重的起点 |
-| `prepare_config.py` | 将训练产出的 checkpoint 路径写入运行时 YAML 的 `model_path` 字段 |
-| `run_cann_infer.sh` | 从 `models/qwen` 工作目录启动统一执行器，执行推理 |
-| `validation.md` | 本次验证的硬件/软件范围、Notebook 完整执行的实测数据、实测遇到并解决的阻塞问题；SwanLab 训练记录与 cann-recipes-infer 推理性能数据见 `qwen3_medical_sft.ipynb` |
+| `README.md` | Environment and file overview |
+| `qwen3_medical_sft.ipynb` | Complete workflow: download data, load the model and construct supervision labels, run full-parameter BF16 SFT, verify native Transformers inference, and deploy through the cann-recipes-infer unified executor |
+| `qwen3_medical_sft.yaml` | Official single-device Qwen3-8B template from `cann-recipes-infer`, used as the starting point for custom weights |
+| `prepare_config.py` | Writes the trained checkpoint path to `model_path` in the runtime YAML |
+| `run_cann_infer.sh` | Launches the unified executor from the `models/qwen` working directory |
+| `validation.md` | Verified hardware and software, full-notebook measurements, and fixes for problems encountered. The notebook includes SwanLab training records and cann-recipes-infer performance data. |
 
-以下文件不在本目录内，属于 `cann-recipes-infer` 仓库本身，会在部署过程中被读取或修改：
+The deployment also reads or updates these files in the separate `cann-recipes-infer` repository:
 
-| 路径（相对 cann-recipes-infer 仓库根目录） | 作用 |
+| Path Relative to the cann-recipes-infer Root | Purpose |
 | --- | --- |
-| `executor/scripts/set_env.sh` | 环境变量配置脚本，需将 `cann_path` 替换为真实 CANN 安装路径 |
-| `executor/scripts/infer.sh` | 统一执行器入口脚本，负责加载模型、执行推理 |
-| `models/qwen/config/qwen3_8b_1tp.yaml` | 官方提供的 Qwen3-8B 单卡推理配置模板 |
-| `dataset/default_prompt.json` | 默认离线推理测试用的 prompt 文件，验证效果时临时替换为领域问题 |
+| `executor/scripts/set_env.sh` | Configures the environment. Set `cann_path` to the actual CANN installation. |
+| `executor/scripts/infer.sh` | Unified executor entry point for loading the model and running inference |
+| `models/qwen/config/qwen3_8b_1tp.yaml` | Official single-device Qwen3-8B inference template |
+| `dataset/default_prompt.json` | Default prompts for offline inference. Substitute domain questions temporarily for this evaluation. |

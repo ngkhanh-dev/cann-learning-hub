@@ -1,47 +1,47 @@
-# MuduoXinyu A/B 工具
+# MuduoXinyu A/B Tools
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| `apply_patch.sh` | 安全应用 FlashAttention 补丁 |
-| `run_ab_benchmark.sh` | 运行 Path A/Path B 冒烟和正式比较 |
-| `analyze_results.py` | 检查功能并计算 mean、CV、B/A 差异 |
-| `patch/muduoxinyu_flashattention_v1.patch` | FlashAttention 候选补丁 |
+| `apply_patch.sh` | Apply the FlashAttention patch with validation |
+| `run_ab_benchmark.sh` | Run Path A and Path B smoke tests and benchmarks |
+| `analyze_results.py` | Verify functionality and compute mean, CV, and the B/A difference |
+| `patch/muduoxinyu_flashattention_v1.patch` | Candidate FlashAttention patch |
 
 ```bash
 npu-smi info
 git -C <repo> rev-parse HEAD
 bash apply_patch.sh --muduo-root <repo> --check-only
 bash apply_patch.sh --muduo-root <repo>
-make -C <repo> npu ASCEND_PATH="${ASCEND_HOME:-${ASCEND_HOME_PATH:-${ASCEND_PATH:?请设置 ASCEND_HOME}}}" 2>&1 | tee "$PWD/build.log"
+make -C <repo> npu ASCEND_PATH="${ASCEND_HOME:-${ASCEND_HOME_PATH:-${ASCEND_PATH:?Set ASCEND_HOME}}}" 2>&1 | tee "$PWD/build.log"
 bash run_ab_benchmark.sh --muduo-root <repo> --model <model> \
   --tokenizer <tokenizer> --output-dir <new-output-dir> --build-log "$PWD/build.log"
 ```
 
-构建命令必须把 stdout/stderr 通过 `tee` 保存到 build log，`run_ab_benchmark.sh` 的
-`--build-log <file>` 是必填参数：binary 必须绑定到本次构建的日志与源码证据。
+Use `tee` to capture build stdout and stderr. Pass the required `--build-log <file>` to
+`run_ab_benchmark.sh` to tie the executable to the current build log and source evidence.
 
-MuduoXinyu 必须是一次性工作副本：HEAD 精确等于课程基线，应用补丁前工作树干净，且没有旧的
-`muduoXinyu` 构建产物。脚本不执行 `reset/clean/checkout`，重复应用补丁会明确拒绝。
+Use a disposable MuduoXinyu working copy with HEAD at the exact course baseline, a clean worktree before applying the patch, and no stale
+`muduoXinyu` executable. The scripts leave reset, clean, and checkout to the operator and reject repeated patch application.
 
-模型与 tokenizer 不随课程仓库分发；两者必须来自同一套合法实验资产，并在运行前记录绝对路径、
-大小和 SHA256。输出目录必须尚不存在。runner 按 smoke A→B、performance B→A 执行，保存：
+Obtain the model and tokenizer from the same authorized lab assets. Record absolute paths,
+sizes, and SHA256 digests before starting and choose a new output directory. The runner executes smoke A→B and performance B→A and saves:
 
-- `run_manifest.json`：commit、基线 commit、工作树 diff SHA256（与课程 patch 精确一致）、patch SHA256、关键源码
-  `src/backend/npuBackend.cpp/.hpp` SHA256、binary 的绝对路径/大小/SHA256/mtime、模型与
-  tokenizer 的绝对路径/大小/SHA256、CANN 路径、ATC 版本和执行顺序；
-- `commands.log`、`exit_codes.log`、`device_info.txt`：命令、退出码和设备信息；
-- `build.log`、`worktree_diff.patch`：本次构建日志与当前 tracked diff 的可审计副本；
-- 四份原始日志与 `result.json`：分别判断功能、数据有效性和性能收益。
+- `run_manifest.json`: commit, baseline commit, tracked diff SHA256 (matching the course patch), patch SHA256, hashes of
+  `src/backend/npuBackend.cpp/.hpp`, binary path, size, SHA256 and mtime, model and
+  tokenizer paths, sizes and SHA256 digests, CANN path, ATC version, and execution order.
+- `commands.log`, `exit_codes.log`, and `device_info.txt`: commands, status codes, and device information.
+- `build.log` and `worktree_diff.patch`: copies of the current build log and tracked diff.
+- Four raw logs and `result.json`: evidence of functional correctness, statistical validity, and performance benefit.
 
-**构建来源证据门禁（AB_EVIDENCE_GATE）**：运行任何 case 前，runner 先从 `apply_patch.sh`
-读取基线 commit、patch SHA256 与候选 `npuBackend.cpp` SHA256 并强制校验——HEAD 必须等于
-基线提交、`patch/muduoxinyu_flashattention_v1.patch` 哈希必须匹配、`npuBackend.cpp` 哈希必须
-等于已验证候选；当前 tracked diff（`git diff --binary --no-ext-diff`）必须与课程 patch
-byte-for-byte 一致（任何额外 tracked 改动都失败）；binary 与 `--build-log` 的 mtime 都必须
-不早于 patch 涉及的最新 tracked 源码 mtime（防止明显旧构建产物通过）。`--build-log <file>`
-为必填且必须非空，构建日志与 diff 会复制到输出目录。任一校验失败都会在运行前以非零退出，
-绝不输出 `RUN_AB=PASS`；`build_evidence.evidence_gate=PASS` 只会在全部门禁通过后写出。
-这是“构建来源证据绑定”，不声称数学上可复现的构建证明。
+**Build provenance checks (AB_EVIDENCE_GATE)**. Before running any case, the runner reads from `apply_patch.sh`
+the baseline commit, patch SHA256, and expected `npuBackend.cpp` SHA256. It requires HEAD to match the
+baseline commit, the hash of `patch/muduoxinyu_flashattention_v1.patch` to match the expected hash, and the hash of
+`npuBackend.cpp` to match the validated candidate. The tracked diff (`git diff --binary --no-ext-diff`) must match
+the course patch byte for byte. The binary and required `--build-log <file>` must have modification times at least as recent as
+the newest tracked source affected by the patch. The build log must be nonempty. The runner copies the log and diff to
+the output directory. A failed check causes a nonzero exit before any case runs. It reports `build_evidence.evidence_gate=PASS`
+only when all checks pass.
+These checks bind the binary to build provenance evidence. Reproducibility requires separate validation.
 
-本实验比较的是两套实现包：Path A 为 FP32 多算子，Path B 为 FP16 FlashAttentionV4。它不是只改变
-“是否融合”的纯单变量实验，结论只能归因于整体实现包。
+The comparison evaluates the two implementations as a whole: FP32 multi-operator attention for Path A and FP16 FlashAttentionV4 for Path B.
+Operator fusion and precision both change.

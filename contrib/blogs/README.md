@@ -1,20 +1,20 @@
-# 社区贡献博客目录
+# Community Blog Posts
 
-本目录用于存放**社区开发者贡献**的技术博客与实践案例，是 `contrib/` 下与 `tutorials/`（教程类）并列的内容分区。
+This directory contains technical blog posts and case studies contributed by community developers. It sits alongside the `tutorials/` directory under `contrib/`.
 
-## 内容分区
+## Sections
 
-| 分区 | 说明 |
+| Section | Description |
 | --- | --- |
-| [research_cases](./research_cases) | **科研案例**：面向高校教师征集的科研实践案例 |
+| [research_cases](./research_cases) | **Research case studies** contributed by university faculty |
 
-## 投稿说明
+## Contributing
 
-欢迎贡献与 Ascend/CANN 相关的技术博客与科研案例。投稿前请确保：
+We welcome technical blog posts and research case studies related to Ascend and CANN. Before submitting, check that:
 
-- 内容与 CANN/Ascend 技术相关，具备真实场景或实验数据支撑
-- 结构清晰，包含背景、方法、实验与结论
-- 代码可运行、路径相对化，说明完整
-- **必须署名**：作者姓名、所在单位、联系方式
+- The content is relevant to CANN or Ascend and supported by real-world use cases or experimental data.
+- The article clearly presents the background, methodology, experiments, and conclusions.
+- The code runs, uses relative paths, and comes with complete documentation.
+- **Author attribution is required.** Include each author's name, affiliation, and contact information.
 
-投稿方式请参考项目根目录的贡献指南，或通过 Issue/PR 与维护者联系。
+See the contribution guide in the repository root. You can also contact the maintainers through an issue or pull request.

@@ -1,66 +1,66 @@
-# 科研案例
+# Research Case Studies
 
-> 本目录用于支持高校教师贡献科研实践案例，聚焦昇腾 CANN 在真实科研场景中的落地，促进高校科研经验与开源生态的交流共享。
+> This directory invites university faculty to contribute case studies showing how Ascend CANN is used in real research. These contributions help academic researchers and the open-source community share practical experience.
 
-## 案例列表
+## Case Studies
 
-| 案例名称 | 作者 / 单位 | 案例介绍 | 发布时间 |
+| Case study | Authors / Affiliation | Overview | Publication date |
 | --- | --- | --- | --- |
-| [Qwen3-VL-2B LoRA 微调](./qwen3_vl_lora_ascend/) | 樵明朗、陈兴昊 / 北京航空航天大学 MC2 实验室 | 在单张昇腾 NPU 上完成 Qwen3-VL-2B LoRA 微调，贯通模型训练、权重保存、推理及视觉定位效果验证流程 | 2026.10 |
+| [Qwen3-VL-2B LoRA Fine-Tuning](./qwen3_vl_lora_ascend/) | Minglang Qiao and Xinghao Chen / MC2 Laboratory, Beihang University | Fine-tunes Qwen3-VL-2B with LoRA on a single Ascend NPU, covering training, checkpointing, inference, and visual grounding evaluation. | 2026.10 |
 
-> 💡 案例持续征集中，欢迎高校教师投稿。
+> 💡 Submissions from university faculty are welcome on an ongoing basis.
 
-## 贡献者列表
+## Contributors
 
-| 贡献者 | 单位 | 案例名称 | 贡献日期 | 状态 |
+| Contributors | Affiliation | Case study | Contribution date | Status |
 | --- | --- | --- | --- | --- |
-| 樵明朗、陈兴昊| 北京航空航天大学 MC2 实验室 | [Qwen3-VL-2B LoRA 微调](./qwen3_vl_lora_ascend/) | 2026.10 | ✅ 已发布 |
+| Minglang Qiao and Xinghao Chen | MC2 Laboratory, Beihang University | [Qwen3-VL-2B LoRA Fine-Tuning](./qwen3_vl_lora_ascend/) | 2026.10 | ✅ Published |
 
 
-## 投稿指南
+## Contribution Guide
 
-### 目录结构
+### Directory Structure
 
-每个案例放在独立文件夹中，结构示例：
+Place each case study in its own directory:
 
 ```
 contrib/blogs/research_cases/
 ├── your_case_name/
-│   ├── README.md          # 案例正文（含作者信息）
-│   ├── images/            # 图片资源
-│   └── code/              # 可选：配套代码 / notebook
-├── TEMPLATE/              # 投稿模板
-└── README.md              # 本文件
+│   ├── README.md          # Case study, including author information
+│   ├── images/            # Image assets
+│   └── code/              # Optional supporting code or notebooks
+├── TEMPLATE/              # Submission template
+└── README.md              # This file
 ```
 
-### 署名要求
+### Author Attribution
 
-每个案例的 `README.md` **顶部必须包含作者元信息块**：
+**Include an author metadata block at the top** of each case study's `README.md`:
 
 ```markdown
-# 案例标题
+# Case Study Title
 
-> **作者**：张三（XX大学 计算机学院）
-> **协作**：李四（XX实验室）
-> **单位**：XX大学 AI 计算团队
-> **发布时间**：2026.09
-> **关键词**：Ascend C / 算子优化 / 科研
+> **Author**: San Zhang (School of Computer Science, Example University)
+> **Contributor**: Si Li (Example Laboratory)
+> **Affiliation**: AI Computing Team, Example University
+> **Published**: 2026.09
+> **Keywords**: Ascend C / Operator Optimization / Research
 ```
 
-### 内容要求
+### Submission Requirements
 
-1. 内容与 CANN/昇腾科研相关，包含背景、方法、实验数据与结论
-2. 图片统一放在 `images/` 目录，使用相对路径引用
-3. 代码可运行、避免硬编码路径，使用相对路径或环境变量
-4. Notebook 文件使用 UTF-8 编码，提交前请在本地验证可正常执行
+1. Focus on research involving CANN or Ascend. Include background, methodology, experimental data, and conclusions.
+2. Store images in `images/` and reference them with relative paths.
+3. Provide runnable code and use relative paths or environment variables.
+4. Save notebooks in UTF-8 and verify that they run locally before submitting.
 
-### 审核流程
+### Review Process
 
-1. Fork 本仓库
-2. 在 `contrib/blogs/research_cases/` 下创建您的案例目录（可参考 `TEMPLATE/`）
-3. 提交 Pull Request 到 `cann/cann-learning-hub` 的 `master` 分支
-4. 等待审核通过后合并
+1. Fork this repository.
+2. Create a directory for your case study under `contrib/blogs/research_cases/`. Use `TEMPLATE/` as a reference.
+3. Open a pull request targeting the `master` branch of `cann/cann-learning-hub`.
+4. The maintainers will merge the pull request after approval.
 
 ---
 
-如果您有任何问题，欢迎提交 Issue 或联系社区维护者。
+If you have questions, open an issue or contact the community maintainers.

@@ -1,62 +1,62 @@
-# 外部贡献课程
+# Community-Contributed Courses
 
-本目录用于存放社区开发者贡献的 CANN 学习课程和教程。
+This directory contains CANN courses and tutorials contributed by community developers.
 
-## 贡献指南
+## Contribution Guide
 
-### 目录结构
+### Directory Structure
 
-每个贡献的课程应放在独立文件夹中，结构示例：
+Place each contributed course in its own directory:
 
 ```
 contrib/tutorials/
 ├── your_course_name/
-│   ├── README.md          # 课程介绍
-│   ├── chapter_1/          # 章节内容
-│   │   └── notebook.ipynb  # 章节notebook
+│   ├── README.md          # Course overview
+│   ├── chapter_1/          # Chapter material
+│   │   └── notebook.ipynb  # Chapter notebook
 │   └── chapter_2/
-│       └── notebook.ipynb  # 章节notebook
-└── README.md              # 本文件
+│       └── notebook.ipynb  # Chapter notebook
+└── README.md              # This file
 ```
 
-### 提交要求
+### Submission Requirements
 
-1. 每个课程需要包含 `README.md` 介绍课程内容和目标
-2. 课程介绍中可以署上作者相关信息（姓名、联系方式等）
-3. Notebook 文件需使用 UTF-8 编码
-4. 代码中避免硬编码路径，使用相对路径或环境变量
-5. 提交前请在本地验证 Notebook 可以正常执行
+1. Include a `README.md` describing the course content and learning objectives.
+2. You may include author information such as names and contact details in the overview.
+3. Save notebooks in UTF-8.
+4. Use relative paths or environment variables in code.
+5. Verify that the notebooks run locally before submitting.
 
-### 审核流程
+### Review Process
 
-1. Fork 本仓库
-2. 在 `contrib/tutorials/` 下创建您的课程目录
-3. 提交 Pull Request 到 `cann/cann-learning-hub` 的 `master` 分支
-4. 等待审核通过后合并
+1. Fork this repository.
+2. Create a course directory under `contrib/tutorials/`.
+3. Open a pull request targeting the `master` branch of `cann/cann-learning-hub`.
+4. The maintainers will merge the pull request after approval.
 
-## 课程列表
+## Courses
 
-| 课程名称 | 课程描述 | 贡献者 | 贡献日期 | 状态 |
+| Course | Description | Contributors | Contribution date | Status |
 | --- | --- | --- | --- | --- |
-| [Torch-RecHub 推荐系统实战教程](./torch-rechub) | 基于 Torch-RecHub 的推荐系统端到端实战教程，覆盖 CTR 精排、序列兴趣建模、召回、多任务学习、实验跟踪与模型导出 | Datawhale / Torch-RecHub 社区 | 2026.05 | ✅ 已迁移 |
-| [Swan LLM 大模型实战课程](./swan_llm_course) | 面向高校学生的大语言模型实战课程，覆盖大模型基础理论、SFT/LoRA 微调、强化学习、推理部署及 Ascend C 性能优化 | SwanLab / CANN 社区 | 2026.05 | 持续建设 |
-| [SwanLab 共建训练实战案例](./swanlab_examples) | SwanLab 与 CANN 社区共建的模型训练实践案例，涵盖 MNIST、Qwen2.5 数学解题 LoRA 微调、Qwen3 医学领域 SFT 等场景 | SwanLab / CANN 社区 | 2026.08 | 持续建设 |
-| [高性能计算数据结构课程](./data_structure_for_hpc) | 基于昇腾 NPU 与 CANN 的高性能计算数据结构实践课程，覆盖基础数据结构、并行计算、分布式计算及 Ascend C 算子开发与优化 | 北京林业大学 | 2026.09 | ✅ 已发布 |
-| [嵌入式智能计算课程](./ai_computing_embedded_system) | 以华为昇腾 AI 芯片为核心平台的嵌入式 AI 全栈开发课程，覆盖系统部署、模型推理与性能分析 | 华南理工大学 | 2026.09 | ✅ 已发布 |
-| [《人工智能安全》项目化实践案例](./ai_security_nuist) | 围绕人工智能安全主题的项目化实践，覆盖环境配置、智能威胁检测、AI 模型后门攻防与人脸伪造检测 | 南京信息工程大学 | 2026.09 | ✅ 已发布 |
-| [基于昇腾处理器的深度学习实验](./ascend_ai_lab) | 基于昇腾处理器的深度学习实验课程，覆盖图像分类训练、YOLO 训练调优、边缘端推理、NMS 自定义算子开发与 DeepSeek LoRA 微调评估 | 哈尔滨工业大学（威海） | 2026.09 | ✅ 已发布 |
-| [昇腾 AI 端云协同与多模态综合实验](./ascend_multimodal_practice) | 覆盖视觉（YOLO 目标检测）、语音（ASR/TTS）、语言（LLM LoRA 微调）与多模态机械臂的端云协同综合实验 | 上海交通大学 | 2026.09 | ✅ 已发布 |
-| [计算机组成原理与体系结构](./computer_composition_and_architecture) | 计算机组成原理与体系结构核心课程，配套 CANN 异构环境验证、ATC 模型转换、pyACL 推理与性能分析实验 | 华中科技大学 | 2026.09 | ✅ 已发布 |
-| [数据结构与算法设计（计算实践）](./data_structures_compute) | 以常见数据结构为主线，将数组、栈、队列、图、排序等基础内容与 Ascend C 算子开发结合的计算实践课程 | 中国科学技术大学 | 2026.09 | ✅ 已发布 |
-| [智能计算系统（机器学习系统）](./machine_learning_system) | 智能计算系统方向的系统化课程，覆盖 PyTorch 开发验证、Ascend C 算子开发、多卡混合并行训练、模型微调与部署、高并发推理服务 | 北京航空航天大学 | 2026.09 | ✅ 已发布 |
-| [星闪短距通信系统仿真](./nearlink_sdr_sim) | 星闪（NearLink）短距通信系统 SDR 仿真实验课程 | 华中科技大学 | 2026.09 | ✅ 已发布 |
-| [算子开发与应用](./operator_development_and_application) | Ascend C 算子开发全流程入门实验，覆盖环境认知、算子原型、Host 侧体验与 Kernel 开发及性能分析 | 华东师范大学 | 2026.09 | ✅ 已发布 |
-| [并行编程原理与实践](./parallel_programming_principles_and_practice) | 围绕国产昇腾平台的并行编程实践，覆盖毕昇工具链、OpenMP、MPI、AscendCL、Ascend C、HCCL 与集群作业部署 | 北京师范大学 | 2026.09 | ✅ 已发布 |
-| [PyAsc 编译原理课程](./pyasc_compiler_development) | 以 PyAsc 开源编译框架为载体的编译原理课程，覆盖 Python 前端、MLIR（ASC-IR）到 Ascend C 代码生成的完整编译链路 | 哈尔滨工业大学 | 2026.09 | ✅ 已发布 |
-| [面向国产智算平台的智能计算系统（Qwen 算子开发）](./qwen_ops) | 围绕 Qwen2.5 五类核心算子（RMSNorm、RoPE、SwiGLU、GEMM、GQA）的 Ascend C 开发与优化实验，并统一接入 Qwen2.5-0.5B 模型验证 | 东南大学 | 2026.09 | ✅ 已发布 |
-| [并行计算：基于鲲鹏与昇腾的实践](./parallel_computing_practices_on_kunpeng_ascend) | 基于鲲鹏通用算力与昇腾智算算力，覆盖 ARM NEON SIMD、Pthreads、OpenMP、Ascend C 与 AscendCL 的并行计算和异构开发实践 | 深圳职业技术大学 | 2026.09 | ✅ 已迁移 |
-| [AscendCBook2：Ascend C 异构并行程序设计（第二版）](./ascendcbook2) | 面向昇腾算子开发者与异构并行计算学习者的系统化教材，覆盖异构计算、昇腾 AI 处理器、CANN、Ascend C 的 SIMD/SIMT 编程、编译运行、调试调优、典型算子案例及工程生态，共 20 章 | 哈尔滨工业大学 | 2026.11 | 持续建设 |
+| [Hands-On Recommender Systems with Torch-RecHub](./torch-rechub) | End-to-end recommender systems using Torch-RecHub, covering CTR ranking, sequential interest modeling, candidate retrieval, multitask learning, experiment tracking, and model export. | Datawhale / Torch-RecHub Community | 2026.05 | ✅ Migrated |
+| [Swan LLM Hands-On Course](./swan_llm_course) | Practical LLM course for university students, covering fundamentals, SFT and LoRA fine-tuning, reinforcement learning, inference deployment, and Ascend C performance optimization. | SwanLab / CANN Community | 2026.05 | In development |
+| [SwanLab Model Training Case Studies](./swanlab_examples) | Training projects developed by SwanLab and the CANN community, including MNIST, Qwen2.5 LoRA fine-tuning for mathematical problem solving, and Qwen3 supervised fine-tuning for medical applications. | SwanLab / CANN Community | 2026.08 | In development |
+| [Data Structures for High-Performance Computing](./data_structure_for_hpc) | Practical work using Ascend NPUs and CANN, covering fundamental data structures, parallel and distributed computing, and Ascend C operator development and optimization. | Beijing Forestry University | 2026.09 | ✅ Published |
+| [Embedded AI Computing](./ai_computing_embedded_system) | Full-stack embedded AI development on Huawei Ascend AI processors, covering system deployment, model inference, and performance analysis. | South China University of Technology | 2026.09 | ✅ Published |
+| [Project-Based AI Security Case Studies](./ai_security_nuist) | AI security projects covering environment setup, AI-based threat detection, model backdoors and defenses, and face forgery detection. | Nanjing University of Information Science and Technology | 2026.09 | ✅ Published |
+| [Deep Learning Labs on Ascend Processors](./ascend_ai_lab) | Labs on image classification training, YOLO training and tuning, edge inference, custom NMS operator development, and DeepSeek LoRA fine-tuning and evaluation. | Harbin Institute of Technology, Weihai | 2026.09 | ✅ Published |
+| [Ascend AI Edge–Cloud Collaboration and Multimodal Labs](./ascend_multimodal_practice) | Integrated edge–cloud labs covering vision (YOLO object detection), speech (ASR/TTS), language (LLM LoRA fine-tuning), and a multimodal robotic arm. | Shanghai Jiao Tong University | 2026.09 | ✅ Published |
+| [Computer Organization and Architecture](./computer_composition_and_architecture) | Core course with labs on CANN heterogeneous environment verification, ATC model conversion, pyACL inference, and performance analysis. | Huazhong University of Science and Technology | 2026.09 | ✅ Published |
+| [Data Structures and Algorithm Design (Computing Labs)](./data_structures_compute) | Computing labs that connect arrays, stacks, queues, graphs, and sorting with Ascend C operator development. | University of Science and Technology of China | 2026.09 | ✅ Published |
+| [Intelligent Computing Systems (Machine Learning Systems)](./machine_learning_system) | Course covering PyTorch development and validation, Ascend C operators, hybrid parallel training across multiple devices, model fine-tuning and deployment, and high-concurrency inference serving. | Beihang University | 2026.09 | ✅ Published |
+| [NearLink Short-Range Communication System Simulation](./nearlink_sdr_sim) | Software-defined radio simulation labs for NearLink short-range communication. | Huazhong University of Science and Technology | 2026.09 | ✅ Published |
+| [Operator Development and Applications](./operator_development_and_application) | Introductory labs covering the Ascend C operator development workflow, from environment setup and operator prototyping through host-side programming, kernel development, and profiling. | East China Normal University | 2026.09 | ✅ Published |
+| [Parallel Programming Principles and Practice](./parallel_programming_principles_and_practice) | Parallel programming labs on Ascend covering the BiSheng toolchain, OpenMP, MPI, AscendCL, Ascend C, HCCL, and cluster job deployment. | Beijing Normal University | 2026.09 | ✅ Published |
+| [Compiler Principles with PyAsc](./pyasc_compiler_development) | Compiler design using the open-source PyAsc framework, covering the compilation pipeline from the Python frontend through MLIR (ASC-IR) to Ascend C code generation. | Harbin Institute of Technology | 2026.09 | ✅ Published |
+| [Intelligent Computing Systems on Chinese AI Platforms (Qwen Operator Development)](./qwen_ops) | Ascend C labs develop and optimize five core Qwen2.5 operators (RMSNorm, RoPE, SwiGLU, GEMM, and GQA) and integrate them for validation with Qwen2.5-0.5B. | Southeast University | 2026.09 | ✅ Published |
+| [Parallel Computing in Practice on Kunpeng and Ascend](./parallel_computing_practices_on_kunpeng_ascend) | Parallel and heterogeneous programming on Kunpeng CPUs and Ascend AI processors using ARM NEON SIMD, Pthreads, OpenMP, Ascend C, and AscendCL. | Shenzhen Polytechnic University | 2026.09 | ✅ Migrated |
+| [AscendCBook2: Ascend C Heterogeneous Parallel Programming (Second Edition)](./ascendcbook2) | A 20-chapter textbook on heterogeneous computing, Ascend AI processors, CANN, SIMD and SIMT programming in Ascend C, compilation and execution, debugging and tuning, operator case studies, and the development ecosystem. | Harbin Institute of Technology | 2026.11 | In development |
 
 ---
 
-如果您有任何问题，欢迎提交 Issue 或联系社区维护者。
+If you have questions, open an issue or contact the community maintainers.

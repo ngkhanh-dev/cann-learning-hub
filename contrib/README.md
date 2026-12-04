@@ -1,31 +1,31 @@
-# 开发者贡献目录
+# Community Contributions
 
-本目录用于存放**社区开发者贡献**的学习材料，包括但不限于：
+This directory contains learning materials contributed by community developers, including:
 
-- 学习指导书、教程
-- 示例代码与配套说明
-- 专题讲解（如算子开发、性能调优等）
-- 参考实践案例（端到端工程案例，见 [reference_practice/](./reference_practice/)）
+- Study guides and tutorials
+- Code examples and accompanying documentation
+- Topics such as operator development and performance tuning
+- End-to-end engineering case studies in [reference_practice/](./reference_practice/)
 
-## 投稿说明
+## Contributing
 
-欢迎贡献与 Ascend/CANN 相关的学习内容。投稿前请确保：
+We welcome learning materials related to Ascend and CANN. Before submitting, check that:
 
-- 内容与 CANN/Ascend 技术相关
-- 结构清晰、便于读者按步骤学习
-- 代码可运行、说明完整
+- The material is relevant to CANN or Ascend.
+- The structure is clear and readers can follow the steps.
+- The code runs and the documentation is complete.
 
-投稿方式请参考项目根目录的贡献指南，或通过 Issue/PR 与维护者联系。
+See the contribution guide in the repository root. You can also contact the maintainers through an issue or pull request.
 
-## 目录结构建议
+## Suggested Directory Structure
 
-建议按主题或作者组织子目录，例如：
+Organize subdirectories by topic or author. For example:
 
 ```
 contrib/
-├── tutorials/           # 教程类
-├── reference_practice/  # 参考实践案例
-└── blogs/               # 博客
+├── tutorials/           # Tutorials
+├── reference_practice/  # Reference implementations
+└── blogs/               # Blog posts
 ```
 
-具体结构可随投稿内容灵活调整。
+Adapt the structure to the submission as needed.

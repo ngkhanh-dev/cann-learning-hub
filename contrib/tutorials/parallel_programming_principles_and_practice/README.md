@@ -1,63 +1,63 @@
-[![并行编程原理与实践（基于国产平台）](./images/readme_cover.png)](https://e.huawei.com/cn/talent/learning/#/zone?customizedZoneId=CGuWmOTPyk8D6pEvQS7esX9GJCg)
+[![Parallel Programming Principles and Practice on Ascend](./images/readme_cover.png)](https://e.huawei.com/cn/talent/learning/#/zone?customizedZoneId=CGuWmOTPyk8D6pEvQS7esX9GJCg)
 
 ---
 
-# 并行编程原理与实践（基于国产平台）
+# Parallel Programming Principles and Practice on Ascend
 
-## 课程简介
+## Course Overview
 
-本课程围绕国产昇腾平台上的并行编程与应用实践展开，依次介绍毕昇编译工具链、OpenMP、MPI、AscendCL、Ascend C、HCCL，以及 CANN 应用调试、调优和集群作业部署。课程包含 10 个实验，共 22 课时，原教学体系编号为 3.1～5.3。
+This course teaches parallel programming on the Chinese-developed Ascend platform using the BiSheng compiler toolchain, OpenMP, MPI, AscendCL, Ascend C, and HCCL. It also covers debugging and optimization of CANN applications and deploying cluster jobs. The course contains 10 labs over 22 class hours, numbered 3.1–5.3 in the original curriculum.
 
-## 适合人群
+## Intended Audience
 
-面向具备 C/C++ 或 Python 基础，希望学习并行编程、昇腾算子调用与 CANN 应用开发的学习者。建议按照下表顺序学习；各实验的具体前置要求见对应章节 README。
+The course is intended for learners with basic C, C++, or Python who want to study parallel programming, Ascend operator calls, and CANN application development. Follow the sequence below and consult each chapter README for prerequisites.
 
-## 学习目标
+## Learning Objectives
 
-完成课程后，学习者能够：
+After completing the course, you will be able to:
 
-- 使用毕昇编译器完成基础 Host 工程构建；
-- 理解 OpenMP、MPI 与 HCCL 的并行和通信模型；
-- 通过 C/C++、Python 接口调用昇腾算子，并完成 Ascend C 算子开发；
-- 使用 CANN 工具定位程序问题，分析应用瓶颈；
-- 理解 CANN/HPC 应用的构建部署、作业运行与结果管理流程。
+- Build a basic host project with the BiSheng compiler.
+- Explain the parallel execution and communication models of OpenMP, MPI, and HCCL.
+- Call Ascend operators from C, C++, and Python, and develop operators in Ascend C.
+- Diagnose program errors and identify application bottlenecks with CANN tools.
+- Build and deploy CANN and HPC applications, run jobs, and manage results.
 
-## 课程支持的硬件产品
+## Supported Hardware and Software
 
-| 项目 | 要求 |
+| Item | Requirement |
 |---|---|
-| 已验证硬件 | Atlas A3（SoC Ascend910_9362） |
-| CANN 版本 | 9.0.0 |
+| Verified hardware | Atlas A3 (Ascend910_9362 SoC) |
+| CANN version | 9.0.0 |
 | Python | 3.11 |
-| 多卡要求 | HCCL 多卡实验需要 2 张及以上 NPU；单卡环境可完成 world1 学习路径 |
+| Multi-device requirements | HCCL multi-device labs require at least two NPUs. A single NPU supports the `world1` track. |
 
-## 已验证的在线体验环境
+## Verified Online Lab Environment
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Lab environment | Image template / Version | Python kernel | Notes |
 |---|---|---|---|
-| CANNLab 云开发环境 | `cann_9.0.0-py3.11-A3-arm-20260829` | Python 3.11.4（CANN） | 按章节 README 的环境说明运行 |
+| CANNLab cloud development environment | `cann_9.0.0-py3.11-A3-arm-20260829` | Python 3.11.4 (CANN) | Follow the environment instructions in the chapter README. |
 
-环境创建方法参见 [CANNLab 环境体验指南](../../../docs/CANNLab_env_experience_guide.md)。
+See the [CANNLab Environment Guide](../../../docs/CANNLab_env_experience_guide.md) for setup instructions.
 
-## 课程章节目录
+## Course Outline
 
-| 顺序 | 原实验编号 | 实验名称 | 课时 | 章节入口 |
+| Order | Original lab number | Lab | Class hours | Chapter |
 |---|---|---|---:|---|
-| 01 | 3.1 | 毕昇编译器安装 | 2 | [01_bisheng_toolchain](./01_bisheng_toolchain/) |
-| 02 | 3.2 | OpenMP 编程 | 2 | [02_openmp_programming](./02_openmp_programming/) |
-| 03 | 3.3 | MPI 编程 | 2 | [03_mpi_programming](./03_mpi_programming/) |
-| 04 | 4.1 | ACL C/C++ 算子库调用 | 2 | [04_acl_cpp_operator_calls](./04_acl_cpp_operator_calls/) |
-| 05 | 4.2 | ACL Python 算子库调用 | 2 | [05_acl_python_operator_calls](./05_acl_python_operator_calls/) |
-| 06 | 4.3 | 算子开发（SpMV + RoPE） | 4 | [06_ascendc_operator_development](./06_ascendc_operator_development/) |
-| 07 | 4.4 | HCCL 编程 | 2 | [07_hccl_programming](./07_hccl_programming/) |
-| 08 | 5.1 | CANN 编程错误调试 | 2 | [08_cann_debugging_tools](./08_cann_debugging_tools/) |
-| 09 | 5.2 | CANN 应用调优（Dis-GMRES + MuduoXinyu） | 2 | [09_cann_application_tuning](./09_cann_application_tuning/) |
-| 10 | 5.3 | 集群作业部署与管理（Xyce） | 2 | [10_cluster_job_deployment](./10_cluster_job_deployment/) |
+| 01 | 3.1 | Installing the BiSheng Compiler | 2 | [01_bisheng_toolchain](./01_bisheng_toolchain/) |
+| 02 | 3.2 | OpenMP Programming | 2 | [02_openmp_programming](./02_openmp_programming/) |
+| 03 | 3.3 | MPI Programming | 2 | [03_mpi_programming](./03_mpi_programming/) |
+| 04 | 4.1 | Calling ACL Operator Libraries from C or C++ | 2 | [04_acl_cpp_operator_calls](./04_acl_cpp_operator_calls/) |
+| 05 | 4.2 | Calling ACL Operator Libraries from Python | 2 | [05_acl_python_operator_calls](./05_acl_python_operator_calls/) |
+| 06 | 4.3 | Operator Development (SpMV and RoPE) | 4 | [06_ascendc_operator_development](./06_ascendc_operator_development/) |
+| 07 | 4.4 | HCCL Programming | 2 | [07_hccl_programming](./07_hccl_programming/) |
+| 08 | 5.1 | Debugging CANN Programs | 2 | [08_cann_debugging_tools](./08_cann_debugging_tools/) |
+| 09 | 5.2 | Tuning CANN Applications (Dis-GMRES and MuduoXinyu) | 2 | [09_cann_application_tuning](./09_cann_application_tuning/) |
+| 10 | 5.3 | Deploying and Managing Cluster Jobs (Xyce) | 2 | [10_cluster_job_deployment](./10_cluster_job_deployment/) |
 
-> 实验 4.3 和 5.2 各作为一个实验保留统一入口与统一考核，其内部子路径按章节 README 指引学习。
+> Labs 4.3 and 5.2 each have one entry point and assessment. Consult the chapter READMEs for their internal learning paths.
 
-OpenMP、MPI、Ascend C、GMRES 与 Xyce 共用 `common/sparse` 中的 CSR 数据与 CPU 参考实现，各章仍保留独立的实验入口。
+The OpenMP, MPI, Ascend C, GMRES, and Xyce chapters share CSR data and CPU reference implementations in `common/sparse`. Each chapter has its own lab entry point.
 
-## 作者团队
+## Authors
 
-计卫星、高建花、王一拙、杨怡雪、傅俊林
+Weixing Ji, Jianhua Gao, Yizhuo Wang, Yixue Yang, and Junlin Fu

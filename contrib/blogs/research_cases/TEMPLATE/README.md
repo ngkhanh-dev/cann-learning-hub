@@ -1,39 +1,38 @@
-# 案例标题
+# Case Study Title
 
-> **作者**：张三（XX大学 计算机学院）
-> **协作**：李四（XX实验室）
-> **单位**：XX大学 AI 计算团队
-> **发布时间**：2026.09
-> **关键词**：Ascend C / 算子优化 / 科研
+> **Author**: San Zhang (School of Computer Science, Example University)
+> **Contributor**: Si Li (Example Laboratory)
+> **Affiliation**: AI Computing Team, Example University
+> **Published**: 2026.09
+> **Keywords**: Ascend C / Operator Optimization / Research
 
 ---
 
-## 一、背景
+## 1. Background
 
-介绍科研问题的来源、应用场景，以及为什么需要在昇腾 CANN 上解决该问题。
+Introduce the research question, its application context, and why the work uses Ascend CANN.
 
-## 二、方法
+## 2. Method
 
-阐述技术方案、算法原理或工程实现思路，可配合架构图 / 流程图说明。
+Explain the technical approach, algorithm, or implementation. Add an architecture diagram or flowchart where useful.
 
+## 3. Experiments and Results
 
-## 三、实验与结果
+Describe the experimental setup, including hardware, CANN version, and models. Identify the baselines and report the main performance or accuracy results.
 
-说明实验环境（硬件、CANN 版本、模型等）、对比基线，并给出关键性能 / 精度数据。
-
-| 指标 | 基线 | 本方案 | 提升 |
+| Metric | Baseline | Proposed method | Improvement |
 | --- | --- | --- | --- |
-| 时延 | — | — | — |
-| 吞吐 | — | — | — |
+| Latency | — | — | — |
+| Throughput | — | — | — |
 
-## 四、结论与展望
+## 4. Conclusions and Future Work
 
-总结案例价值，并说明后续可扩展方向。
+Summarize the contribution and describe possible extensions.
 
-## 参考
+## References
 
-- 相关论文 / 文档链接（可选）
+- Links to relevant papers or documentation (optional)
 
 ---
 
-> 📌 投稿说明：请将本模板复制为 `your_case_name/README.md` 后填写，图片放入同级 `images/` 目录。
+> 📌 Copy this template to `your_case_name/README.md`, fill it in, and place images in the adjacent `images/` directory.

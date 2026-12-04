@@ -1,66 +1,66 @@
 [![alt text](./images/image2.png)](https://e.huawei.com/cn/talent/learning/#/zone?customizedZoneId=n3CkUWeurIQ9mwSHKkeOo9abFL8)
 ---
-## 实验简介
+## Lab Overview
 
-本目录包含 12 个 Jupyter 实验手册，围绕 Qwen2.5 中的五类关键算子展开：RMSNorm、RoPE、SwiGLU、GEMM 和 GQA Attention。实验从基础版算子开发开始，逐步进入数据搬运、UB 分块、向量化和流水线优化，最后将五类算子统一接入 Qwen2.5 模型进行正确性与性能验证。
+This directory contains 12 Jupyter lab manuals on five key Qwen2.5 operators: RMSNorm, RoPE, SwiGLU, GEMM, and grouped-query attention (GQA). The labs start with baseline operator implementations, then cover data movement, Unified Buffer (UB) tiling, vectorization, and pipeline optimization. The final labs integrate all five operators into Qwen2.5 and evaluate correctness and performance.
 
-## 实验内容
+## Lab Contents
 
-### 第一阶段：基础版算子
+### Stage 1. Baseline Operators
 
-1. **RMSNorm 基础版**：实现均方根归一化，掌握 I/O 规格、任务划分、Kernel 编写、PyTorch 注册和 Golden 验证。
-2. **RoPE 基础版**：实现旋转位置编码，理解 `rotate_half`、Tiling、模型替换及设备侧计时。
-3. **SwiGLU 基础版**：以 FP32 标量方式实现 SwiGLU，打通 Ascend C Kernel 到 PyTorch 的调用链路。
-4. **GEMM 基础版**：使用直观三层循环实现矩阵乘法，验证矩阵索引、任务划分和注册接口。
-5. **GQA Attention 基础版**：实现分组查询注意力，理解 Q/K/V 布局、因果掩码和数值稳定 Softmax。
+1. **Baseline RMSNorm**. Implement root mean square normalization and learn the I/O specification, work partitioning, kernel implementation, PyTorch registration, and validation against a reference.
+2. **Baseline RoPE**. Implement rotary positional embeddings and study `rotate_half`, tiling, model component replacement, and device-side timing.
+3. **Baseline SwiGLU**. Implement scalar FP32 SwiGLU and call the Ascend C kernel from PyTorch.
+4. **Baseline GEMM**. Implement matrix multiplication with three nested loops and verify matrix indexing, work partitioning, and the registration interface.
+5. **Baseline GQA**. Implement grouped-query attention and study the Q/K/V layouts, causal masking, and numerically stable softmax.
 
-### 第二阶段：优化版算子
+### Stage 2. Optimized Operators
 
-6. **RMSNorm 优化版**：通过分块搬运、片上缓存和向量计算降低全局内存访问开销。
-7. **RoPE 优化版**：使用 Profiling 定位瓶颈，并实践动态 Tiling、UB 分块和向量化计算。
-8. **SwiGLU 优化版**：将输入按 tile 搬入 UB，使用向量接口完成激活和逐元素计算。
-9. **GEMM 优化版**：设计 M/N/K 分块，调整矩阵布局，并完成向量乘法与归约。
-10. **GQA Attention 优化版**：使用 `TPipe`、`TQue` 和 `TBuf` 管理 UB，优化 QK 点积、Softmax 与 V 累积。
+6. **Optimized RMSNorm**. Reduce global memory access overhead through tiled data transfers, on-chip buffering, and vector operations.
+7. **Optimized RoPE**. Profile the operator to locate bottlenecks, then apply dynamic tiling, UB tiling, and vectorization.
+8. **Optimized SwiGLU**. Transfer input tiles into UB and use vector APIs for activation and elementwise operations.
+9. **Optimized GEMM**. Tile the M, N, and K dimensions, adjust matrix layouts, and implement vector multiplication and reduction.
+10. **Optimized GQA**. Use `TPipe`, `TQue`, and `TBuf` to manage UB and optimize QK dot products, softmax, and accumulation over V.
 
-### 第三阶段：模型统一接入
+### Stage 3. Model Integration
 
-11. **五个基础版算子统一接入**：加载五类动态库，替换 Qwen2.5 对应模块，并与原生模型输出进行 Golden 对比。
-12. **五个优化版算子统一接入**：统一接入优化版算子，对比正确性、替换数量和端到端性能。
+11. **Integrate all five baseline operators**. Load the five shared libraries, replace the corresponding Qwen2.5 modules, and compare the results against the original model output.
+12. **Integrate all five optimized operators**. Evaluate correctness, the number of replacements, and end-to-end performance.
 
-## 前置知识
+## Prerequisites
 
-建议开始实验前具备以下基础：
+You should be familiar with:
 
-- C/C++ 编程、指针、内存布局和动态库基础。
-- Python、PyTorch 张量操作及自定义算子调用经验。
-- Linux 命令行、Shell、CMake 和基本编译调试能力。
-- Transformer 基本结构，以及归一化、位置编码、激活函数、矩阵乘法和 Attention 的计算过程。
-- Ascend C 基础概念：Host/Device、AI Core、GM、UB、Tiling、核函数启动和多核任务划分。
-- 基础性能分析知识：预热、重复计时、吞吐与延迟，以及正确性和性能的分离验证。
+- C and C++ programming, pointers, memory layout, and shared libraries.
+- Python, PyTorch tensor operations, and custom operator calls.
+- The Linux command line, shell scripting, CMake, and basic build debugging.
+- Transformer architecture and the computations behind normalization, positional encoding, activation functions, matrix multiplication, and attention.
+- Ascend C concepts including host and device execution, AI Core, GM, UB, tiling, kernel launches, and multicore work partitioning.
+- Performance measurement fundamentals including warm-up, repeated timing, throughput, latency, and independent correctness and performance checks.
 
-## 环境要求
+## Environment Requirements
 
-实验手册使用的主要环境如下：
+The manuals use the following environment:
 
-| 项目     | 建议配置                                                    |
+| Component | Recommended configuration |
 | -------- | ----------------------------------------------------------- |
-| 硬件     | Ascend 910B4 NPU                                            |
-| 工具链   | CANN 8.5.x，手册接口说明以 8.5.0 为主                       |
-| 编程环境 | Ascend C、C/C++、Python                                     |
-| 框架     | PyTorch 及对应的 NPU 适配环境                               |
-| 构建工具 | CMake、GCC/G++、CANN 编译工具链                             |
-| 模型     | Qwen2.5-0.5B，用于模型级替换与验证                          |
+| Hardware | Ascend 910B4 NPU |
+| Toolchain | CANN 8.5.x. The API descriptions primarily use 8.5.0. |
+| Programming environment | Ascend C, C/C++, and Python |
+| Framework | PyTorch and the corresponding NPU integration |
+| Build tools | CMake, GCC/G++, and the CANN compiler toolchain |
+| Model | Qwen2.5-0.5B for model component replacement and validation |
 
-不同服务器上的 CANN 安装目录可能不同，请先确认实际路径：
+Confirm the CANN installation path on your server:
 
 ```bash
-export ASCEND_HOME_PATH=/实际的/Ascend/cann目录
+export ASCEND_HOME_PATH=/path/to/Ascend/cann
 source ./scripts/setup_cannlab_env.sh
 ```
 
-`torch` 与 `torch_npu` 必须至少保持相同的主、次版本，并与所用 CANN 版本遵循官方兼容矩阵。四个直接包含 `NPUStream.h` 的 GEMM/SwiGLU 扩展优先使用 `torch_npu` 随包 ACL 头文件，并在 PyTorch 当前 NPU 流上启动 kernel；不要通过新建私有 ACL stream 绕过头文件冲突，否则上游 `.contiguous()` 等异步操作可能与 kernel 形成跨流竞态。
+Use matching major and minor versions of `torch` and `torch_npu` and follow the official compatibility matrix for your CANN version. For the four GEMM and SwiGLU extensions that directly include `NPUStream.h`, use the ACL headers bundled with `torch_npu` and launch kernels on the current PyTorch NPU stream. Creating a private ACL stream to work around header conflicts can introduce cross-stream races between the kernel and upstream asynchronous operations such as `.contiguous()`.
 
-进入具体实验工程后，通常按以下流程检查和构建：
+After entering the directory for a lab project, check the environment and build it as follows:
 
 ```bash
 cd "$QWEN_OPS_CODE_ROOT/09_gemm_optimized/src/GemmOptimizedExperiment"
@@ -71,77 +71,77 @@ bash scripts/build.sh
 export LD_LIBRARY_PATH="$PWD/out/lib:${LD_LIBRARY_PATH}"
 ```
 
-构建完成后，可先运行单算子正确性测试：
+After building, run the single-operator correctness test:
 
 ```bash
 python3 tests/test_torch_op.py
 ```
 
-具体参数、脚本名称和模型路径以对应实验手册为准。
+See the corresponding lab manual for the exact parameters, script names, and model paths.
 
-## 已验证的在线体验环境
+## Verified Online Lab Environment
 
-本教程已在以下在线环境完成运行验证：
+The tutorial was verified in the following online environment:
 
-| 体验环境 | 镜像模板 / 版本 | Python 内核 | 说明 |
+| Lab environment | Image template / Version | Python kernel | Notes |
 | --- | --- | --- | --- |
-| CANNLab 云开发环境 | `cann_8.5.2-py3.11-A2-arm` | Python 3.11.4 | `1*NPU 910B3`；PyTorch 2.7.1、torch_npu 2.7.1.post4。参考 [CANNLab 环境体验指南](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md)创建环境并运行 Notebook |
+| CANNLab cloud development environment | `cann_8.5.2-py3.11-A2-arm` | Python 3.11.4 | `1*NPU 910B3`, PyTorch 2.7.1, and torch_npu 2.7.1.post4. Follow the [CANNLab Environment Guide](https://gitcode.com/cann/cann-learning-hub/blob/master/docs/CANNLab_env_experience_guide.md) to create the environment and run the notebooks. |
 
-课程当前各章节表格提供仓库内 Notebook 链接；gitcode 在线体验链接将在课程上线时由 committer 统一配置。
+The tables below link to the notebooks in this repository. The maintainers will configure the GitCode online lab links when the course is released.
 
-## 推荐学习顺序
+## Recommended Lab Sequence
 
-1. 按实验 1–5 完成五类基础版算子，优先确保数学语义、接口和测试链路正确。
-2. 按实验 6–10 对照相应基础版，先 Profiling，再实施优化，并保持测试口径一致。
-3. 完成实验 11–12，学习动态库加载、模型模块替换、张量边界适配和端到端验证。
+1. Complete Labs 1–5 to implement the baseline operators. Verify the mathematical semantics, interfaces, and test workflow.
+2. In Labs 6–10, use each baseline as a reference. Profile before optimizing and use the same test protocol for both versions.
+3. Complete Labs 11–12 to practice loading shared libraries, replacing model modules, adapting tensors at interfaces, and conducting end-to-end validation.
 
-建议基础版和对应优化版成对学习，例如实验 1 与实验 6、实验 2 与实验 7。
+Study each baseline alongside its optimized counterpart, such as Labs 1 and 6 or Labs 2 and 7.
 
-## 实验手册
+## Lab Manuals
 
-| 实验内容 | Notebook |
+| Lab | Notebook |
 | :--- | :--- |
-| 实验一：RMSNorm 基础版 | [查看手册](./01_rmsnorm_baseline/01.01_rmsnorm_baseline.ipynb) |
-| 实验二：RoPE 基础版 | [查看手册](./02_rope_baseline/02.01_rope_baseline.ipynb) |
-| 实验三：SwiGLU 基础版 | [查看手册](./03_swiglu_baseline/03.01_swiglu_baseline.ipynb) |
-| 实验四：GEMM 基础版 | [查看手册](./04_gemm_baseline/04.01_gemm_baseline.ipynb) |
-| 实验五：GQA Attention 基础版 | [查看手册](./05_gqa_attention_baseline/05.01_gqa_attention_baseline.ipynb) |
-| 实验六：RMSNorm 优化版 | [查看手册](./06_rmsnorm_optimized/06.01_rmsnorm_optimized.ipynb) |
-| 实验七：RoPE 优化版 | [查看手册](./07_rope_optimized/07.01_rope_optimized.ipynb) |
-| 实验八：SwiGLU 优化版 | [查看手册](./08_swiglu_optimized/08.01_swiglu_optimized.ipynb) |
-| 实验九：GEMM 优化版 | [查看手册](./09_gemm_optimized/09.01_gemm_optimized.ipynb) |
-| 实验十：GQA Attention 优化版 | [查看手册](./10_gqa_attention_optimized/10.01_gqa_attention_optimized.ipynb) |
-| 实验十一：五个基础版算子统一接入 | [查看手册](./11_baseline_ops_integration/11.01_five_baseline_ops_integration.ipynb) |
-| 实验十二：五个优化版算子统一接入 | [查看手册](./12_optimized_ops_integration/12.01_five_optimized_ops_integration.ipynb) |
+| Lab 1. Baseline RMSNorm | [Open the lab](./01_rmsnorm_baseline/01.01_rmsnorm_baseline.ipynb) |
+| Lab 2. Baseline RoPE | [Open the lab](./02_rope_baseline/02.01_rope_baseline.ipynb) |
+| Lab 3. Baseline SwiGLU | [Open the lab](./03_swiglu_baseline/03.01_swiglu_baseline.ipynb) |
+| Lab 4. Baseline GEMM | [Open the lab](./04_gemm_baseline/04.01_gemm_baseline.ipynb) |
+| Lab 5. Baseline GQA | [Open the lab](./05_gqa_attention_baseline/05.01_gqa_attention_baseline.ipynb) |
+| Lab 6. Optimized RMSNorm | [Open the lab](./06_rmsnorm_optimized/06.01_rmsnorm_optimized.ipynb) |
+| Lab 7. Optimized RoPE | [Open the lab](./07_rope_optimized/07.01_rope_optimized.ipynb) |
+| Lab 8. Optimized SwiGLU | [Open the lab](./08_swiglu_optimized/08.01_swiglu_optimized.ipynb) |
+| Lab 9. Optimized GEMM | [Open the lab](./09_gemm_optimized/09.01_gemm_optimized.ipynb) |
+| Lab 10. Optimized GQA | [Open the lab](./10_gqa_attention_optimized/10.01_gqa_attention_optimized.ipynb) |
+| Lab 11. Integration of the Five Baseline Operators | [Open the lab](./11_baseline_ops_integration/11.01_five_baseline_ops_integration.ipynb) |
+| Lab 12. Integration of the Five Optimized Operators | [Open the lab](./12_optimized_ops_integration/12.01_five_optimized_ops_integration.ipynb) |
 
-## 模型安装
-- 源码树不预置 `Models/`。执行第 11、12 章的下载单元时，会共用课程根目录下运行时创建的 `Models/Qwen2.5-0.5B`；也可使用 `modelscope download --model Qwen/Qwen2.5-0.5B --local_dir ./Models/Qwen2.5-0.5B` 下载，或通过 `QWEN_OPS_MODEL_PATH` 使用已有模型。
+## Model Installation
+- The download cells in Labs 11 and 12 share `Models/Qwen2.5-0.5B`, which they create under the course root at runtime. You can also download the model with `modelscope download --model Qwen/Qwen2.5-0.5B --local_dir ./Models/Qwen2.5-0.5B`, or set `QWEN_OPS_MODEL_PATH` to an existing model.
 ![alt text](./images/image.png)
-- 下载后以cann-learning-hub/contrib/tutorials/qwen_ops/Models/Qwen2.5-0.5B的目录结构放置该模型。
+- Place the downloaded model in `cann-learning-hub/contrib/tutorials/qwen_ops/Models/Qwen2.5-0.5B`.
 ![alt text](./images/image-1.png)
 
-## 验证与注意事项
+## Validation Guidelines
 
-- 正确性测试应与 PyTorch、NumPy 或独立 C++ 参考实现进行 Golden 对比。
-- 性能测试应包含预热和多次重复，并优先使用 ACL Event 统计设备侧 Kernel 时间。
-- 比较基础版与优化版时，应保持输入形状、数据类型、核数、预热次数和重复次数一致。
-- 基础版与优化版可能注册相同或相近的 `torch.library` 命名空间，建议在独立 Python 进程中运行，避免重复注册或加载旧动态库。
-- 修改代码后应重新构建，并确认 `LD_LIBRARY_PATH` 指向当前实验的 `out/lib`。
-- 模型级验证应记录最大误差、平均误差、`allclose` 结果以及实际替换的模块数量。
-- 先通过单算子测试，再进行模型接入；出现误差时，可按 GEMM、RMSNorm、SwiGLU、RoPE、GQA Attention 的顺序逐类排查。
+- Validate correctness against a PyTorch, NumPy, or independent C++ reference implementation.
+- Warm up before benchmarking, repeat the measurements, and prefer ACL events for device-side kernel timing.
+- Use the same input shapes, data types, core counts, warm-up counts, and repetition counts when comparing baseline and optimized operators.
+- Baseline and optimized implementations may register identical or similar `torch.library` namespaces. Run them in separate Python processes to avoid duplicate registration or loading a stale shared library.
+- Rebuild after making code changes and confirm that `LD_LIBRARY_PATH` points to the current lab's `out/lib`.
+- For model-level validation, record the maximum and mean error, the `allclose` result, and the actual number of replaced modules.
+- Pass the single-operator tests before integrating operators into the model. When errors occur, investigate operators in the following order: GEMM, RMSNorm, SwiGLU, RoPE, and GQA.
 
-## 文件对应关系
+## Directory Map
 
-- `01`–`05`：五类基础版算子实验。
-- `06`–`10`：五类对应优化版算子实验。
-- `11`：五个基础版算子统一接入。
-- `12`：五个优化版算子统一接入。
+- `01`–`05`: Baseline labs for the five operators.
+- `06`–`10`: Optimization labs for the five operators.
+- `11`: Integration of the five baseline operators.
+- `12`: Integration of the five optimized operators.
 
-详细实现步骤、代码片段、测试参数和验收标准请查阅各章节中的 `.ipynb`。每章配套工程位于同章 `src/`，课程级环境、构建和验证入口集中在 `scripts/`。
+Each lab notebook (`.ipynb`) contains implementation steps, code snippets, test parameters, and acceptance criteria. The supporting project is in the lab's `src/` directory. Course-wide setup, build, and validation scripts are in `scripts/`.
 
-## 五算子统一接入
+## Integrating All Five Operators
 
-第 11、12 章在原生 Qwen 前向后加载五类算子的动态库，并替换 Linear、RMSNorm、SwiGLU、RoPE 和 GQA Attention 的相应计算。模型级结果应记录最大误差、平均误差、`allclose` 结论与实际替换的模块数量；该路径同时包含模型前向和 NPU/CPU bridge copy，不应直接视为纯 kernel 性能。
+Labs 11 and 12 run the original Qwen forward pass, then load the five shared libraries and replace the corresponding Linear, RMSNorm, SwiGLU, RoPE, and GQA computations. Record the maximum and mean error, the `allclose` result, and the number of modules replaced. This end-to-end measurement includes the model forward pass and copies between the NPU and CPU.
 
 ```bash
 source ./scripts/setup_cannlab_env.sh

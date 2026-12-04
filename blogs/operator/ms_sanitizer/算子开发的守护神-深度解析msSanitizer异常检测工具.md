@@ -1,143 +1,143 @@
-# 算子开发的守护神：深度解析msSanitizer异常检测工具
+# Diagnosing Operator Errors with msSanitizer
 
-大家好，欢迎来到Ascend C算子开发工具深度探索系列。在算子开发过程中，你是否遇到过这样的问题：代码看起来逻辑正确，但一运行就出现神秘的精度错误、内存访问异常、或者莫名其妙的同步失败？
+Welcome to the Ascend C operator development tool depth exploration series. Yes. operator Have you ever encountered a problem in the development process: the code seems to be logical, but there are mysterious errors in precision, memory access anomalies, or an inexplicable failure of synchronisation?
 
-在昇腾AI芯片的开发生态中，msSanitizer（MindStudio Sanitizer）就是我们的"异常检测守护神"。它是一款专门为单算子开发场景设计的工具，能够在早期阶段发现并修复各类异常问题，确保算子的质量和稳定性。
+Yes. Ascend In the development ecology of the AI chip, the MindSudio Sanitizer is our guardian of abnormal detection. It is a tool designed specifically for the development of a single operator site, capable of detecting and repairing a variety of anomalies at an early stage and ensuring the quality and stability of operator.
 
-本文将从msSanitizer的核心功能出发，通过一个实际的Add算子案例，深入讲解如何使用这个工具来检测和定位各类异常问题。无论你是刚接触Ascend C的新手，还是希望提升开发效率的资深开发者，相信这篇文章都能给你带来新的启发。
+From the core function of msanitizer, this paper will provide an insight into how to use this tool to detect and locate anomalies through a practical Add operator case. Whether you're a newcomer to Ascend C or a senior developer who wants to improve the efficiency of development, I'm sure this article will give you new inspiration.
 
-## 一、为什么需要msSanitizer？
+## I. Why do you need memsanizer?
 
-在Ascend C算子开发中，我们面临着几类常见的异常问题：
+In the Ascend C operator development, we face a few common anomalies:
 
-| 异常类型 | 问题表现 | 定位难度 |
+| Unusual type | Problem expression | The difficulty of locating. |
 |---------|---------|---------|
-| 内存类问题 | 非法读写、内存泄漏、非对齐访问 | ⭐⭐⭐⭐⭐ |
-| 数据竞争问题 | 流水间/核间竞争导致精度异常 | ⭐⭐⭐⭐ |
-| 未初始化问题 | 脏数据读取导致结果错误 | ⭐⭐⭐ |
-| 同步问题 | 同步指令未配对导致后续算子失败 | ⭐⭐⭐⭐ |
+| Memory problem | Illegal reading and writing, memory leaks, asymmetrical access | ⭐⭐⭐⭐⭐ |
+| Data competition issues | pipeline Interkernel/Internucletic Competition leads to an anomaly in accuracy | ⭐⭐⭐⭐ |
+| No initialization problem | Dirt data reading leads to error of result | ⭐⭐⭐ |
+| Synchronization problem | Sync command unmatched resulting in follow-up operator failed | ⭐⭐⭐⭐ |
 
-这些问题往往具有隐蔽性——代码编译通过，甚至在某些情况下运行正常，但在特定条件下就会出现问题。msSanitizer的出现，就是为了帮助我们在早期发现这些问题。
+These problems are often hidden — code translations are passed and even in some cases are functioning properly, but problems arise under certain conditions. The appearance of msSanitizer is intended to help us discover these problems at an early stage.
 
-### msSanitizer的四大核心能力
+### Four core competencies for msSanitizer
 
-msSanitizer提供四类核心异常检测功能：
+There are four types of core abnormality detection functions offered by msSanitizer:
 
-1. **内存检测** - 定位非法读写、多核踩踏、非对齐访问、内存泄漏、非法释放等问题
-2. **竞争检测** - 发现流水间竞争、流水内竞争、核间竞争等数据竞争问题
-3. **未初始化检测** - 检测内存未初始化导致的脏数据读取
-4. **同步检测** - 定位前序算子中未配对的同步指令问题
+1. **Memory detection** - location of illegal reading and writing, nucleotide pedals, asymmetrical access, memory leaks, illegal release, etc.
+2. **Competition testing** - Data competition issues identified such as pipeline competition, pipeline competition, internuclear competition etc.
+3. **No initialization test** - detection of dirty data reading from memory not initialized
+4. **Synchronization detection** - Position pre-sequencing unmatched synchronised command problem in operator
 
-### 使用前提
+### Use Preconditions
 
-在使用msSanitizer之前，建议先通过`msOpST`工具在真实硬件环境中完成算子功能测试，确保基本功能正确后，再使用msSanitizer进行深度异常检测。
+Before using msanitizer, recommend adoption.`msOpST`The tool completes the operator function test in a real hardware environment to ensure that the basic function is correct before using msSanitizer for a depth anomaly test.
 
-## 二、msSanitizer使用指南
+## II. GUIDELINES FOR THE USE OF MSSANITizer
 
-### 2.1 基本使用流程
+### 2.1 Basic Usage Process
 
-1. **环境准备**：参考算子开发工具文档中的"环境准备"章节
-2. **编译算子**：使用标准的Ascend C编译流程
-3. **生成测试数据**：运行gen_data.py生成输入数据
-4. **使用msSanitizer运行**：根据需要选择不同的检测模式
-5. **分析报错信息**：根据msSanitizer的输出来定位问题
+1. **Environmental Preparedness**: Reference to the "Environmental Preparedness" section in the operator Development Tool Document
+2. **Compile operator**: Standard Assend C compilation process
+3. **Generate test data**: rungen_data.py generate input data
+4. **Run using msanitizer**: select different detection models as required
+5. **Analysis of false information**: positioning problems based on msanitizer output
 
-### 2.2 常用命令汇总
+### 2.2 Common Command Summary
 
 ```bash
-# 基本检测（非法读写 / 非对齐访问）
+# Basic testing (illegal reading and writing / unsynchronous access)
 mssanitizer ./demo
 
-# 开启内存泄漏检查
+# Open memory leaks.
 mssanitizer ./demo --leak-check=yes
 
-# 开启分配内存未使用检查
+# Enable assigned memory unused check
 mssanitizer ./demo --check-unused-memory=yes
 
-# 竞争检测
+# Competition testing
 mssanitizer ./demo --tool=racecheck
 
-# 未初始化检测
+# No initialization test
 mssanitizer ./demo --tool=initcheck
 ```
 
-### 2.3 如何读懂msSanitizer报错信息
+### 2.3 How to read the msSanitizer false information
 
-msSanitizer的报错信息格式是统一的，学会解读这格式就能快速定位问题：
+The format for reporting errors in msSanitizer is uniform, and learning to read the format allows for quick positioning:
 
 ```
-====== ERROR: <错误类型> of size <大小>
-======    at <地址> on <内存类型> in <算子名>
-======    in block <块信息> on device <设备号>
+== sync, corrected by elderman ==
+== sync, corrected by elderman == operator Name
+== sync, corrected by elderman ==
 ```
 
-**关键信息解读：**
-- **错误类型**：illegal write/misaligned access/LeakCheck等，告诉你是什么问题
-- **大小**：异常访问的字节数
-- **地址**：异常发生的具体内存地址
-- **内存类型**：UB（Unified Buffer统一缓冲区）/ GM（Global Memory全局内存）
-- **算子名**：哪个算子出的问题
-- **块信息**：在哪个AI Core/AIV块
-- **设备号**：在哪个设备上
+**Key message interpretation:**
+- **Error type: illigal write/misaligned access/LeakCheck etc., telling you what the problem is.
+- **Size **: number of bytes abnormally accessed
+- **Address**: Specific memory address of an anomaly
+- **Memory type: UB (Unified Buffer Unified buffer zone)/ GM (Global Memory Global Memory)
+- **operatorname**: Which operator problem
+- **Block information**: Which AI Core/AIV block
+- **Equipment number: ** On which equipment
 
-### 2.4 支持的产品
+### 2.4 Supported Products
 
-- Atlas A3 训练系列产品/Atlas A3 推理系列产品
-- Atlas A2 训练系列产品/Atlas A2 推理系列产品
+- Atlas A3 training series/Atlas A3inference series
+- Atlas A2 Training Series/Atlas A2 inference Series
 
-### 2.5 使用限制
+### 2.5 Usage Limit
 
-msSanitizer存在两类不支持的检测场景：
-- ❌ 不支持对多线程算子进行检测
-- ❌ 不支持对使用了掩码的向量类计算指令进行检测
+There are two types of unsupported detection scenes in msSanitizer:
+- Not supported for multiline operator Test.
+- Not supporting the detection of vector-class computation instructions that use masks
 
-## 三、最佳实践：如何高效使用msSanitizer
+## Best practices: how to use msSanitizer efficiently
 
-### 3.1 检测顺序建议
+### 3.1 Test Order Recommendation
 
-建议按照以下顺序进行检测，这样能帮你系统性地排查问题：
+It is recommended that the tests be conducted in the following order, which will help you to systematically identify the problem:
 
-1. **先测基本功能**：用msOpST确保算子功能正确
-2. **再测内存检测**：发现非法读写、对齐问题等基础问题
-3. **然后测泄漏检测**：确保没有内存泄漏
-4. **最后测竞争和初始化**：发现更隐蔽的并行问题
+1. **Pre-check basic function**: use msOpST to ensure that operator is correct
+2. **Recheck memory test**: Fundamental problems of illegal reading and writing, alignment, etc.
+3. **Leak detection**: ensure no memory leaks
+4. **Final competition and initialization**: discovery of more hidden parallel problems
 
-### 3.2 常见问题排查清单
+### 3.2 Checklist for Common Problems
 
-| 问题现象 | 可能原因 | 建议检测工具 |
+| Problem phenomenon | Possible causes | Suggested Test Tool |
 |---------|---------|-------------|
-| 运行崩溃 | 非法读写、非对齐访问 | 基础mssanitizer |
-| 结果错误 | 数据竞争、未初始化 | --tool=racecheck/initcheck |
-| 内存持续增长 | 内存泄漏 | --leak-check=yes |
-| 时好时坏 | 数据竞争 | --tool=racecheck |
+| Run crash | Illegal reading and writing, as opposed to alignment | Basicssanitizer |
+| Wrong result. | Data competition, non-initialization | --tool=racecheck/initcheck |
+| Continued growth of memory | Memory leaks | --leak-check=yes |
+| Good times, bad times. | Data competition | --tool=racecheck |
 
-## 四、msSanitizer内存检测深度解析
+## iv. msSanitizer's memory detection depth resolution
 
-现在我们通过一个实际的Add算子案例，来看看msSanitizer如何帮助我们检测各类内存异常。
+Now, through a practical Add operator case, let's see how msSanitizer helps us detect all kinds of RAM anomalies.
 
-### 4.1 案例背景：Add算子实现
+### 4.1 Case Background: Add operator Achieved
 
-我们要实现的是一个固定shape为72×4096的Add算子，计算公式很简单：
+What we're about to achieve is a fixed shape. 72×4096 Adds operator, the formula is simple:
 
 ```python
 z = x + y
 ```
 
-其中：
-- x：输入，形状为[72, 4096]，数据类型为float
-- y：输入，形状为[72, 4096]，数据类型为float
-- z：输出，形状为[72, 4096]，数据类型为float
+Of which:
+- x: Input, shape [72, 4096] and data type float
+- y: Enter, shape [72, 4096] and data type float
+- z: Output, shape [72, 4096] and data type float
 
-Add算子的经典三段式实现流程：
-1. **CopyIn**：将Global Memory上的xGm和yGm搬运到Local Memory
-2. **Compute**：对xLocal和yLocal执行加法操作
-3. **CopyOut**：将结果从zLocal搬运至Global Memory
+A classic three-part implementation process for Add operator:
+1. **CopyIn**: Removal of xGm and yGm on Global Memory to Local Memory
+2. **Compute**: add-on to xLocal and yLocal
+3. **CopyOut**: Removal of results from zLocal to Global Memory
 
-### 4.2 异常场景一：非法读写
+### 4.2 Anomalous Scenario I: Illegal reading and writing
 
-**问题描述**：访问了未分配的内存区域
+**Problem description**: Visits to undistributed memory areas
 
-**复现方法**：在DataCopy中使用错误的搬运大小
+**Recover method**: Use wrong port size in DataCopy
 
 ```cpp
 // 1. correct datacopy
@@ -147,26 +147,26 @@ AscendC::DataCopy(xLocal, xGm[i * TILE_LENGTH], TILE_LENGTH);
 // AscendC::DataCopy(xLocal, xGm[i * TILE_LENGTH], TILE_LENGTH * 2);
 ```
 
-**问题分析**：LocalTensor xLocal分配的大小为TILE_LENGTH，但搬运时错误地填为TILE_LENGTH * 2，大于xLocal分配的大小，因此触发非法读写。
+**** Problem analysis: Local Tensor x Local assigned the size of Tile_Length, but was misfilled with Tile_Length* 2, greater than the size of the xLocal assigned, thus triggering illegal reading and writing.
 
-**msSanitizer报错**：
+**:
 ```
 ====== ERROR: illegal write of size 16384
 ======    at 0x0 on UB in add_custom
 ======    in block aiv(0-7) on device 0
 ```
 
-按照我们前面讲的解读方式：
-- `illegal write of size 16384`：检测到16384字节的非法写入
-- `at 0x0 on UB`：异常发生在Unified Buffer的0x0地址
-- `in add_custom`：在add_custom算子中
-- `in block aiv(0-7)`：在AIV块0-7中
+In the way we read it:
+- `illegal write of size 16384`: Illegal writing of 16384 bytes detected
+- `at 0x0 on UB`: abnormally occurred at 0x0 address in Unified Buffer
+- `in add_custom`: in add_custom operator
+- `in block aiv(0-7)`: in AIV 0-7
 
-### 4.3 异常场景二：非对齐访问
+### 4.3 Anomalous scenario II: non-synchronous access
 
-**问题描述**：内存访问未满足字节对齐要求
+**Problem description**: Memory access does not meet byte alignment requirements
 
-**复现方法**：使用未对齐的UB侧地址
+**Recover method**: use unaligned UB side address
 
 ```cpp
 // 1. correct datacopy
@@ -176,34 +176,34 @@ AscendC::DataCopy(xLocal, xGm[i * TILE_LENGTH], TILE_LENGTH);
 // AscendC::DataCopy(xLocal[5], xGm[i * TILE_LENGTH], TILE_LENGTH);
 ```
 
-**问题分析**：DataCopy GM->UB的搬运中，UB侧地址需要满足32B对齐要求，但xLocal[5]的地址是5 * sizeof(float) = 20字节，不满足32B对齐，因此触发非对齐访问异常。
+**Question analysis**: DataCoppy GM->UB handling, while the UB side address requires 32B alignment requirements, xLocal [5] is 5* sizeof(float) = 20 byte, does not match 32B, triggering an anomaly of alignment.
 
-**msSanitizer报错**：
+**:
 ```
 ====== ERROR: misaligned access of size 32
 ======    at 0x14 on UB in add_custom
 ======    in block aiv(0-7) on device 0
 ```
 
-**硬件背景知识**：
-在昇腾AI芯片中，Unified Buffer的访问通常需要满足32字节对齐。非对齐访问会导致性能下降，甚至硬件异常。msSanitizer能够精准检测这类问题。
+**Hardware background**:
+In the Ascend AI chip, access by Unified Buffer usually requires the 32 byte alignment. Inconsistent access can lead to reduced performance, even hardware anomalies. These problems can be accurately detected by msSanitizer.
 
-### 4.4 异常场景三：内存泄漏
+### 4.4 Anomalous Scenario III: Memory Leaks
 
-**问题描述**：申请内存使用后未释放，导致程序运行过程中内存占用持续增加
+**Problem description**: Unreleased after application for memory use, resulting in a continuous increase in memory occupancy during program operations
 
-**复现方法**：注释掉内存释放代码
+**Recover method**: Commentation of memory release code
 
 ```cpp
 // 1. correct free for memory. If deleted, it will trigger memory leak check.  
 aclrtFree(tilingDevice);
 ```
 
-**问题分析**：注释掉aclrtFree后，tilingDevice在使用后未释放，因此触发内存泄漏检测。
+**Problem analysis**: After aclrtfree has been noted, tillingDevice has not been released after use, thus triggering RAM leakage detection.
 
-**注意**：调用mssanitizer时需要传入`--leak-check=yes`来开启分配内存泄露检查。
+**Note **: Call msanitizer to enter`--leak-check=yes`To open the assigned RAM leak check.
 
-**msSanitizer报错**：
+**:
 ```
 ====== ERROR: LeakCheck: detected memory leaks
 
@@ -212,11 +212,11 @@ aclrtFree(tilingDevice);
 ======      allocated in :0 (serialNo:0)
 ```
 
-### 4.5 异常场景四：分配内存未使用
+### 4.5 Anomalous scenario IV: assigned memory not used
 
-**问题描述**：对内存分配后未使用，导致资源浪费
+**Problem description**: Unused after distribution of memory, resulting in waste of resources
 
-**复现方法**：分配超过实际需要的内存
+**Recover method**: Allocation of memory in excess of actual requirements
 
 ```cpp
 // 1. correct malloc for memory
@@ -226,35 +226,35 @@ aclrtMalloc((void **)(&inputDevice[i]), inputsInfo[i].length, ACL_MEM_MALLOC_HUG
 // aclrtMalloc((void **)(&inputDevice[i]), inputsInfo[i].length * 5, ACL_MEM_MALLOC_HUGE_FIRST);
 ```
 
-**问题分析**：inputDevice[i]实际需要分配的大小为inputsInfo[i].length，但分配了inputsInfo[i].length * 5，其中有inputsInfo[i].length * 4未使用，因此触发分配内存未使用检测。
+**Question analysis**: InputDevice[i] actually needs to be assigned inputsInfo[i]. Length, but inputsInfo[i].length*5, of which inputsInfo[i].length*4X was not used, triggering the unused RAM test of the allocation.
 
-**注意**：调用mssanitizer时需要传入`--check-unused-memory=yes`来开启分配内存未使用检查。
+**Note **: Call msanitizer to enter`--check-unused-memory=yes`to open the assigned memory unused check.
 
-**msSanitizer报错**：
+**:
 ```
 ====== WARNING: Unused memory of 4718624 byte(s)
 ======    at 0x12c041200000 on GM
 ======    code in :0 (serialNo:260)
 ```
 
-## 五、竞争检测：发现并行计算中的隐蔽问题
+## V. COMPETITION EXCHANGE: Identified hidden problems in parallel calculations
 
-在多核或流水并行的场景中，数据竞争是一个常见但难以定位的问题。msSanitizer的竞争检测功能能够帮助我们发现这类问题。
+Data competition is a common but difficult to locate problem in a multi-nuclear or pipeline parallel setting. The competition detection function of msSanitizer can help us to identify such problems.
 
-### 5.1 什么是数据竞争？
+### 5.1 What's a data competition?
 
-数据竞争发生在：
-- 多个执行单元（不同流水线、不同核）同时访问同一块内存
-- 至少有一个访问是写操作
-- 没有正确的同步机制来保证访问顺序
+The data competition takes place in:
+- Multiple executables (different pipeline, different cores) visit the same memory at the same time
+- At least one interview is about writing operations.
+- There is no correct synchronisation mechanism to guarantee access sequence
 
-在Add算子的流水并行实现中，我们使用SetFlag和WaitFlag来保证MTE2 GM->UB的搬运和Vector计算Add的时序。
+In the pipeline parallel implementation of Add operator, we use SetFlag and WaitFlag to guarantee the removal of MTE2 GM->UB and the time series of Vector calculating Adds.
 
-### 5.2 异常场景：流水间竞争
+### 5.2 Anomalous scene: pipeline competition
 
-**问题描述**：删除同步指令，导致先计算后搬运数据
+**Problem description**: Delete synchronisation command, leading to calculation and removal of data
 
-**复现方法**：注释掉SetFlag和WaitFlag
+**Recover method**: Comment on SetFlag and WaitFlag
 
 ```cpp
 // dependency of PIPE_MTE2 & PIPE_V caused by xLocal/yLocal in one single loop
@@ -263,11 +263,11 @@ AscendC::SetFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
 AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
 ```
 
-**问题分析**：SetFlag和WaitFlag用来保证MTE2搬运和Vector计算的时序。删除后可能会导致先计算Add再搬运数据，导致读取到旧数据（RAW hazard），因此触发竞争检测。
+**Problem analysis**: Time series used by SetFlag and WaitFlag to secure MTE2 handling and Vector calculations. Deleting may lead to the calculation of Add before moving data, leading to reading of old data (RAW hazard), thus triggering competition testing.
 
-**注意**：调用mssanitizer时需要传入`--tool=racecheck`来开启竞争检测。
+**Note **: Call msanitizer to enter`--tool=racecheck`To start the competition test.
 
-**msSanitizer报错**：
+**:
 ```
 ====== ERROR: Potential RAW hazard detected at UB in add_custom on device 0:
 ======    PIPE_MTE2 Write at RAW()+0x4000 in block 0 (aiv) on device 0 at pc current 0xd08 (serialNo:25)
@@ -276,21 +276,21 @@ AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
 ======    xxxxx
 ```
 
-**如何理解RAW hazard**：
-- RAW = Read After Write（写后读）
-- PIPE_MTE2在地址0x4000处写入
-- PIPE_V在同一地址处读取
-- 但没有正确的同步保证写完成后再读
+**How to understand RAW haszard**:
+- RAW = Read After Writer
+- PIPE_MTE2 written at 0x4,000
+- PIPE_V read at the same address
+- But there is no correct sync to ensure that we read it when it's done.
 
-## 六、未初始化检测：防止脏数据引发的神秘错误
+## VI. Non-initialization of testing: a mysterious error to prevent dirty data
 
-内存申请后未初始化就直接读取，是导致算子精度异常的常见原因之一。这类问题特别隐蔽，因为未初始化内存的值是不确定的——有时候恰好是0，结果看起来正常；有时候是随机值，结果就错误了。
+Direct reading without initialization after the memory application is one of the common reasons for the operator accuracy anomaly. Such problems are particularly hidden because the value of uninitiated memory is uncertain — sometimes it happens to be. 0 And the results look normal; Sometimes random values, the results are wrong.
 
-### 6.1 异常场景：未初始化读取
+### 6.1 Anomalous scene: not initialised read
 
-**问题描述**：内存申请后为未初始化状态，未对内存进行写入，直接读取未初始化的值
+**Problem description**: Memory application is not initialized, memory is not written, and uninitial value is read directly
 
-**复现方法**：注释掉GlobalBuffer的初始化
+**Recover method**: Comment on the initialization of GlobalBuffer
 
 ```cpp
 // correct initialize of zGm. 
@@ -298,42 +298,42 @@ AscendC::WaitFlag<AscendC::HardEvent::MTE2_V>(EVENT_ID0);
 zGm.SetGlobalBuffer((__gm__ float *)z + AscendC::GetBlockIdx() * singleCoreLength, singleCoreLength);
 ```
 
-**问题分析**：对于device侧的zGm在使用前未初始化，因此触发未初始化检测。
+**Problem analysis**: The zGm on the device side was not initialized prior to use, thus triggering the non-introduction test.
 
-**注意**：调用mssanitizer时需要传入`--tool=initcheck`来开启未初始化检测。
+**Note **: Call msanitizer to enter`--tool=initcheck`To open an uninitiated test.
 
-**msSanitizer报错**：
+**:
 ```
 ====== ERROR: uninitialized read of size 1179648
 ======    at 0x12c041600000 on GM
 ```
 
-## 七、总结与回顾
+## VII. SUMMARY AND REVIEW
 
-今天我们深入探讨了msSanitizer异常检测工具，这是Ascend C算子开发中的"守护神"。让我们总结一下核心要点：
+Today, we went into the msanitizer anomaly detection tool, "Guardian" developed by Ascend C operator. Let's take a look at the main points:
 
-### 核心知识点回顾
+### Review of core knowledge points
 
-1. **四大检测能力**：内存检测、竞争检测、未初始化检测、同步检测
-2. **如何读报错**：掌握统一报错格式，快速定位问题位置
-3. **内存检测**：非法读写、非对齐访问、内存泄漏、未使用内存
-4. **竞争检测**：发现流水间、流水内、核间的数据竞争
-5. **未初始化检测**：防止脏数据读取导致的神秘错误
-6. **命令选项**：根据需要选择不同的检测模式
+1. **Four major detection capabilities**: RAM, competitive, non-initial, synchronized testing
+2. **How to read errors**: have access to a uniform reporting error format and quickly position the problem
+3. **Memory detection**: Illegal reading and writing, unsynchronized access, memory leaks, unused memory
+4. **Competition test**: Discovery pipeline Intern, pipeline Intra-nuclear data competition
+5. **Non-initialization of detection**: Mystery error to prevent reading of dirty data
+6. **Command options**: Select different detection modes as required
 
-### msSanitizer的价值
+### The value of msSanitizer
 
-- **早期发现问题**：在开发阶段就发现问题，避免线上故障
-- **精准定位**：提供详细的报错信息，帮助快速定位
-- **全面覆盖**：覆盖内存、竞争、初始化等各类异常
-- **易于使用**：简单的命令行接口，上手快速
+- **Early detection of problems**: problem detected at the development stage to avoid online malfunctions
+- **Precision location**: provision of detailed error reporting information to help fast-track positioning
+- **Comprehensive coverage**: Covering all kinds of anomalies such as memory, competition, initialization, etc.
+- **Easy to use **: Simple command line interface, fast-tracking hands
 
-msSanitizer虽然只是一个工具，但正是这样的工具，让我们的算子开发过程更加稳健和高效。希望这篇深度解析能帮助你更好地使用msSanitizer，写出更高质量的Ascend C算子！
+Although they are just tools, they are tools that make our operator development more robust and efficient. Hopefully, this in-depth analysis will help you to better use the msSanitizer to write a better Ascend C operator!
 
 ---
 
-**参考资料：**
-- CANN社区版 9.0.0-beta.2 开发文档 - 异常检测（msSanitizer）
-- 本文代码案例参考：https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/01_utilities/05_sanitizer/ms_sanitizer
+**References:**
+- CANN community version 9.0.0-beta. 2 development document - msSanitizer
+- This document code case reference:https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/01_utilities/05_sanitizer/ms_sanitizer
 
-（本文基于CANN asc-devkit样例整理，支持Atlas A3/A2训练和推理系列产品）
+(This paper is based on the CANN asc-devkit sample to support Atlas A3/A2 training and the inference series)

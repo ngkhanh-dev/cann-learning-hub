@@ -1,47 +1,47 @@
-# AICPU Tiling下沉编程
+# Implementing Tiling Offload to AICPU
 
-## 基础知识准备
+## Basic knowledge preparedness
 
-本文内容基于Ascend C算子开发衍生而来，对于算子开发还不了解的读者可以通过以下资源进行学习：
+The content of this paper is derived from the Ascend C operator development, and readers who are not yet aware of the operator development can learn through the following resources:
 
-[《Ascend C算子开发文档手册》](https://www.hiascend.com/document/redirect/CannCommunityOpdevAscendC)
+[Ascend C operator Development Document Manual](https://www.hiascend.com/document/redirect/CannCommunityOpdevAscendC)
 
-[《Ascend C算子开发系列课程》](https://gitcode.com/cann/cann-learning-hub/tree/master/tutorials/ascendc_operator_development)
-
-
-
-## 背景介绍
-
-**Host Bound**一直是算子调用的显著性能瓶颈，造成**Host Bound**的核心原因就在于算子在Kernel执行前都需要计算出TilingData，而TilingData的计算通常是在Host侧完成再拷贝到Device侧的。针对这一问题我们推出了**AICPU Tiling下沉编程方式**，使用Device侧的AICPU计算TilingData，节省了Host侧拷贝TilingData到Device侧的步骤，降低算子执行耗时。
-
-## 亮点介绍
-
-- 通过减少Host与Device的交互，**提升算子执行性能**
-- 通过<<<>>>调用AICPU的方式，**降低了编程成本**
+[Ascend C operator Development Series](https://gitcode.com/cann/cann-learning-hub/tree/master/tutorials/ascendc_operator_development)
 
 
-## AICPU Tiling下沉编程使用详解
 
-### 一、开发流程
+## Background
 
-1. **目录结构**
+**Host Bound**has been a significant performance bottler for operator calls, and the central reason for**Host Bound**is that operator needs to calculate TilingData before Kernel can do it, and TilingData's calculations are usually re-copyed to the Device side on the Host side. In response to this problem, we have introduced a**AICPU Tiling down-programming approach**, which uses AICPU on the Device side to calculate TilingData, saving the Host side copy of TilingData to Device side steps and reducing the time-consuming implementation of operator.
 
-   以一个简单的**abs**算子的demo为例：
+## Show me the light.
+
+- ** Upgrade operator performance by reducing the interaction between Host and Device**
+- By calling AICPU,** programming costs have been reduced**
+
+
+## AIPPU Tiling Decryption
+
+### I. DEVELOPMENT PROCESS
+
+1. **Contents structure**
+
+   Take a simple demo **abs** operator for example:
 
    ```
-   📁 aicpu_demo/             # demo目录
-   ├── 📄 main.cpp            # 算子入口，分别调用AICPU和AICORE
-   ├── 📄 abs.aicpu           # 算子AICPU实现
-   ├── 📄 abs.asc             # 算子AICORE实现
-   ├── 📄 kernel_args.h       # 结构体定义
-   ├── 📄 CMakeLists.txt      # cmake文件
+   📁 aicpu_demo/             # demo directory
+   ├── 📄 main.cpp            # operator entrance, call AICPU and AICORE, respectively
+   ├── 📄 abs.aicpu           # operator AICPU Implementation
+   ├── 📄 abs.asc             # operator AICORE Implementation
+   ├── 📄 kernel_args.h       # Structure definition
+   ├── 📄 CMakeLists.txt      # andake Files
    ```
 
-2. **编写AICPU Tiling实现逻辑**
+2. **Prepare AICPU Tiling to achieve logic**
 
-   - 定义AICPU Tiling的KernelArgs入参（对应**kernel_args.h**文件）  
+   - Define the KernelArgs input for AICPU tiling in **kernel_args.h**.
 
-     当前<<<>>>方式调用AICPU函数可以通过传入一个结构体指针的方式进行调用，如下，将算子需要的用于计算Tiling的入参和输出的TilingData地址定义在一个struct中。
+     The current AICPU function is called in a < > mode that can be called by entering a structural pointer, as follows: operator The desired TilingData address to calculate the participation and output of Tiling is defined in a rule.
 
      ```cpp
       
@@ -53,29 +53,29 @@
       struct KernelArgs {
           uint32_t block_num;
           uint32_t data_size;
-          TilingInfo *ti; // 与aicore共享的参数
+          TilingInfo *ti; // Parameters shared with aicore
       };
       
      ```
 
-   - AICPU Tiling的实现
+   - AICPU Tiling Implementation
 
-     将上一步定义的KernelArgs作为入参，实现AICPU Tiling的逻辑，将计算好的结果写入TilingData中。
+     Apply the last-minute definition of Kernel Args as an input to the AICPU Tiling logic and write the calculated results into TilingData.
 
      ```cpp
      // abs.aicpu
      template<typename T>
      __global__ __aicpu__ int32_t TemplateAicpuKernel(T *args)
      {
-         // 计算每个核需要处理的数据量，将结果保存在tiling地址对应的device空间中
+         // Calculate the amount of data to be processed for each nuclear object and save the results in the device space corresponding to the Tiling address
          args->ti->data_size_per_block = args->data_size / args->block_num;
          return 0;
      }
      ```
 
-3. **编写AICORE实现逻辑**
+3. **Preparation of AICORE logic**
 
-   实现一个简单的abs算子示例：只使用一个核计算所有输入的abs结果，通过tiling地址来访问计算好的tiling数据。
+   Achieves a simple example of abbs operator: use only one to calculate all input abs results and access the calculated tiling data through the tling address.
 
      ```cpp
    // abs.asc
@@ -115,9 +115,9 @@
      ```
 
 
-4. **通过两条不同的流分别调用AICPU和AICORE任务**
+4. **Call AICPU and AICORE missions through two separate streams.**
 
-   出于性能的考虑，需要使用不同的两条流来分别执行AICPU和AICORE任务，目的是在网络场景中让AICPU和AICORE的计算能够并行；同时对于单算子内部的实现，需要使用event机制，来保证AICPU的计算结束后再执行AICORE上的任务。
+   For performance reasons, two different streams are required to carry out the AICPU and AICORE missions, respectively, with the aim of enabling AICPU and AICORE calculations to be performed in parallel in the web setting; At the same time, for the internal realization of the single operator, an event mechanism is required to ensure that the AICORE task is carried out after the calculation of AICPU has been completed.
 
    ```cpp
    // main.cpp
@@ -174,7 +174,7 @@
    }
    ```
 
-   - AICPU Tiling入口
+   - AICPU Tiling entrance
 
    ```cpp
    // abs.asc
@@ -189,7 +189,7 @@
    }
    ```
 
-   - AICORE入口
+   - AICORE entrance
 
    ```cpp
    // abs.asc
@@ -206,9 +206,9 @@
    }
    ```
 
-5. **CMake编译**
+5. **CMake compiled**
 
-   在`CMakeLists.txt`文件中分别使用不同的编译配置编译AICORE和AICPU，最终将结果打包成一个静态库。
+   Yes.`CMakeLists.txt`The document uses different compilation configurations to compile AICORE and AICPU, respectively, and eventually wraps the results into a static library.
 
    ```cpp
    // CMakeLists.txt
@@ -258,16 +258,16 @@
    )
    ```
 
-##### 二. 代码调测
+##### II. Code measurements
 
-- Host侧
-  可使用通用C++语言的维测手段，包括打印，GDB等。
+- Host Side
+  A universal C++ language is available for measurements, including printing, GDB, etc.
 
-- Device侧
+- Davice side
 
-  - AICORE 可直接使用`AscendC::printf`或`AscendC::DumpTensor`，打印变量调试。
+  - AICORE is directly usable`AscendC::printf`or`AscendC::DumpTensor`, print variable debug.
 
-  - AICPU 也可使用`AscendC::printf`打印变量调试。
+  - AICPU may also be used`AscendC::printf`Prints the debugging of variables.
 
     ```cpp
     template<typename T>
@@ -280,9 +280,9 @@
     ```
 
 
-##### 三. 性能调优
+##### III. Performance improvement
 
-- 该方案中由于把Tiling计算移动到了AICPU上，因此TilingKey无法在Host上获取，只能将原本的TilingKey分发逻辑移动到AICORE Kernel中进行判断；在实际开发dequant_swiglu_quant算子时，初步性能测试时发现这一改动导致了额外的icache miss，算子整体性能下降5%。
+- As the Tiling calculations were moved to AICPU, TilingKey could not be obtained on Host and could only be judged by moving the original TilingKey distribution logic to AICORE Kernel; In the actual development of dequant_swiglu_quant operator, the initial performance test found that this change had led to an additional icche miss, operator overall performance decline 5%.
 
 ```cpp
 __global__ __aicore__ __attribute__((aiv)) void dequant_swiglu_quant(GM_ADDR x, GM_ADDR weight_scale, GM_ADDR activation_scale, GM_ADDR bias, GM_ADDR quant_scale, GM_ADDR quant_offset, GM_ADDR y, GM_ADDR scale, GM_ADDR tiling_data) {
@@ -292,7 +292,7 @@ __global__ __aicore__ __attribute__((aiv)) void dequant_swiglu_quant(GM_ADDR x, 
         return;
       }
     
-      // 原本是在Host上进行判断
+      // It's the Host that's supposed to judge.
       if (tiling->tiling_key == 0) {
         swiglu_quant_impl<float16_t, 2>(x, weight_scale, activation_scale, bias, quant_scale, quant_offset, y, scale, tiling_data);
       } else if (tiling->tiling_key == 1) {
@@ -309,14 +309,14 @@ __global__ __aicore__ __attribute__((aiv)) void dequant_swiglu_quant(GM_ADDR x, 
   }
 ```
 
-- 针对这一现象，可以使用Ascend C提供的ICachePreLoad接口将代码段预加载到ICache中，使得该算子在受 Host-Bound 影响显著的大 case 场景下整体性能相较于原本提升约15%（各数据类型具体提速见下方对比表）。需说明：该结论以大 case 为主的实际业务场景为口径，小 case 因固定开销占比更高，Tiling 下沉收益有限，部分数据类型甚至会略慢（见下表说明）。
+- In response to this phenomenon, code segments can be preloaded to ICache using the ICachePreLoad interface provided by Ascend C, making the operator overall performance in a large case scene that is significantly influenced by Host-Bound comparable to the original upgrade of about 15% (see the table below for details of the speed of the data types). It should be noted that this conclusion is based on a large case-based physical business scenario, with small case-based costs being higher than fixed costs, Tiling having limited downfall earnings and some data types even slightly slower (see the table below).
 
  ```cpp
  template <int BufferNum>
  __aicore__  void dequant_swiglu_quant_impl(GM_ADDR x, GM_ADDR weight_scale, GM_ADDR activation_scale, GM_ADDR bias,
                             GM_ADDR quant_scale, GM_ADDR quant_offset, GM_ADDR y, GM_ADDR scale,
                             GM_ADDR tiling_data) {
-  AscendC::ICachePreLoad(2); // 按照实际代码段长度根据接口文档来设置参数
+  AscendC::ICachePreLoad(2); // Set parameters by interface document according to actual code segment length
   AscendC::TPipe pipe;
   DequantSwigluQuantKernel<BufferNum> op(&pipe);
   op.init(x, weight_scale, activation_scale, bias, quant_scale, quant_offset, y, scale, tiling_data);
@@ -324,30 +324,30 @@ __global__ __aicore__ __attribute__((aiv)) void dequant_swiglu_quant(GM_ADDR x, 
  }
  ```
 
-  > 说明：本文「大case」指受 Host-Bound 影响显著的大 shape 场景，「小case」指 shape 较小的场景。小 case 因固定开销（如核间同步、分发判断）占比更高，Tiling 下沉带来的计算收益有限，FP16/BF16 甚至会因 AICORE 侧额外的分支判断而略微变慢；而大 case 中计算占比高，ICachePreLoad 的收益得以充分体现。
+  > Note: This "big case" refers to a larger picture that is significantly influenced by Host-Bound, and a smaller one for a smaller one. Small case due to a higher share of fixed costs (e.g. synchronisation, distribution judgement), limited computational gains from the downfall of Tiling, and even slightly slower because of additional branch judgements on the AICCE side; The ratio of calculations to large cases is high, and ICachePreLoad’s returns are fully reflected.
 
-  - AICPU Tiling+ICachePreLoad耗时：
+  - AICPU Tiling+ICachePreLoad takes time:
 
-| 数据类型 | 大case(us) | 小case(us) |
+| Data type | Grand Case(us) | Case(us) |
 | -------- | ---------- | ---------- |
 | FP16     | 60.8       | 9.6        |
 | BF16     | 62.38      | 9.2        |
 | INT32    | 85         | 11.36      |
 
-  - 原版耗时：
+  - Original time:
 
-| 数据类型 | 大case(us) | 小case(us) |
+| Data type | Grand Case(us) | Case(us) |
 | -------- | ---------- | ---------- |
 | FP16     | 69.08      | 9.46       |
 | BF16     | 69.48      | 8.56       |
 | INT32    | 105        | 12.96      |
 
-  > 性能小结：大 case 下 FP16 提速约 12%、BF16 约 10%、INT32 约 19%，三项平均约 14%，与「整体提升约 15%」吻合；小 case 下 INT32 仍提速约 12%，但 FP16（9.6 vs 9.46）、BF16（9.2 vs 8.56）因固定开销占比高而略慢，属预期内现象，不影响大 case 主导业务场景的整体收益。
+  > Performance summary: Large case FP16 about 12%, BF16 about 10%, INT32 about 19%, three averages about 14%, which corresponds to the "total upgrade about 15%" The INT32 below the small case is still at a rate of about 12%, but FP16 (9.6 vs 9.46) and BF16 (9.2 vs 8.56) are slightly slower due to high fixed cost ratios, which are an internal phenomenon and do not affect the overall benefits of large case-led business scenes.
 
 
 
 
-## 总结
+## Summary
 
-AICPU Tiling下沉方案优化了算子在Host侧上动态计算Tiling场景的性能，同时通过<<<>>>的方式调用AICPU让开发者能轻松地完成方案的代码适配。此方案正在逐步应用到实际的商用业务场景中，成为解决算子**Host-Bound**问题的有效路径之一。
+The AICPU Tiling sinking program optimizes the performance of the operator dynamically calculating the Tiling scene on the Host side, while calling AICPU to enable developers to easily match the program code. The programme is gradually being applied to the actual business landscape and is one of the effective ways to address the operator **Host-Bound** problem.
 

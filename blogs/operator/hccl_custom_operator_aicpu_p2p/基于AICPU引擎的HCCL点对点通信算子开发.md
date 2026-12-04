@@ -1,239 +1,239 @@
-# 基于AICPU引擎的HCCL点对点通信算子开发
+# Developing HCCL Point-to-Point Communication Operators with AICPU
 
-## 1 前言
+## 1 Foreword
 
-在高性能计算与大模型训练场景中，标准的集合通信原语通常能满足大部分需求。然而，在某些特定算法编排、非规则通信拓扑或需要精细控制同步时序的场景下，开发者需要更灵活的通信能力。本文将以 AICPU+TS引擎下的自定义 Send/Recv 算子为例，深入描述如何使用 Hcomm 层通信算子编程接口开发自定义算子。
+In high-performance computing and large modeling training scenarios, standard combined communication scripts typically meet most of the needs. However, in certain settings where particular algorithms are organized, irregular communications are topping up, or where fine control of synchronous time series is required, developers need more flexible communication capabilities. This paper will provide a more detailed description of how to develop custom operator using the Hcomm layer communication operator programming interface, using the custom Send/ Recv operator example under the AICPU+TS engine.
 
-## 2 点对点通信算子介绍
+## 2point-to-point Communication operator Introduction
 
-点对点通信是指通信域中的两个 Rank 之间直接传输数据的通信模式，一个作为发送者一个作为接收者。常用于pipeline并行场景下对激活值的数据收发。点对点通信由两个基础算子组成，发送端和接收端需要配对使用且按序下发。
+point-to-point Communication means the mode of communication between two Ranks in communication domain for the direct transmission of data, one as the sender and one as the receiver. It is often used to receive and distribute data on active values in the pipeline parallel scene. The point-to-point communication consists of two basic operator messages, which need to be paired and dispatched sequentially by the sender and the receiving end.
 
 ![p2p_send_recv_operator_introduction](images/p2p_send_recv_operator_introduction.webp)
 
 
 
-Send算子：源进程将内存中的数据块发送到指定的目标进程。
+Send operator: The source process sends the data blocks in the memory to the specified target process.
 
-Recv 算子：目标进程从指定的源进程接收数据，并将其存入本地内存缓冲区。
+Recv operator: Target process to receive data from the specified source process and deposit it in the local RAM buffer zone.
 
-## 3 点对点通信算子原理
+## 3 point-to-point Communication operator Rationale
 
 ![p2p_operator_principle](images/p2p_operator_principle.png)
 
 
-**发送端执行 Send算子：**
+**Sendend operator execution:**
 
-**Step 1：** 准备数据。
+**Step 1:** Preparation of data.
 
-发送端执行本地拷贝的任务，将待发送数据从用户输入内存拷贝到通信内存 （HcclBuffer）。
+Sender executes the local copy task by entering the pending data from the user into the memory copy of the communication (HcclBuffer).
 
-**Step 2：** 发送数据就绪的同步信号至接收端。
+**Step 2: ** Sends a synchronized signal of data readiness to the receiving end.
 
-发送端将数据拷贝至通信内存后，执行 notifyRecord 任务，向接收端发出一个同步信号，告诉接收端：“数据已准备好，可以访问”。
+After the sender copys the data to the communication memory, performs the notifyRecord mission, sends a synchronized signal to the receiving end, telling the receiving end that the data is “ready and accessible”.
 
-**Step 3：** 执行 notifyWait 任务，进入等待状态。等待接收端数据读取完成的同步信号。
+**Step 3: ** Performs notifyWait task, is in a state of waiting. Waits for receiving end data to read the completed synchronisation signal.
 
-**Step 4：** 收到接收端的数据读取完成同步信号后，解除等待状态。
+**Step 4: ** Releases the waiting status after receiving the recipient ' s data to read the synchronised signal.
 
-**接收端执行 Recv 算子：**
+**Receiver execute Recv operator:**
 
-**Step 1：** 执行 notifyWait 任务，进入等待状态。等待发送端准备好数据。
+**Step 1: ** Performs notifyWait task, is in a state of waiting. Waiting for sender to prepare the data.
 
-**Step 2：** 收到发送端的同步信号后，说明数据已就绪。执行远端单边读操作，通过物理链路直接访问发送端的内存地址，将数据拷贝到本地内存中。
+**Step 2:** indicates that the data is ready when the synchronised signal from the sender is received. Performs remote unilateral reading operations, direct access to the memory address of the sender through physical links, and copys the data into the local memory.
 
-**Step 3：** 执行 notifyRecord 任务通知发送端 “数据拷贝已完成 “，以便发送端释放或复用内存。
+**Step 3: ** Performs notifyRecord message message sender "Data copy completed " for sender end release or reuse memory.
 
-## 4 自定义点对点通信算子实现流程
+## 4 Customised point-to-point Communication operator Implementation Process
 
-### 4.1 源码
+### 4.1 Source
 
-开发者可以点击下方链接获取完整样例代码。
+Developers can click on the link below to get a full sample code.
 
 <https://gitcode.com/cann/hccl/tree/master/examples/04_custom_ops_p2p>
 
-整体流程：
+Overall process:
 ![custom_p2p_operator_workflow](images/custom_p2p_operator_workflow.png)
 
 
 
 
-自定义通信算子需要实现算子控制面部分和算子数据面部分。
+Custom communication operator requires the operator control section and the operator data section to be achieved.
 
-- 算子控制面：通过算子入口调用，在 Host侧执行，负责申请算子数据面执行需求的通信资源，包括通信 Channel和通信Thread，下发算子数据面 Kernel到Device。
-- 算子数据面：当前案例在 Device侧 AICPU 执行，负责算子数据面任务的下发，实现数据搬运和同步操作。
+- operator Console: Called through the operator entrance, executed on the Host side, to request communication resources for the operator surface implementation requirements, including communication Channel and communication Thread, to send down the operator data plane Kernel to Device.
+- operator Data surface: The current case is executed on AICPU side of Device and is responsible for the operator data surface task and for data movement and synchronisation.
 
-### 4.2 算子控制面实现
+### 4.2 operator Control Implementation
 
 ![custom_p2p_operator_control_plane](images/custom_p2p_operator_control_plane.png)
 
 
 
-**Step 1：初始化通信上下文**
+**Step 1: Initialize communication context**
 
-代码位置：send.cc / recv.cc
+Code location: send.cc/recv.cc
 
-通信上下文是用于承载算子执行所需的各个资源。此阶段核心是**调用控制面接口（图中蓝色节点）** 在发送、接收两端都创建好算子执行上下文。因为资源是 Per-Device 的，收发双方都需要建立自己的通信端点。
+The communications context is the resources required to carry the operator implementation. The core of this phase is **Calls the control interface (blue nodes in the chart)** Creates the context for the operator execution at both sending and receiving ends. Because the resources are Per-Device, both sending and receiving parties need to establish their own communications endpoints.
 
-当 HcclSendCustom 或 HcclRecvCustom 被多次调用时会复用已存在的资源上下文。首次调用时，会触发资源的初始化：
+When HcclSendCustom or HcclRecvCustom is called several times, the existing resource context is restored. When first called, it triggers initialization of the resource:
 
-1. **上下文检查：** 通过 HcclEngineCtxGet 检查当前通信域是否已存在对应的 AICPU 资源上下文。目的：通信上下文是用于算子反复执行时的资源复用，以提升性能。
+1. **Background check: ** Check if the AICPU resource context exists for the current communication domain through HcclEngineCtxGet. Purpose: The communication context is the reuse of resources for operator repeat execution to enhance performance.
 
-1. **资源申请：**
+1. **Resource requests:**
 
-   **Thread：** 调用 HcclThreadAcquire 申请 Device 侧的执行线程。
+   **Thread: ** Call HcclThreadAcquire to apply for an execution thread on the Device side.
 
-   **Channel：** 调用 HcclChannelAcquire 建立点对点物理通信链路。
+   **Channel:** Call HcclchannelAcquire to create point-to-point physical communication links.
 
-   **Hccl Buffer：** 调用 HcclGetHcclBuffer 申请通信内存。
+   **Hccl Buffer:** Call HcclGetHcclBuffer to apply for communication memory.
 
-   **Notify：** 调用 aclrtCreateNotify 创建 Host-Device 同步用的同步信号资源。
+   **Notify: ** Call aclrtCreateNoty to create a synchronized signal resource for Host-Device synchronization.
 
-1. **资源句柄拷贝：** Host 将申请到的资源句柄（Thread ID, Channel Handle, Notify ID）封装在结构体中，通过 aclrtMemcpy 拷贝到 Device 侧的显存。
+1. **Resource hard copy: **Host covers the requested resource handle (Thread ID, Channel Handle, Notify ID) in the structure, copying device memory on the side of Device via aclrtMemcpy.
 
-   目的：让 AICPU Kernel 知道它该用哪个线程跑、发给谁、监听哪个信号。
+   Purpose: To let AICPU Kernel know which route it should run, to whom, to which signal it will listen.
 
-**Step 2：下发 Kernel**
+**Step 2: Downshot Kernel**
 
-代码位置：launch_kernel.cc
+Code location: launch_kernel.cc
 
-在准备好算子执行的资源后，host 侧会把 kernel下发到device去执行。
+When the operator execution resource is ready, the host side sends the kennel to the device for execution.
 
-这一阶段利用 ACL 流（Stream）实现了异步控制：
+ACL Stream is used to achieve agglomeration control:
 
-1. **加载算子信息：** 调用 aclBinaryLoadFromFile（封装在 LoadAICPUKernel 方法中）。
-1. **发送同步信号：** 调用 aclrtRecordNotify (g_notifies [0], stream) 发送同步信号，通知Device算子已经下发好。
-1. **下发任务：** 调用 aclrtLaunchKernel，将 HcclLaunchP2PAicpuKernel 函数推送到任务队列中，下发算子Kernel。
-1. **阻塞等待结束：** 调用 aclrtWaitAndResetNotify (g_notifies [1], ...)。Host 线程在此处挂起（Sleep），直到 Device 侧发回“结束” 的同步信号，确保 main 函数不会提前销毁资源。
+1. **Load operator information: ** Call aclBinaryLoadFromFile (enclosed in LoadAICPUKernel method).
+1. **Sends synchronous signals: ** Call aclrtRecordNoty (g_noties [0], stream) to send synchronous signals and notifys that Device operator has been sent.
+1. **Sending task:** Call acltLaunchKernel, to push the HcclLaunchP2PAicpuKernel function to the task queue and send down operator Kernel.
+1. **Block pending completion: ** Call aclrtWaitAndResetNoty (g_notifys [1], ...). Host threads are hung up here (Sleep) until Device returns the Synchronous Signal "end" to ensure that the main function does not destroy resources in advance.
 
-### 4.3 算子数据面实现
+### 4.3 operator Data Field Implementation
 
 ![custom_p2p_operator_data_plane](images/custom_p2p_operator_data_plane.png)
 
 
 
-**Device 侧执行算子**
+**Device Side Execution operator**
 
-代码位置：aicpu_kernel.cc & exec_op.cc
+Code location: aicpu_kernel.cc & exec_op.cc
 
-此阶段会在Device侧**调用数据面接口（图中黄色节点）** 完成Kernel的展开执行。AICPU 根据 OpType 进行数据拷贝以及收/发 Rank 间的同步。
+This phase will complete Kernel implementation by calling the data face interface (Yellow nodes in the chart)** on the side of Device. AICPU carries out data copies and syncs between receiving and sending to Rank on the OpType basis.
 
-Device 内部的指令执行如下：
+The internal instructions of Device are implemented as follows:
 
-**1.等待发令：** Kernel 启动后，首先执行 HcommAclrtNotifyWaitOnThread，等待 Host 的 RecordNotify 执行完毕。
+**1.Wait for the order:** After Kernel starts, the execution of HcommAclrtNotifyWaitOnThread will be completed for Host's RecordNoty.
 
-**2.执行编排 (ExecOp)：** 根据 opType 分流逻辑。
+**2.ExecOp: ** Based on opType split logic.
 
-**发送端：**
+**Sender:**
 
-- **数据拷贝 :** 调用 HcommLocalCopyOnThread 接口将用户数据 (sendBuf) 拷贝到 HCCL通信中转内存 (LocalBuffer)。
-- **notifyRecord任务 :** 调用 HcommChannelNotifyRecordOnThread 接口发送 ACK 信号 （通知接收方本端已准备好数据）。
-- **notifyWait任务 :** 调用 HcommChannelNotifyWaitOnThread 接口等待 SIGNAL 信号 （等待接收方告知已完成本卡数据的读取）。
+- **Data copy: **Calls the HcommLocalCopyOnThread interface to copy user data (sendBuf) to HCCL communication to transfer memory (LocalBuffer).
+- **NotifyRecord task: ** Call Hcomm ChannelNotyRecordOnThread interface to send ACK signals (notify the recipient that the data are ready on the receiving end).
+- **NotifyWait task: ** Call HcommchannelNotifyWaitOnThread interface to wait for SIGNAL signals (waiting for the recipient to inform that this card data has been read out).
 
-**接收端：**
+**Receiver:**
 
-- **notifyWait任务 :** 调用 HcommChannelNotifyWaitOnThread 等待 ACK 信号 （等待发送方告知数据已准备好）。
-- **单边读：** 调用 HcommReadOnThread 接口，直接通过物理通道从发送方的 RemoteBuffer 拉取数据写入自己的 recvBuf。
-- **notifyRecord任务 :** 调用 HcommChannelNotifyRecordOnThread 接口发送 SIGNAL 信号 （告知发送方本端已完成数据读取）。
+- **NotifyWait mission: ** Call HcommchannelNotyWaitOnThread to wait for ACK signal (waiting for sender to inform that data is ready).
+- **Unilateral reading: ** Calls the HcommReadOnThread interface to get data from the sender's RemoteBuffer pull directly into its recvBuff.
+- **NotifyRecord task: ** Calls the HcommchannelNotyRecordOnThread interface to send SIGNAL signals (notify sender that data reading has been completed).
 
-**3.发送结束信号：** 任务完成后，Device 调用 HcommAclrtNotifyRecordOnThread 接口发送同步信号，告诉Host算子已执行完毕，唤醒 Host。
+**3.Sending end signal:** After completion of the mission, Device calls the HcommAcltNottiforOnThread interface to send a synchronous signal, telling Host operator is complete and wakes up Host.
 
-## 5 样例执行
+## 5 instance execution
 
-### 5.1 样例设计
+### 5.1 Sample Design
 
-本样例由一共 8个rank组成一个通信域。Rank id为偶数的rank作为发送端，发送内容为其rank编号。Rank id为奇数的rank作为接收端，因此打印结果中各个奇数rank接收到的是前一rank的id。
+This is the case. 8 One for the rank. communication domain . Rank id is an even number of rank as the sender, sending its rank number. Rank id is an odd number of rank as the receiving end, so the odd number of rank in the print results received the previous rank id.
 
 ![p2p_sample_communication_design](images/p2p_sample_communication_design.png)
 
 
-### 5.2 算子调用流程
+### 5.2 operator call process
 
 ![p2p_operator_invocation_workflow](images/p2p_operator_invocation_workflow.png)
 
 
-**Step 1：Host 侧准备数据**
+**Step 1: Host side readiness data**
 
-代码位置：main.cc
+Code location: main.cc
 
-此阶段需准备好Host侧send 端需要的数据并搬运到Device 侧显存中，在调用任何算子接口之前，必须确保数据已经位于 NPU 的 Device 显存中。recv 端只需要在 Device 侧准备好接收内存。
+This phase requires that the data required for the Hostside Send end be prepared and moved to the Davice side device memory and that, before calling any operator interfaces, it be ensured that the data is already located in the NPU side of the Device device memory. The recv end only needs to be ready to receive memory on the Device side.
 
-发送端：
+Sender:
 
-1. **申请内存：** 调用 aclrtMalloc 在 Host 侧申请 hostBuf，在 Device 侧申请 sendBuf。
-1. **数据初始化：** 在 Host 侧内存中生成测试数据（如 0, 1, 2... 的浮点数组）。
-1. **数据拷贝：** 调用 aclrtMemcpy，将 Host 侧生成的数组写入到 Device 侧的 sendBuf 中。注：若无此步，后续 Device 侧读到的将是未初始化的随机值。
-1. **算子调用：** 调用 HcclSendCustom 自定义算子。
+1. **Application memory: ** Call acltMaloc to apply for hostBuff on the Host side, apply for sendBuff on Device side.
+1. **Data initialization: ** Generate test data in Host side memory (e. g. float arrays of 0, 1, 2 ...).
+1. **Data copy: ** Call acltMemcpy to write the array generated on the Host side to the endBuf on the Device side. Note: Without this step, the next version of Device will read a random value that is not initialized.
+1. **operator call: ** Call HcclSendCustom Custom operator.
 
-接收端：
+Receiver:
 
-1. **申请内存：** 调用 aclrtMalloc 在 Device 侧申请 recvBuf。
-1. **算子调用：** 调用 HcclRecvCustom 自定义算子。
+1. **Applying for memory:** Call aclt Malloc to request recvBuf on the Device side.
+1. **operator call: **CcclRecvCustom custom operator.
 
-**Step 2：Host侧回传结果**
+**Step 2: Host side-back results**
 
-代码位置：main.cc
+Code location: main.cc
 
-Host 收到Device发送的同步信号，确认 Device 执行完毕，取回结果进行验证。
+Host received a synchronized signal from Device, confirming that Device is complete and taking the results back for validation.
 
-1. **Host 恢复：** 4.2 节 Step 2「下发 Kernel」中调用的 aclrtWaitAndResetNotify 收到 Device 的结束信号，Host 线程恢复运行。
-1. **流同步：** 调用 aclrtSynchronizeStream 确保所有操作彻底完成。
-1. **结果回传 （仅 Recv 端）：** 调用 aclrtMemcpy (Device->Host)，将 Device 侧 recvBuf 中的最终结果搬回 Host 侧内存。
-1. **校验与清理：** Host 打印结果，验证数值正确性，最后销毁 Stream、Context 和 Device 资源。
+1. **Host restoration:** 4.2 Step 2 The AclrtWaitAndResetNotify called in Kernel receives the end signal from Device and the Host thread is back on track.
+1. **Stream synchronization:** Call aclrtSynchronizeStream to ensure that all operations are complete.
+1. **Resume (Recv end only):** Call acltMemcpy (Device->Host) to move the final result from recvBuf on the Device side back to the Host side memory.
+1. **Verify and clean up: **Host print results, verify values correct and eventually destroy Streat, Context and Device resources.
 
-### 5.3 编译安装
+### 5.3 compile and install
 
-在CANN/hccl 代码仓根目录下执行如下命令，编译并安装自定义算子包：
+The following command is performed under the CANN/hccl code repository directory to compile and install custom operator packages:
 
 ```bash
-# 设置CANN软件包环境变量，此处以root用户默认安装路径为例
+# Sets the CANN package environment variable, for example, by default installation path for root users
 source /usr/local/Ascend/cann/set_env.sh
 
-# 执行build.sh脚本进行编译，通过custom_ops_path指定自定义算子工程路径
+# Execute the build.sh script for compilation and specify custom operator project paths throughcustom_ops_path
 bash build.sh --vendor=cust --ops=p2p --custom_ops_path=./examples/04_custom_ops_p2p
 
 
-# 自定义算子安装包在代码仓的build_out目录下
+# Custom operator install packaged under the code warehouse buld_out directory
 ./build_out/cann-hccl_custom_p2p_linux-<arch>.run --install
 ```
 
-自定义算子包安装信息如下：
+Custom operator package installation information as follows:
 
-- 头文件：${ASCEND_HOME_PATH}/opp/vendors/cust/include/hccl_custom_p2p.h
-- 动态库：${ASCEND_HOME_PATH}/opp/vendors/cust/lib64/libhccl_custom_p2p.so
-- AI CPU算子描述文件：${ASCEND_HOME_PATH}/opp/vendors/cust/aicpu/config/libp2p_aicpu_kernel.json
-- AI CPU算子包：${ASCEND_HOME_PATH}/opp/vendors/cust/aicpu/kernel/aicpu_hccl_custom_p2p.tar.gz
-- 安装脚本：${ASCEND_HOME_PATH}/opp/vendors/cust/scripts/install.sh
+- Header:{ASCEND_HOME_PATH}/opp/vendors/cust/include/hccl_custom_p2p.h
+- Dynamic library:{ASCEND_HOME_PATH}/opp/vendors/cust/lib64/libhccl_custom_p2p.so
+- AI CPU operator description file: ${ASCEND_HOME_PATH}/opp/vendors/cust/aicpu/config/libp2p_aicpu_kernel.json
+- AI CPU operator package: ${ASCEND_HOME_PATH}/opp/vendors/cust/aicpu/kernel/aicpu_hccl_custom_p2p.tar.gz
+- Install scripts:{ASCEND_HOME_PATH}/opp/vendors/cust/scripts/install.sh
 
 
-### 5.4 执行测试用例
+### 5.4 executable for testing
 
-**关闭 AI CPU算子验签功能：**
+**Close AI CPU operator signature function:**
 
-AI CPU算子包会在业务启动时加载至Device，加载过程中驱动默认会执行安全验签，以确保包的可信性。但用户自行编译生成的AI CPU算子包不包含签名头，因此需要手工关闭驱动的验签机制，才可以正常加载。
+The AI CPU operator package will be loaded to Device at start-up and will drive the default security check to ensure the integrity of the package. The user, however, compiles the AI CPU operator package generated by itself without the signature header, and therefore requires manual closure of the signature-driven mechanism before it can be loaded properly.
 
-参考如下命令，使用 root用户在物理机上执行，以device 0为例：
+The following commands are used to perform on a physical machine using root users, for example, device 0:
 
 ```shell
-npu-smi set -t custom-op-secverify-enable -i 0 -d 1    # 0 卡使能验签配置开关
-npu-smi set -t custom-op-secverify-mode  -i 0 -d 0     # 0 卡关闭验签
+npu-smi set -t custom-op-secverify-enable -i 0 -d 1    # 0 Card enables signature configuration switch
+npu-smi set -t custom-op-secverify-mode  -i 0 -d 0     # 0 Cut off the checkout.
 ```
 
-两条命令需配套执行，缺一不可：
+Two orders need to be executed in tandem, one of which is not necessary:
 
-- 第一条 `-t custom-op-secverify-enable -d 1` 用于**使能验签配置项开关**，只有该开关打开后，下面对验签模式的设置才会生效；它只是让"验签"这件事变得可配置，并不代表开启验签。
-- 第二条 `-t custom-op-secverify-mode -d 0` 才是**真正关闭验签**：模式值 `0` 表示"关闭验证，不验签"（其余取值：1 华为证书、2 客户证书、3 华为或客户证书、4 社区证书、5 华为或社区证书、6 客户或社区证书、7 华为或客户或社区证书，默认为 5）。
+- Article I `-t custom-op-secverify-enable -d 1` (ii) The setup below for the signature mode will be effective only if the switch is open for the **-permit configuration; It just makes the "checking" thing configurable and does not mean opening the check.
+- Article 2 `-t custom-op-secverify-mode -d 0` **Date close signature**: Mode value `0` means "Close authentication, no signature" (the remaining value: 1 is a certificate, 2 client certificate, 3 client certificate, 4 community certificate, 5 client or community certificate, 6 client or community certificate, 7 client or community certificate by default 5).
 
-其中 `-i` 指定设备 ID（可通过 `npu-smi info -l` 查询 NPU ID），`-d` 指定对应配置项的属性值。
+of which `-i` Specified device ID (by `npu-smi info -l` Query NPU ID,`-d` Specifies the attribute value for the corresponding profile.
 
-关闭驱动安全验签机制存在一定的安全风险，需要用户自行确保自定义通信算子的安全可靠，防止恶意攻击行为。
+The closure of the security-driven signature mechanism has certain security risks and requires users to ensure the safety and reliability of custom communications operator and to prevent malicious attacks.
 
-**修改 AI CPU白名单：**
+**Amend the AI CPU White List:**
 
-若用户新增 AI CPU算子包，需同步将该AI CPU算子包配置到AI CPU白名单中。以root用户默认安装路径为例，编辑ascend_package_load.ini文件：
+If the user adds an AI CPU operator package, the AI CPU operator package needs to be configured simultaneously to the AI CPU white list. Edit ascend_package_load.ini files using the root user default installation path as an example:
 
 vim /usr/local/Ascend/cann/conf/ascend_package_load.ini
 
-将下列内容逐行追加到 ascend_package_load.ini 中：
+Append the following to row by row:
 
 ```ini
 name:aicpu_hccl_custom_p2p.tar.gz
@@ -243,37 +243,37 @@ package_path:opp/vendors/cust/aicpu/kernel
 load_as_per_soc:false
 ```
 
-各字段含义如下：
+The fields mean as follows:
 
-- name：tar 包文件名。
-- install_path：Device 侧的安装路径枚举值，AI CPU kernel 文件路径须设置为 2。
-- optional：默认为 true，若对应的包不存在，则跳过加载。
-- package_path：tar 包在 Host 侧 CANN Toolkit 包下的相对路径。
-- load_as_per_soc：是否每种芯片类型都加载。
+- Name: tar package name.
+- Install_path: The install path list value on Device, the AI CPU Kernel file path must be set to 2.
+- Option: Default to true, skip loading if the corresponding package does not exist.
+- Backage_path: the relative path under the CANN Toolkit bag on the side of Host.
+- load_as_per_soc: Whether each chip type is loaded.
 
-**编译并执行测试样例：**
+**Preparation and execution of test samples:**
 
-- 进入样例代码目录
+- Enter sample code directory
 
 ```bash
 cd examples/04_custom_ops_p2p/testcase
 ```
 
-- 编译
+- Compile
 
 ```bash
 make
 ```
 
-- 执行测试用例
+- Execute Test Example
 
 ```bash
 make test
 ```
 
-**本样例的预期实验结果为：**
+**The expected results of the experiment in this sample are:**
 
-rank为偶数的节点负责发送数据，内容为其rank编号，rank为奇数的节点负责接收数据，因此打印结果中各个奇数rank接收到的是上一rank的编号。
+Rank is responsible for sending data for even-numbered nodes, for their rank number, and for receiving data for odd-numbered nodes, so that the odd rank in the print results receives the number of the previous rank.
 
 ```text
 Found 8 NPU device(s) available

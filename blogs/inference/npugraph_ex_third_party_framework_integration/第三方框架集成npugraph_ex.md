@@ -1,48 +1,48 @@
-## 前置文章
+## Related Article: Integrating npugraph_ex into Third-Party Frameworks
 
-《[npugraph_ex：CANN aclGraph的图模式样板间](https://mp.weixin.qq.com/s/SZgGlvASIq0T6p_H_yK_xw)》
+[npugraph_ex: Graph Mode with CANN aclGraph](https://mp.weixin.qq.com/s/SZgGlvASIq0T6p_H_yK_xw)
 
-## 1 背景介绍	
+## 1. Background
 
-**npugraph_ex**融合了ACLGraph的调度能力和亲和NPU的图优化能力，在大模型推理场景下有效的消除了算子调度时延，显著提升了大模型的推理表现。然而使能npugraph_ex由于需要对模型进行编译优化会引入较长的冷启动时间，此时便需要使用编译缓存功能，将编译优化后的产物保存到磁盘以便下次运行直接加载，节省编译耗时。当前npugraph_ex不仅支持了第三方框架对于模型性能优化的集成，也支持了编译缓存功能的集成，端到端的降低模型推理耗时。
+**npugraph_ex** combines aclGraph scheduling with NPU-specific graph optimizations to reduce operator dispatch latency in large-model inference. Compilation can lengthen cold starts. The compilation cache saves the optimized artifacts to disk so later runs can load them directly. Third-party frameworks can integrate both graph execution and compilation caching to reduce end-to-end latency.
 
 
 
-## 2 原理介绍
+## 2 Introduction to Principles
 
-现在主流的AI框架都会支持作为torch.compile的后端进行模型图模式优化，当直接使用npugraph_ex作为后端时，torch.compile主要分为以下三个阶段：
+The mainstream AI framework now supports modeling as the backend of torch.compile graph mode optimization, and when npugraph_ex is used directly as backend, torch.compile is divided into the following three phases:
 
-**1.TorchDynamo**：也称为图捕获（Grapph Capture）阶段，将Python模型代码进行跟踪记录，转换成FX图（Pytorch图存储格式）。
+**1.TorchDynamo**: Also known as the Grapph Capture phase, the Python model code was tracked and converted to FX (PyTorch map storage format).
 
-**2.AOT AutoGrad**：通过TorchDynamo捕获的FX图生成前向和反向的FX图。
+**2.AOT AutoGrad**: The FX map captured by TorchDynamo generates forward and reverse FX maps.
 
-**3.FX Compile**：对FX图进行编译优化。
+**3.FX Compile**: Optimize the compilation of FX maps.
 ![torch_compile_stage](images/torch_compile_stage.jpeg)
 
 
-而**FX Compile**这个阶段就是npugraph_ex使能的关键，其中也分为了四个阶段的优化：
+This stage is the key to npugraph_ex, and it is divided into four stages of optimization:
 
-**1.FX Pass优化**：在FX图上执行特定变换操作优化图执行，例如算子融合、常量折叠、内存优化、ReInplace优化等。
+**1.FX Pass optimization**: Implementation of specific variation optimization maps on FX maps, for example operator fusion, constant folding, memory optimization, ReInplace optimization, etc.
 
-**2.Tiling Update**：Tiling的动态刷新，部分算子如FlashAttention Tiling随输入prompt长度变化，需要在执行阶段动态刷新算子的Tiling信息。
+**2.Tiling Update**: Tiling is dynamically refreshed. Part of operator, such as FlashAttention Tiling, changes in the length of the prompt input, requires dynamically refreshing Tiling information on operator during the implementation phase.
 
-**3.Static Kernel**：算子的静态编译，提前将aclnn kernel编译缓存，节省算子编译耗时。
+**3.Static Kernel**: Static compiler operator, saves time on operator compilation by pre-empting aclnn kennel compilation cache.
 
-**4.aclgraph capture**：推理时先将模型的执行任务全部捕获，之后再统一下发并随着推理循环多次执行，节省任务的下发调度耗时。
+**4.aclgraph capture**： inference The model's task is captured first, then it is released in a uniform fashion. inference Repeatedly executed, saving off the mission. scheduling Time-consuming.
 
 ![fx_compile_stage](images/fx_compile_stage.jpeg)
 
-对于第三方框架作为后端而言，通常**TorchDynamo**这个阶段是一致的，不同之处在于得到FX图后框架对于FX图的优化流程和方法，因此第三方框架集成npugraph_ex的推理加速能力就是在输入FX图的前提下使能npugraph_ex FX Compile的四个阶段优化。npugraph_ex提供了`_NpuCompiler`类，给定FX图和输入Tensor后便可以实现FX Compile阶段的优化，并提供各个阶段编译产物的缓存功能，加速程序二次运行的冷启动耗时。
+For the third-party framework as a back end, the stage is generally consistent **TorchDynamo**, with the difference being that the process and method of optimizing FX with the FX post-chart framework was obtained, so that the third-party framework integrated npugraph_ex's inference acceleration capability is to optimize the four stages of the ability npugraph_ex FX Compile, subject to input into FX. It's from npugraph_ex.`_NpuCompiler`Classes, the FX map and Tensor are given to optimize the FX Compile phase and provide the creaking function for the various stages of the compile product, accelerating the cold start of the second operation of the program.
 
 
 
-## 3 功能使用介绍
+## Introduction to the 3 function
 
-### 3.1 torch.compile自定义后端集成npugraph_ex
+### 3.1torch. compile Custom Backend Integration npugram_ex
 
-`torch.compile`支持自定义后端，要求后端函数具有`(gm: torch.fx.GraphModule, example_inputs: List[torch.Tensor]) -> Callable` 的约定，返回的就是自定义后端利用输入FX图编译优化后的可执行对象，要求`(*args: torch.Tensor) -> List[torch.Tensor]`。
+`torch.compile`Support custom backend, require backend function to have`(gm: torch.fx.GraphModule, example_inputs: List[torch.Tensor]) -> Callable` , return to the user-defined backend using an executable object compiled from the input FX map, and request`(*args: torch.Tensor) -> List[torch.Tensor]`.
 
-TorchAir提供了`get_compiler`接口返回`_NpuFxCompiler`实例：
+Torch Air.`get_compiler`Interface returns`_NpuFxCompiler`Example:
 
 ```python
 def get_compiler(compiler_config: CompilerConfig = None):
@@ -60,7 +60,7 @@ def get_compiler(compiler_config: CompilerConfig = None):
     return _NpuFxCompiler(compiler_config)
 ```
 
-而`_NpuFxCompiler`实例可以利用后端函数的输入`gm`和`example_inputs`生成`_CompiledFxGraph`对象，也就是`npugraph_ex`根据FX图编译优化后的NPU图可执行对象：
+And...`_NpuFxCompiler`Examples can use backend function input`gm`and`example_inputs`Generate`_CompiledFxGraph`Object, that's...`npugraph_ex`The NPU is an executable object compiled from the FX diagram:
 
 ```Python
 class _NpuFxCompiler:
@@ -88,7 +88,7 @@ class _NpuFxCompiler:
      ......
 ```
 
-`_CompiledFxGraph`满足了torch.compile后端函数返回对象的要求，符合`(*args: torch.Tensor) -> List[torch.Tensor]`。因此，自定义后端既可以自行对TorchDynamo跟踪输出的FX图优化处理成新的FX图（要求与AotAutoGrad处理后的FX图格式相同），再通过`get_compiler`返回的`_NpuFxCompiler`实例生成`_CompiledFxGraph`可执行图实现后端函数；也可以直接将`_NpuFxCompiler`实例作为AOTAutoGrad的参数输入完成后端函数实现，以下给出后者的简易示例：
+`_CompiledFxGraph`The torch.compile backend function meets the requirements to return the object.`(*args: torch.Tensor) -> List[torch.Tensor]`. Therefore, custom backends can be optimized to a new FX map (required to the same FX format as the AotAutoGrad processed) for the TorchDynamo track output, and then pass`get_compiler`Returned`_NpuFxCompiler`Example Generation`_CompiledFxGraph`(a) Executable map realization backend functions; Or you could just...`_NpuFxCompiler`The example is performed as AOTAutoGrad's parameter input to complete the backend function, with the following simple examples of the latter:
 
 ```python
 import os
@@ -118,17 +118,17 @@ ret = model(x, y)
 print(ret)
 ```
 
-参考资料：
+References:
 
-1.`get_compiler`、`_NpuFxCompiler`和`_CompiledFxGraph`定义参考TorchAir开源仓:https://gitcode.com/Ascend/torchair/blob/master/python/torchair/npu_fx_compiler.py
+1.`get_compiler`、`_NpuFxCompiler`and`_CompiledFxGraph`Torc Air Open Source:https://gitcode.com/Ascend/torchair/blob/master/python/torchair/npu_fx_compiler.py
 
-2.`torch.compile`自定义后端接入详情参考Pytorch官网手册：https://docs.pytorch.ac.cn/docs/stable/torch.compiler_custom_backends.html
+2. For custom `torch.compile` backends, see the PyTorch documentation: <https://docs.pytorch.ac.cn/docs/stable/torch.compiler_custom_backends.html>
 
-### 3.2 编译缓存
+### 3.2   compilation cache
 
-`_CompiledFxGraph`提供了`dump_artifacts`和`load_artifacts`方法共同实现编译产物的缓存落盘功能：在模型首次编译时使用`dump_artifacts`方法获取内存中的编译产物，并写入到磁盘指定路径中。模型二次编译时检测磁盘指定路径是否存在编译产物的落盘文件，存在便读入内存使用`load_artifacts`方法加载直接生成编译优化后的图。
+`_CompiledFxGraph`Provided`dump_artifacts`and`load_artifacts`The method together achieves the cache disk function for the compilation product: used when the model is first compiled`dump_artifacts`The method is to get the compiled products from the memory and write them to the disk path specified. Check if there is a falling disk file for the specified path of the disk when the model is compiled twice, and read into memory`load_artifacts`The method is loaded to directly generate the resulting optimized map.
 
-示例如下，程序首次执行将缓存编译产物到磁盘，二次执行直接加载磁盘编译产物节省编译耗时：
+Examples are as follows, the first implementation of the cache of the translation product to diskette, and the second execution of the direct loading of the disk of the translation product saves time for editing:
 
 ```python
 import os
@@ -149,32 +149,32 @@ class MM(torch.nn.Module):
 
 def custom_compiler(gm: torch.fx.GraphModule, example_inputs):
     cache_file = "./compiled_model.pkl"
-    # 尝试从缓存加载
+    # Try loading from cache
     if os.path.exists(cache_file):
-        print("发现缓存，正在加载...")
+        print("Cache found, loading...")
         with open(cache_file, 'rb') as f:
             artifacts = pickle.load(f)
-        # 使用 load_artifacts 重建编译图
+        # Recreate translation using load_articleacts
         from torchair.npu_fx_compiler import _CompiledFxGraph
         compiled_graph = _CompiledFxGraph.load_artifacts(artifacts)
-        print("从缓存加载成功")
+        print("Loaded successfully from cache")
         return compiled_graph
     
-    # 缓存未命中，执行编译
-    print("缓存未命中，开始编译...")
+    # Cache missed, compile
+    print("Cache miss. Compiling...")
     compiler_config = CompilerConfig()
-    compiler_config.mode = "reduce-overhead"  # 必须设置为支持 codegen 的模式
+    compiler_config.mode = "reduce-overhead"  # The mode to support codegen must be set
     compiler = torchair.get_compiler(compiler_config)
     
-    # 直接调用编译器获取 _CompiledFxGraph 实例
+    # Call compiler for _CompiledFxGraph instance
     compiled_graph = compiler(gm, example_inputs)
     print(type(compiled_graph))
-    # 保存到缓存
-    print("正在保存编译产物...")
+    # Save to Cache
+    print("Saving compiled products...")
     artifacts = compiled_graph.dump_artifacts()
     with open(cache_file, 'wb') as f:
         pickle.dump(artifacts, f)
-    print(f"编译产物已保存到 {cache_file}")
+    print(f"The compiler has been saved {cache_file}")
     return compiled_graph
 
 def custom_backend(gm: torch.fx.GraphModule, example_inputs):
@@ -182,33 +182,33 @@ def custom_backend(gm: torch.fx.GraphModule, example_inputs):
 
 def main():
     torch.npu.set_device(0)
-    # 准备数据
+    # Prepare data
     x = torch.ones([2, 2], dtype=torch.int32).npu()
     y = torch.ones([2, 2], dtype=torch.int32).npu()
-    # 编译并执行
+    # Compile and implement
     model = torch.compile(MM().npu(), backend=custom_backend, dynamic=False, fullgraph=True)
     ret = model(x, y)
-    print(f"结果: {ret}\n")
+    print(f"Results: {ret}\n")
 
 if __name__ == "__main__":
     main()
 ```
 
-### 4 第三方框架集成npugraph_ex实例——XPU_GRAPH
+### 4 Third Party Frame Integration npugraph_ex Example - XPU_GRAPH
 
-#### 4.1 XPU_GRAPH介绍
+#### 4.1 XPU_GRAPH Overview
 
-XPU_GRAPH是一个支持多种设备的自定义图编译器，基于Pytorch FX图和Aten IR进行图编译优化，通过集成npugraph_ex支持了昇腾设备，存在以下特点：
+XPU_GRAPH is a custom drawing compiler that supports a wide range of devices and is based on the PyTorch FX and Aten IR, and is supported through the integration of npugraph_ex Ascend Equipment having the following characteristics:
 
-- **通用图优化：** 公共子表达式消除（CSE），死代码消除（DCE），算子折叠，常量折叠以及更激进的常量传播。
-- **厂商自定义算子转换**：将效率较低（通常会引发大量内存访问）的算子，转换为定制化融合算子。
-- **结构化模式匹配**：XPU_GRAPH 对常见结构模式进行抽象，支持用户实现对应目标结构，并将指定模式转换为用户定义的格式。
-- **后端编译器集成**：XPU_GRAPH 采用 “FX 图输入–FX 图输出” 设计，因此可与 Inductor、GE 等其他 FX 图编译器兼容。
-- **同时支持推理与训练场景**。
+- **Universal map optimization:** Public sub-expression elimination (CSE), dead code elimination (DCE), operator folding, constant folding and more radical constant transmission.
+- **Vendor customised operator conversion**: Converts operator, which is less efficient (which usually triggers a large number of memory access), to customize integration operator.
+- **Structured model matching**: XPU_GRAPH makes abstraction of common structural models, supports users in achieving corresponding target structures and converts the specified mode to a user-defined format.
+- **Backend compiler integration**: XPU_GRAPH is designed to be compatible with other FX compilers such as Inductor, GE, using the "FX Chart Input - FX Figure Output " design.
+- **inference and training scene** are also supported.
 
-#### 4.2 XPU_GRAPH集成npugraph_ex
+#### 4.2PU_GRAPH Integrated npugraph_ex
 
-XPU_GRAPH在`backends/__init__.py`中定义了`vendor_compile`方法，为自定义图编译器提供了统一的入口：
+XPU_GRAPH is on`backends/__init__.py`It's defined.`vendor_compile`This method provides a uniform entry point for custom drawing compilers:
 
 ```python
 def vendor_compiler(
@@ -233,7 +233,7 @@ def vendor_compiler(
     return xpu_compiled
 ```
 
-`compile_fn`便是不同的图编译器函数，名称为`***_compile`，返回编译优化后的图可执行对象，这也正好方便了上层接入`torch.compile`。npugraph_ex对应的编译器函数是`npu_compile`，定义在`backends/npu.py`中：
+`compile_fn`is a different map compiler function, named`***_compile`, return to the optimally compiled image executable, which also facilitates access to the upper level`torch.compile`. Npugraph_ex corresponds to the compiler function`npu_compile`, defined in`backends/npu.py`Medium:
 
 ```python
 def npu_compile(
@@ -255,7 +255,7 @@ def npu_compile(
         return inductor_compiler(module, inputs, is_inference=is_inference, is_backward=is_backward, **config_dict)
 ```
 
-当使能`npugraph_ex`时，会走到`ge_compiler`,其也定义在`npu.py`中：
+Enabling `npugraph_ex` invokes `ge_compiler`, which is also defined in `npu.py`:
 
 ```python
 def ge_compiler(module: torch.nn.Module, example_inputs, **config_dict: Dict) -> torch.nn.Module:
@@ -307,9 +307,9 @@ def ge_compiler(module: torch.nn.Module, example_inputs, **config_dict: Dict) ->
     return compiled_module
 ```
 
-代码中也是将`config.mode`设置为`reduce-overhead`,通过TorchAir的`get_compiler`接口获取NPU图编译器`npu_backend`，并将模型（`torch.nn.Module`)转换处理后的FX图通过`npu_backend`使能npugraph_ex的编译优化，得到编译优化后的可执行图对象`compiled_module`。
+The code also contains the general.`config.mode`Set As`reduce-overhead`Through Torch Air.`get_compiler`Interface to get a NPU map compiler`npu_backend`, and will model (`torch.nn.Module`) conversion process FX by`npu_backend`Optimize the compilation of npugraph_ex to an executable graphic object`compiled_module`.
 
-同时，在不含有Triton算子时支持了编译产物的缓存功能，将可执行图对象直接包装进`NpuSerializableArtifact`，继承自`SerializableArtifact`（不同编译器编译产物序列化的抽象基类）：
+When the graph contains no Triton operators, the backend supports artifact caching. It wraps the executable graph in NpuSerializableArtifact, a subclass of SerializableArtifact, the base class for serializing compiler artifacts:
 
 ```python
 
@@ -358,7 +358,7 @@ class SerializableArtifact(ABC):
         ...
 ```
 
-可以看到通过定义`__call__`方法继承`SerializableArtifact`的实例可以直接作为可调用对象执行编译优化后的图，因此在`ge_compiler`中虽然根据是否存在Triton算子返回了不同的类型对象，但是作为调用对象功能是一致的，不需要再做额外的区分处理。同时子类通过实现`convert_to_bytes`和`rebuild_from_bytes`完成编译产物的缓存和加载功能，`NpuSerializableArtifact`中的实现如下：
+You can see by definition`__call__`Method succession`SerializableArtifact`The example can be directly used as a callable object to execute the resulting optimized map, and is therefore in progress.`ge_compiler`While Triton operator returns different types of objects depending on whether they exist, the function of the call object is consistent and no additional differentiation is required. Subcategory by realization`convert_to_bytes`and`rebuild_from_bytes`Complete the cache and load function of the compiler,`NpuSerializableArtifact`This is achieved as follows:
 
 ```python
 class NpuSerializableArtifact(SerializableArtifact):
@@ -380,19 +380,19 @@ class NpuSerializableArtifact(SerializableArtifact):
             return __class__(_CompiledFxGraph.load_artifacts(pickle.loads(bytes)))
 ```
 
-分别通过**3.2**中介绍的`dump_artifact`和`load_artifacts`方法简单实现了缓存和加载的抽象方法，使得XPU_GRAPH既能使能npugraph_ex在NPU设备进行模型推理的编译优化，也可以通过缓存功能加速冷启动时间。
+** As presented in 3.2**`dump_artifact`and`load_artifacts`The simple way to achieve the abstract method of buffering and loading allows XPU_GRAPH to optimize the compilation of models inference on NPU devices and to accelerate cold start time through the cache function.
 
-**参考链接：**
+**Links to reference:**
 
-XPU_GRAPH仓链接：https://github.com/XPU-Forces/xpu_graph/
+XPU_GRAPH warehouse link:https://github.com/XPU-Forces/xpu_graph/
 
-npugraph_ex接入PR链接：https://github.com/XPU-Forces/xpu_graph/pull/442
+npugraph_ex access to PR links:https://github.com/XPU-Forces/xpu_graph/pull/442
 
-### 5.总结
+### 5.Summary
 
-npugraph_ex提供了出色的模型推理加速功能，在torch_npu和TorchAir开源的帮助下更进一步，支持了第三方生态的接入，XPU_GRAPH的成功集成便是其中的优秀典范。npugraph_ex也会持续地完善功能、优化性能并降低使用以及接入的难度，开发者们可以关注TorchAir开源仓查看相关的最新技术动态。
+The successful integration of XPU_GRAPH is an excellent example of the excellent model inference acceleration, which has been furthered with the help of open sources of torch_npu and TorchAir, and which supports access to third-party ecology. Npugraph_ex also continuously improves functionality, optimizes performance and makes access and access less difficult, and developers can look into the latest technological developments associated with TorchAir ' s open warehouse.
 
-TorchAir仓链接：https://gitcode.com/Ascend/torchair
-推理的编译优化，也可以通过缓存功能加速冷启动时间。
+TorchAir:https://gitcode.com/Ascend/torchair
+The compilation of inference is optimized and cold start time can also be accelerated by the cache function.
 
 

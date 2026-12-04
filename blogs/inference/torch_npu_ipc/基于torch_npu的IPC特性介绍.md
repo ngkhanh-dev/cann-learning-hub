@@ -1,184 +1,184 @@
-## 1 背景介绍
+## 1. Background: Interprocess Device Memory Sharing with torch_npu
 
-IPC（Inter-Process Communication，进程间通信）允许不同进程之间直接访问共享的设备内存，而无需进行显式的内存拷贝操作，从而显著提升通信效率。昇腾当前已基于Ascend Extension for PyTorch（昇腾NPU适配PyTorch框架的插件，也称为torch_npu）提供了IPC特性的原子能力，使开发者在分布式训练、强化学习等需要多进程大规模数据通信场景可以自主开发优化，提升数据传输性能并节省设备内存消耗。目前已经在强化学习实践中验证，通过使能IPC特性，可以省去训练进程向推理进程拷贝权重数据的过程，推理进程通过共享内存直接获取权重数据，大幅降低了推理进程的内存消耗。本文将详细介绍IPC的原理以及使用方法。
+The IPC (Inter-Process Communications, interprocess communication) allows direct access to shared device memory between different processes without the need for a visible memory copy operation, thus significantly increasing the efficiency of communications. Ascend The atomic capability of IPC properties is currently provided on the basis of the Ascend Exchange for PyTorch (a plugin for Ascend NPU matching the PyTorch framework, also known as toch_npu), which allows developers to develop and optimize data communications scenarios that require multiple processes on a large scale, such as distributed training and reinforcement learning, to enhance data transmission performance and save device memory consumption. So far, it's... reinforcement learning Validation in practice that by enabling IPC properties, the training process can be avoided inference The process of copying heavy data, inference Process directly access weight data through shared memory has been significantly reduced inference The process ' s memory consumption. This paper will provide details on the rationale for IPC and how it is used.
 
-## 2 torch_npu的IPC特性解析
+## 2 torch_npu's IPC properties resolution
 
-### 2.1 torch_npu的IPC设计原理
+### 2.1 IPC Design in torch_npu
 
-torch_npu的IPC设计整体逻辑主要包括以下两个步骤：
-1.  **发送方操作**
+The overall IPC design logic of torch_npu consists mainly of the following two steps:
+1.  **Sender Operations**
 	
-    将张量（Tensor）和存储（Storage）的内存信息封装为一个句柄（Handle），并结合存储大小（Storage_Size）、存储偏移量（Storage_Offset）等关键信息，以及用于重构的函数一并打包返回，供接收方使用；
+    (b) Covering the memory information of Tensor and Store (Storage) into a Handle and returning it in conjunction with key information such as the storage size (Storage_Size), storage deviations (Storage_Offset), and re-assembly functions for the receiving party;
 
-2.  **接收方操作**
+2.  **Receiver Operations**
 
- 	接收到这些信息后，利用重构函数和Handle等参数，恢复到原来的Tensor和Storage对象，实现跨进程的数据共享。
+  The receiving process uses these parameters and the shared-memory handle to reconstruct the Tensor and Storage objects for cross-process access.
 
 ![torch_npu_ipc_communication_flowchart](images/torch_npu_ipc_communication_flowchart.jpeg)
 
 
-<center>图1. torch_npu IPC通信流程图</center>
+<center>Figure 1. Toch_npu IPC communication flow chart</center>
 
-以reduce_tensor为例，其具体流程如下:
+Take, for example, reduce_tensor, whose process is as follows:
 
 ![reduce_tensor_flow_example](images/reduce_tensor_flow_example.png)
 
 
-<center>图2. reduce_tensor流程示例</center>
+<center>Figure 2. Example of reduce_tensor</center>
 
-**发送方流程：**
+**Sender process:**
 
-1.  统一的reduce化入口：无论采用multiprocessing传参、还是直接调用reduce_tensor进行reduce化操作，最终都会通过storage.\_share_npu_接口对内存进行reduce化处理;
+1.  (a) A unified reducement portal: whether it uses multiprocessing or direct calls to reduce operations, the memory will eventually be reduced through the storage.\\share_npu_ interface;
 
-2.  内存Handle生成：storage.\_share_npu_的C++实现会判断虚拟内存是否启用，并调用相应的acl接口。这一过程生成一个字符串形式的内存句柄（Handle），并与storage_offset等辅助参数打包后返回；
+2.  Memory Handle generation: The C++ realization of memory.\share_npu_ will determine whether virtual memory is enabled and call the corresponding acl interface. This process generates a memory handle (Handle) in string form and returns after packing with supporting parameters such as storage_offset;
 
-3.  参数传递到用户层：上层Python获取到打包后的参数后，结合rebuild函数返回完整的数据，供用户进一步使用并发送给接收方。
+3.  Parameters are passed to the user layer: When the upper Python acquires the parameters after packing, the complete data is returned in conjunction with the rebuild function for further use by the user and for distribution to the recipient.
 
-**接收方流程：**
+**Receiver process:**
 
-1.  参数获取与rebuild启动：接收方接收发送方传来的全部参数，并调用rebuild函数将参数传入，从而触发NPU内存的重建，通过storage.\_new_shared_npu接口实现。
+1.  Parameters capture and rebuild start: The recipient receives all parameters from the sender and calls the rebuild function to pass the parameters into, triggers the reconstruction of the NPU memory, which is done through the storage.\\new_shared_npu interface.
 
-2.  建内存解析：storage.\_new_shared_npu的C++实现会根据虚拟内存配置的不同调用相应acl接口。此步骤会解析出内存Handle并获取到实际的内存指针。在启用虚拟内存的场景中，还需额外进行从物理内存到虚拟内存的映射操作。
+2.  Build memory resolution: The C++ realization of storeage.\\new_sharad_npu will call the corresponding acl interface depending on the virtual memory configuration. This step will deconstruct the memory of Handle and get the actual memory pointer. Additional mapping operations from physical to virtual memory are also required in scenarios where virtual memory is enabled.
 
-3.  返回完整storage对象：接口内部将内存指针与storage_offset等参数封装为完整的storage对象，最终交由上层Python返回，完成共享内存的传递过程。
+3.  Returns the full store object: inside the interface, the memory pointer and parameters such as storeage_offset are sealed into the full store object and eventually returned to the upper Python level to complete the shared memory transfer process.
 
-### 2.2 torch_npu IPC版本约束​
+### 2.2 torch_npu IPC version constraint
 
-**1.  HDK多进程支持限制**
+**1.  HDK multi-process support constraints**
 
-由于HCCP的多进程功能在HDK 25.0.RC1版本中才首次实现，因此若要使用该功能，必须升级至HDK 25.0.RC1或更高版本。
+Since the multi-process function of HCCP was only realized for the first time in version HDK 25.0.RC1, it must be upgraded to version HDK 25.0.RC1 or higher for use.
 
-**2.  HDK多次Import支持限制**
+**2.  HDK multiple Import support restrictions**
 
-HDK 25.3.RC1版本修复了多次调用aclrtMemImportFromShareableHandle接口时无法成功导入的问题。为适配这一改进，torch_npu 7.2.0版本移除了与多次导入不兼容的内存映射机制。因此，若需使用多次导入功能，需使用HDK 25.3.RC1或更高版本。
+The HDK 25.3.RC1 version fixes problems that cannot be successfully imported when calling the aclrtMemImport FromShareable Handle interface. To match this improvement, the torch_npu 7.2.0 version removes memory map mechanisms that are incompatible with multiple imports. Therefore, if you want to use multiple import functions, you need to use HDK 25.3.RC1 or more.
 
-**3.  CANN 白名单与 P2P 支持限制**
+**3.  CANN White List and P2P Support Limit**
 
-CANN 8.3.0版本开始支持去除白名单限制和EnableP2P功能。torch_npu 7.2.0对此进行了相应适配，不再需要手动控制白名单。因此，若想使用这些功能，需使用CANN 8.3.RC1或更高版本。
+CANN 8.3.0 has started to support the removal of white list restrictions and EnableP2P functionality. This has been matched by the torch_npu 7.2.0, which no longer requires manual control of the white list. Therefore, if you want to use these functions, use the CANN 8.3.RC1 version or more.
 
-**4.  torch_npu功能适配限制**
+**4.  Torch_npu function matching limitations**
 
-torch_npu对HDK与CANN的相关改进进行了适配。为确保功能正常运行，建议使用torch_npu 7.2.0或更高版本。
+Torch_npu has adapted the improvements associated with HDK and CANN. To ensure that the function is running properly, it is suggested to use the torch_npu 7.2.0 or higher version.
 
-**5.  节点内共享限制**
+**5.  Share limit within node**
 
-当前仅支持在**同一节点内部**进行内存共享，跨节点共享暂不支持。
+Only memory sharing within** the same node is currently supported, while sharing across nodes is not supported.
 
-**6.  内存格式限制**
+**6.  Memory Format Limit**
 
-torch_npu目前仅支持ND格式的内存共享。若通过IPC（进程间通信）共享Storage，必须使用ND格式，不支持私有内存格式的共享。
+Torch_npu currently only supports memory sharing in ND format. If you share your Storage through the IPC (inter-process communication), you must use ND formatting and do not support sharing in private memory format.
 
-### 2.3 IPC接口列表
+### 2.3 IPC Interface List
 
 
 ![ipc_interface_list](images/ipc_interface_list.png)
 
 
-### 2.4 跨卡内存映射
+### 2.4 Cross-Card Memory Map
 
-在处理reduce_tensor操作时，接收方可以通过将接收到的Tensor直接映射到其他NPU设备上，实现跨设备共享。例如：
+In processing reduce_tensor operations, the recipient can share the equipment across the equipment by mapping the received Tensor directly on other NPU devices. For example:
 
 ```python
-# 接收方获取参数
+# Receiver takes parameters
 
 func, list_args = list(args)
 
-# 修改目标设备号（示例映射到卡1）
+# Modify target device number (examples map to card 1)
 
 list_args[6] = 1  
 
-# 重建tensor到目标设备
+# Rebuild tensor to target device
 
 tensor2 = func(*list_args)
 ```
 
-### 2.5 rebuild_npu_tensor参数详解
+### 2.5 rebuild_npu_tensor parametric elaboration
 
-rebuild_npu_tensor的作用是重新构建一个指向共享内存存储设备的Tensor。该函数支持跨设备Tensor映射和恢复，其详细定义如下：
+The function of rebuild_npu_tensor is to reconfigure a Tensor pointer to shared memory storage devices. This function supports cross-equipment Tensor mapping and recovery, as defined in detail below:
 
 ```python
 def rebuild_npu_tensor(
 
-    tensor_cls,           # tensor类型 (通过type(tensor)获取)
+    tensor_cls,           # Tensor type (available by type(tensor))
 
-    tensor_size,          # tensor尺寸
+    tensor_size,          # Tensor-sized
 
-    tensor_stride,        # tensor步长
+    tensor_stride,        # Tensor Step
 
-    tensor_offset,        # tensor偏移量
+    tensor_offset,        # Tensor offset
 
-    storage_cls,          # storage类型 (通过type(storage)获取)
+    storage_cls,          # Type of storage (required by type(storage))
 
-    dtype,                # 数据类型
+    dtype,                # Data type
 
-    storage_device,       # storage设备 (修改此参数实现跨卡映射)
+    storage_device,       # Storage device (change this parameter to achieve cross-card map)
 
-    storage_handle,       # 内存handle (接收方解析获取)
+    storage_handle,       # RAM Handle (received pseudo-require)
 
-    storage_size_bytes,   # storage字节大小
+    storage_size_bytes,   # Byte size
 
-    storage_offset_bytes, # storage字节偏移
+    storage_offset_bytes, # Byte offset for storage
 
-    requires_grad,        # 是否需要梯度
+    requires_grad,        # Whether gradients are required
 
-    ref_counter_handle,   # 引用计数管理handle (禁止修改)
+    ref_counter_handle,   # Quote Count Management Handle (No Changes)
 
-    ref_counter_offset,   # 引用计数偏移量 (禁止修改)
+    ref_counter_offset,   # Quote Count Offset (Prohibition of Changes)
 
-    event_handle,         # 事件handle (当前版本不支持)
+    event_handle,         # Event Handle (the current version is not supported)
 
-    event_sync_required   # 事件同步标记 (当前版本恒为False)
+    event_sync_required   # Event Synchronization Mark (False is the current version)
 
 )
 ```
 
-【注意】事件同步机制说明：（1）PTA当前不支持Event序列化传输，创建Event并序列化将触发错误。（2）发送方在创建IPC共享内存之前，会执行一次流同步。
+[Note] Event synchronisation mechanism note: (1) PTA currently does not support Event serialization, creating Event and sequencing will trigger errors. (2) The sender performs a stream sync before creating an IPC shared memory.
 
-### 2.6 底层共享接口说明
+### 2.6 Bottom Sharing Interface Description
 
-#### 2.6.1 核心接口详解
+#### 2.6.1 Core Interface Detailed
 
 ```python
-# 发送方：创建共享内存handle
+# Sender: Create shared memory
 
 storage_handle = tensor.storage()._share_npu_()
 
-# 接收方：从handle重建storage
+# Receiver: Rebuild the storage from handle
 
 storage = torch.UntypedStorage._new_shared_npu(*handle_args)
 ```
 
-#### 2.6.2 _new_shared_npu参数详解
+#### 2.6.2_new_sharad_npu Paradigm
 
 ```python
 def _new_shared_npu(
 
-    storage_device,       # storage设备 (修改此参数实现跨卡映射)
+    storage_device,       # Storage device (change this parameter to achieve cross-card map)
 
-    storage_handle,       # 内存handle (接收方解析获取)
+    storage_handle,       # RAM Handle (received pseudo-require)
 
-    storage_size_bytes,   # storage字节大小
+    storage_size_bytes,   # Byte size
 
-    storage_offset_bytes, # storage字节偏移
+    storage_offset_bytes, # Byte offset for storage
 
-    ref_counter_handle,   # 引用计数管理handle (禁止修改)
+    ref_counter_handle,   # Quote Count Management Handle (No Changes)
 
-    ref_counter_offset,   # 引用计数偏移量 (禁止修改)
+    ref_counter_offset,   # Quote Count Offset (Prohibition of Changes)
 
-    event_handle,         # 事件handle (当前版本不支持)
+    event_handle,         # Event Handle (the current version is not supported)
 
-    event_sync_required   # 事件同步标记 (当前版本恒为False)
+    event_sync_required   # Event Synchronization Mark (False is the current version)
 
 ) -> torch.UntypedStorage
 ```
 
 
-## 3 完整示例代码
+## 3 Full Example Code
 
-### 3.1 多进程之间直接传递Tensor
+### 3.1 Direct transmission of Tensor between multiple processes
 
-以下示例展示了如何在多进程中直接传递Tensor：
+The following example shows how Tensor is transmitted directly through the multi-process:
 
 ```python
 import torch
@@ -191,17 +191,17 @@ from multiprocessing import Queue
 
 def worker(tensor):
 
-    print(f"接收方收到 tensor = {tensor}")
+    print(f"Receiver received = {tensor}")
 
 if __name__ == '__main__':
 
-    # 必须使用spawn方法
+    # Must use the spawon method
 
     mp.set_start_method('spawn')
 
     tensor = torch.full((5,), float(1.0), device='npu:0')
 
-    print(f"发送方发送 tensor = {tensor}")
+    print(f"Sender sends tansor= {tensor}")
 
     # torch.npu.synchronize()
 
@@ -212,14 +212,14 @@ if __name__ == '__main__':
     p.join()
 ```
 
-执行结果：
+Results of implementation:
 
 ![direct_tensor_transfer_execute_result](images/direct_tensor_transfer_execute_result.png)
 
 
-### 3.2 通过multiprocessing.Queue传递Tensor
+### 3.2 Passing Tensor through multi-processing.Queué
 
-以下示例展示了如何利用multiprocessing.Queue进行Tensor的传输：
+The following examples illustrate how the transmission of Tensor is carried out using multi-processing.Queue:
 
 ```python
 import torch
@@ -234,11 +234,11 @@ def worker(tensor_queue):
 
     tensor = tensor_queue.get()
 
-    print(f"接收方收到 tensor = {tensor}")
+    print(f"Receiver received = {tensor}")
 
 if __name__ == '__main__':
 
-    # 必须使用spawn方法
+    # Must use the spawon method
 
     mp.set_start_method('spawn')
 
@@ -252,19 +252,19 @@ if __name__ == '__main__':
 
     tensor_queue.put(tensor)
 
-    print(f"发送方发送 tensor = {tensor}")
+    print(f"Sender sends tansor= {tensor}")
 
     p.join()
 ```
 
-执行结果：
+Results of implementation:
 
 ![queue_tensor_transfer_execute_result](images/queue_tensor_transfer_execute_result.png)
 
 
-### 3.3 通过reduce_tensor传递Tensor
+### 3.3 Pass Tensor through reduce_tensor
 
-接收方可以通过修改Tensor的Device信息实现跨设备映射：
+The receiver can modify the Device information of Tensor to enable cross-mechanical mapping:
 
 ```python
 import torch
@@ -287,13 +287,13 @@ def worker(tensor_queue):
 
     list_args = list(args)
 
-    # 修改目标设备为卡1
+    # Modify target device to card 1
 
     list_args[6] = 1
 
     tensor = func(*list_args)
 
-    print(f"接收方收到 shared_handles = {shared_handles}, tensor = {tensor}")
+    print(f"Receiver received {shared_handles}, tensor = {tensor}")
 
 if __name__ == '__main__':
 
@@ -311,19 +311,19 @@ if __name__ == '__main__':
 
     tensor_queue.put(shared_handle)
 
-    print(f"发送方发送 shared_handle = {shared_handle}, tensor = {tensor}")
+    print(f"Sender send {shared_handle}, tensor = {tensor}")
 
     p.join()
 ```
 
-执行结果：
+Results of implementation:
 
 ![reduce_tensor_transfer_execute_result](images/reduce_tensor_transfer_execute_result.png)
 
 
-### 3.4 通过_share_npu_传递Tensor (集合通信方式)
+### 3.4 Pass Tensor via _share_npu_Tensor (collective mode of communication)
 
-该方法适合在分布式框架中处理跨进程内存共享，示例如下：
+This approach is suitable for dealing with cross-process memory sharing in distributed frameworks, for example:
 
 ```python
 import os
@@ -338,9 +338,9 @@ import torch.multiprocessing as mp
 
 def worker(rank, world_size):
 
-    """分布式工作进程"""
+    """Distributed worker process."""
 
-    #  初始化分布式环境
+    #  Initialised Distribute Environment
 
     os.environ['MASTER_ADDR'] = 'localhost'
 
@@ -352,47 +352,47 @@ def worker(rank, world_size):
 
     pid = os.getpid()
 
-    #  进程0：创建共享内存
+    #  Process 0: Create shared memory
 
     if rank == 0:
 
         tensor = torch.full((5,), float(1.0), device='npu:0')
 
-        #  创建共享内存handle
+        #  Create shared memory
 
         local_storage = {"rank": rank, "storage": tensor.storage()._share_npu_()}
 
-        print(f"发送方 pid = {pid} 发送 tensor = {tensor}, handle = {local_storage['storage'][1]}")
+        print(f"Sender pid = {pid} sent tensor = {tensor}, handle = {local_storage['storage'][1]}")
 
     else:
 
         local_storage = {"rank": rank, "storage": None}
 
-    #  广播共享内存handle
+    #  Radio Sharing Handle
 
     gather_storage_list = [None] * world_size
 
     dist.all_gather_object(gather_storage_list, local_storage)
 
-    #  进程1：接收并重建tensor
+    #  Process 1: Receive and Rebuild Tensor
 
     if rank == 1:
 
         tensor = torch.zeros((5,), device='npu:0')
 
-        #  获取进程0发送的handle
+        #  Retrieving process 0 sent handle
 
         send_storage = gather_storage_list[0]['storage']
 
-        #  重建storage对象
+        #  Rebuild storage objects
 
         storage = torch.UntypedStorage._new_shared_npu(*send_storage)
 
-        #  设置tensor存储
+        #  Settensor Storage
 
         tensor.set_(storage)
 
-        print(f"接收方 pid = {pid} 收到 tensor = {tensor}, handle = {send_storage[1]}")
+        print(f"Receiver pid = {pid} received tensor = {tensor}, handle = {send_storage[1]}")
 
 if __name__ == "__main__":
 
@@ -402,7 +402,7 @@ if __name__ == "__main__":
 
     processes = []
 
-    #  启动工作进程
+    #  Start the work process
 
     for rank in range(world_size):
 
@@ -412,23 +412,23 @@ if __name__ == "__main__":
 
         processes.append(p)
 
-    #  等待所有进程结束
+    #  Waiting for all processes to be completed
 
     for p in processes:
 
         p.join()
 ```
 
-执行结果：
+Results of implementation:
 
 ![share_npu_transfer_execute_result](images/share_npu_transfer_execute_result.png)
 
 
-## 相关链接
+## Relevant links
 
-[1] Ascend Extension for PyTorch/PyTorch框架特性指南/内存资源优化/内存共享（IPC）：<https://www.hiascend.com/document/detail/zh/Pytorch/720/ptmoddevg/Frameworkfeatures/featuresguide_00031.html>
+[1] Ascend Extension for PyTorch/PyTorch framework characterization guide/save resources optimization/savement sharing (IPC):<https://www.hiascend.com/document/detail/zh/Pytorch/720/ptmoddevg/Frameworkfeatures/featuresguide_00031.html>
 
-[2] Ascend/pytorch代码仓：<https://gitcode.com/ascend/pytorch/tree/master/torch_npu/csrc/ipc>
+[2] Ascend/pytorch code repository:<https://gitcode.com/ascend/pytorch/tree/master/torch_npu/csrc/ipc>
 
 
 

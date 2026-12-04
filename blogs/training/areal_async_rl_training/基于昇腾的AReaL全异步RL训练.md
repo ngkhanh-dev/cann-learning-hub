@@ -1,61 +1,61 @@
-# 基于昇腾的AReaL全异步RL训练
+# Fully Asynchronous AReaL Training on Ascend
 
-近年来强化学习已成为增强大模型推理能力的关键手段，通过奖励机制和策略迭代能使大模型快速适应对应场景任务，且无需大量的数据标注，极大地降低了后训练成本，越来越多的大模型开发人员开始关注如何高效、便捷地进行大模型强化学习。AReaL框架凭借高效的性能、简单易用的API，基于昇腾NPU开箱即用，加速大模型全异步RL训练创新。
+Reinforcement learning uses rewards and iterative policy updates to adapt large models to reasoning tasks without requiring extensive labeled data. AReaL combines a lightweight API with Ascend NPU support for fully asynchronous large-model RL training.
 
-## 1️、AReaL 是什么？
+## 1 What's "Areal"?
 
-AReaL 是一个面向算法设计者的强化学习框架，核心目标是：
+AReaL is an reinforcement learning framework for algorithm designers with the core objectives:
 
-👉 将 RL 框架从完整应用演进为高性能、可复用的后端依赖
+Evolution of RL frames from full application to high performance, reusable backend dependent
 
-AReaL 通过 极简 API + 可扩展插件机制，把算法开发者从复杂的系统工程中解放出来，使其专注于 RL 算法、Reward 设计与 Agent 行为建模，而不是分布式、通信、容错等底层细节。
+AReal has freed the algorithm developers from complex system engineering through a very simple API+ scalable plugin mechanism, focusing on RL algorithms, Reward designs and Agent behavior modelling, rather than on the bottom details of distribution, communication, tolerance etc.
 
-📌 项目地址：👉 https://github.com/areal-project/AReaL
+Project address:  https://github.com/areal-project/AReaL
 
-## 2、AReaL 的核心优势
+## 2、AReal Core Strength
 
-AReaL相较于传统RL训练系统存在三大核心优势：
+AReaL has three core advantages over the traditional RL training system:
 
-- **全异步 RL 训练系统：** 传统RL训练系统将生成（rollout)和训练（train)强绑定，生成序列长度的分布会显著影响算力的利用率。AReaL采用全异步RL训练系统，生成和训练完全解耦，即便序列长度差异较大算力也可以得到充分利用，提升RL训练效率。
+- **Full-scale RL training system:** The traditional RL training system will generate (rollout) and training (train) strongly tied, and the distribution of the generation sequence length will significantly affect the utilization rate of compute capacity. AReal uses a step-by-step RL training system to generate and train complete coupons, and even a large compute capacity variation in sequence length can be fully utilized to enhance the efficiency of RL training.
 
-- **Single Controller架构：**传统RL训练系统采用SPMD（Single Program，Multiple Data）架构，多个进程运行相同代码，做不到资源的灵活控制和异常状况的快速恢复。AReaL采用Single Controller架构，将**调度**和**计算**分为两个完全独立的平面，互不干扰，可以轻松地添加修改RL训练资源，也可以将异常进程任务分配给其他进程，大大提高系统可靠性。
+- **Single Controller architecture:** The traditional RL training system uses SPMD (Single Programme, Multiple Data) architecture, with multiple processes running the same code, unable to provide flexible resource controls and rapid recovery of anomalies. AReal uses the Single Controller structure, dividing** scheduling** and** calculations** into two completely separate plane levels, free from interference, allowing for the easy addition of modified RL training resources, and assigning unusual process tasks to other processes, thus significantly increasing system reliability.
 
-- **解耦式 Agentic RL：**AI智能体的构建常常会因为RL训练和Agent编排框架的高度耦合导致代码复用性差，难以迭代更新。AReaL采用解耦式的Agentic RL，围绕**Agent完全独立运行**和**RL训练作为外部观察者**两大原则设计，实现了Agent逻辑和RL训练的完全分离，极大提升了智能体的开发效率和系统可维护性。
+- **The decoupling agent RL: **AI is often constructed with a high degree of coupling between RL training and the Agent programming framework, which results in poor code reuse and difficult to update over time. AReal, using a decoupled Agentic RL, designed around the two principles of **Agent ' s full independent operation**and**RL training as an external observer**, achieves a complete separation between Agent logic and RL training and greatly enhances the efficiency of intelligent development and system maintenance.
 
-  同时，AReaL在昇腾平台通过提供**Docker镜像**，**软件版本矩阵**以及**可复现的运行教程**，已经具备了**稳定、便捷的开箱能力**，并会持续地维护、优化AReaL框架在昇腾平台的使用体验。在超大规模RL训练中，AReaL也在昇腾平台完成了**万亿参数MoE模型**的真实RL后训练业务验证，保证商业用户的大规模部署需求。
+  In the meantime, Areal is... Ascend The Platform already has a stable, easy-to-box capability by providing a **Docker mirror**,** software version matrix**and**recoverable operating curriculum**and will maintain and optimize the AReal framework on a continuous basis Ascend Experience with the use of the Platform. During the mega-RL training, Areal also completed the validation of a real post-RL training operation on the Ascend platform, the**Bill trillion parameter MoE model** to ensure large-scale deployment requirements for commercial users.
 
-## 3、AReaL 在昇腾上的关键适配工作
+## 3. Adapting AReaL to Ascend
 
-为了顺利让AReal框架在昇腾上运行起来，昇腾团队分析并做了一系列的适配工作，包括：**vLLM推理引擎支持**、**训练阶段适配**、**权重Resharding功能验证**。
+For the sake of success, the AReal framework is in Ascend RUN UP UP, Ascend The team analysed and did a series of tailoring work, including: **vLLM inference Engine support**, ** fit-out during training**, ** weighting of Resharding functional validation**.
 
-### vLLM推理引擎支持
+### VLLM inference engine support
 
-AReaL中的推理后端使用的是服务化的推理引擎。适配前，AReaL 只支持 SGLang推理引擎。而vLLM推理引擎以其稳定性和广泛的生态系统成为众多用户的选择，需要在AReaL框架中适配vLLM推理引擎作为推理后端。强化学习训练过程需要做权重更新，SGLang中的 update_weights 接口支持该功能，而 vLLM不支持，需要适配update_weights接口。因此，AreaL支持vLLM推理引擎分为2个部分： **AReaL 适配 vLLM** 、**vLLM新增支持update_weights权重更新功能**。
+The inference backend in AReaL uses a service inference engine. AReal only supports SSGlang inference engines before matching. The vLLM inference engine, which is the choice of many users with its stability and extensive ecosystem, needs to be matched to the VLLM inference engine in the AReaL framework as the inference backend. The reinforcement learning training process requires a weight update, and the update_weights interface in SGLang supports this function, while the vLLM is not supported and needs to be matched to the update_weights interface. Therefore, the regional support vLLM inference engine is divided into 2 parts: **Areal adapts vLLM**and**vLLM adds support for the update_weights weights update**.
 
-对于AReaL 适配 vLLM部分，需要新增vLLM相关的类，继承AReaL中抽象出来的推理引擎接口，实现vLLM的相关模块和功能。
+For AReaL to fit the vLLLM component, an additional class of VLLM is required to inherit the abstract inference engine interface in AreaL to achieve the relevant modules and functions of VLLM.
 
-对于vLLM新增支持update_weights权重更新功能，起初在vLLM中直接修改添加的update_weights接口，这样依赖vLLM版本更新和其他变动，同时侵入式修改vLLM代码在设计上也不推荐。因此通过patch方式给vLLM新增接口，代码在AReaL仓库承载，使用方便也对vLLM版本无影响。
+For the addition of vLLM to support the update_weights weight update function, the addition of the update_weights interface was initially directly modified in vLLM, relying on the vLLM version update and other changes, and the intruding modification of the vLLLM code was not recommended for design. Therefore, new interfaces are provided to VLLM by patch, the code is carried in the Areal warehouse and user convenience has no effect on the VLLM version.
 
-### 训练阶段适配
+### Fitness at training stage
 
-AReaL使用FSDP2作为训练后端，FSDP2在torch_npu上已经支持，首先需要torch升级到2.7.1以上版本。其次，得益于FSDP训练后端本身模型结构与并行策略解耦的轻量化设计，同时AReaL 框架的设计时就考虑了多种设备的支持，将设备部分抽象成了Platform类，用于抽象不同的设备类型。因此，训练部分适配NPU，只需要实现NPU对应的Platform类，在训练开始前根据当前使用的设备初始化对应的platform。
+AReaL uses FSDP2 as a backend for training, which is already supported on torch_npu and requires first upgrade to versions above 2.7.1. Second, light quantization design, which benefited from the FSDP training backend model structure and parallel strategy decoupling, and the AReaL framework was designed with the support of a variety of devices, making parts of the equipment abstractly the Platform class, which is used in abstraction for different types of equipment. Therefore, the training component is suitable for NPUs and only needs to achieve the NPU equivalent Platform class, which initializes the corresponding Platform based on the equipment currently in use prior to the start of training.
 
-适配过程中,系统显存占用较高，通过采集短序列场景下显存快照数据，分析显存异常点，发现显存峰值在logits前方向位置，分析代码并进行优化，将sp_group上的allgather操作从logits位置调整至logprobs位置，实现整体显存占用下降50%。
+Systems during adaptation process device memory Higher occupancy, by collecting short sequence scenes device memory The snapshot data, the analysis. device memory An anomaly. Found it. device memory Peak position in front of logits, code analysis and optimization to reposition all the logits from the logits to the logprobs to achieve the whole device memory De-occupation 50% .
 
 ![update_actor_memory_snapshot_optimization](images/update_actor_memory_snapshot_optimization.png)
 
 
-图为update_actor模型训练部分，红框分别代表模型前向、loss前向、loss反向，模型反向和第二次前向。
+The figure shows the training component of the update_actor model, with red boxes representing the forward, loss, loss back, the reverse and the second forward of the model.
 
-### 权重 resharding 特性支持
+### Remarking feature support
 
-权重 Resharding 是强化学习训练中连接“训练更新”与“推理生成”的桥梁，它通过快速、无缝地重组权重格式，实现模型的热切换，避免训练与推理间的等待瓶颈，从而大幅提升RL迭代效率。AReaL中的权重resharding分为disk和xccl两种方式。disk指的是训练端把更新后的权重转为huggingface格式并离线保存，然后推理端再加载这份huggingface权重。xccl方式指训练端把更新后的权重通过设备通信的方式传输给推理端。
+Restarding is the bridge linking reinforcement learning training to inference generation, which significantly improves RL iterative efficiency by reorganizing the weight format quickly and seamlessly, and by avoiding waiting bottlenecks between training and inference. In AReaL, the weight resharding is divided into disk and xccl. Disk refers to the training end that converts the updated weight to the Huggingface format and saves it offline, and then loads the Huggingface weight on the inference end. The xccl mode means that the training end transmits the updated weight to the inference end by communicating with the device.
 
-若使用disk方式，NPU 和 GPU上是没有区别的，缺点是对小模型友好，对于参数量大的模型需要占用大量磁盘空间且读写磁盘或共享存储花费大量时间，训练性能低下。而AReaL在使用xccl方式进行权重resharding时，会重新构建一个以训练0卡为rank0，推理卡顺延为后续rank的特殊通信域，在这个通信域上调用hccl的broadcast通信算子，将训练0卡作为广播源，把权重参数broadcast到推理卡。这种建立通信域的方式在NPU上较为少见，昇腾通过支持broadcast通信算子，适配xccl_update_weights功能，完成权重Resharding特性的支持。
+If the dissk method is used, there is no difference between the NPU and the GPU, the disadvantage is that small models are friendly, large disk space is occupied for large-volume models, and a large amount of time is spent on reading and writing disks or sharing them, with low training performance. And AReaL will recreate one to train when using the xccl to reset 0 It's a runk0. inference Ka Shun-jian is special for the follow-up rank communication domain Here. communication domain Call hccl for Broadcast. operator, will train 0 Card as a broadcast source with weight parameters from inference Cut. This kind of thing. communication domain The way is less common on NPU. Ascend By supporting the bluecast communication operator, adapts to xccl_update_rights to complete weighting support for the Resharding properties.
 
-## 4、 如何在 Ascend NPU 上使用 AReaL？
+## 4、 How to use AReal on Ascend NPU?
 
-### Step 1：使用官方 NPU Docker 镜像
+### Step 1: Use official NPU Docker mirror
 
 
 ```bash
@@ -64,17 +64,17 @@ docker pull ${IMAGE}
 ```
 
 
-以上地址为 Atlas A3系列产品 镜像，Atlas A2系列产品用户请将镜像地址中替换为 v0.5.0-a2。
+The above address is the Atlas A3 series product mirror, and the user of the Atlas A2 series should replace the mirror address with v0. 5.0 -a2.
 
-镜像内已包含：
+The mirror already contains:
 
-- 昇腾CANN包及相关依赖
+- Ascend CANN pack and related dependency
 
-- torch-npu / vLLM-Ascend 适配
+- Toch-npu / vLLM-Ascend Fit
 
-- AReaL 昇腾平台运行依赖
+- AReal Ascend platform running dependent
 
-### Step 2：启动容器（单机 / 多机一致）,按照设备调整--device配置
+### Step 2: Start container (single/ multiple) adjusted to equipment --device configuration
 
 ```bash
 WORK_DIR=<your_workspace>
@@ -115,9 +115,9 @@ ${IMAGE}  \
 ```
 
 
-多节点场景只需保证 共享存储挂载一致。
+Multi-node scenes just need to ensure that shared storage is mounted consistently.
 
-### Step 3：进入容器并拉取 AReaL NPU 分支安装
+### Step 3: Enter the container and take AReal NPU branch installation
 
 ```bash
 docker exec -it areal_npu /bin/bash
@@ -129,7 +129,7 @@ pip install -e .
 ![areal_source_installation](images/areal_source_installation.png)
 
 
-### Step 4（可选）：启动 Ray 集群（多节点）
+### Step 4 (optional): Start Ray Cluster (multipoint)
 
 
 ```bash
@@ -139,11 +139,11 @@ ray start --head
 ray start --address <head_ip>
 ```
 
-AReaL 会自动感知集群资源并分配 Worker。
+AReaL automatically senses cluster resources and allocates them to Walker.
 
-### Step 5：运行 NPU 示例
+### Step 5: Run an example of NPU
 
-训练脚本：
+Training scripts:
 
 ```bash
 examples/math/gsm8k_rl.py
@@ -152,7 +152,7 @@ examples/math/gsm8k_rl.py
 
 
 
-配置文件：
+Profile:
 
 ```bash
 examples/math/gsm8k_grpo_npu.yaml
@@ -161,16 +161,16 @@ examples/math/gsm8k_grpo_npu.yaml
 
 
 
-修改配置文件gsm8k_grpo_npu.yaml将模型配置为Qwen3-0.6B模型：
+Modify the configuration file gsm8k_grpo_npu.yaml to configure the model to Qwen3-0.6B model:
 
 ![qwen3_0_6b_model_config](images/qwen3_0_6b_model_config.png)
 
 
-修改配置文件gsm8k_grpo_npu.yaml调整训推的卡资源分配以及并行方式，默认为4卡推理+4卡训练，都使用DP并行，下面给出调整为单卡推理+单卡训练的配置调整方式：
+Modifying the allocation of cards and parallel approaches for the configuring file gsm8k_grpo_npu.yaml, defaulting to 4Cards inference+4Cards, using DP parallels, with the following configuration adjustments for single-card inference+ card training:
 ![single_card_train_infer_config](images/single_card_train_infer_config.png)
 
 
-执行以下命令，无需修改核心算法逻辑，即可在 NPU 上跑通 RL 训练：
+Execute the following command without modifying the core algorithm logic to run RL training on NPU:
 
 
 ```bash
@@ -179,27 +179,27 @@ python -m areal.launcher.local examples/math/gsm8k_rl.py --config examples/math/
 
 
 
-当图中信息循环显示时RL训练便在正常运行了：
+RL training is running when the information loop is shown in the graph:
 ![rl_training_running_status](images/rl_training_running_status.png)
 
 
-训练完成显示如下：
+The completion of the training is shown below:
 ![rl_training_completion_output](images/rl_training_completion_output.png)
 
 
-训练结束后新的模型文件默认在`/tmp/areal/experiments/`下，可通过`gsm8k_grpo_npu.yaml`配置文件`fileroot`参数调整文件路径:
+The new model file after training is defaulted on`/tmp/areal/experiments/`Here. Through.`gsm8k_grpo_npu.yaml`Profile`fileroot`Parameter adjustment to file path:
 ![experiment_fileroot_config](images/experiment_fileroot_config.png)
 
 
 
 
 
-更多详细使用方法参考：
+More detailed methodological references:
 
-📘 官方文档：https://areal-ai.io/AReaL/zh/tutorial/installation_npu.html
+Official documents:https://areal-ai.io/AReaL/zh/tutorial/installation_npu.html
 
-## 🎯 总结
+## Summary
 
-AReaL框架为需要在昇腾平台进行强化学习的开发者提供了新的可靠途径——开箱即用保障开发者轻松上手，优秀架构支撑模型性能。AReaL框架在昇腾平台上会持续演进，为开发者提供更强大、更便捷的强化学习体验，大家可以持续关注AReaL开源项目了解最新的技术动态。
+The AReaL framework provides a new and reliable way for developers who need to do reinforcement learning on the Ascend platform — opening the box with a guaranteed developer's ease of access, and a good structure to support model performance. The AReaL framework will continue to evolve on the Ascend platform, providing a stronger and more accessible reinforcement learning experience for developers, and keeping an eye on AReaL Open Source to keep abreast of the latest technological developments.
 
-AReaL开源项目：https://github.com/areal-project/AReaL
+AReaL Open Source Project:https://github.com/areal-project/AReaL

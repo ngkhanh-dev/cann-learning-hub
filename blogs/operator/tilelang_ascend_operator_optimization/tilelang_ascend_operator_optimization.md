@@ -1,168 +1,168 @@
-# TileLang-Ascend算子性能优化实践
+# Optimizing TileLang-Ascend Operator Performance
 
-## 引言
+## Introduction
 
-在 AI 大模型时代，算子性能优化是提升整体训练和推理效率的关键。
+operator performance optimization was key to overall training and inference efficiency in the AI large model age.
 
-TileLang 是一门面向高性能算子开发的领域特定语言（DSL），采用简洁直观的编程范式，让开发者能够以接近数学表达的方式描述计算逻辑。相比传统的手写算子开发，TileLang 大幅降低了开发门槛，使开发者能够更高效地完成高性能算子的开发与调优。
+TileLang is an domain-specific language (DSL) for high performance operator development, using a simple intuitive programming paradigm that allows developers to describe computational logic in close mathematical expression. TileLang has significantly lowered the development threshold compared to the traditional handwritten operator development, enabling developers to achieve higher performance operator development and excellence more efficiently.
 
-TileLang-Ascend 是 TileLang 针对 Ascend NPU 的高性能算子开发框架，在保持易用性的同时提供了强大的性能优化能力。通过内置的优化原语（如 `T.pipelined`、`T.tile` 等）和自动化优化策略，开发者可以轻松实现核间流水、核内并行、内存常驻等高级优化技术，无需手动编写复杂的同步和调度代码。这种"高层抽象 + 底层优化"的设计理念，使得在 TileLang-Ascend 上进行性能优化既高效又便捷。
+TileLang-Ascend is a high performance operator development framework for Ascend NPU that provides a strong performance optimization capability while maintaining usability. Through built-in optimisation language (e.g.) `T.pipelined`、`T.tile` (e.g.) and automation optimization strategies that allow developers to easily achieve advanced optimization techniques such as internuclear pipeline, nuclear parallel, memory permanent, etc., without the need for manual preparation of complex synchronization and scheduling codes. This design concept of "high-level abstract + bottom optimization" makes performance optimization on TileLang-Ascend both efficient and easy.
 
-本文将系统介绍 TileLang-Ascend 框架下的算子性能优化方法论，并以 Flash Attention (FA) 和 Sparse Flash Attention (SFA) 算子为例，展示优化思路的实际应用与显著效果。
+This text presents the system's contents under the TileLang-Ascend framework. operator Performance optimization methodology with Flash Attention (FA) and Sparse Flash Attention (SFA) operator For example, the practical application and significant impact of the optimisation approach are demonstrated.
 
-## 1.性能优化方法
+## 1.Performance optimization methods
 
-### 1.1 先把单核做到足够快，再谈多核协同
+### 1.1 Let's get the monoliths fast enough, then talk about multi-nuclear synergy.
 
-在 TileLang-Ascend 里，算子性能优化天然分两层：C/V 核内优化（单核是不是够快）和 C/V 核间优化（多核能不能高效并行）。
+In TileLang-Ascend, operator performance optimizes in two natural layers: C/V intranuclear optimisation (if single core is fast enough) and C/V internuclear optimization (multi-nuclear power is not efficient in parallel).
 
-为什么一般选择先做核内、再做核间？原因很实际：如果单核本身就有大量气泡和等待，核间流水线再怎么设计都会被拖住——慢流水拖快流水，优化空间还没打开就先被锁死了。反过来，单核打满之后，核间流水的效果才能完整释放。
+Why do you usually choose to do it first? The reason is practical: if the single core itself has a lot of bubbles and waits, it's between the cores. pipeline Any design will be delayed-- slow. pipeline Hurry up. pipeline The optimisation space was locked to death before it opened. Conversely, once the single kernel is fully filled, the effect of internuclear pipeline will be fully released.
 
-| 优化层次 | 核心问题 | 典型手段 |
+| Optimizing the level | Core issues | Typical method |
 | --- | --- | --- |
-| C/V核内（Intra-Core） | 单核的计算和搬运能不能充分重叠 | Cube 核 L1 常驻、多 Buffer、Vector 核 num_stages 调优、scalar 向量化 |
-| C/V核间（Inter-Core） | Cube 和 Vector 之间流水能不能接紧 | num_stages 调优、任务均衡、同步优化 |
+| C/V Nuclear (Intra-Core) | Can single kernel calculations and removals overlap adequately? | Cube Nuclear L1 Permanent, MultiBuffer, Vector Nuclear Num_steps quantization |
+| C/V Nuclear (Inter-Core) | Between Cube and Vector pipeline Can you hold on? | Num_steps |
 
-### 1.2 优化不是一个动作，而是一个闭环
+### 1.2 optimization is not an action, but a closed ring
 
-性能优化不是"选几个手段叠上去"，而是"测→找→改→验"的迭代闭环：
+Performance optimization is not a "checking of a couple of means" but a "checking for change" loop:
 
 ```
-性能基准测试 → 识别瓶颈 → 针对性优化 → 验证收益
+Benchmark → identify the bottleneck → tune → measure the improvement
       ↑
-      └────────── 迭代 ←──────────┘
+      └──────────────── repeat ←───────────────────────┘
 
 ```
 
-具体四步：
+Specifically, four steps:
 
-1. 建立基线：通过 profiling 获取初始性能数据，明确当前版本的耗时分布。
+1. Establish a baseline: get initial performance data from the project and clarify the current version of the time-consuming distribution.
 
-2. 定位瓶颈：判断瓶颈主要来自核内计算、数据搬运，还是核间同步与调度。
+2. Positioning bottlenecks: whether to determine whether the bottlenecks arise mainly from kernel computing, data movement, or nuclear synchronisation and scheduling .
 
-3. 实施优化：围绕主要瓶颈选择最合适的手段，避免一次性叠加过多优化，影响问题定位。
+3. Implementation optimization: select the most appropriate means around the main bottlenecks, avoiding a one-time over-optimization and influencing the positioning of problems.
 
-4. 验证收益：对比优化前后的性能变化，确认收益是否稳定，同时检查是否引入新的瓶颈。
+4. Validation of benefits: Compare performance changes before and after optimization, confirm whether the benefits are stable, and check whether new bottlenecks are introduced.
 
-迭代几轮之后，性能会收敛到一个比较稳的状态。
+After several rounds, performance is reduced to a more stable state.
 
-### 1.3 三条原则，贯穿始终
+### 1.3 Three principles, running through
 
-在具体执行过程中，建议始终围绕以下三个原则展开：
+In its practical implementation, the recommendations have been structured around the following three principles:
 
-| 原则 | 说明 |
+| Principles | Annotations |
 | --- | --- |
-| 掩盖短流水 | 将耗时短的流水尽量用耗时长的流水掩盖 |
-| 减少气泡 | 优化任务排布，减少核间等待时间 |
-| 收敛到单一 Bound | 理想情况下优化至单一类型流水 bound |
+| Cover it up. pipeline | It'll take a while. pipeline Use as much time as you can. pipeline Cover it. |
+| Reduction of bubbles | Optimizing task layout and reducing internuclear waiting time |
+| Sink to Single Bound | Optimize to a single type if desired pipeline bound |
 
-## 2. 核内优化
+## 2. Nuclear optimization
 
-### 2.1 多Buffer：搬运和计算，别再串着跑
+### 2.1 Dobuffer: Move and calculate. Stop running.
 
-Cube或Vector都可以开启多buffer，以vector为例，计算队列、MTE2搬运队列、MTE3搬运队列互相独立，天然可以并行。多 Buffer 就是利用这个特性，把数据分成多份，让 CopyIn、Compute、CopyOut 三个阶段交错执行，以double buffer为例：
+Cube or Vector can open multiple buffers, for example, in the case of Vector, and calculate the queues, MTE2 and MTE3 rows, which are independent and naturally parallel. Many Buffer uses this feature to divide the data into multiple parts, allowing the CoppyIn, Compute, and CoppyOut to stagger, for example:
 
 ```
-串行模式:
-  ——————————时间轴——————————>
+Serial mode:
+  — — — — — — — — — — — — — — — — — — — — — — — — — — — —
   [MTE2][VEC][MTE3][MTE2][VEC][MTE3]
 
 Double Buffer:
-  ——————————时间轴——————————>
+  — — — — — — — — — — — — — — — — — — — — — — — — — — — —
   buffer0: [MTE2][VEC][MTE3]
   buffer1:       [MTE2][VEC][MTE3]
 
 ```
 
-原理很简单：buffer0和buffer1使用不同的地址空间，当 buffer0 做 Compute 的时候，buffer1 就可以进行 CopyIn 搬入下一块数据，搬运时间被"藏"在计算后面，Vector 单元的等待时间直接降下来。也可以根据循环次数已经数据总量选择更多的buffer数，但随着buffer数增加，占用的空间也会增加。
+The principle is simple: buffer0 and buffer1 use different address space, and when buffer0 does Compute, buffer 1 can move into the next data, the time to move is "hidden" behind the calculation, and the waiting time for the Vector unit is directly reduced. More buffer numbers could also be selected on the basis of the total data available on the basis of the number of loops, but as the number of buffers increases, so will the space occupied.
 
-### 2.2 Cube 核：L1 常驻省空间，流水争取优化到单一Bound
+### 2.2 Cube Nuclear: L1 Residential, pipeline trying to optimize to a single bood
 
-Cube 核做矩阵乘的时候，L1 容量有限，Q/K/V矩阵不一定全放得下。这时候可以选择：让复用率最高的那份长驻 L1，只分批搬运其他矩阵，减少 GM↔L1 之间的搬运次数。
+When Cube turns on the matrix, the L1 capacity is limited, and the Q/K/V matrix is not always available. This is the time to choose: to have the highest rate of reuse in L1, to move only other matrices in batches and to reduce the number of moves between GM↔L1.
 
-以 FA 算子为例，常见策略：
+In the case of FA operator, common strategy:
 
-| 策略 | 适用条件 | 做法 |
+| Policy | Conditions of application | Practice |
 | --- | --- | --- |
-| 大复用 | L1 充裕 | Q 在 L1 中持续多个基本块，每次只换 KV |
-| 小复用 | L1 紧张 | Q 只保留一个基本块，省空间 |
+| Large Reuse | L1 Rich | Q Continues multiple fundamental blocks in L1 with KVs at a time |
+| Small Reuse | L1 nervous. | Q Keep only one basic block, save space |
 
-具体选哪份常驻，要看算子的访问模式，也可以反过来让 KV 常驻，效果类似。
+Select which of the permanent residences is based on the operator access mode, and then the KV will be permanently resident, with similar effects.
 
-常驻做完之后，下一步就是收敛到单一 Bound。 理想状态下，Cube 核上应该只剩一条流水是瓶颈（耗时最长的那条），其余流水全部被它盖住：
+After permanent residence, the next step is to absorb a single Bound. In ideal condition, Cube, there should be only one left on the core. pipeline It's a bottleneck. The rest. pipeline It's all covered up:
 
 ```
-优化前（各流水串行）:
-时间轴 →
+Pre-optimal (pipeline lines):
+Timeline →
 MTE:  [==]        [==]
 M:          [===]      [===]
 FIX:                         [==============]
 
-优化后（FIX 作为 Bound，MTE 和 M 被它掩盖）:
-时间轴 →
-       |------ 一个FIX周期 ------|
-MTE:  [==]                      ← 被 FIX 盖住
-M:           [===]              ← 被 FIX 盖住
-FIX:  [=============]           ← 瓶颈流水
+Optimize after (FIX as Bound, MTE and M is hidden by it):
+Timeline →
+       |- One FIX cycle -|
+MTE:  [==]                      ← Hidden by FIX
+M:           [===]              ← Hidden by FIX
+FIX:  [=============]           ← Bottleneck stage
 
 ```
 
-当 MTE（搬运）和 M（矩阵乘）都能被 FIX 阶段盖住的时候，系统就只剩一个瓶颈，针对瓶颈流水（当前为FIX）优化才能有进一步的性能提升，这个判断非常关键，它决定了优化往哪个方向推才是有效的。
+When both MTE (handling) and M (mixing) are covered by the FIX phase, there's only one bottleneck for the system. pipeline The judgement that optimisation (currently FIX) can lead to further performance enhancement is critical and determines which direction of optimization is valid.
 
-### 2.3 Vector 核：向量化 + 指令合并
+### 2.3 Vector core: merge to quantization+ command
 
-Vector 核经常遇到的瓶颈是 scalar 操作过多，Scalar 负责标量运算和流程控制，它会阻塞整个异步并行流水，所以优化方向很明确：把 scalar 循环改成 tile 操作，让一批数据一次处理完。
+Victor's frequent bottleneck is scalar, which is responsible for measuring and process control, and it's blocking the entire process. pipeline, so the optimal direction is clear: replace the scalar loop with a tile operation and allow a batch of data to be processed at once.
 
 ```
-# 优化前：对 m_i 逐元素 scalar 操作
+# Before optimization: operation m_i-element-by-element scalar
 for h_i in range(block_M // 2):
     T.tile.sub(acc_s_ub[h_i, :], acc_s_ub[h_i, :], m_i[h_i])
 
-# 优化后：一次 broadcast + 一次 tile 操作
+# After optimization: once wildcast + once tile operation
 T.tile.broadcast(m_i_2d, m_i, tmp_ub)
 T.tile.sub(acc_s_ub, acc_s_ub, m_i_2d)
 
 ```
 
-scalar 减完之后，还可以进一步合并可融合的指令，减少指令下发次数：
+After the reduction, scalal can be further consolidated to reduce the number of orders issued:
 
 ```
-# 优化前：两条指令
+# Before optimization: two directives
 T.tile.mul(acc_s_ub, acc_s_ub, sm_scale)
 T.tile.sub(acc_s_ub, acc_s_ub, m_i_2d)
 
-# 优化后：一条 axpy 搞定
+# Optimized: One axpy done
 T.tile.axpy(acc_s_ub, m_i_2d, sm_scale)
 
 ```
 
-指令下发次数直接影响 Vector 单元的调度开销。尤其在高频循环里，少一条指令、每轮就少一个调度节拍，累积下来对性能提升的帮助也很大。
+The number of dispatches under the command directly affects the scheduling cost of the Vector module. Especially in high-frequency cycles, one less command, one less per round. scheduling The beats, which accumulated to help improve performance, were also very helpful.
 
-## 3.核间优化：提升 Cube 与 Vector 的流水线衔接效率
+## 3.Interkernel optimization: pipeline efficiency upgrade for Cube and Vector
 
-核内做到位之后，下一个瓶颈通常会移到 Cube 和 Vector 之间的衔接上。CV 融合算子的核间优化，建议按以下顺序推进：先把慢的核内部流水做好 → 选合适的流水深度 → 降低核间同步开销。
+When the core is done, the next bottleneck usually moves to the connection between Cube and Vector. CV Integration operator The following order is suggested: pipeline Good, good, good. pipeline Deepness – Lowers the cost of synchronisation between nuclears.
 
-### 3.1 num_stages 调优：控制流水线深度以减少气泡
+### 3.1 num_staps adjusted: Control pipeline depth to reduce bubbles
 
-`T.Pipelined`是 TileLang-Ascend 的流水线循环原语，用来把普通循环组织成可重叠执行的`producer/consumer`流水。在 C/V 核间流水场景下，Cube 核通常作为`producer`，将中间结果写入workspace；Vector 核作为`consumer`，从workspace读取结果并继续处理。
+`T.Pipelined`is the pipeline cycle original for TileLang-Ascend, used to organize the ordinary cycle into an overlapping execution`producer/consumer`pipeline . The Cube core is usually used as a C/V internuclear pipeline scene`producer`, write the intermediate result to workspace; Vector Nuclear as`consumer`, read the results from workspace and continue processing.
 
-`num_stages`表示`producer`和`consumer`之间可使用的最大buffer数，决定这条流水线可同时保留多少个中间结果版本。合适的`num_stages`能提高前后任务的重叠度，减少Cube与Vector之间的等待时间。
+`num_stages`Organisation`producer`and`consumer`The maximum number of buffers available between them determines how many intermediate results versions this pipeline can keep simultaneously. Suitable.`num_stages`It increases the overlap of tasks before and after assignments and reduces the waiting time between Cube and Vector.
 
-对于CV融合算子，当参与流水的任务块数较多，且C核与V核执行时间不均衡时，适当增大`num_stages`可以减少气泡：
+For CV integration operator, when there are more task blocks involved in pipeline and when the C-V nuclear implementation time is uneven`num_stages`Can reduce bubbles:
 
 ![num_stages_pipeline_optimization](images/num_stages_pipeline_optimization.png)
 
-### 3.2 核间同步优化
+### 3.2 Synchronization between Nuclears
 
-核间同步过于频繁会增加Scalar控制开销，容易出现`scalar bound`；但同步次数过少又可能降低C/V核间并行度，带来性能损失。应在保证正确性的前提下，权衡同步开销与并行收益，选择较优的同步次数：
+Too frequent synchronization between nuclears increases Scalar's control costs and is easy to show.`scalar bound`; However, the low number of synchronizations may reduce the parallelity between the C/V nuclears, resulting in loss of performance. A better number of synchronizations should be selected, taking into account simultaneous costs and parallel benefits, while ensuring correctness:
 
 ```
-# 优化前：每次任务都同步
+# Prior to optimization: synchronise each task
 for i in range(n):
     process()
     sync()
 
-# 优化后：多次任务后同步
+# After optimization: Synchronize after multiple tasks
 for i in range(n):
     process()
     if i % 2 == 1:
@@ -170,69 +170,69 @@ for i in range(n):
 
 ```
 
-如果确认核间同步的耗时较大，可以增大cross_interval参数查看性能收益，起始频率一般可以从"每 2 次任务同步一次"开始试，然后根据 profiling 调整，原则和前面的迭代闭环一样：改一个变量，测一轮数据，确认方向对了再继续。
+If it is confirmed that synchronization between nuclears is time-consuming, the performance gain of the cross_interval parameter can be increased, starting with a frequency that can be tested from "one synchronization for each 2 mission" and then adjusted according to the profiling, the principle is the same as that of the previous overlap rings: change one variable, measure a round of data, confirm that the direction is right and continue.
 
-## 4.实操案例一：Flash Attention 算子优化
+## 4.Practical case one: Flash Attention operator optimization
 
-Flash Attention 是 Transformer 模型中的核心算子，其性能直接影响模型训练和推理效率。
+Flash Attention is the core of the Transformer model operator, whose performance directly affects model training and inference efficiency.
 
-### 4.1 性能测试
+### 4.1 performance test
 
-输入参数定义：
+Enter parameter definition:
 
-| 参数 | 取值 | 说明 |
+| Parameters | Value | Annotations |
 | --- | --- | --- |
-| B | 1 | Batch大小 |
-| Q_N | 12 | Query序列长度 |
-| KV_N | 1 | KV序列数 |
-| D | 128 | 隐藏层维度 |
-| S | 32K/64K/128K | 序列长度 |
-| block_size | 128 | 块大小 |
+| B | 1 | Catch Size |
+| Q_N | 12 | Query Sequence Length |
+| KV_N | 1 | KV sequences |
+| D | 128 | Hide layer dimensions |
+| S | 32K/64K/128K | Sequence Length |
+| block_size | 128 | Block Size |
 
-最佳性能结果：
+Optimal performance result:
 
-| S | Ascend C | TileLang | 性能百分比（Ascend C/TileLang） |
+| S | Ascend C | TileLang | Performance percentage (Ascend C/TileLang) |
 | --- | --- | --- | --- |
 | 32K | 37555u | 46643u | 80.52% |
 | 64K | 149578u | 185188u | 80.77% |
 | 128K | 600018u | 741211u | 80.95% |
 
-### 4.2 优化策略及收益分析
+### 4.2 Optimization strategy and benefit analysis
 
-针对 FA 算子，我们采用了以下优化组合：
+For FA operator, we have adopted the following optimized combinations:
 
-1. L1 内存常驻：Q 矩阵在 L1 中持续多个基本块，减少 GM 访问
+1. L1 Memory permanent: The Q Matrix continues multiple blocks in L1, reducing GM access
 
-2. 指令向量化：将 scalar 操作转换为 tile 操作，减少scalar指令 --- 原生Ascend C算子36%
+2. Command quantization: Convert scalal operations to tile operations, reducing scalar commands -- original Ascend C operator  36%
 
-3. 多Buffer：核内流水并行，掩盖数据搬运延迟
+3. MultiBuffer: Nuclear pipeline parallel, masking data movement delays
 
-4. 核内冗余同步消除：--- 原生Ascend C算子50%
+4. Elimination of nuclear redundancy: --- Original Ascend C operator  50%
 
-5. T.pipelined 原语：开启核间 CV 流水，最大化 Cube 和 Vector 核并行度，调整num_stages为8 --- 原生Ascend C算子60%
+5. T. Pipelined Original: Open Nuclear Room CV pipeline, maximize the Cube and Vector nuclear parallels, adjust the Num_staps to 8 --- Original Ascend C operator  60%
 
-6. 优化核间同步下发次数：每两次任务进行一次核间同步 --- 原生Ascend C算子72%
+6. Optimizing the number of simultaneous distributions between nuclears: one sync between nuclears for every two missions -- original Ascend C operator  72%
 
-7. 减少指令数：使用axpy代替mul和sub，减少指令下发数 --- 原生Ascend C算子80%
+7. Less command: use axpy instead of mul and sub, and lower number of orders sent -- original Ascend C operator  80%
 
-### 4.3 优化效果
+### 4.3 Optimization
 
-通过系统性优化，FA 算子在保持 TileLang 的高开发效率前提下，达到了 Ascend C 原生算子80%的性能，混合编程模式下性能达到原生算子60%。
+Systemic optimization, FA operator Ascend C was achieved with the high development efficiency of TileLang operator  80%, mixed programming mode operator  60% .
 
-| 优化项 | L1 内存常驻 | 指令向量化 | 多Buffer | 核内冗余同步消除 | CV pipelined | 优化核间同步下发次数 | 减少指令数 | 性能（A3） |
+| Optimise entry | L1 Permanent Memory | Command quantization | More Buffer | Elimination of redundancy in the core | CV pipelined | Optimize the number of synchronised distributions between the cores | Reduction in the number of commands | Performance (A3) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | flash_attn_bhsd_expert_h16_d128.py | √ | √ | √ | √ | √ | √ | √ | 80% |
 | flash_attn_bhsd_auto_pipeline_h16_d128.py | √ | √ | √ | × | √ | × | √ | 60% |
 
-算子实现：https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/examples/flash_attention/fa_opt
+operator Achieved:https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/examples/flash_attention/fa_opt
 
-## 5.实操案例二：Sparse Flash Attention 算子优化
+## 5.Practical Cases II: Sparse Flash Attention operator optimization
 
-Sparse Flash Attention (SFA) 是 DeepSeek v3.2 版本中引入的核心注意力机制。本节展示从基线版本到极致优化版本的完整优化路径。
+Sparse Flash Attention (SFA) is the core attention mechanism introduced in DeepSeek v3. 2. This section shows the complete optimization path from the baseline version to the extreme optimisation version.
 
-### 5.1 性能测试
+### 5.1 performance test
 
-输入参数定义：
+Enter parameter definition:
 
 - T=1, B=1, Q_N=128, KV_N=1
 
@@ -240,35 +240,35 @@ Sparse Flash Attention (SFA) 是 DeepSeek v3.2 版本中引入的核心注意力
 
 - sparse_size=2048, block_size=128
 
-三组测试 shape（仅在 KV_S 上不同）：
+Three sets of testsshape (only different on KV_S):
 
-| 编号 | KV_S | 说明 |
+| Numbering | KV_S | Annotations |
 | --- | --- | --- |
-| shape0 | 2560 | 短序列 |
-| shape1 | 6400 | 中序列 |
-| shape2 | 48000 | 长序列 |
+| shape0 | 2560 | Short Sequence |
+| shape1 | 6400 | Medium Sequence |
+| shape2 | 48000 | Long sequence |
 
-### 5.2 优化策略及收益分析
+### 5.2 Optimization strategy and benefit analysis
 
-以kv_s=2560的shape为例：
+Take the example of kv_s=2560shape:
 
-第一阶段：baseline → developer（性能提升 42%）
+Phase I: Baseline  Developmenter (performance enhancement 42%)
 
-通过 Broadcast 优化，将多条指令合并，减少指令下发开销。同时，针对离散访存，将kv gather为连续内存后搬出，性能从 602us 提升至 347us。
+By optimising the Broadcast, multiple instructions are combined to reduce the cost of the instructions. At the same time, for discrete memory access, the kvgather is removed as a continuous memory and the performance is raised from 602 to 347.
 
-第二阶段：developer → T.pipelined（性能提升 63%）
+Phase 2: Developer  T. Pipelined (Emergency 63%)
 
-引入稀疏访存优化和 CV pipeline，利用 `T.pipelined` 原语开启核间流水，实现 Cube 和 Vector 核的高效并行。性能从 347us 提升至 127us。
+Introduction of rarity memory access optimization and CV pipeline, use `T.pipelined` The original language opens the pipeline between the Cube and Vector Nuclears. Performance was raised from 347 to 127.
 
-第三阶段：T.pipelined → no_cv_pipeline（性能提升 14%）
+Phase III: T. Pipelined  no_cv_pipeline (performance enhancement 14%)
 
-通过增大 s2 切分大小（64→256），增加每轮 Gather kv 和 Copy out 的数据规模，有利于提升访存吞吐；同时，增大基本块大小，也能进一步提升cube侧计算效率。性能从 127us 提升至 109us。
+Increases the size of the Gath Kv and Copy out data per round by increasing s2-size (64→ 256) to facilitate memory access-sprawl; At the same time, increasing the size of the base block would further enhance the Cube side computing efficiency. Performance was raised from 127us to 109us.
 
-### 5.3 优化效果
+### 5.3 Optimization
 
-从基线版本到最优版本，总体性能提升达 82%（602us → 109us），充分验证了系统化优化方法论的有效性。 在tileLang-ascend仓上，我们提供了四个逐步优化的版本：
+From the baseline to the optimal version, the overall performance has been enhanced to 82% (602us § 109us), which has fully validated the validity of the systematization methodology. On the tilelang-ascend warehouse, we have provided four versions of progressive optimization:
 
-| 文件 | Fixed Core | s2切分大小 | kv gather与连续搬出 | 异步拷贝/核内手动同步 | 搬入搬出 Ping-Pong | CV pipeline | Broadcast优化 | AXPY优化 | 性能数据（A3） |
+| Documentation | Fixed Core | S2-size | kvgather with continuous removal | Astro-copy/kernel manual sync | Ping-Pong | CV pipeline | Broadcast optimization. | AXPY Optimization | Performance data (A3) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | sparse_flash_attn_pa_baseline.py | √ | 64 | × | × | × | × | × | × | 602us |
 | sparse_flash_attn_pa_developer.py | √ | 64 | √ | × | × | × | √ | × | 347us |
@@ -283,43 +283,43 @@ Sparse Flash Attention (SFA) 是 DeepSeek v3.2 版本中引入的核心注意力
 
 - sparse_flash_attn_pa_no_cv_pipeline.py:https://github.com/tile-ai/tilelang-ascend/blob/ascendc_pto/examples/sparse_flash_attention/bench_sfa/sparse_flash_attn_pa_no_cv_pipeline.py
 
-- 算子实现：https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/examples/sparse_flash_attention/bench_sfa
+- operator Achieved:https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/examples/sparse_flash_attention/bench_sfa
 
-## 六、性能调优 Checklist
+## VI. PERFORMANCE CHECKLIST
 
-在实际优化过程中，建议按以下清单逐项检查：
+In the process of actual optimization, it is recommended that the following list be examined on a case-by-case basis:
 
-- 采集 msprof 性能数据
+- Collect msprof performance data
 
-- 分析 C/V 核耗时比例
+- Analysis of C/V Nuclear Time Ratio
 
-- 尝试不同 `num_stages` 值
+- Try different. `num_stages` Value
 
-- 检查 L1/L0 内存利用率
+- Check L1/L0 memory utilization
 
-- 确认 Double Buffer 已开启
+- Confirm Double Buffer is on.
 
-- 优化 scalar 操作为向量化
+- Optimize scalar. quantization
 
-- 减少不必要的核间同步
+- Reduce unnecessary synchronisation between nuclears
 
-## 七、常见问题与解决方案
+## VII. FACTUAL ISSUES AND SOLUTIONS
 
-| 现象 | 可能原因 | 解决方案 |
+| Phenomena | Possible causes | Solutions |
 | --- | --- | --- |
-| C 核大量气泡 | V 核耗时长，num_stages 太小 | 增大 num_stages |
-| 内存溢出 | num_stages 过大或 buffer 过大 | 减小分块参数 |
-| 指令下发慢 | scalar 操作过多 | 使用 T.tile 向量化 |
-| GM 带宽未打满 | 数据搬运效率低 | 开启 L1 常驻、Double Buffer |
+| C. Bubbles. | V Nuclear takes time, num_staps too small | Increase num_steps |
+| Memory overflow | Num_steps too big or buffer | Less fraction parameters |
+| I'm gonna slow down. | Scalar overdos | Use T.tile to quantization |
+| GM bandwidth not full | Inefficient data movement | Open L1 Permanent, Double Buffer |
 
-## 结语
+## Concluding remarks
 
-算子性能优化是一项系统性工程，需要从核内和核间两个维度协同发力。本文通过 FA 和 SFA 两个实际案例，展示了从方法论到实践的完整优化路径。TileLang-Ascend在帮助开发者提高开发效率的同时，也提供了必备的性能调优能力。欢迎更多开发者加入高性能算子的建设。 TileLang 社区已开放完整示例、性能脚本与优化指南，欢迎体验与贡献。
+operator Performance Optimization is a systematic project that requires synergy of effort from both the inner and internuclear dimensions. This paper shows the path of complete optimization from methodological to practical, through two practical cases: FA and SFA. TileLang-Ascend provides the required performance-allocation capabilities while helping developers to increase their development efficiency. More developers are welcome to join in the construction of high-performance operator. The TileLang community has opened full examples, performance scripts and optimization guides to welcome experiences and contributions.
 
-## 相关资源
+## Related resources
 
 - TileLang-Ascend Programming Guide:https://github.com/tile-ai/tilelang-ascend/blob/ascendc_pto/docs/TileLang-Ascend%20Programming%20Guide.md
 
-- TileLang-Ascend关键特性文档:https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/docs/tutorials
+- TileLang-Ascend key feature document:https://github.com/tile-ai/tilelang-ascend/tree/ascendc_pto/docs/tutorials
 
-- MindStudio Insight 下载:https://gitcode.com/Ascend/msinsight/releases/tag_MindStudio_26.0.0-alpha.1?isLogin=1
+- MindStudio Insight download:https://gitcode.com/Ascend/msinsight/releases/tag_MindStudio_26.0.0-alpha.1?isLogin=1

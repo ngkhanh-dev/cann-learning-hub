@@ -1,243 +1,243 @@
-# 算子Kernel直调编程
+# Calling Ascend C Operator Kernels Directly
 
-## 1 基础知识准备
+## 1 Basic knowledge preparation
 
-本文内容基于Ascend C算子开发衍生而来，对于算子开发还不了解的读者可以通过以下资源进行学习：
+The content of this paper is derived from the Ascend C operator development, and readers who are not yet aware of the operator development can learn through the following resources:
 
-[《Ascend C算子开发文档手册》](https://www.hiascend.com/document/redirect/CannCommunityOpdevAscendC)
+[Ascend C operator Development Document Manual](https://www.hiascend.com/document/redirect/CannCommunityOpdevAscendC)
 
-[《Ascend C算子开发系列课程》](https://gitcode.com/cann/cann-learning-hub/tree/master/tutorials/ascendc_operator_development)
+[Ascend C operator Development Series](https://gitcode.com/cann/cann-learning-hub/tree/master/tutorials/ascendc_operator_development)
 
-## 2 背景介绍
+## 2 Background
 
-Kernel直调方式具备代码轻量化、开发直观便捷的优势，在CANN全面开源开放的过程中对Kernel直调做了进一步的改进和优化，新增了Ascend C异构混合编程和AscendOps模板化编程降低算子编译部署和开发实现的难度。
+Kernel has the advantage of having a light code quantization, developing visual ease, further improving and optimizing Kernel ' s direct tone during the full open source of CANN, adding an Ascend C mix programming and an AscendOps template programming to make deployment and development of operator less difficult.
 
-## 3 Ascend C异构混合编程和AscendOps模板编程概述
+## 3 Ascend C mixed programming and AscendOps template programming overview
 
-### 3.1 Ascend C异构混合编程
+### 3.1 Ascend C Ismography
 
-Ascend C异构混合编程模式支持将设备端（Device）的 Ascend C代码与主机端（Host）的 C++代码集成在同一代码文件中。Host侧通过`<<<>>>`内核调用符直接调用核函数，并可以通过命令行的编译命令或者简单的CMake代码完成算子编译调用。
+Ascend C isomer mix programming mode supports the integration of the Ascend C code of the device end (Device) with the C++ code of the host (Host) in the same code file. Host side by`<<<>>>`Internal approval caller direct call kernel, and can be done by compiling commands from the command line or by a simple CMake code operator Edits calls.
 
-🚀 开箱即用 (Out-of-the-Box)：安装CANN包并配置环境变量即可上手使用。
+Open the box (Out-of-the-Box): can be used manually by installing the CANN package and configure the environment variables.
 
-🧩 易于编程 (Developer-Friendly)：代码文件数量少，逻辑清晰。
+Easy programming (Developer-Friendly): The number of code files is low and the logic is clear.
 
-📦 部署便捷 (Deployment-Conveniently)：通过一行命令或者20余行CMake代码完成算子编译部署。
+Deployment Easy (Deployment-Convenently): operator compiled deployment by one line command or CMake code with the remaining 20 line.
 
-### 3.2 AscendOps模板
+### 3.2 AscendOps Template
 
-Ascend C异构混合编程提供了简单便捷的C++算子调用开发方式，使用Python或者Pytorch框架调用算子时则可以使用AscendOps模板编程。AscendOps 是一个轻量级，高性能的算子开发工程模板，它集成了PyTorch、PyBind11和昇腾CANN工具链，提供了从算子内核编写，编译到Python封装的完整工具链。
+Ascend C isomer mix programming provides a simple and easy way to develop C++ operator calls, using either Python or PyTorch frames to call operator. The AscendOps template can be used to program. AssendOps is a lightweight, high-performance operator development engineering template that combines PyTorch, PyBind11 and Ascend CANN, providing a complete tool chain from operator to Python.
 
-🚀 开箱即用 (Out-of-the-Box): 预置完整的昇腾NPU算子开发环境配置，克隆后即可开始开发。
+Open box is used (Out-of-the-Box): Preset the full Ascend NPU operator development environment configuration, so that the clone can be developed.
 
-🧩 极简设计 (Minimalist Design): 代码结构清晰直观，专注于核心算子开发流程。
+🧩 Minimalist Design: The code structure is clear and is focused on the core operator development process.
 
-📦 一键部署 (One-Click Deployment): 集成setuptools构建系统，支持一键编译和安装。
+One-key deployment (One-Click Development): Integration of setuptools construction systems to support the compilation and installation of one key.
 
-🔌 PyTorch集成 (PyTorch Integration): 无缝集成PyTorch张量操作，支持自动微分和GPU/NPU统一接口。
+🔌 PyTorch Integration: A seamlessly integrated PyTorch volume operation to support automatic fractions and a unified GPU/NPU interface.
 
-## 4 环境准备
+## 4 Environment preparedness
 
-**1.安装Python依赖（要求Python >= 3.8版本）**
+**1.Install Python Dependence (request Python > = 3.8 version)**
 
 ```
 pip install 'numpy>=1.19.2,<=1.24.0' pyyaml build decorator scipy
 attrs psutil expecttest
 ```
 
-**2.安装社区版CANN toolkit包**
+**2.Install community version CANN toolkit**
 
-根据实际环境，下载对应`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`包，下载链接为
+Downloads match according to physical environment`Ascend-cann-toolkit_${cann_version}_linux-${arch}.run`packages, download links as
 
-x86_64包：
+x86_64 packs:
 
 https://ascend-cann.obs.cn-north-4.myhuaweicloud.com/CANN/2025091701_newest/Ascend-cann-toolkit_8.3.RC1_linux-x86_64_tmp.run
 
-aarch64包：
+Aarch64 packs:
 
 https://ascend-cann.obs.cn-north-4.myhuaweicloud.com/CANN/2025091701_newest/Ascend-cann-toolkit_8.3.RC1_linux-aarch64_temp.run
 
-安装命令如下：
+The installation order is as follows:
 
 ```
-# 确保安装包具有可执行权限
+# Ensure that installation packages have executable privileges
 chmod +x Ascend-cann-toolkit_${cann_version}_linux-${arch}.run
-# 安装命令
+# Install Command
 ./Ascend-cann-toolkit_${cann_version}_linux-${arch}.run --full --force --install-path=${install_path}
 ```
 
-**3.配置环境变量**
+**3.Configure Environment Variables**
 
-请根据当前环境上CANN开发套件包的安装方式，选择对应配置环境变量的命令。
+Select the command to match the configuration environment variables according to how the CANN package is installed in the current environment.
 
-安装方式：
+Installed by:
 
 https://hiascend.com/document/redirect/CannCommunityInstSoftware
 
-默认路径，root用户安装CANN软件包
+Default path, root users install CANN packages
 
 ```
 export ASCEND_INSTALL_PATH=/usr/local/Ascend/ascend-toolkit/latest
 ```
 
-默认路径，非root用户安装CANN软件包
+Default path, non-root users install CANN packages
 
 ```
 export ASCEND_INSTALL_PATH=$HOME/Ascend/ascend-toolkit/latest
 ```
 
-指定路径`install_path`，安装CANN软件包
+Specify Path`install_path`, install the CANN package
 
 ```
 export ASCEND_INSTALL_PATH=${install_path}/ascend-toolkit/latest
 ```
 
-配置安装路径后，执行以下命令统一配置环境变量。
+Configures the installation path and executes the following command for uniform configuration environment variables.
 
 ```
-# 配置CANN环境变量
+# Configure CanN environment variables
 source ${ASCEND_INSTALL_PATH}/../set_env.sh
 source ${ASCEND_INSTALL_PATH}/bin/setenv.bash
-# 添加Ascend C CMake Module搜索路径至环境变量
+# Add Ascend CCMake Module Search Path to Environment Variable
 export CMAKE_PREFIX_PATH=${ASCEND_INSTALL_PATH}/compiler/tikcpp/ascendc_kernel_cmake:$CMAKE_PREFIX_PATH
 ```
 
-**4. 安装`torch`与`torch_npu`包（AscendOps依赖项，Ascend C异构混合编程可不装）（要求Pytorch >= 2.1.0版本）**
+**4. Install`torch`and`torch_npu`Package (AscendOps dependent, AscendC mix programming not installed) (request PyTorch > = 2.1.0 version)**
 
-根据实际环境，下载对应`torch`包并安装：`torch-${torch_version}+cpu-${python_version}-linux_${arch}.whl`，下载链接为：
+Downloads match according to physical environment`torch`Pack and install:`torch-${torch_version}+cpu-${python_version}-linux_${arch}.whl`, download links to:
 
 http://download.pytorch.org/whl/torch
 
-安装命令如下：
+The installation order is as follows:
 
 ```
 pip install torch-${torch_version}+cpu-${python_version}-linux_${arch}.whl
 ```
 
-根据实际环境，安装对应`torch-npu`包：`torch_npu-${torch_version}-${python_version}-linux_${arch}.whl`。
+Installation corresponding to physical environment`torch-npu`Package:`torch_npu-${torch_version}-${python_version}-linux_${arch}.whl`.
 
-可以直接使用`pip`命令下载安装，版本匹配关系请参照：
+It can be used directly.`pip`Command download installation. Please refer to version matching:
 
 https://gitcode.com/Ascend/pytorch/blob/master/README.zh.md
 
-命令如下：
+The order is as follows:
 
 ```
 pip install torch_npu
 ```
 
-## 5 Ascend C异构混合编程使用详解
+## 5 Ascend C mixed programming details
 
-### 5.1 编译方式说明
+### 5.1 Preparation Notes
 
-Ascend C异构混合编程提供了两种方式，分别为命令行编译和CMake编译。用户在`.asc`或者`.cpp`文件完成Device侧的Kernel实现和Host侧的调用代码即可通过这两种方式进行编译调用。
+Ascend C isomer mix programming provides two ways to compile command lines and CMake. User on`.asc`Or...`.cpp`The completion of the Kernel implementation on the Devece side and the Host side call code will allow for the compilation and call in both ways.
 
-#### 命令行编译
+#### Command Line compiles
 
-**编译`.asc`代码**
-
-```
-bisheng main.asc --npu-arch=dav-2201 -o main # 编译代码
-```
-
-**编译`.cpp`代码**
+**Compile`.asc`Code**
 
 ```
-bisheng -xasc main.cpp --npu-arch=dav-2201 -o main # 编译代码
+bisheng main.asc --npu-arch=dav-2201 -o main # Compile Code
 ```
 
-`--npu-arch`为npu架构类型，目前支持的有dav-2201架构，常用编译命令如`-c`、`-shared`、`-I`、`-L`、`-l`、`-D`等选项的用法与clang一致。
-
-#### CMake编译
-
-以`matmul_leakyrelu`样例为例
+**Compile`.cpp`Code**
 
 ```
-# 编译单元为cpp文件时，需要配置代码文件为ASC代码
+bisheng -xasc main.cpp --npu-arch=dav-2201 -o main # Compile Code
+```
+
+`--npu-arch`For the npu architecture type, the current support is a dav-2201 structure, often compiled command such as`-c`、`-shared`、`-I`、`-L`、`-l`、`-D`option is used in the same way as clang.
+
+#### CMake compiled
+
+By`matmul_leakyrelu`Example:
+
+```
+# When compiling the module as a cpp file, the code file is configured as an ASC code
 # set_source_files_properties(
 #     matmul_leakyrelu.cpp PROPERTIES LANGUAGE ASC
 # )
 # add_executable(demo
 #     matmul_leakyrelu.cpp
 # )
-# 需要链接的库
+# Library that requires links
 target_link_libraries(demo PRIVATE
-    tiling_api  # Tiling函数相关库，使用高阶API相关的Tiling接口时需要链接。
-    register    # Tiling注册相关库，使用高阶API相关的Tiling接口时需要链接。
-    platform    # 硬件平台信息库，使用PlatformAscendC相关硬件平台信息接口时需要链接。
-    m           # math标准库
+    tiling_api  # The Tiling function related library requires a link when using a high API related Tiling interface.
+    register    # Tiling registers the relevant library and requires a link when using the high API-related Tiling interface.
+    platform    # A hardware platform information library, which requires links to the information interface of the relevant hardware platform using PlatformAscendC.
+    m           # Math Standard Library
 )
-# 添加编译选项
+# Add compile options
 target_compile_options(demo PRIVATE
-    $<$<COMPILE_LANGUAGE:ASC>:--npu-arch=dav-2201> # 配置芯片类型
+    $<$<COMPILE_LANGUAGE:ASC>:--npu-arch=dav-2201> # Configure Chip Type
 )
 ```
 
-### 5.2 异构混合编程实战Demo - Add算子
+### 5.2 Ismography Real Combat Demo - Add operator
 
-介绍样例算子Add的开发及调用
+Introduction to model operatorAdd development and call
 
-#### 5.2.1 开发流程
+#### 5.2.1 Development Process
 
-**1.新建代码文件**
+**1.New Code File**
 
-在任意目录下，新建ASC语言代码文件`add_custom.asc`。
+New ASC language code file under any directory`add_custom.asc`.
 
-**2.编写算子实现及调用逻辑**
+**2.Write operator to achieve and call logic**
 
-头文件引入
+Synchronising folder
 
 ```
-// 本demo host实现所依赖的标准库头文件
+// Standard library file on which this demo host is based
 #include <cstdint>
 ...
-// acl 接口头文件
+// acl Answering oral documents
 #include "acl/acl.h"
-// Ascend C 接口头文件
+// Ascend C Answering Oral Documents
 #include "kernel_operator.h"
 ```
 
-算子Kernel实现。核函数需要指定Kernel类型，支持的Kernel类型可参考：
+operator Kernel is realized. kernel requires the Kernel type to be specified and the Kernel type to be supported can be consulted:
 
 https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/API/ascendcopapi/atlasascendc_api_07_0218.html
 
 ```
-// 核函数
+// kernel
 __global__ __aicore__ void add_custom(GM_ADDR x, GM_ADDR y, GM_ADDR z, AddCustomTilingData tiling)
 {
-    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY); // 指定算子的kernel类型，此处设置表示为只启动Vector核
+    KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY); // Specifies the Kernel type for operator. This setting is for starting Vector cores only
     KernelAdd op;
     op.Init(x, y, z, tiling.totalLength, tiling.tileNum);
     op.Process();
 }
 ```
 
-算子调用实现。Host代码通过`<<<>>>`内核调用符直接调用核函数。
+operator call realized. Host code passed.`<<<>>>`Internal approval caller calls directly to kernel.
 
 ```
 std::vector<float> kernel_add(std::vector<float> &x,
 std::vector<float> &y)
 {
     ...
-    // 算子核函数调用
+    // operator kernel call
     add_custom<<<blockDim, nullptr, stream>>>(xDevice, yDevice, zDevice, tiling);
     ...
     return z;
 }
 ```
 
-详细代码可参考`samples`样例：
+Detailed code for reference`samples`Example:
 
 https://gitee.com/ascend/samples/blob/master/operator/ascendc/0_introduction/25_simple_add/add_custom.asc
 
-**3.编译并执行代码**
+**3.Compile and execute codes**
 
 ```
-bisheng add_custom.asc --npu-arch=dav-2201 -o demo # 编译代码
-./demo # 执行
+bisheng add_custom.asc --npu-arch=dav-2201 -o demo # Compile Code
+./demo # Implementation
 ```
 
-**4.运行结果**
+**4.Run Results**
 
 ```
 Output: 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5
@@ -247,7 +247,7 @@ Golden: 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5 3.5
 [Success] Case accuracy is verification passed.
 ```
 
-#### 5.2.2 代码维测
+#### 5.2.2 Code Vigilance
 
 ```
 __global__ __aicore__ void add_custom(GM_ADDR x, GM_ADDR y,
@@ -255,40 +255,40 @@ GM_ADDR z, AddCustomTilingData tiling)
 {
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
     KernelAdd op;
-    // 打印tiling结构体变量
+    // Print tiling structure variables
     AscendC::printf("totalLength: %u, tileNum: %u\n", tiling.totalLength, tiling.tileNum);
     op.Init(x, y, z, tiling.totalLength, tiling.tileNum);
     op.Process();
 }
 ```
 
-运行结果如下：
+The results are as follows:
 
 ![kernel_direct_call_execution_result](images/kernel_direct_call_execution_result.jpg)
 
-## 6 AscendOps模板编程使用详解
+## 6 AssendOps template programming details
 
-通过IsFinite算子开发实现到Pytorch调用实战说明如何使用AscendOps模板。
+The use of the AscendOps template is demonstrated by the PyTorch call-in-the-ground use of the AssendOps template through the IsFinite operator development.
 
-Tips：IsFinite算子已经开发提交到`ops-math`项目中作为演示样例，以下是按算子未提交的状态演示如何基于模板从零开发一个新的算子。
+Tips: IsFinite operator developed and submitted to`ops-math`As a demonstration example, the following is a demonstration of how a new operator is developed from zero on the basis of a template, based on the status of operator that has not been submitted.
 
-### 6.1 算子代码开发
+### 6.1 operator Code Development
 
-**1.下载算子模板项目并进入对应目录**
+**1.Download the operator template item and enter the corresponding directory**
 
 ```
 git clone https://gitcode.com/cann/ops-math.git
 cd examples/fast_kernel_launch_example/
 ```
 
-**2.编写算子调用文件**
+**2.Writing operator call files**
 
-在 `ascend_ops/csrc/` 目录下添加新的算子目录 `isfinite`，在 `isfinite` 目录下添加新的算子调用文件 `isfinite_torch.cpp`，实现三个函数和一个注册。
+Yes. `ascend_ops/csrc/` Add a new operator directory under the directory `isfinite`Yes. `isfinite` Add new operator call file under directory `isfinite_torch.cpp`, achieves three functions and one registered.
 
-头文件引入
+Synchronising folder
 
 ```
-// 所有依据AscendOps模板开发的算子都要引入以下头文件
+// All operators developed based on the AscendOps template are to include the following files
 #include <ATen/Operators.h>
 #include <torch/all.h>
 #include <torch/library.h>
@@ -297,12 +297,12 @@ cd examples/fast_kernel_launch_example/
 #include "torch_npu/csrc/core/npu/DeviceUtils.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
 #include "tiling/platform/platform_ascendc.h"
-// 算子的实现代码，使用了math仓中的isfinite实现
+// The operator realization code is implemented using the isfinite in the math warehouse
 #include "math/is_finite/op_kernel/is_finite.h"
 #include "math/is_finite/op_host/is_finite_tiling_common.h"
 ```
 
-算子Kernel实现
+operator Kernel Implementation
 
 ```
 template <typename T>
@@ -310,24 +310,24 @@ __global__ __aicore__ void isfinite_kernel(
     __gm__ uint8_t* x, __gm__ uint8_t* y, const IsFiniteTilingData tilingData)
 {
     if constexpr (std::is_same_v<T, c10::Half>) {
-        // 调用了math仓已经实现的isfinite kernel实现逻辑
+        // I've called the imath warehouse's already realized Isfinite Kernel to achieve logic.
         IsFiniteKernelImpl<IS_FINITE_TPL_FP16, IS_FINITE_TPL_BOOL>(x, y, &tilingData);
         return;
     }
     if constexpr (std::is_same_v<T, c10::BFloat16>) {
-        // 调用了math仓已经实现的isfinite kernel实现逻辑
+        // I've called the imath warehouse's already realized Isfinite Kernel to achieve logic.
         IsFiniteKernelImpl<IS_FINITE_TPL_BF16, IS_FINITE_TPL_BOOL>(x, y, &tilingData);
         return;
     }
     if constexpr (std::is_same_v<T, float>) {
-        // 调用了math仓已经实现的isfinite kernel实现逻辑
+        // I've called the imath warehouse's already realized Isfinite Kernel to achieve logic.
         IsFiniteKernelImpl<IS_FINITE_TPL_FP32, IS_FINITE_TPL_BOOL>(x, y, &tilingData);
         return;
     }
 }
 ```
 
-算子入口API实现，输入Torch Tensor数据执行算子再输出Torch Tensor
+operator entrance API implemented. Enter Torch Tensor data to execute operator and then output Torch Tensor
 
 ```
 template <typename T>
@@ -335,15 +335,15 @@ void isfinite_api(aclrtStream stream, const at::Tensor& x, const at::Tensor& y)
 {
     int64_t num_element = x.numel();
     IsFiniteTilingData tilingData;
-    // 调用了math仓已经实现的isfinite tiling实现逻辑
+    // I've called the imath warehouse's already realized Isfinite tiling to achieve logic
     IsFiniteTiling::IsFiniteCommonTiling<at::Tensor>(x, tilingData);
     uint32_t blockDim = tilingData.needCoreNum;
     auto x_ptr = x.data_ptr<T>();
     auto y_ptr = y.data_ptr<bool>();
-    // 上一步实现的kernel函数
+    // Kernel function realized last step
     isfinite_kernel<T><<<blockDim, nullptr, stream>>>((__gm__ uint8_t*)x_ptr, (__gm__ uint8_t*)y_ptr, tilingData);
 }
-// 算子不支持double类型，因此定义此函数当输入double类型时抛出异常
+// operator does not support the double type, so defining this function as dropping an anomaly when entering the double type
 template <>
 void isfinite_api<double>(aclrtStream stream, const at::Tensor& x, const at::Tensor& y)
 {
@@ -351,7 +351,7 @@ void isfinite_api<double>(aclrtStream stream, const at::Tensor& x, const at::Ten
 }
 ```
 
-算子wrapper接口，用于向Pytorch注册自定义接口
+operator wrapper interface to register custom interfaces with PyTorch
 
 ```
 torch::Tensor isfinite_npu(torch::Tensor x)
@@ -370,7 +370,7 @@ torch::Tensor isfinite_npu(torch::Tensor x)
 }
 ```
 
-Pytorch算子注册，使用wrapper接口绑定python pytorch接口
+PyTorch operator Register, bind python pytorch interface using the wrapper interface
 
 ```
 // Register Ascend implementations for isfinite
@@ -380,9 +380,9 @@ TORCH_LIBRARY_IMPL(ascend_ops, PrivateUse1, m)
 }
 ```
 
-**3.编译文件开发**
+**3.Compile document development**
 
-在`isfinite`目录下创建`CMakeLists.txt`文件
+Yes.`isfinite`Create under Directory`CMakeLists.txt`Documentation
 
 ```
 message(STATUS "BUILD_TORCH_OPS ON in isfinite")
@@ -403,7 +403,7 @@ target_include_directories(is_finite_objects PRIVATE ${COMMON_INCLUDE_DIRS})
 return()
 ```
 
-**4.在`ascend_ops/csrc/npu_ops_def.cpp`中添加`TORCH_LIBRARY_IMPL`定义**
+**4.Yes.`ascend_ops/csrc/npu_ops_def.cpp`Add`TORCH_LIBRARY_IMPL`Definitions**
 
 ```
 TORCH_LIBRARY(ascend_ops, m) {
@@ -411,7 +411,7 @@ TORCH_LIBRARY(ascend_ops, m) {
 }
 ```
 
-**5.（可选）在`ascend_ops/ops.py`中封装自定义接口**
+**5.(optional) in`ascend_ops/ops.py`Containing custom interfaces**
 
 ```
 def isfinite(x: Tensor) -> Tensor:
@@ -419,9 +419,9 @@ def isfinite(x: Tensor) -> Tensor:
     return torch.ops.ascend_ops.isfinite.default(x)
 ```
 
-### 6.2 算子编译安装
+### 6.2 operator compile and install
 
-**1.从源码构建`.whl`包**
+**1.Build from Source`.whl`Bags.**
 
 ```
 python -m build --wheel -n
@@ -431,13 +431,13 @@ python -m build --wheel -n
 
 ![build_wheel_output](images/build_wheel_output.jpg)
 
-**2.安装构建好的`.whl`包**
+**2.Installed built`.whl`Bags.**
 
 ```
 pip install dist/xxx.whl
 ```
 
-重新安装请使用以下命令覆盖已安装过的版本。
+Re-installation is possible using the following command to overwrite the installed version.
 
 ```
 pip install dist/xxx.whl --force-reinstall --no-deps
@@ -445,18 +445,18 @@ pip install dist/xxx.whl --force-reinstall --no-deps
 
 ![pip_install_wheel_command](images/pip_install_wheel_command.jpg)
 
-**3.（可选）再次构建前请先执行以下命令清理编译缓存**
+**3.Please perform the following command clean-up compilation cache before re-constructing**
 
 ```
 python setup.py clean
 ```
 
-### 6.3 算子调用测试
+### 6.3 operator call test
 
-算子编译安装后调用方法和Pytorch算子基本一致，通过注册的自定义Pytorch接口输入`torch.Tensor`完成算子调用，可以很便捷地集成到Pytorch框架模型代码中。
+operator compiles and installs the call method and PyTorch operator is basically consistent, entered through a registered custom PyTorch interface`torch.Tensor`Completes the operator call, which can be easily integrated into the PyTorch framework model code.
 
-**1. 测试代码开发**
-创建`test_isfinite.py`脚本，调用我们实现的NPU IsFinite自定义算子和CPU Torch IsFinite算子结果作对比，验证算子功能精度是否正常。
+**1. Test Code Development**
+Create`test_isfinite.py`Script, compares the results of the NPU IsFilite custom operator and CPU Torch IsFitte operator that we have achieved, to verify that the operator function accuracy is normal.
 
 ```
 import torch
@@ -471,14 +471,14 @@ for data_type in supported_dtypes:
     cpu_result = torch.isfinite(x)
     print(f"cpu: isfinite(x) = {cpu_result}")
     x_npu = x.npu()
-    # 调用自定义接口
+    # Call custom interfaces
     npu_result = torch.ops.ascend_ops.isfinite(x_npu).cpu()
     print(f"[OK] torch.ops.ascend_ops.isfinite<{data_type}> successfully!")
     print(f"npu: isfinite(x) = {npu_result}")
     print(f"compare CPU Result vs NPU Result: {torch.allclose(cpu_result, npu_result)}\\n\\n")
 ```
 
-**2.测试脚本运行**
+**2.Test Script Run**
 
 ```
 python test_isfinite.py
@@ -488,10 +488,10 @@ python test_isfinite.py
 
 ![isfinite_test_output](images/isfinite_test_output.jpg)
 
-更多详细信息可参考：
+More detailed information can be consulted:
 
 https://gitcode.com/cann/ops-math/blob/master/examples/fast_kernel_launch_example/README.md
 
-## 7 总结
+## 7 Summary
 
-Ascend C异构混合编程和AscendOps模板进一步提升了Kernel直调编程的易用性，并在开发者的实际使用下取得了不错的反馈。这两种编程方式使得开发者能更加关注于算子本身的代码逻辑，降低了算子编译部署和开发调用的难度，极大提升开发效率和代码可读性。
+The Ascend C mix programming and the AssendOps template further enhanced the ease of use of Kernel directly programming and obtained good feedback with the actual use of developers. These two programming methods allow developers to focus more on the code logic of operator itself, making it less difficult for operator to compile deployments and develop calls, and significantly improve development efficiency and code readability.

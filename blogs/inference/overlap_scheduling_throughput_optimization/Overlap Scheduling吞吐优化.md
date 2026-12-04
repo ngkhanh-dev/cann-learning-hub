@@ -1,108 +1,108 @@
-## Overlap Scheduling吞吐优化
-### 一、 背景介绍
-当前AI模型部署设备通常采用CPU与算力卡组成的异构架构。在AI推理业务中，CPU主要负责任务调度，算力卡负责执行大量计算任务。由于算力卡成本远高于CPU，其计算执行又依赖CPU的任务下发，一旦CPU调度不及时，算力卡便会陷入空闲等待，造成高成本算力资源被低成本CPU拖累的局面。Overlap Scheduling是解决这一问题的通用优化手段——它将CPU的任务调度过程与算力设备的计算执行过程并行推进，从而**隐藏CPU调度延迟，提升算力设备利用率与系统吞吐量**。本文将详细介绍Overlap Scheduling在昇腾设备上的实现原理与应用方式。
+## Improving Throughput with Overlap Scheduling
+### 1. Background
+Inference systems commonly pair a CPU with accelerator cards. The CPU schedules work, and the accelerators execute it. Late CPU dispatch leaves accelerators idle. Overlap scheduling runs CPU scheduling and accelerator computation concurrently to **hide CPU scheduling latency, increase device utilization, and improve throughput**. This article explains how it works on Ascend.
 
-### 二、Overlap Scheduling实现原理
-在未使能Overlap Scheduling时，CPU 与 NPU 以严格的串行方式协作：CPU完成一批任务的调度下发后，NPU 才开始执行计算；NPU 执行完毕后，CPU 再调度下一批任务。
-Overlap Scheduling 的核心思路是提前下发：在 NPU 执行当前批次计算任务的同时，CPU
-并行完成下一批次的任务调度与下发，使两者的执行时间窗口相互重叠。具体实现上，通常借助任务队列与异步下发机制—— CPU 将调度好的任务预先写入队列，NPU 从队列中持续取任务执行，从而解耦两者的时序依赖。
+### 2. How Overlap Scheduling Works
+Without overlap scheduling, the CPU dispatches a batch, the NPU computes it, and the CPU waits for completion before scheduling the next batch.
+Overlap scheduling dispatches work early. While the NPU computes the current batch, the CPU
+schedules and dispatches the next one. With asynchronous dispatch and a task queue, the CPU can enqueue prepared batches in advance while the NPU continuously takes work from the queue.
 ![overlap_principle](images/overlap_principle.jpeg)
 
-上图便给出了使能Overlap Scheduling前后的示意图，可以看到使能Overlap Scheduling前NPU存在大量空泡等待时间，在使能Overlap Scheduling后，消除了NPU的等待空泡，整体耗时缩短，提升了吞吐量。
+The figure compares execution with overlap scheduling disabled and enabled. Overlap removes idle gaps on the NPU, reduces total execution time, and improves throughput.
 
-### 三、Overlap Scheduling昇腾使用实例：SGLang的Overlap Scheduling实现介绍
-#### 3.1 背景介绍
+### 3. SGLang Overlap Scheduling on Ascend
+#### 3.1 Background
 
-SGLang是一个高性能的大语言模型（LLM）和视觉-语言模型（VLM）服务框架，支持从单卡到大规模分布式集群的多种部署场景，提供低延迟、高吞吐的推理服务。SGLang已适配昇腾NPU设备，并通过Overlap Scheduling方案显著提升了大模型在NPU上的吞吐性能。
+SGLang serves large language models and vision-language models across configurations ranging from a single device to large distributed clusters. Its Ascend NPU integration uses overlap scheduling to improve inference throughput.
 
-#### 3.2 实现架构
+#### 3.2 Architecture
 
-SGLang采用双线程异步架构实现Overlap Scheduling，通过任务队列解耦请求处理和NPU执行：
+SGLang uses two asynchronous threads and queues to decouple request handling from NPU execution:
 
-##### 线程1（调度线程）：
+##### Thread 1: Scheduler
 
-- 接收推理请求，组装成batch后提交到任务队列（`input_queue`）
-- 从输出队列（`output_queue`）获取推理结果并返回
+- Receive inference requests, assemble batches, and submit them to the task queue (`input_queue`).
+- Read inference results from the output queue (`output_queue`) and return them.
 
-##### 线程2（执行线程）：
+##### Thread 2: Executor
 
-- 从任务队列获取batch任务
-- 下发到NPU执行并将结果放入输出队列
+- Read batches from the task queue.
+- Dispatch batches to the NPU and write results to the output queue.
 
-#### 3.3 执行流程
+#### 3.3 Execution
 
-| 步骤 | 线程1（调度线程）                                          | 线程2（执行线程）                              | 说明                         |
+| Step | Thread 1: Scheduler | Thread 2: Executor | Notes |
 | ---- | ---------------------------------------------------------- | ---------------------------------------------- | ---------------------------- |
-| 1    | 接收请求，组装batch1和batch2提交到任务队列，等待batch1结果 | -                                              | 初始化阶段，预先提交2个batch |
-| 2    | 等待中                                                     | 执行batch1，将结果放入输出队列，开始执行batch2 |        /          |
-| 3    | 获取batch1结果，提交batch3，等待batch2结果                 | 执行batch2中                                   | CPU处理结果与NPU执行并行     |
-| 4    | 等待中                                                     | 完成batch2，将结果放入输出队列，开始执行batch3 |        /          |
-| 5+   | 获取batch2结果，提交batch4，等待batch3结果...              | 完成batch3，开始batch4...                      | 循环往复                     |
+| 1 | Receive requests, enqueue batches 1 and 2, and wait for batch 1 | — | Queue two batches at startup |
+| 2 | Wait for results | Run batch 1, enqueue its result, and begin batch 2 | — |
+| 3 | Read the result of batch 1, enqueue batch 3, and wait for batch 2 | Run batch 2 | CPU result handling overlaps with NPU execution |
+| 4 | Wait for results | Finish batch 2, enqueue its result, and begin batch 3 | — |
+| 5+ | Read the result of batch 2, enqueue batch 4, and wait for batch 3 | Finish batch 3 and begin batch 4 | Repeat |
 
-**关键设计：**
+**Design details**
 
-- **预提交机制**：启动时预先提交2个batch，避免NPU后续需要等待任务下发。
-- **流水线并行**：线程1处理结果和组装新batch的同时，线程2下发任务到NPU上执行计算
-- **队列解耦**：通过任务队列和输出队列实现线程间的异步通信，避免相互阻塞
+- **Dispatch ahead:** Queue two batches at startup so the NPU has work ready after the first one completes.
+- **Pipeline overlap:** The scheduler handles results and builds new batches while the executor dispatches compute to the NPU.
+- **Asynchronous queues:** The task and output queues let the threads communicate without serializing their work.
 
-通过这种设计，SGLang实现了CPU侧的请求处理与NPU侧的模型推理的充分重叠，最大化设备利用率。
-完成后方案的调度耗时示意图如下：
+This design overlaps CPU request processing and NPU inference to keep the accelerator busy.
+The figure below illustrates the resulting schedule:
 ![sglang_shedule_timeline.](images/sglang_shedule_timeline.jpeg)
 
-由于任务调度以及结果获取步骤的耗时通常都显著低于NPU任务执行耗时，因此在首次下发两个任务，之后每次下发单个任务的循环中可以保持NPU始终有任务执行，并且首个任务的结果输出也不会过于滞后。
-完整的代码调用栈示意图如下：
+Scheduling and result collection usually take less time than NPU execution. By dispatching two batches at startup and one per subsequent iteration, the NPU can continue processing without unnecessarily delaying the first result.
+The complete call stack is illustrated below:
 ![sglang_overlap_interfacing](images/sglang_overlap_interfacing.jpeg)
 
-开发者们也可以访问SGLang社区查看具体的代码实现：https://github.com/sgl-project/sglang
+Implementation: <https://github.com/sgl-project/sglang>.
 
-#### 3.4 模型效果实测
-实测**LongCat-Flash**模型（560B参数量）初期优化时在batch 8，输入长度4k的场景下使能Overlap Scheduling技术前后吞吐提升**1.7x**倍：
-| batch | 输入长度 | overlap | 端到端时间（ms） | TPS    |
+#### 3.4 Measured Results
+In initial benchmarks on **LongCat-Flash** (560 billion parameters), overlap scheduling improved throughput by about **1.7×** for batch size 8 and an input length of 4K:
+| Batch size | Input length | Overlap | End-to-end time (ms) | TPS |
 |-------|----------|---------|-----------------|--------|
-| 8     | 4k       | 否      | 79              | 101.27 |
-| 8     | 4k       | 是      | 45              | 177.78 |
+| 8 | 4K | Off | 79 | 101.27 |
+| 8 | 4K | On | 45 | 177.78 |
 
 
-### 四、Overlap Scheduling常见问题及解决方案
-#### 4.1 问题描述
-在昇腾设备上实现Overlap Scheduling后，如果模型中存在Tiling依赖输入值的算子，会导致任务下发阻塞，进而影响CPU和NPU的并行执行，降低整体吞吐性能。
+### 4. Common Problems and Solutions
+#### 4.1 Problem
+On Ascend, operators with value-dependent tiling can block task dispatch, interrupt CPU–NPU overlap, and reduce throughput.
 
-##### Tiling机制说明
-Tiling是指将算子的输入数据切分到NPU的多个核上并行执行的逻辑。Tiling的计算通常在CPU侧完成，且大多数情况下只依赖输入的Shape信息。但部分特殊算子的Tiling需要依赖具体的输入值。
-典型例子： ReduceSum算子用于沿指定维度对Tensor的所有元素求和，包含两个输入：
-- axes：指定求和的维度
-- x：待求和的Tensor
+##### Tiling
+Tiling partitions operator inputs for parallel execution across NPU cores. Tiling calculations usually run on the CPU and depend only on input shapes. Some operators also need actual input values.
+For example, ReduceSum sums tensor elements along the specified axes. It has two inputs:
+- axes: The dimensions to reduce.
+- x: The tensor to reduce.
 
-该算子的Tiling必须知道axes的具体值，才能根据x的Shape确定该维度的元素数量，进而完成切分策略的计算。
+Tiling must read the axes values to determine the number of elements along each relevant dimension of x and compute how to partition the work.
 
-##### 性能瓶颈分析
+##### Performance Bottleneck
 
-当算子的Tiling依赖具体输入值时，会因以下流程导致吞吐下降：
+Value-dependent tiling can reduce throughput as follows:
 
-1. 数据传输：算子的输入数据存储在NPU侧，而Tiling计算在CPU侧执行，因此需要将依赖的输入数据从NPU拷贝到CPU
-2. 同步阻塞：CPU侧调用aclrtSynchronizeStream接口同步等待数据拷贝完成，该同步操作会阻塞当前线程
-3. 调度停滞：由于调度线程被阻塞，后续的任务无法及时下发，破坏了CPU和NPU的执行重叠，导致整体吞吐下降
+1. Data transfer: Copy required input values from NPU memory to the CPU, where tiling runs.
+2. Blocking synchronization: The CPU calls aclrtSynchronizeStream to wait for the copy to finish, blocking the scheduler thread.
+3. Delayed dispatch: The blocked scheduler cannot dispatch following tasks on time. CPU and NPU execution fall out of overlap and overall throughput falls.
 
-被打断的流水图如下：
+The figure shows the interrupted pipeline:
 ![overlap_blocking_profiling](images/overlap_blocking_profiling.png)
 
-图中可以看到由于插入多个aclrtSynchronizeStream，调度线程任务下发阻塞，进而NPU的空闲等待时间也增长。
+As shown, repeated aclrtSynchronizeStream calls block dispatch and increase NPU idle time.
 
-#### 4.2 问题解决方案
+#### 4.2 Solutions
 
-问题的核心矛盾在于：Tiling计算在CPU侧执行，但依赖的数据存储在NPU侧。因此，最直接的优化思路是将Tiling计算迁移到NPU侧执行，避免跨设备的数据同步。目前有以下两种实现方式：
+The tiling inputs reside on the NPU while tiling runs on the CPU. Move tiling computation to the device to avoid synchronization across devices. Two approaches are available:
 
-##### 方案一：Kernel内部计算Tiling
-在算子的Kernel实现中直接完成Tiling计算。由于Tiling主要涉及标量运算，可以利用NPU的标量计算单元在Kernel内部完成。例如对于ReduceSum算子，可在Kernel实现中通过GetValue接口获取axes的具体值，然后基于该值和输入Shape计算数据切分策略，整个过程在NPU侧完成，无需CPU参与。
+##### Option 1. Compute Tiling Inside the Kernel
+Compute tiling within the operator kernel using the NPU scalar units. For ReduceSum, read axes through GetValue and partition the input based on those values and its shape, entirely on the NPU.
 
-##### 方案二：Tiling下沉到AICPU
-利用昇腾NPU的Tiling下沉功能，将Tiling计算任务调度到NPU侧的AICPU执行，避免CPU与NPU之间的数据传输和同步。
-使用详情参考文档：
+##### Option 2. Offload Tiling to AICPU
+Use Ascend's tiling offload feature to compute tiling on the device-side AICPU without copying inputs back to the CPU or synchronizing between devices.
+For usage, see:
 https://www.hiascend.com/document/detail/zh/canncommercial/850/opdevg/Ascendcopdevg/atlas_ascendc_10_00014.html
 
 
-### 五.总结
-Overlap Scheduling是提升昇腾设备吞吐性能的重要优化方式，开发者们可以尝试将此方案应用到更多的AI框架中，不仅能从实践中更深入地掌握这一技术特性，也有机会将自己的代码贡献到优秀的开源项目中，成为自身能力的优秀证明。
+### 5. Summary
+Overlap scheduling improves throughput by keeping Ascend devices busy while the CPU prepares additional work. Developers can apply the same technique in other AI frameworks and contribute their implementations upstream.
 
  
 

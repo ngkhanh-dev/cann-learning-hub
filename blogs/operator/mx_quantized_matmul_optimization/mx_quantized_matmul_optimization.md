@@ -1,333 +1,333 @@
-# MX量化矩阵乘性能优化实践
+# Optimizing MX-Quantized Matrix Multiplication
 
-cann-samples是CANN社区提供的高性能实操样例库，致力于为开发者提供可复用的优化方法论和最佳实践代码。本系列文章将陆续介绍仓库中的典型样例，分享我们在算子优化过程中的思考与经验。
+CANN-samples are a high-performance, hands-on sample library provided by the CANN community, which is dedicated to providing developers with optimized methods and best practice codes that can be reused. This series will continue to present typical examples from warehouses and share our thoughts and experiences in the operator optimization process.
 
 cann-samples：
 
 https://gitcode.com/cann/cann-samples
 
-## 本文将帮助你
+## This paper will help you.
 
-- 理解MX量化的硬件加速机制：MX量化相较传统量化实现优势
+- Hardware acceleration mechanism to understand MX quantization: MX quantization achieves advantages over traditional quantization
 
-- 掌握性能建模方法：如何定量分析Bound类型，针对性优化，避免盲目调优
+- Mastering performance modelling methods: quantitative analysis of Bound types, targeting optimization, avoiding blinding excellence
 
-- 理解核心优化思路：SWAT等关键策略的原理与应用
+- Understanding core optimization thinking: rationale and application of key strategies such as SWAT
 
-- 了解TensorAPI范式：如何用Layout抽象简化坐标计算，代码量减少60%+
+- Understanding the TensorAPI paradigm: how to use Layout's simplified coordinates in abstraction and reduce code volume by 60%+
 
-## 算子功能说明
+## operator Function Description
 
-| 对比项 | MXFP8 | MXFP4 |
+| Contrast | MXFP8 | MXFP4 |
 | --- | --- | --- |
-| A/B数据类型 | float8_e4m3fn | float4_e2m1 |
-| 量化方式 | GroupSize=32的pergroup量化 | GroupSize=32的pergroup量化 |
-| scaleA/B数据类型 | float8_e8m0 | float8_e8m0 |
-| 显存压缩比 | 相比 FP16/BF16 内存占用减少约 50% | 相比 FP16/BF16 内存占用减少约 75% |
-| 典型应用场景 | 训推场景，兼顾训推速度与精度的平衡 | 模型推理，侧重显存效率与推理速度 |
+| A/B data type | float8_e4m3fn | float4_e2m1 |
+| quantization Method | GroupSize= 32 _Other Organiser quantization | GroupSize= 32 _Other Organiser quantization |
+| ScaleA/B data type | float8_e8m0 | float8_e8m0 |
+| device memory Compressivity | About 50% decrease in memory occupancy compared to FP16/BF16 | About 75% decrease in memory occupancy compared to FP16/BF16 |
+| Typical application scenario | The training scene, balancing speed with accuracy. | Model inference, focusing on device memory efficiency and inference speed |
 
-计算公式
+Calculating Formula
 
-## MX量化原理
+## MX quantization Rationale
 
-### 技术背景
+### Technical background
 
-MX量化是一种GroupSize=32、Scale类型为float8_e8m0的分组量化方案。从效果上看，它等价于传统的PerGroup量化；但在实现层面，两者存在显著差异：
+MX quantization is a grouping quantization program for GroupSize=32 with Scale type float8_e8m0. In effect, it is equal to the traditional PerGroup quantization; However, there are significant differences between the two at the level of realization:
 
-| 特性 | MX量化 |
+| Feature | MX quantization |
 | --- | --- |
-| 量化效果 | 分组量化（等价） |
-| Scale粒度 | 固定GroupSize=32 |
-| 执行方式 | 纯Cube核计算<br>硬件自动完成Scale乘法 |
-| 易用性 | 高<br>仅需搬运数据至指定缓冲区，无需Scale乘法代码 |
-| 性能影响 | 无额外开销<br>Scale乘法融合到MMAD指令，零额外耗时 |
-| Block代码量 | ~350行（TensorAPI）<br>仅需基于layout+坐标简易实现搬运计算 |
-| Scale坐标计算 | 需要手动对齐L0 Buffer层级上的坐标 |
+| quantization Effects | Group quantization (Equivalent) |
+| Scale particle size | Fixed GroupSize=32 |
+| Means of implementation | Pure Cube Nuclear Calculator<br>Hardware automatically completes the Scale Multiplication |
+| Usability | High<br>Only remove data to the specified buffer zone without Scale Multiplication Code |
+| Performance impact | No additional expenses<br>Scale Multiply blends to MMAD command, zero extra time |
+| Block Code | ~ 350 TensorAPI<br>Simple handling calculations based only on latout+coordinates |
+| Scale coordinates calculation | Need manual alignment of coordinates on L0 Buffer |
 
-### 硬件加速机制
+### Hardware acceleration mechanism
 
-MX量化的核心优势在于硬件支持自动乘Scale操作，带来显著的易用性和性能提升。传统PerGroup量化需要AIC（Cube核）和AIV（Vector核）协同处理：
+The core advantage of MX quantization is that hardware support automatically operates on the Scale, bringing significant ease of use and performance enhancement. The traditional PerGroup quantization requires AIC (Cube) and AIV (Vector) to work together:
 
 ```
-// 传统PerGroup量化：AIC+AIV协同处理（复杂且性能受限）
-// AIC（Cube核）：执行量化矩阵乘
+// Traditional PerGroup quantization: AIC+AIV co-processing (complex and performance limited)
+// AIC (Cube Nuclear): Execute quantization Matrix Multiply
 for (int g = 0; g < K/G; g++) {
-    // MMAD计算：量化后的A × 量化后的B，输出int32结果到L0C
+    // MMAD calculation: quantization After A x quantization Back B, output int32 to L0C.
     MMAD(l0c, a_quantized[g], b_quantized[g]);
-    // Fixpipe自动搬运L0C → UB（供AIV读取）
+    // Fixpipe automatically moves L0C  UB (for AIV reading)
 }
 
-// AIV（Vector核）：显式执行Scale乘法和累加（性能瓶颈）
+// AIV (Vector Nuclear): Visible implementation of Scale Multiplication and Cumulative (performance bottlenecks)
 for (int g = 0; g < K/G; g++) {
-    // 需搬运Scale到UB（额外的数据搬运开销）
+    // Scale to UB (additional data removal costs)
     CopyIn(scaleA_ub[g], scaleA[g]);
     CopyIn(scaleB_ub[g], scaleB[g]);
 
-    // 显式执行scale乘法（计算耗时 + AIC-AIV同步开销）
-    temp = scaleA_ub[g] * scaleB_ub[g];  // broadcast乘法
-    output += l0c_ub[g] * temp;          // 逐元素乘法+累加
+    // Show-Accelerated Scale Multiplication (Calculating Time-consuming + AIC-AIV Synchronization Costs)
+    temp = scaleA_ub[g] * scaleB_ub[g];  // Broadcast Multiply
+    output += l0c_ub[g] * temp;          // Multiplication by element + add
 
-    // 同步等待AIC下一轮数据
+    // Synchronize waiting for AIC data for the next round
     SyncWait(aic_signal);
 }
 
 ```
 
-而MX量化的MMAD指令硬件自动完成Scale乘法：
+MMAD hardware for MX quantization automatically completes the Scale Multiplication:
 
 ```
-// MX量化：纯Cube核计算（硬件自动融合Scale乘法）
-// 仅需搬运数据到指定缓冲区，无需Scale乘法代码
+// MX quantization: Pure Cube Nuclear Calculator (Automated hardware integration of Scale multipliers)
+// Only remove data to the specified buffer zone without the Scale Multiplication Code
 for (int g = 0; g < K/G; g++) {
-    // 数据搬运：A/B → L0A/L0B，Scale → L0A_MX/L0B_MX
-    LoadData(l0a, a[g], scaleA[g]);  // 数据+Scale一起搬运
+    // Data removal: A/B § L0A/L0B, Scale § L0A_MX/L0B_MX
+    LoadData(l0a, a[g], scaleA[g]);  // Data + Scale.
     LoadData(l0b, b[g], scaleB[g]);
 
-    // MMAD指令自动执行：A × B × ScaleA × ScaleB
-    // 无需AIV参与，无需显式Scale乘法，零额外开销
-    MMAD(l0c, l0a, l0b);  // 输出已包含Scale乘法的结果
+    // MMAD command self-executed: A x B x ScaleA x ScaleB
+    // No AIV participation, no visible Scale Multiplication, zero extra costs
+    MMAD(l0c, l0a, l0b);  // Output already contains the results of the Scale Multiplication
 }
 
 ```
 
-Scale被预先搬运至独立的缓冲区`L0A_MX`和`L0B_MX`，MMAD指令执行时硬件自动完成scale乘法，无需AIV参与、无需额外计算、无需同步等待。
+Scale was moved in advance to an independent buffer zone`L0A_MX`and`L0B_MX`, the hardware automatically completes the scale application at the time of MMAD command implementation, without the need for AIV participation, extra calculations and synchronisation.
 
-### 易用性与性能提升
+### Accessibility and performance enhancement
 
-#### 易用性提升
+#### Accessibility
 
-| 维度 | MX量化 | 提升效果 |
+| Dimensions | MX quantization | Increase Effects |
 | --- | --- | --- |
-| 核间协作 | 仅需Cube核 | 开发复杂度降低50% |
-| 同步管理 | 无需同步 | 代码量减少30%+ |
-| Scale搬运 | 自动搬运至L0_MX | 无需额外搬运逻辑 |
-| Scale乘法 | 硬件自动完成 | 无需Scale乘法代码 |
+| Inter-nuclear collaboration | Cube only. | Develop less complex 50% |
+| Synchronise Management | No sync required | Code volume reduction 30%+ |
+| Scale's moving. | Automatically remove to L0_MX | No extra removal logic required |
+| Scale Multiplication | Hardware Completion | No Scale Multiplication Code required |
 
-开发效率提升：MX量化不需要理解AIC和AIV的流水线、同步机制、缓冲区管理等复杂概念；仅需掌握数据搬运和坐标映射，开发者学习曲线大幅缩短。
+Development efficiency enhancement: MX quantization does not need to understand the complex concepts of AIC and AIV pipeline, synchronization mechanisms, buffer zone management, etc.; Only data movement and coordinates mapping are required, and the developers ' learning curves are significantly reduced.
 
-#### 性能提升
+#### Performance enhancement
 
-| 维度 | MX量化 | 性能提升 |
+| Dimensions | MX quantization | Performance enhancement |
 | --- | --- | --- |
-| 计算单元 | 纯AIC(MMAD融合Scale) | 零额外计算开销 |
-| 流水并行 | 纯Cube流水，无断流 | 流水线并行度提升 |
-| 总耗时 | 仅MMAD | 整体耗时减少60% |
+| Calculate Unit | Pure AIC (MMAD Integration Scale) | Zero extra costs |
+| Pipeline overlap | Continuous Cube pipeline | Greater pipeline overlap |
+| Total time-consuming | MMAD only | Overall time-consuming 60% |
 
-性能瓶颈消除：MX量化通过硬件融合彻底消除AIV处理这一性能瓶颈，实现纯Cube模板实现的理想状态。
+Performance bottleneck elimination: MX quantization Completely eliminates the AIV bottleneck through hardware integration and achieves the ideal state for the Pure Cube template.
 
-### 数据搬运流程
+### Data removal process
 
-MX量化执行时的完整数据搬运流程如下图所示：
+The complete data removal process at MXquantization is shown in the following graphs:
 
 ![mx_quantization_data_movement](images/mx_quantization_data_movement.png)
 
-Figure 2. MX量化数据搬运流程：GM → L1 → L0/L0_MX → MMAD计算
+Figure 2. MX quantization data removal process: GM  L1  L0/L0_MX  MMAD calculation
 
-关键要点：
+Key points:
 
-- 输入矩阵A/B：GM → L1 → L0A/L0B
+- Enter Matrix A/B: GM § L1 § L0A/L0B
 
-- Scale张量：GM → L1 → L0A_MX/L0B_MX（独立缓冲区）
+- Scale: GM L1  L0A_MX/L0B_MX (Independent buffer zone)
 
-- MMAD指令：自动完成 A × B × ScaleA × ScaleB
+- MMD command: Automatically complete A x B x ScaleA x ScaleB
 
-开发者的核心任务：精确控制输入矩阵与Scale的坐标对应关系。
+Developer core task: precise control of input matrix correspondence with Scale's coordinates.
 
-### 实现约束
+### Realization of constraints
 
-开发MX量化算子时需要注意以下关键约束：
+Development of MX quantization  operator Attention needs to be given to the following key constraints:
 
-1. K维度对齐约束：由于scale在L0_MX缓冲区上的最小分形为`(16, 2)`，对应输入矩阵在K方向的最小单位为64，要求baseK是64的整数倍。
+1. KD alignment constraint: as the minimum fractal on the L0_MX buffer zone is`(16, 2)`, the minimum unit of the corresponding matrix in the direction of K is 64, which requires BaseK to be an integer of 64.
 
-2. K维度补零处理：基于约束1，当K轴非64对齐时，存在两类场景：
+2. K-axis zero padding: Under constraint 1, a K dimension that is not a multiple of 64 has two cases:
 
-  - 当输入矩阵的K维度在内轴，即输入排布为`(m, k)`或`(n, k)`时，`ND2NZ`指令可自动完成K方向补零；仅在MXFP8且Ceil(K/32)是奇数时，需要补零；
+  - When entering the K-dimensional inner axis of the matrix, enter the layout as`(m, k)`or`(n, k)`I'll be back in a few minutes.`ND2NZ`Instructions can automatically complete k-direction zero; Only when MXFP8 and Ceil (K/ 32) is an odd number, zero is required;
 
-- 当输入矩阵的K维度在外轴，即输入排布为`(k, m)`或`(k, n)`时，`ND2NZ`指令无法完成K方向补零，需在K对齐16后依然非64对齐时手动处理K方向补零。推荐补零方法：使用`SET2D`对L1缓冲区目标地址清零 + `ND2NZ`跳写目标地址。
+- When the K dimension of the input matrix is in the outer axis, enter the layout as`(k, m)`or`(k, n)`I'll be back in a few minutes.`ND2NZ`Command cannot complete the K orientation zero. 16 It's still not the same. 64 Hand-in-the-move K to zero. Recommended zero: use`SET2D`Zero target address for L1 buffer zone + `ND2NZ`Jump to target address.
 
-1. 指令约束：`MMAD`指令需关闭`gemv`功能。
+1. Commands are bound:`MMAD`Command needs to be closed`gemv`Function.
 
-- 详细约束说明：参见性能优化指南：https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md
+- Detailed statement of constraints: See Performance Optimization Guide:https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md
 
-开发者提示：违反约束可能导致运行时错误或性能下降，建议在开发前充分理解硬件限制。
+Developer suggests that a breach of the restraint may result in a error in operation or a loss of performance, and recommends that hardware limitations be fully understood before development.
 
-## 性能建模方法
+## Performance modelling methods
 
-### 为什么需要性能建模？
+### Why do you need performance modelling?
 
-传统调优方式往往依赖经验或大量试错。性能建模的核心价值在于将调优过程量化、可预测、可迁移：
+Traditional ways of adjusting often rely on experience or a large number of test errors. The core value of performance modelling is that it will be aligned through quantization, predictable and removable:
 
-| 方式 | 特点 | 问题 |
+| Modalities | Characteristics | Problem |
 | --- | --- | --- |
-| 凭经验调优 | 根据直觉选择优化策略 | 经验难以复用，新场景需重新摸索 |
-| 大量试错 | 尝试多种配置选最优 | 时间成本高，可能错过最优解 |
-| 性能建模 | 量化分析各流水耗时 | 针对性优化，方法可迁移 |
+| Empirical. | Selecting optimization strategy based on instinct | Experience is hard to reuse, and the new scene needs to be retraced. |
+| A lot of mistakes. | Try multiple configurations to select the best | It's a high time cost, and it might miss the best solution. |
+| Performance Modelling | quantization analysis of pipeline time-consuming | Target optimized, method removable |
 
-### 理论耗时公式
+### Theory Time-consuming Formula
 
-样例建立了完整的性能建模体系，各流水的理论耗时如下：
+The sample created a complete performance modelling system, and the pipeline theory took time as follows:
 
-MMAD计算时间：
+MBAD calculates time:
 
-$$T_{MMAD} = \dfrac{M \times K \times N}{16 \times C0 \times 16 \times 核数 \times 频率}$$
+$$T_{MMAD} = \dfrac{M \times K \times N}{16 \times C0 \times 16 \times \text{core count} \times \text{frequency}}$$
 
-其中`16 × C0 × 16`表示MX量化在Cube核上每拍的计算量。其中，MXFP8场景下`C0 = 32`，MXFP4场景下`C0 = 64`。
+of which`16 × C0 × 16`This is the calculation of each MX quantization taken on Cube. Of these, MXFP8 scenes.`C0 = 32`MXFP4`C0 = 64`.
 
-MTE2搬运时间（GM到L1）：
+MTE2 move time (GM to L1):
 
-$$T_{MTE2} = \dfrac{GM搬运量}{GM带宽} + \dfrac{L2搬运量}{L2带宽}$$
+$$T_{MTE2} = \dfrac{\text{GM transfer size}}{\text{GM bandwidth}} + \dfrac{\text{L2 transfer size}}{\text{L2 bandwidth}}$$
 
-MTE1搬运时间（L1到L0）：
+MTE1 moving time (L1 to L0):
 
-$$T_{MTE1} = \dfrac{单核MTE1搬运量}{单核MTE1速率}$$
+$$T_{MTE1} = \dfrac{\text{MTE1 bytes per core}}{\text{MTE1 bandwidth per core}}$$
 
-FIXPIPE搬出时间（L0C到GM）：
+FIXPIPE MOVEMENT TIME (L0C to GM):
 
-$$T_{FIXPIPE} = \dfrac{输出搬运量}{L2带宽}$$
+$$T_{FIXPIPE} = \dfrac{\text{output transfer size}}{\text{L2 bandwidth}}$$
 
-### Bound类型判断
+### Bound Type Judgement
 
-通过比较各流水耗时，可以定量判断性能瓶颈类型：
+By comparing the pipeline time-consuming, the type of performance bottlenecks can be quantified:
 
-| Bound类型 | 判断条件 | 特征 | 优化方向 |
+| Bound Type | Conditions of judgment | Features | Optimize orientation |
 | --- | --- | --- | --- |
-| Cube Bound |  | 计算已达极限 | 关注负载均衡 |
-| MTE2 Bound |  | GM到L1搬运受限 | 减少搬运量、提高带宽利用率 |
-| MTE1 Bound |  | L1到L0搬运受限 | 消除Bank冲突、优化搬运效率 |
-| FIXPIPE Bound |  | L0C到GM搬出受限 | 小K场景需重点关注，提高带宽利用率 |
+| Cube Bound |  | Calculating to the limit | Attention load balancing |
+| MTE2 Bound |  | GM to L1 is restricted. | Reduction in data movement and increase in bandwidth utilization |
+| MTE1 Bound |  | L1 to L0 is restricted. | Elimination of Bank conflict and optimization of portability efficiency |
+| FIXPIPE Bound |  | L0C to GM is restricted. | K-Short needs to focus on increasing bandwidth utilization |
 
-### Bound判断思路
+### Bound's judgment.
 
-以MTE2 Bound为例说明判断过程：
+The case of MTE2 Bound is described as an example of the process:
 
-步骤1：计算理论MMAD耗时
+Step 1: Calculating the theory MMAD takes time
 
-$$T_{MMAD} = \dfrac{M \times K \times N}{16 \times C0 \times 16 \times 核数 \times 频率}$$
+$$T_{MMAD} = \dfrac{M \times K \times N}{16 \times C0 \times 16 \times \text{core count} \times \text{frequency}}$$
 
-步骤2：计算MTE2搬运耗时
+Step 2: Calculate the time it takes to move MTE2
 
-$$T_{MTE2} = \dfrac{GM搬运量}{GM带宽} + \dfrac{L2搬运量}{L2带宽}$$
+$$T_{MTE2} = \dfrac{\text{GM transfer size}}{\text{GM bandwidth}} + \dfrac{\text{L2 transfer size}}{\text{L2 bandwidth}}$$
 
-步骤3：对比判断
+Step 3: Compare Judgement
 
-- 若 $T_{MMAD} \geq T_{MTE2}$ → Cube Bound（计算已达极限）
+- If $T_{MMAD} \geq T_{MTE2}$ Cube Bound (calculations reached limits)
 
-- 若 $T_{MTE2} > T_{MMAD}$ → MTE2 Bound（搬运受限）
+- If $T_{MTE2} > T_{MMAD}$ MTE2 Bound (restricted removal)
 
-关键洞察：通过定量分析，精准定位瓶颈因素，避免"盲人摸象"式的调优。上述公式可以分析出：增大baseM/baseN可降低重复搬运比例，更容易达成Cube Bound。
+Key insight: Accurate positioning bottlenecks through quantitative analysis to avoid the "blind touch" style of excellence. The formula described above can be analysed: an increase in baseM/baseN would reduce the rate of duplicate removal and make it easier to reach Cube Boud.
 
-详细的推导过程和参数说明，参见性能建模章节。
+For a detailed description of the process and parameters, see the performance modelling section.
 
-性能建模章节：
+Performance modelling chapter:
 
 https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md#%E7%AE%97%E5%AD%90%E6%80%A7%E8%83%BD%E5%BB%BA%E6%A8%A1
 
-### 性能示例：8192×8192矩阵
+### Example of performance: 8192×8192 matrix
 
-以M=N=K=8192、MXFP4、32核、1.65GHz，全局内存带宽1.6T/s，L2带宽5.2T/s，baseM=baseN=baseK=256为例，各流水理论耗时：
+Using the examples M=N=K=8192, MXFP4, 32 nuclear, 1.65GHz, Global Memory bandwidth 1.6T/s, L2 bandwidth 5.2T/s, baseM=baseN=baseK=256, the pipeline theory takes time:
 
-| 流水 | 公式计算 | 理论耗时 |
+| pipeline | Formula calculation | Theories take time. |
 | --- | --- | --- |
 | MMAD | 8192³ / (16 × 64 × 16 × 32 × 1.65GHz) | ~635 us |
-| MTE2 | 全局内存搬运量 / 全局内存带宽 + L2搬运量 / L2带宽 | ~455 us |
-| MTE1 | 单核MTE1搬运量 / 单核MTE1速率 | ~163 us |
-| FIXPIPE | 输出搬运 / L2带宽 | ~25 us |
+| MTE2 | Global Memory load / Global Memory bandwidth + L2 load / L2 bandwidth | ~455 us |
+| MTE1 | Single NUCLEAR METE1 Portload / Single NUCLEAR METE1 velocity | ~163 us |
+| FIXPIPE | Output Port / L2 bandwidth | ~25 us |
 
-结论：此场景为Cube Bound，可重点关注SWAT优化提升L2命中率。
+Conclusion: The scene is Cube Bound, which focuses on SWAT optimizing L2 hits.
 
-## 核心优化策略
+## Core optimization strategy
 
-本样例实现了完整的优化策略体系（详见性能优化指南），以下重点介绍最具代表性的几种。
+This sample has achieved a complete system of optimization strategies (see further guidance on performance optimization) and highlights the most representative ones.
 
-性能优化指南：
+Performance optimization guidelines:
 
 https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md
 
-> 下述优化策略并不局限于MX量化场景，Matmul算子均可适配使能
+> The following optimization strategy is not limited to MX quantization scenes, and Matmul operator can be adapted to the energy.
 
-### SWAT：自适应滑动窗口模板
+### SWAT: Slip window template
 
-解决问题：多核场景下首轮L2缓存命中率低
+Solving the problem: the first round of L2 caches in the multinuclear scene is low
 
-核心原理：传统按列优先分配任务，每个核处理的区域呈窄条状，存在首轮L2缓存利用率低，后续L2命中率过高导致的整体不均衡，从而无法在初期从全局内存中访问数据时达成CubeBound。SWAT通过方正切分的策略来实现首轮即可CubeBound，并结合"Z型滑动"策略，显著改善每轮L2命中率。即使数据从全局内存获取，也依然可以具备CubeBound的能力。
+Column-first allocation assigns narrow regions to each core. This leads to low L2 reuse in the first round and higher hit rates in later rounds, so execution is not Cube-bound when data is first read from Global Memory. SWAT uses square partitions to reach Cube-bound execution in the first round and Z-shaped traversal to improve L2 reuse across rounds.
 
 ![swat_partition_principle](images/swat_partition_principle.png)
 
-Figure 3. SWAT原理图：优化首轮的L2命中率，实现Cube Ratio优化
+Figure 3. SWAT schematic: optimized first round of L2 hits and achieved Cube Ratio optimisation
 
-仿真效果：图中展示了`(1024, 1024)x(1024, 8192)`矩阵乘使能SWAT前后的仿真流水对比结果。可以明显看到，同样的基本块切分下，因排布方式的差异，优化了首轮的MTE2综合带宽，从而实现算子Cube Ratio从79.1%提升到86.7%。
+Simulation effect: The image shows`(1024, 1024)x(1024, 8192)`The matrix multiplyses the comparison results of the simulation pipeline before and after SWAT. It is clear that the same basic block cuts optimized the first cycle of the MTE2 combined bandwidth, resulting in an operator Cube Ratio upgrade from 79.1% to 86.7% due to differences in layout.
 
 ![swat_pipeline_comparison](images/swat_pipeline_comparison.png)
 
-Figure 4. SWAT流水效果对比：上部分是传统行/列优先实现；下部分是SWAT实现。
+Figure 4. SWAT pipeline Effect Comparison: The above is the traditional row/column priority; The next part is SWAT realized.
 
-### 尾轮负载均衡
+### End wheel load balancing
 
-解决问题：多核分配基本快中，最后一轮基本快分配不均导致的计算负载不均衡
+Solving the problem: the computational load imbalance resulting from the last round of basic fast distributions, which is largely fast in the multi-nuclear distribution process
 
-核心原理：将最后一轮的基本快进行二次切分，实现计算再分配，从而实现整体的计算负载均衡
+Core principle: to achieve a calculation of the whole load balancing by having the final round of basic fast-forward secondary fractions and calculating redistribution
 
 ![tail_block_load_balancing_principle](images/tail_block_load_balancing_principle.png)
 
-Figure 5. 尾轮负载均衡原理图：通过二次切分实现多核负载均衡，消除最后轮核算力浪费。
+Figure 5. End wheel load balancing schematic: achieves multiple load balancing by secondary fractions and eliminates the waste of final compute capacity.
 
-仿真效果：图中展示了`(2560, 1024)x(1024, 2560)`矩阵乘的对比结果，按照基本块(256, 256)进行切分，会产生100个基本块，基于32核进行划分时，最后一轮仅有4个核。为此可以对其进行二次切分，将基本块缩小8倍，从而重新分配到32核上均衡计算，减少最长核的耗时。
+Simulation effect: The image shows`(2560, 1024)x(1024, 2560)`A comparison of the arrays multiplied by the fractions by base blocks (256, 256) produces 100 base blocks, the last round being only 4 when divided on the basis of 32. This can be done by re-severing the base blocks to 8 times, thereby reallocating them to the 32 nuclear balance calculation and reducing the time-consumingness of the maximum.
 
 ![tail_block_pipeline_comparison](images/tail_block_pipeline_comparison.png)
 
-Figure 6. 尾轮负载均衡流水效果对比：上部分未使能，下部分对尾块进行二次负载均衡。
+Figure 6. End wheel load balancing pipeline Effect Comparison: The top does not enable the end block to be used for a second load balancing.
 
 ### UnitFlag
 
-解决问题：当为了追求计算掩盖搬入访存，需要尽量的提高基本快的Size，从而降低重复搬入量。为此无法开启L0C的Double Buffer，导致MMAD和FIXP断流。通过Unitflag能力即可实现两者block级的同步能力。
+Solving the problem: When you move in for the purpose of trying to calculate memory access There is a need to improve as fast as possible the essentially fast Size, thereby reducing the volume of duplicate transfers. For this reason, it was not possible to open the Louble Buffer at L0C, which caused MMAD and FIXP to break the flow. Synchronization of the two levels can be achieved through Unitflag capabilities.
 
 ![unitflag_pipeline_principle](images/unitflag_pipeline_principle.png)
 
-Figure 7. UnitFlag流水原理图：提供512B粒度的细粒度同步，在无法开启L0C Double Buffer时提升并行度。
+Figure 7. UnitFlag pipeline schematic: provides a fine particle size synchronisation of 512 B particles, increasing parallels when L0C Double Buffer cannot be opened.
 
-仿真效果：图中展示了`(1024, 1024)x(1024, 4096)`矩阵乘使能Unitflag前后仿真流水对比结果。Unitflag开启后提高了MMAD和FIXP流水的并行度，Cube Ratio从89.5%提升到90.9%。
+Simulation effect: The image shows`(1024, 1024)x(1024, 4096)`Matrix times the result of the comparison of the Unitflag before and after pipeline. The Unitflag has been opened to increase the parallels between MMAD and FIXP pipeline, and Cube Ratio has been raised from 89.5% to 90.9%.
 
 ![unitflag_pipeline_comparison](images/unitflag_pipeline_comparison.png)
 
-Figure 8. Unitflag流水效果对比：上部分是未开启Unitflag实现；下部分是开启Unitflag实现。
+Figure 8. Unitflag pipeline Effect Comparison: The previous part is Unitflag unopened; The next part is to open Unitflag.
 
-### 更多优化策略
+### More optimization strategy
 
-除上述重点介绍外，仓库还包含以下优化技术：
+In addition to the above-mentioned highlights, the warehouse includes the following optimization techniques:
 
-| 优化策略 | 解决问题 | 适用场景 |
+| Optimization strategy | Problem solving. | Applied scene |
 | --- | --- | --- |
-| Scale缓存优化 | Scale带宽打不满 | 小矩阵、MTE2 Bound |
-| 全载优化 | MTE2 Bound | Decode场景 |
-| Double Buffer | 流水停顿 | 缓冲区充足 |
-| L1 Bank冲突优化 | MTE1速率下降 | Bank冲突场景 |
+| Scale Cache Optimization | Scale's not happy with the bandwidth. | Small matrix, MTE2 Bound |
+| Full load optimization | MTE2 Bound | The Decode scene. |
+| Double Buffer | pipeline Stop | There's plenty of buffer zones. |
+| L1 Bank Conflict Optimization | MTE1 rate down. | The Bank conflict scene. |
 
-详细的原理说明、代码实现和效果对比，请参考仓库中的性能优化指南和示例代码。
+Detailed rationales, code realizations and effect comparisons are referred to the performance optimization guide and the example code in the warehouse.
 
-优化指南：
+Guidelines for optimization:
 
 https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md
 
-示例代码：
+Example code:
 
 https://gitcode.com/cann/cann-samples/tree/master/Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp4
 
-## 代码实现：TensorAPI范式
+## Code realization: TensorAPI paradigm
 
-### 传统实现的痛点
+### The pains of tradition.
 
-量化矩阵乘涉及复杂的数据搬运：GM→L1→L0，且每个层级的排布规则不同：
+quantization arrays multiplied by complex data movement: GM→L1L0 and with different layout rules for each level:
 
-| 缓冲区 | 排布规则 | 坐标计算复杂度 |
+| buffer zone | Routine | Coordinate calculation complexity |
 | --- | --- | --- |
-| GM | ND排布 | 简单 |
-| L1 | NZ/ZN排布 | 复杂，需手算偏移 |
-| L0 | ZN/Zz/Nn排布 | 复杂，规则各不相同 |
+| GM | ND Routine | Simple |
+| L1 | NZ/ZN rectangular | Complicated. Need to move. |
+| L0 | ZN/Zz/Nn Routine | It's complicated. The rules are different. |
 
-传统实现需要为每次搬运手动设置大量参数。以GM到L1的ND2NZ搬运为例：
+Traditional realization requires the setting of a large number of parameters for each move manually. Take the ND2NZ removal from GM to L1:
 
 ```
-// 传统方式：手动设置ND2NZ参数（多达10个参数）
+// Traditional: Manual setting of ND2NZ parameters (up to 10 parameters)
 AscendC::Nd2NzParams nd2nzParams;
 nd2nzParams.ndNum = 1;
 nd2nzParams.nValue = nDim;
@@ -339,7 +339,7 @@ nd2nzParams.dstNzNStride = 1;
 nd2nzParams.dstNzMatrixStride = 1;
 AscendC::DataCopy(al1Local, aGlobal, nd2nzParams);
 
-// 手动计算L1缓冲区偏移（复杂且易错）
+// Manual calculation of L1 buffer zone deviations (complex and easy to mis)
 uint64_t l1Offset = IS_FP4
     ? AscendC::TOTAL_L1_SIZE * (bufferId & 1)
     : (AscendC::TOTAL_L1_SIZE >> 1) * (bufferId & 1);
@@ -349,10 +349,10 @@ l1BufferBOffset_[bufferId] =
 
 ```
 
-L1到L0的搬运更加复杂，需要同时处理数据张量和Scale张量，并且不同的模板无法有效复用，导致重复造轮子：
+L1 to L0 moves are more complex, requiring both data and Scale loads, and different templates cannot be effectively reused, leading to repeated wheels:
 
 ```
-// 传统方式：手动设置LoadData参数（多达8个参数）
+// Traditional: Manually set LoadData parameters (up to 8 parameters)
 AscendC::LoadData2DParamsV2 loadDataParams;
 loadDataParams.mStartPosition = 0;
 loadDataParams.kStartPosition = CeilDiv(iter * baseK_, C0_SIZE);
@@ -362,7 +362,7 @@ loadDataParams.srcStride = loadDataParams.mStep;
 loadDataParams.dstStride = loadDataParams.mStep;
 loadDataParams.ifTranspose = false;
 
-// Scale张量需要额外设置LoadData2DMxParams
+// Scale loads require extra setting of LoadData2DMMxParams
 AscendC::LoadData2DMxParams loadData2DMxParams;
 loadData2DMxParams.xStartPosition = 0;
 loadData2DMxParams.yStartPosition = CeilDiv(iter * baseK_, MXFP_DIVISOR_SIZE);
@@ -371,133 +371,133 @@ loadData2DMxParams.yStep = CeilDiv(curKL0, MXFP_DIVISOR_SIZE);
 loadData2DMxParams.srcStride = CeilDiv(curScaleKL1, MXFP_DIVISOR_SIZE);
 loadData2DMxParams.dstStride = loadData2DMxParams.yStep;
 
-// 执行搬运（需要同时传入数据张量和Scale张量）
+// Carrying out (need to simultaneously enter data sheets and scale loads)
 AscendC::LoadData(l0aLocal, al1Local, scaleAl1Local, loadDataParams, loadData2DMxParams);
 
 ```
 
-问题总结：
+Summary of issues:
 
-- 参数众多，不同排布规则参数组合不同
+- There are a number of parameters, and the combination of different layout rules is different.
 
-- 偏移计算复杂，涉及bufferId、切分大小、对齐要求等多个因素
+- Offset calculations are complex and involve a number of factors such as bufferId, scalable size, alignment requirements, etc.
 
-- 数据张量和Scale张量需要分别处理，代码重复
+- Data and Scale are treated separately. Code repeats.
 
-### TensorAPI的核心范式
+### The core paradigm of TensorAPI
 
-样例采用TensorAPI的"Layout抽象 + 自动坐标映射"范式，将复杂性封装到底层：
+The example uses the TensorAPI paradigm of "Layout Abstract + Automatic Coordinate Map" to encapsulate complexity to the bottom:
 
-Step 1：创建Layout描述排布
+Step 1: Create Layout description layout
 
 ```
-// 一行代码描述L1的NZ排布（替代手动设置10个ND2NZ参数）
+// One line of code describes the NZ layout of L1 (substituting manual settings for 10 ND2NZ parameters)
 auto layoutAL1 = AscendC::Te::MakeNzLayout<AType>(curM, curKL0);
 
-// 创建L0的ZN排布
+// Create ZN layout for L0
 auto layoutBL0 = AscendC::Te::MakeZnLayout<BType>(curKL0, curN);
 
-// 创建Scale的Zz排布
+// Create Scale Zz rectangulation
 auto layoutScaleAL0 = AscendC::Te::MakeZzLayout<fp8_e8m0_t>(
     curM, CeilDiv(curKL0, MXFP_DIVISOR_SIZE) * MXFP_MULTI_BASE_SIZE);
 
 ```
 
-Step 2：创建Tensor绑定地址与Layout
+Step 2: Create Tensor binding address with Layout
 
 ```
-// 绑定L1缓冲区地址与Layout
+// Binding L1 buffer zone address with Layout
 auto tensorAL1 = AscendC::Te::MakeTensor(
     AscendC::Te::MakeL1memPtr<AType>(l1BufferAOffset_[l1BufId]),
     layoutAL1);
 
 ```
 
-Step 3：切片获取子张量（框架自动计算坐标映射）
+Step 3: Slice to get subtensions (framework automatically calculates coordinate map)
 
 ```
-// 从GM张量切片，框架自动处理ND→NZ的坐标映射
+// From GM mass slices, frame automatically handles ND→NZ's coordinate map
 auto gmBlockA = gmA(
-    AscendC::Te::MakeCoord(0, kL1Offset),      // 起始坐标
-    AscendC::Te::MakeShape(curM, curGmAKL1));  // 子张量形状
+    AscendC::Te::MakeCoord(0, kL1Offset),      // Start Coordinates
+    AscendC::Te::MakeShape(curM, curGmAKL1));  // Subtension Shape
 
-// 从L1张量切片
+// Slice from L1
 auto tensorBlockAL1 = tensorAL1(
     AscendC::Te::MakeCoord(0, kL0Offset),
     AscendC::Te::MakeShape(curM, curKL0));
 
 ```
 
-Step 4：执行操作（框架自动处理跨层级坐标转换）
+Step 4: Execute operations (framework automatically processes transposition of cross-level coordinates)
 
 ```
-// GM到L1的搬运（框架自动填充DataCopy参数）
+// GM to L1 handling (framework automatically fills DataCopy parameters)
 auto copyGM2L1 = AscendC::Te::MakeCopy(AscendC::Te::CopyGM2L1{});
 AscendC::Te::Copy(copyGM2L1, tensorAL1, gmBlockA);
 
-// L1到L0的搬运（框架自动处理数据张量和Scale张量的坐标对齐）
+// Removal of L1 to L0 (framework automatically processes the coordinates of data sheets and Scale)
 auto copyL12L0 = AscendC::Te::MakeCopy(AscendC::Te::CopyL12L0{});
 AscendC::Te::Copy(copyL12L0, tensorAL0, tensorBlockAL1);
 
 ```
 
-### 代码量对比
+### Code volume comparison
 
-以核心数据搬运逻辑为例：
+Take the core data removal logic for example:
 
-| 实现方式 | 代码行数 | 参数数量 | 关键特点 |
+| Means of implementation | Number of Code Lines | Number of parameters | Key characteristics |
 | --- | --- | --- | --- |
-| 传统方式 | ~80行 | 10+参数/次 | 手算偏移，易出错 |
-| TensorAPI范式 | ~30行 | 3-4参数/次 | Layout抽象，逻辑清晰 |
+| Traditional methods | ~ Line 80 | 10+parameter/subparameter | You can't make a mistake without your hands. |
+| TensorAPI paradigm | ~ Line 30 | 3 - 4 parameter/subparameter | Layout is abstract, logical. |
 
-完整代码示例：参见仓库中的quant_matmul_mxfp4_swat.asc，展示了SWAT模板的完整TensorAPI实现，包含数据搬运、坐标映射、优化策略应用等核心逻辑。
+Full code example: See Quant_matmul_mxfp4_swat.asc in the warehouse, showing the full TensorAPI implementation of the SWAT template, which includes core logic such as data movement, coordinates mapping, optimization strategy application, etc.
 
 quant_matmul_mxfp4_swat.asc：
 
 https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp4/quant_matmul_mxfp4_swat.asc
 
-### TensorAPI的核心价值
+### The core values of TensorAPI
 
-1. 声明式编程：开发者只需声明"数据的排布是什么"，而非"如何计算坐标偏移"
+1. Declaration programming: Developer simply states "what's the data layout," not "how to calculate the coordinates deviation."
 
-2. 类型安全：Layout信息编码在类型系统中，编译期即可发现排布不匹配
+2. Type security: Layout information code is in type system, which allows for a non-matching of the layout during the compilation period
 
-3. 可复用：同一套代码可适配不同排布（ND/Nz/Zn/Zz/Nn）
+3. Reusable: The same code can be adapted to different layouts (ND/Nz/Zn/Zz/Nn)
 
-4. 可维护：核心逻辑简洁，便于理解和修改
+4. Maintenance: Core logic is simple and easy to understand and modify
 
-5. 可扩展：支持自定义搬运逻辑，高度定制
+5. Extendable: Supports custom removal logic, highly customized
 
-## 快速上手与性能验证
+## Quick Start and Performance Validation
 
 ```
 cd Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp4
 
-# 自动构建 + 自动推荐最优算法 + 运行
+# Autobuild + AutoRecommend Best Algorithms + Run
 bash scripts/run.sh 16 2048 16384
 
-# 指定目标可执行文件，跳过重新构建
+# Specify target executable, skip to reconstruct
 bash scripts/run.sh \
   --target quant_matmul_mxfp4_a_full_load --skip-build 16 2048 16384
 
-# 查看完整帮助
+# View Full Help
 bash scripts/run.sh --help
 
 ```
 
-### 性能效果验证
+### Performance Validation
 
-读者可以通过以下方式体验优化效果：
+Readers can experience the impact of optimization by:
 
-1. 对比不同优化策略：运行不同的可执行文件（如`quant_matmul_mxfp4_swat`、`quant_matmul_mxfp4_a_full_load`）
+1. Compare different optimization strategies: running different executables (e.g.`quant_matmul_mxfp4_swat`、`quant_matmul_mxfp4_a_full_load`）
 
-2. 测试不同矩阵规模：尝试8192×8192、4096×4096、1024×1024等不同规模，观察性能差异
+2. Test different array sizes: Try different scales of 8192×8192, 4096×4096, 1024×1024 and so on, observing performance differences
 
-3. 分析Bound类型：结合性能建模公式，理解不同规模下的性能瓶颈
+3. Analysis of Bound Type: Combining performance modelling formulas to understand performance bottlenecks at different scales
 
-4. Profiling分析：使用昇腾Profiling工具分析各流水线耗时，验证理论建模
+4. Profiling analysis: Analysis of pipeline time-consuming and validation of theoretical modelling using the AscendProfiling tool
 
-典型效果参考：
+Typical effects reference:
 
 ```
 [Profile Breakdown]
@@ -510,44 +510,44 @@ bash scripts/run.sh --help
 
 ```
 
-## 小结
+## Summing up
 
-`quant_matmul_mxfp8`和`quant_matmul_mxfp4`样例提供了MXFP8/MXFP4量化矩阵乘的完整解决方案，相比传统方案具有显著提升：
+`quant_matmul_mxfp8`and`quant_matmul_mxfp4`The example provides a complete solution for MXFP8/MXFP4quantization matrix, which represents a significant improvement over the traditional approach:
 
-### 易用性提升
+### Accessibility
 
-- 硬件融合设计：MMAD指令自动完成Scale乘法，无需AIV参与，开发复杂度降低50%+
+- Hardware integration design: MMAD command automatically completes the Scale Multiplication without AIV participation, developing reduced complexity 50%+
 
-- 纯Cube核计算：无需编写双核代码、管理同步逻辑，整体代码量减少60%+（其中免去同步相关代码约30%+）
+- Pure Cube Nuclear Calculator: No double-nuclear code is required to manage synchronous logic, and the overall code volume is reduced by 60%+ (with about 30%+ not sync relevant code)
 
-- TensorAPI范式：Layout抽象 + 自动坐标映射，大幅降低开发门槛，新手学习周期缩短
+- TensorAPI paradigm: Layout abstract + automatic coordinate map, significantly lowering development thresholds and shorter learning cycles for newcomers
 
-### 性能提升
+### Performance enhancement
 
-- 零额外开销：Scale乘法融合到MMAD指令
+- Zero extra cost: Scale Multiply to MMAD Command
 
-- 纯Cube实现：消除传统方案的AIV瓶颈
+- Pure Cube Achieved: Elimination of AIV bottlenecks in traditional programmes
 
-- 内存高效：减少输入的内存占用
+- Memory efficiency: reduced memory occupancy of input
 
-### 开发支持
+### Development support
 
-- 性能建模方法：帮助开发者科学分析瓶颈，针对性优化，避免盲目调优
+- Performance modelling methods: helping developers to analyse bottlenecks in science, target optimization and avoid blinding excellence
 
-- 系统化优化策略：SWAT、Double Buffer、UnitFlag等覆盖不同Bound类型场景，详见性能优化指南
-性能优化指南：
+- Systemic optimization strategy: SWAT, Double Buffer, UnitFlag, etc., covering different Bound types of scenes, as detailed in the Performance Optimization Guide
+Performance optimization guidelines:
 https://gitcode.com/cann/cann-samples/blob/master/Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md
 
-- 完整示例代码：提供TensorAPI实现参考，快速上手开发
+- Full example code: provide TensorAPI realization reference, fast-track manual development
 
-我们希望这份样例能够帮助开发者快速掌握量化矩阵乘的优化方法，也期待社区的反馈与建议。如有问题，欢迎在GitCode Issues提出。
+We hope that this example will help developers to quickly master the optimal methods of quantization matrixing, and look forward to community feedback and advice. If you have any questions, you are welcome to raise them in GitCode Issues.
 
-相关资源：
+Related resources:
 
-- 性能优化指南：`Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md`
+- Performance optimization guidelines:`Samples/2_Performance/matmul_story/docs/quant_matmul_mx_performance.md`
 
-- MXFP8样例代码：`Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp8/`
+- MXFP8 sample code:`Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp8/`
 
-- MXFP4样例代码：`Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp4/`
+- MXFP4 sample code:`Samples/2_Performance/matmul_story/matmul_recipes/examples/quant_matmul_mxfp4/`
 
 ``

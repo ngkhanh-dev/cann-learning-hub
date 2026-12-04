@@ -1,42 +1,42 @@
-# 使用DumpTensor定位算子计算结果异常
+# Debugging Incorrect Operator Outputs with DumpTensor
 
-在 CPU 程序里，结果不对可以 `printf` 逐步打印排查；但在 NPU 算子开发中，片上数据对外完全不可见，算子跑完只能看到最终输出，中间过程无从观察，出了问题只能靠推断。
+On CPUs, `printf` can inspect intermediate values. An NPU operator normally exposes only its final output, which makes on-chip state harder to inspect.
 
-`DumpTensor` 补上了这个缺口。它让算子在运行时将任意存储位置（GM、UB、L1）的 Tensor 内容打印出来，在数据流动的每一个环节建立可观测点，把"黑盒"调试变为"白盒"调试。
+`DumpTensor` Filling this gap. It allows operator to print out the Tensor contents of any storage location (GM, UB, L1) at the time of operation, to create an observable point at every step of the data flow, and to debug the black box into the white box.
 
-本文通过一个真实的 Bug 案例，完整演示 `DumpTensor` 的用法和调试思路。
+This is a full presentation through a real Bug case. `DumpTensor` and debugging ideas.
 
-## API 说明
+## API Annotations
 
-### 基本接口
+### Basic interfaces
 
 ```
-// 打印 LocalTensor
+// Print LocalTensor
 AscendC::DumpTensor(const LocalTensor<T> &tensor, uint32_t desc, uint32_t dumpSize);
 
-// 打印 GlobalTensor
+// Print GlobalTensor
 AscendC::DumpTensor(const GlobalTensor<T>& tensor, uint32_t desc, uint32_t dumpSize);
 
 ```
 
-| 参数 | 类型 | 说明 |
+| Parameters | Type | Annotations |
 | --- | --- | --- |
-| tensor | LocalTensor / GlobalTensor | 要打印的 Tensor |
-| desc | uint32_t | 自定义标识符，用于区分不同打印点，建议按顺序编号 |
-| dumpSize | uint32_t | 打印的元素个数 |
+| tensor | LocalTensor / GlobalTensor | Tensor to Print |
+| desc | uint32_t | Custom identifier to distinguish between different print points, suggested sequentially numbered |
+| dumpSize | uint32_t | Number of elements printed |
 
-### 矩阵形态输出
+### Matrix-style output
 
-当 Tensor 表示二维矩阵时，可以传入形状信息，输出更直观：
+When Tensor represents a two-dimensional matrix, you can enter shape information and output more intuitive:
 
 ```
 uint32_t shape[] = {3, 3};
-AscendC::ShapeInfo shapeInfo(2, shape);  // 2维，形状为 3x3
+AscendC::ShapeInfo shapeInfo(2, shape);  // 2 dimensions, shape 3x3
 AscendC::DumpTensor(tensor, 10, 9, shapeInfo);
 
 ```
 
-输出效果：
+Output:
 
 ```
 DumpTensor: desc=10, addr=0, data_type=float16, position=UB, dump_size=9
@@ -46,54 +46,54 @@ DumpTensor: desc=10, addr=0, data_type=float16, position=UB, dump_size=9
 
 ```
 
-### 打印局部数据
+### Print local data
 
-`DumpTensor` 支持从 Tensor 的任意偏移位置开始打印：
+`DumpTensor` Supports printing from any Tensor offset position:
 
 ```
-// 从第 64 个元素开始，打印 16 个元素
+// Print 16 elements starting with the 64 element
 AscendC::DumpTensor(xLocal[64], 0, 16);
 
 ```
 
-以上是 `DumpTensor` 的核心用法。完整的参数说明和调用示例可以查阅以下文档：
+That's it. `DumpTensor` Core usage. The following documents can be consulted for complete argument description and example calls:
 
-- DumpTensor API 文档https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/API/ascendcopapi/atlasascendc_api_07_0192.html
+- DumpTensor API Documenthttps://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/API/ascendcopapi/atlasascendc_api_07_0192.html
 
-- asc-tools：Kernel 调试数据展示样例https://gitcode.com/cann/asc-tools/tree/master/examples/01_show_kernel_debug_data
+- Asc-tools: Kernel Debug Data Show Samplehttps://gitcode.com/cann/asc-tools/tree/master/examples/01_show_kernel_debug_data
 
-- 《Ascend C 算子开发文档手册》https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/opdevg/Ascendcopdevg/atlas_ascendc_map_10_0002.html
+- Ascend C operator Development Document Manualhttps://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/opdevg/Ascendcopdevg/atlas_ascendc_map_10_0002.html
 
-## 调试思路：沿数据流逐环节向前推进
+## Debug thinking: moving forward along the data stream
 
-添加打印点的核心思路是：沿数据流动方向，从最前端（输入数据）开始逐步向后验证，找到第一个输出异常的环节，问题就在那里。
-
-```
-输入数据 → [打印点1] → 搬入 (CopyIn) → [打印点2] → 计算 (Compute) → [打印点3] → 回写 (CopyOut) → [打印点4] → 输出数据
+The core idea for adding the print point is that the first output anomaly is found, and the problem is there, along the data flow direction, from the front end (input data) to the back.
 
 ```
+Input → [dump 1] → CopyIn → [dump 2] → Compute → [dump 3] → CopyOut → [dump 4] → Output
 
-先在打印点1确认原始输入正确，再移动到打印点2验证搬运结果，以此类推——第一个出现异常的打印点，就是出问题的那一步。一旦定位到问题环节，就不需要再往后排查了。
+```
 
-## 实战案例：Add 算子输出后半段数据错误
+Confirm the original input correctly at the print point 1 and then move to the print point 2 to verify the port results, and so on - the first abnormal print point is the wrong step. Once it's located at the problem point, there is no need to look back.
 
-### 问题描述
+## Actual case: Add operator Output of the second half of the data error
 
-开发一个 Add 算子，对两个向量逐元素相加。算子采用 Tiling 方式分块处理数据，通过循环调用 `Process(progress)` 完成每一块的搬运和计算，`progress` 是当前迭代的块索引（从 0 开始）。本例共分两次迭代，每次处理 8 个元素：
+### Problem description
 
-- 输入 `x`（block 0 负责的部分）：`[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]`
+Develops an Add operator, adding two vectors to each element. operator Discreet data using Tiling `Process(progress)` Complete the removal and calculation of each piece,`progress` is the current iterative block index (starting with 0). This example is divided into two different categories, each dealing with 8 elements:
 
-- 输入 `y`：`[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]`
+- Enter `x`(block 0 responsible part):`[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]`
 
-- 期望输出：`[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]`
+- Enter `y`：`[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]`
 
-- 实际输出：`[2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9]`
+- Expected output:`[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]`
 
-后半段数据明显是第一次迭代结果的重复。但光看代码，问题可能出在输入数据、搬运逻辑或计算逻辑中，不好判断。
+- Actual output:`[2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9]`
 
-### 问题代码
+The latter part of the data is clearly a repetition of the first iterative result. However, by looking at the code, the problem may arise in the context of input data, removal logic or computational logic, which is not easy to judge.
 
-`Process` 是算子的主循环，按 Tile 数依次调用 CopyIn → Compute → CopyOut，`progress` 就是循环变量 `i`，表示当前处理的是第几个分块：
+### Problem code
+
+`Process` is the main cycle of operator, which is called in turn by the number of Tile by the CopyIn → Compute  CopyOut,`progress` It's a circular variable. `i`, which indicates that the first blocks are currently being dealt with:
 
 ```
 __aicore__ inline void Process()
@@ -108,15 +108,15 @@ __aicore__ inline void Process()
 
 ```
 
-三个子函数各司其职，均以 `progress` 为参数计算当前分块在 GM 中的偏移地址：
+Each of the three sub-functions is assigned to each function. `progress` Calculate the offset address in GM for the current block for parameters:
 
 ```
 __aicore__ inline void CopyIn(int32_t progress)
 {
     AscendC::LocalTensor<float> xLocal = inQueueX.AllocTensor<float>();
     AscendC::LocalTensor<float> yLocal = inQueueY.AllocTensor<float>();
-    AscendC::DataCopy(xLocal, xGm, this->tileLength);  // ← 每次都从头搬
-    AscendC::DataCopy(yLocal, yGm, this->tileLength);  // ← 每次都从头搬
+    AscendC::DataCopy(xLocal, xGm, this->tileLength);  // Xiao Xiang, move it from scratch every time
+    AscendC::DataCopy(yLocal, yGm, this->tileLength);  // Xiao Xiang, move it from scratch every time
     inQueueX.EnQue(xLocal);
     inQueueY.EnQue(yLocal);
 }
@@ -141,11 +141,11 @@ __aicore__ inline void CopyOut(int32_t progress)
 
 ```
 
-### 加入打印点，逐步排查
+### Add Print Point, Step by Step
 
-第一步：验证 GM 侧原始输入数据
+Step 1: Validate GM side raw input data
 
-在 `Process` 函数的循环之前打印：
+Yes. `Process` function is printed before the function is looped:
 
 ```
 AscendC::DumpTensor(xGm, 1, 8);
@@ -153,30 +153,30 @@ AscendC::DumpTensor(yGm, 2, 8);
 
 ```
 
-输出：
+Output:
 
 ```
 DumpTensor: desc=1, position=GM, data_type=float32, dump_size=8
-[1.000000, 2.000000, 3.000000, 4.000000, 5.000000, 6.000000, 7.000000, 8.000000]  ✓ (第一个 tile 的数据)
+[ 1.000000, 2.000000, 3.000000, 4.000000, 5.000000, 6.000000, 7.000000, 8.000000 (the first Tile data)
 
 DumpTensor: desc=2, position=GM, data_type=float32, dump_size=8
 [1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000, 1.000000]  ✓
 
 ```
 
-原始输入正确，问题不在数据源头。
+The original input is correct. The problem is not at the source of the data.
 
-第二步：验证搬运后的 UB 数据
+Step 2: Validate moving UB data
 
-在 `CopyIn` 的 `EnQue` 之前打印。由于同一行代码会在每次迭代中执行，需要让不同迭代的输出有所区分——将 `progress` 叠加到 `desc` 上即可：第 0 次迭代输出 `desc=10`，第 1 次迭代输出 `desc=11`，以此类推。
+Yes. `CopyIn` It's... `EnQue` Print before. Since the same line of code will be implemented at each rotation, it will be necessary to distinguish the output from the output from the output from the output from the output from the output from the output from that of the other line - `progress` Collapse to `desc` Up: 0 Sub-Extraction `desc=10`, the 1-EXT output `desc=11`And so on.
 
 ```
-// progress=0 时 desc=10，progress=1 时 desc=11，依次类推
+// progress=0 gives desc=10, progress=1 gives desc=11, and so on.
 AscendC::DumpTensor(xLocal, 10 + progress, this->tileLength);
 
 ```
 
-第一次迭代（progress=0）输出：
+First time output (progress=0):
 
 ```
 DumpTensor: desc=10, position=UB, dump_size=8
@@ -184,24 +184,24 @@ DumpTensor: desc=10, position=UB, dump_size=8
 
 ```
 
-第二次迭代（progress=1）输出：
+Second round (progress=1) output:
 
 ```
 DumpTensor: desc=11, position=UB, dump_size=8
-[1.000000, 2.000000, 3.000000, 4.000000, 5.000000, 6.000000, 7.000000, 8.000000]  ✗  期望是 [9, 10, 11, 12, 13, 14, 15, 16]
+[1.000000, 2.000000, 3.000000, 4.000000, 5.000000, 6.000000, 7.000000, 8.000000]  ✗  Expected [9, 10, 11, 12, 13, 14, 15, 16]
 
 ```
 
-问题找到了：第二次迭代搬入的数据和第一次完全相同，说明 `CopyIn` 没有按 `progress` 推进地址偏移，每次都在从 GM 的起始位置读取。
+The problem was identified: the data moved in the second time was identical to the first time, with a description `CopyIn` No press. `progress` Advances the address deviation, reading from the GM starting position every time.
 
-### 修复
+### Repair
 
 ```
 __aicore__ inline void CopyIn(int32_t progress)
 {
     AscendC::LocalTensor<float> xLocal = inQueueX.AllocTensor<float>();
     AscendC::LocalTensor<float> yLocal = inQueueY.AllocTensor<float>();
-    // 修复：用 progress 计算正确的 GM 偏移地址
+    // Repair: calculate correct GM offset address with progress
     AscendC::DataCopy(xLocal, xGm[progress * this->tileLength], this->tileLength);
     AscendC::DataCopy(yLocal, yGm[progress * this->tileLength], this->tileLength);
     inQueueX.EnQue(xLocal);
@@ -210,10 +210,10 @@ __aicore__ inline void CopyIn(int32_t progress)
 
 ```
 
-修复后，第二次迭代打印出 `[9, 10, 11, 12, 13, 14, 15, 16]`，最终输出正确变为 `[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]`。
+Prints the second time after restoration `[9, 10, 11, 12, 13, 14, 15, 16]`, the final output becomes correctly `[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]`.
 
-tips：调试结束后记得去除DumpTensor，否则会影响算子性能。
+Tips: Remove DumpTensor after debugging, otherwise it affects operator performance.
 
-## 小结
+## Summing up
 
-Ascend C 新提供的 DumpTensor 工具，进一步增强了算子开发中的问题定位能力：当算子出现精度异常时，开发者可以直接打印算子内部各阶段的 Tensor 数据，快速判断问题究竟发生在输入处理、计算过程还是结果写回等具体环节，从而显著缩短排查路径、提升调试效率。 Ascend C 也在持续围绕易用性进行迭代升级，通过简化工程复杂度、增强调测能力、优化问题定位体验，并引入 AI 辅助编程等手段，不断降低算子开发和维护成本，助力开发者更高效地完成算子实现、验证与优化，持续提升开发效率与体验。
+The newly provided DumpTensor tool by Ascend C further enhances the problem positioning capability in the operator development: when an operator precision anomaly occurs, the developers can print Tensor data directly for the operator internal stages, and quickly judge whether the problem is specific to input processing, the computation process or the write-back of results, thus significantly shortening the path and increasing the debugging efficiency. AssendC is also continuously upgrading around ease of use, continuously reducing the costs of operator development and maintenance by simplifying the complexity of the project, emphasizing capacity for measurement, optimizing problem positioning experiences and introducing AI-assisted programming, enabling developers to achieve operator realization, validation and optimization more efficiently and continuously improving development efficiency and experience.

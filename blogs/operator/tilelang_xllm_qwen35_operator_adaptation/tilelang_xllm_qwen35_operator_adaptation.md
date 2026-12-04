@@ -1,52 +1,52 @@
-# TileLang与xLLM驱动Qwen3.5昇腾算子适配
+# Adapting Qwen3.5 Operators to Ascend with TileLang and xLLM
 
-## 背景介绍
+## Background
 
-Qwen3.5 是通义千问系列大语言模型，其架构引入了 Gated Delta Network（GDN）等创新模块，在提升模型表达能力的同时，也带来了 `causal_conv1d`、`fused_sigmoid_gating_delta_rule`、`chunk_gated_delta_rule_fwd_h` 等一批计算密集、逻辑复杂的定制算子。这些算子在推理过程中被高频调用，其执行效率直接决定了模型的整体推理性能。
+Qwen3.5 is a model of the vast language series of general questions, whose structure has introduced innovative modules such as Gated Delta Network (GDN), which have been brought together to enhance model expression capabilities. `causal_conv1d`、`fused_sigmoid_gating_delta_rule`、`chunk_gated_delta_rule_fwd_h` Waiting for a batch of computing-intensive, logically complicated customizations operator . These operators are used during inference with high frequency calls, and the efficiency of their implementation directly determines the overall inference performance of the model.
 
-xLLM 框架此前已接入这些算子，但其在昇腾 NPU 上的运行性能未达预期。与此同时，xLLM 已具备 TileLang 算子接入能力——开发者用 Python 编写算子 Kernel，再由编译器将其编译为针对昇腾 NPU 优化的 C++ 代码。为此，我们基于 TileLang-Ascend 路线对 Qwen3.5 的关键算子进行了重写，在保持开发效率的同时，显著提升算子在昇腾 NPU 上的执行性能。
+The xLLM frame has previously been connected to these operator, but its performance on Ascend NPU has not been as expected. At the same time, XLLLM already has the Tilelang operator access capability - the developers use Python to write operator Kernel, which is then compiled by the compiler into an optimized C++ code for Ascend NPU. To this end, we rewrite Qwen3.5 's key operator based on the TileLang-Ascend route, while maintaining development efficiency, significantly improves the performance of operator on Ascend NPU.
 
-## 整体架构
+## Overall structure
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        xLLM 推理引擎                             │
+│                        xLLM inference engine                  │
 │                                                                 │
 │  ┌───────────────────────────────────────────────────────────┐  │
-│  │                    C++ Wrapper 层                         │  │
-│  │   Tensor 校验 → 构建 Specialization → 查找 Kernel → 调用     │  │
+│  │                    C++ wrapper layer                     │  │
+│  │ Validate tensors → specialize → look up kernel → launch  │  │
 │  └───────────────────────┬───────────────────────────────────┘  │
-│                          │ 运行时调度                            │
+│                          │ Runtime dispatch                   │
 │  ┌───────────────────────▼───────────────────────────────────┐  │
-│  │              TileLang 编译产物 (.so)                       │  │
+│  │               Compiled TileLang artifact (.so)           │  │
 │  │   causal_conv1d │ fused_sigmoid_gating │ chunk_gated_delta│  │
 │  └───────────────────────▲───────────────────────────────────┘  │
-│                          │ AOT 编译                              │
+│                          │ AOT compilation                    │
 │  ┌───────────────────────┴───────────────────────────────────┐  │
 │  │              TileLang Python Kernel                       │  │
-│  │   @T.prim_func → generate_source() → Ascend C 源码         │  │
+│  │ @T.prim_func → generate_source() → Ascend C source       │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 
 ```
 
-## xLLM三步接入 TileLang 算子
+## XLLM 3-step access TileLang operator
 
-xLLM 接入一个新 TileLang 算子只需三步：写 Python Kernel → 编译 → 注册。
+XLLM access to a new TileLang operator only needs three steps: write Python Kernel→ compile  register.
 
 ```
   Step 1                Step 2                Step 3
 ┌──────────┐    ┌────────────────┐    ┌───────────────┐
-│ Python   │    │ AOT 编译       │    │ C++ Wrapper    │
-│ Kernel   │───▶│ Ascend C 源码  │───▶│ + CMake 注册   │
-│ 编写      │    │ → .so 动态库   │    │ → 集成验证      │
+│ Write    │    │ AOT compile    │    │ C++ wrapper   │
+│ Python   │───▶│ Ascend C source│───▶│ CMake setup   │
+│ kernel   │    │ → .so library  │    │ → validation  │
 └──────────┘    └────────────────┘    └───────────────┘
 
 ```
 
-### Step 1：Python Kernel 编写
+### Step 1: by Python Kernel
 
-以 `chunk_gated_delta_rule_fwd_h` 为例，使用 TileLang DSL 定义算子计算逻辑 （以下为简化后的概念性伪代码，主要展示 TileLang 的表达逻辑）：
+By `chunk_gated_delta_rule_fwd_h` For example, use the TileLang DSL to define the operator computational logic (the following is a simplified conceptual pseudo-code that displays mainly the expression logic of TileLang):
 
 ```
 @T.prim_func
@@ -55,23 +55,23 @@ def chunk_gated_delta_rule_fwd_h_kernel(
     w: T.Tensor, g: T.Tensor, h0: T.Tensor, ht: T.Tensor, ...
 ):
     with T.Kernel(total_tasks, is_npu=True) as (cid, vid):
-        # 分配片上存储：UB（向量计算）、L1/L0C（矩阵计算）
+        # Allocation on-chip memory: UB (vector calculation), L1/L0C (mode calculation)
         h_state_ub = T.alloc_ub([2, K // 2, V_half], "bfloat16")
         h_state_float = T.alloc_ub([2, K // 2, V_half], "float32")
         k_chunk_l1 = T.alloc_L1([2, bt, K], "bfloat16")
         wh_frag = T.alloc_L0C([2, bt, V_half], "float32")
 
         for pair_idx in T.serial(num_pairs):
-            # 加载初始状态（float32 精度）
+            # Load initial status (float32 accuracy)
             T.copy(h0[i_n, i_h, ...], h_state_float)
 
             for i in T.serial(NT_i):
-                # Cube 核心：矩阵乘法 w @ h、k @ v_new
+                # Cube Core: Matrix Multiplication w@h,k@v_new
                 with T.Scope("C"):
                     T.gemm_v0(w_chunk_l1, h_state_l1, wh_frag)
                     T.gemm_v0(k_chunk_l1, v_new_l1, hupd_frag, transpose_A=True)
 
-                # Vector 核心：逐元素计算 delta rule 状态更新
+                # Vector Core: Calculate delta rule status update by element
                 with T.Scope("V"):
                     # v_new = v - w @ h
                     T.tile.sub(v_chunk_float, v_chunk_float, wh_float)
@@ -81,22 +81,22 @@ def chunk_gated_delta_rule_fwd_h_kernel(
                     # h += k @ v_new
                     T.tile.add(h_state_float, h_state_float, hupd_float)
 
-            # 写回最终状态（float32 精度）
+            # Write back the final state (float32 accuracy)
             T.copy(h_state_float, ht[i_n, i_h, ...])
 
 ```
 
-核心要点：
+Core elements:
 
-- Cube/Vector 双核协作：`T.Scope("C")` 调度矩阵乘法（`T.gemm_v0`），`T.Scope("V")` 调度逐元素向量计算（`T.tile.sub/mul/add/exp`）
+- Cube/Vector Two Nuclear Collaboration:`T.Scope("C")` scheduling Matrix Multiply (`T.gemm_v0`），`T.Scope("V")` scheduling Calculating Element-by-Element Vector`T.tile.sub/mul/add/exp`）
 
-- Double Buffer 流水线：得益于底层自动映射双缓冲，实现数据搬运与计算的高效重叠，屏蔽底层信号量同步细节。
+- Double Buffer pipeline: achieves an efficient overlap between data movement and calculation by benefiting from bottom automapping double buffering and blocking the bottom signal amount synchronization details.
 
-- 精度控制：SSM 状态 `h_state_float` 全程以 `float32` 存储和更新，确保递推计算的数值稳定性
+- Precision control: SSM status `h_state_float` All the way. `float32` Store and update to ensure the stability of extrapolated calculations
 
-### Step 2：AOT 编译
+### Step 2: AOT compile
 
-TileLang 编译器负责将 Python 表达的 Tiling 逻辑和计算流水线，自动映射为 Ascend 的标准指令，并自动计算和填入对应硬件的 Tiling 参数，从而避免了手动计算 L1/UB 偏移量的繁琐工作。通过 `generate_source(...)` 将 Python Kernel 自动降级为 Ascend C 源码，再由毕昇编译器编译为动态库：
+TileLang compiler is responsible for the Tiling logic of Python compute pipeline Lines, which automatically map standard instructions to Ascend, and automatically calculate and fill the Tiling parameters for the corresponding hardware, thus avoiding the cumbersome task of calculating L1/UB deviations manually. Through `generate_source(...)` downgrade Python Kernel automatically to Ascend C code, then compiled by the Bristol compiler into a dynamic library:
 
 ```
 @register_kernel
@@ -114,7 +114,7 @@ class ChunkGatedDeltaRuleFwdHKernel(TilelangKernel):
 
 ```
 
-编译命令一行搞定：
+I've got a line of orders.
 
 ```
 python xllm/compiler/tilelang_launcher.py compile-kernels \
@@ -123,9 +123,9 @@ python xllm/compiler/tilelang_launcher.py compile-kernels \
 
 ```
 
-### Step 3：C++ Wrapper 注册
+### Step 3: C++ Wrapper Register
 
-编写 Wrapper 桥接 xLLM 运行时与编译产物，并在 CMake 中一行注册：
+Creates the Wrapper bridge xLLM running and compiles the product and registers it in a row in CMake:
 
 ```
 const auto* entry = find_chunk_gated_delta_rule_fwd_h_kernel_entry(specialization);
@@ -141,57 +141,57 @@ tilelang_register_runtime_kernel(
 
 ```
 
-## Qwen3.5 关键算子适配
+## Qwen3.5 Key operator Fit
 
-Qwen3.5 的 GDN 架构逻辑复杂且访存密集，若采用传统 Ascend C 原生开发，开发者需要耗费大量精力处理底层的 UB/L1 内存管理、Cube/Vector 硬件同步及寄存器分配。通过引入 TileLang，我们将底层硬件细节交由编译器处理，使开发者能专注于算法逻辑，大幅缩短了核心算子的开发与验证周期。
+Qwen3. The GDN architecture of 5 is complex and memory access-intensive. If traditional Ascend C primary development is used, developers will need to devote considerable effort to bottom UB/L1 memory management, Cube/Vector hardware synchronization and memory allocation. By introducing TileLang, we turn down the bottom hardware details to the compiler, allowing developers to focus on algorithmic logic, significantly shortening the core operator development and validation cycle.
 
-以下是三个核心算子的适配细节与收益：
+The following are the appropriate matches and benefits for the three core operator:
 
-### causal_conv1d：因果一维卷积
+### Causal_conv1d: Causal 1D
 
-该算子负责对输入序列执行因果卷积（仅依赖当前及历史 token），并维护卷积状态（conv_state）以支持增量 Decode。在长序列场景下，访存与计算的重叠是性能优化的关键。
+The operator is responsible for the implementation of the cause-and-effect volume (reliance only on current and historical token) for the input sequence and for maintaining the volume status (conv_state) to support the incremental Decode. In a long sequence scenario, memory access overlaps with calculations are key to performance optimization.
 
-- Token-Block 自动流水线：为实现计算与访存的高效重叠，我们需要将序列按核数切分为连续的 token 块，并在块内串行计算 4 个 token。得益于 TileLang 的双缓冲（Double Buffer）原语，开发者只需使用简单的 `T.Pipelined`，编译器即可自动生成 Ascend 架构下的软硬件同步指令（如 DataCopy 异步搬运），免去了手动编写繁琐 Pipeline 同步信号的痛苦。
+- Token-Block Autopipeline: To achieve an efficient overlap with memory access, we need to cut sequences into successive token blocks by nucleic count and calculate 4 tokens by serial rows within blocks. To benefit from TileLang's double buffering (Double Buffer) original language, the developers need to use a simple version `T.Pipelined`, the compiler automatically generates software and hardware synchronisation commands (e.g. DataCopy astro-movement) in the Ascend architecture, free of the pain of manual preparation of cumbersome Pipeline synchronisation signals.
 
-- 灵活的状态管理：通过 `cache_indices` 指定 batch 对应的 cache line，实现 prefix 缓存复用。TileLang 的 Python DSL 允许我们通过标准的控制流（`if initial_state_mode == ...`）快速定义状态加载逻辑，底层自动映射为高效的向量化读写指令。
+- Flexible state management: through `cache_indices` Specifies the catch corresponding cache line to achieve prefix cache recovery. Python DSL of TileLang allows us to pass the standard flow of control (`if initial_state_mode == ...`) Quick-defined state load logic, the bottom automatically maps to an efficient read and write command to quantization.
 
-- 开发周期：借助自动流水线生成，原先在 Ascend C 中需要反复调优内存 offset 和流水线节拍的逻辑，仅用 3 周即完成了从 Python Kernel 编写、精度对齐到性能调优的全流程。
+- Development cycle: The logic that requires repeated memory of events and pipeline beats in Ascend C has been generated with automatic pipeline generation and completes the full process from Python Kernel, precision alignment to performance improvement with 3 weeks only.
 
-### chunk_gated_delta_rule_fwd_h：分块门控 Delta Rule 前向
+### hunk_gaed_delta_rule_fwd_h: block door controlled Delta Rule forward
 
-该算子实现 Chunk 级别的分块递推计算，是 Prefill 阶段的核心算子，难点在于矩阵乘（Cube）与状态递推（Vector）的异构协同，以及极高的精度要求。
+This operator achieves a block forward calculation of the Chunk level, which is the core of Prefill phase operator. The difficulty is the symmetry of the matrix (Cube) with Vector, and very high precision requirements.
 
-- Cube/Vector 双核无缝协作：TileLang 提供了极简的 `T.Scope("C")` 和 `T.Scope("V")` 抽象。我们将 Chunk 内的矩阵乘（`w @ h`, `k @ v_new`）映射到 Cube，将 `h *= exp(g_last)` 等逐元素计算映射到 Vector。TileLang 编译器会自动完成两者之间的内存排布转换与执行调度，彻底屏蔽了 Ascend 底层矩阵格式（如 Fractal_NZ）转换的复杂性。
+- Cube/Vector Synergy: TileLang provides an extremely simple version `T.Scope("C")` and `T.Scope("V")` Abstract. We'll multiply the matrix in Chunk.`w @ h`, `k @ v_new`) Maps to Cube, will `h *= exp(g_last)` Waiting for element-by-element mapping to Vector. The TileLang compiler automatically completes the RAM conversion and execution of scheduling between the two, completely blocking the complexity of the Ascend bottom matrix formatting (e. g. Fractal_NZ) conversion.
 
-- 零负担的精度控制：状态矩阵 `h` 需全程以 `float32` 更新以避免精度坍塌。在 TileLang 表达中，开发者只需在分配 UB 内存时显式指定 `T.alloc_ub(..., "float32")`，编译器就会自动插入必要的 `Cast` 指令，实现 bfloat16 计算与 float32 状态存储的无缝衔接。
+- Zero-burden precision control: status matrix `h` It takes all the time. `float32` Update to avoid a collapse in accuracy. In TileLang expression, the developer only has to specify visibly when allocating UB memory `T.alloc_ub(..., "float32")`, the compiler will automatically insert the necessary `Cast` command to achieve a seamless connection between bfloat16 calculation and float32 state storage.
 
-- 开发周期：由于 TileLang 自动计算并填入了复杂的 Tiling 参数（避免了手动计算 L1/L0C 内存上限的灾难），这一逻辑极为复杂的递推算子，核心开发仅耗时 2 周，便实现了 1.72x 的性能提升。
+- Development cycle: 1.72x performance enhancement was achieved as TileLang automatically calculated and filled in complex Tiling parameters (avoiding a disaster that manually calculated the L1/L0C memory cap), a very complex logic of extrapolation operator with core development taking only 2 weeks.
 
-### fused_sigmoid_gating_delta_rule：融合 Sigmoid 门控 Delta Rule
+### fused_sigmoid_gating_delta_rule: Fuse Sigmoid Gating with the Delta Rule
 
-该算子主要在 Decode 阶段逐 token 执行，将 sigmoid 激活、门控计算和 Delta Rule 状态更新融合为单一 Kernel，是 GDN 层的绝对算力瓶颈。
+This operator is implemented mainly token-by-ten in the Decode phase, combining sigmoid activation, door control calculations and Delta Rule state updates into a single Kernel, which is an absolute compute capacity bottleneck for the GDN layer.
 
-- AOT 解决多算子融合的寄存器分配难题：在处理此类复杂融合算子时，将 `A_log`（衰减率）、`query`、`key`、`value`、`beta` 等数十个输入输出融合在一个 Kernel 内，面临极易溢出的寄存器分配（Register Spilling）与内存对齐问题。TileLang 的编译器基于强大的底层 IR 分析能力，对 Python 编写的一系列 `T.tile.exp/add/mul` 数学表达式进行了自动的算子融合与生命周期管理，确保中间结果直接在寄存器或 UB 中流转，无需写回全局内存，极致降低了访存开销。
+- AOT solves multiple operator fusion memory distribution problems: when handling this complex integration operator, will `A_log`(depreciation rate),`query`、`key`、`value`、`beta` When dozens of input outputs are integrated in one Kernel, they face problems of matching the highly overflowing sender allocation with the memory. TileLang compiler based on a powerful bottom IR analytical capability for a series of Python `T.tile.exp/add/mul` Mathematical expressions are automatically operator fusion and life cycle managed to ensure that intermediate results flow directly through the register or UB without writing back to Global Memory, which reduces memory access costs.
 
-- 变长序列自动处理：通过传入 `cu_seqlens` 等动态 shape 信息，TileLang Kernel 在运行时自动处理 batch 内不同长度序列的独立状态指针偏移，开发者在 Python 侧仍可按照规则的稠密张量思维进行逻辑表达。
+- Auto-processing of long sequences: via inbound `cu_seqlens` The developers are able to use the rules' dense mass of thinking to logically express themselves on the side of Python.
 
-- 开发周期：原本需底层专家耗时数月进行汇编级优化的超级融合大算子，借助 DSL 的数学表达优势和编译器的自动优化，仅需 3 周即完成了开发上线，大幅加速了 Qwen3.5 整体模型在昇腾上的落地进程。
+- Development cycle: The process of Qwen3.5-wide model landing on Ascend was significantly accelerated by the completion of the 3 week development process, which would have required a few months of compilation-level super-integration operator by bottom experts to optimize mathematically expressed advantages and auto-optimization of the compiler.
 
-## Qwen3.5 + TileLang 收益
+## Qwen3.5 + Tilelang
 
-| 算子 | Baseline(us) | TileLang(us) | 性能提升比 |
+| operator | Baseline(us) | TileLang(us) | Performance improvement ratio |
 | --- | --- | --- | --- |
 | causal_conv1d(Decode) | 11173 | 4518 | 2.47x |
 | chunk_gated_delta_rule_fwd_h | 4702 | 2727 | 1.72x |
 | fused_sigmoid_gating_delta_rule(Decode) | 126 | 104 | 1.21x |
-| (注：上表耗时数据基于特定测试条件获取。其中，causal_conv1d 呈现的为 1200 次调用的总累计耗时。) | <br> | <br> | <br> |
+| (Note: The time-consuming data in the table above are obtained on the basis of specific test conditions. Of these, causal_conv1d presents a total cumulative time-consuming amount of 1200 minor calls. ) | <br> | <br> | <br> |
 
-## 总结
+## Summary
 
-TileLang + xLLM 为 Qwen3.5 在昇腾 NPU 上的算子适配提供了一条高效路线：
+TileLang + xLLM for Qwen3.5 Yes. Ascend On NPU operator The fit provides an efficient route:
 
-- 性能高: 关键算子最高实现 2.47x 加速，显著优于 Baseline 实现。
+- High performance: Critical operator achieves 2.47x accelerations, significantly better than Baseline achieves.
 
-- 接入简单：Python 写 Kernel，AOT 自动编译，新增算子只需遵循三步模板。
+- Access is simple: Python writes Kernel, AOT automatically compiles, adding operator to follow only the three-step template.
 
-- 可复用：标准化接入框架不仅适用于 Qwen3.5，也为后续新架构模型的快速部署奠定基础。
+- Reusable: The standardized access framework is not only applicable to Qwen3.5, but also provides a basis for the rapid deployment of a follow-up new architecture model.

@@ -1,224 +1,224 @@
-# SuperKernel技术综述
+# SuperKernel Technology Overview
 
-## 1. 背景介绍
+## 1. Background
 
-2025年初，随着DeepSeekV3/R1网络模型的开源，大模型推理迈入了一个全新阶段。该模型基于MoE（Mixture of Experts）混合专家结构，实现了参数的稀疏激活，拥有庞大的参数容量，但计算量却极低（每Token仅激活约5%的参数）。在低计算量的前提下，如何进一步提升模型性能成为关键。目前，模型部署中已开始采用PD分离部署，通过资源整合进行优化，为性能提升打下基础。
+At the beginning of 2025, with the opening of the DeepSeek V3/R1 network model, the large model inference entered a completely new phase. The model, based on a hybrid expert structure of MoE (Mixture of Experts), has achieved the dilution of parameters and has a large parameter capacity, but has a very low calculation volume (only about 5% parameters per Token). How to further enhance model performance becomes critical in the context of low computing volumes. Currently, model deployments have been introduced to separate PD deployments, optimized through resource consolidation, to lay the foundation for performance enhancement.
 
-基于用户体验视角，模型的流畅体验主要取决于两个关键指标：（1）从请求发出到首个Token回显的时间（TTFT）；（2）生成单个输出 token 的平均时间（TPOT）。其中，TTFT的瓶颈主要在Prefill阶段，而TPOT则受限于Decode阶段。尤其是在复杂任务或超长上下文的场景中，Decode阶段成为显著的计算瓶颈。为了提升这两个指标优化用户体验，我们引入了一种名为SuperKernel的执行优化方法。该方法将整个网络模型重新编译为一个大算子，从而减少硬件调度开销并优化了Cache和同地址访问，在现有网络优化基础上提升整网性能10-20个百分点。
+Based on the user experience perspective, the fluidity of the model depends mainly on two key indicators: (1) the time from the request to the first Token reflection (TTFT); (2) The average time to generate a single output token (TPOT). Of these, TTFT bottlenecks are mainly in Prefill, while TTPOT is limited to Decode. In particular, the Decode phase has become a significant bottleneck in the context of complex missions or over-extended scenarios. In order to enhance the user-optimal experience of these two indicators, we have introduced an implementation optimization method known as SuperKernel. This method reconfigures the entire network model into a large operator, thereby reducing hardware scheduling costs and optimizing Cache and same address access, and increasing the full network performance 10-20 percentage points based on the existing network optimization.
 
-## 2. DeepSeek网络模型解析
+## 2. DeepSeek network model resolution
 
-DeepSeekV3网络模型是一个多层网络，共包含61层。每一层有20+算子，基本结构如下所示：
+The DeepSeekV3 network model is a multilayered network containing 61 layers. Each layer has 20+operator, the basic structure of which is as follows:
 
 ![deepseek_model_architecture_diagram](images/deepseek_model_architecture_diagram.jpeg)
 
-图1.DeepSeekV3网络模型结构示意图
+Figure 1. Outline of the structure of the DeepSeek V3 network
 
-### 2.1 模型优化手段
+### 2.1 Model Optimization Tool
 
-在深度学习模型的优化过程中，为了提升模型性能和效率，通常会采用多种优化手段，包括算子级优化和网络执行优化。这些手段可以显著减少计算时间和资源消耗，提高运行效率。然而，即使应用了这些优化手段，模型调度层面仍有进一步提升性能的空间。以下将详细介绍这些优化手段及其进一步优化的可能性。
+During the process of refining the in-depth learning model, various means of optimization are usually used to enhance its performance and efficiency, including: operator Improved level and network implementation. These tools can significantly reduce computing time and resource consumption and improve operational efficiency. However, even if these optimizations are applied, the models are... scheduling There is still room for further performance enhancement at the level. These means of optimization and their potential for further optimization are described in detail below.
 
-### 2.1.1 传统的算子级优化
+### 2.1.1 Traditional operator Level Optimisation
 
-算子级优化是提升模型计算效率的基础手段，其核心在于使计算更适配底层硬件架构，以减少开销、提升资源利用率。主要包括以下几种方式：
+operator tier optimization is the basic means for upgrading the efficiency of model calculations, and its core is to make them more appropriate to the bottom hardware architecture in order to reduce costs and increase resource utilization. The following are the main ways to do this:
 
-（1）算子融合：减少计算过程中的内存访问次数和Kernel启动开销。将多个连续的小算子合并为一个复合算子，使中间结果保留在高速缓存中，从而显著提升计算效率。
+(1) operator fusion: Reduction of memory access during calculation and Kernel start-up costs. Merge several consecutive small operators into a composite operator, so that intermediate results are kept in high-speed caches, thus significantly increasing the computational efficiency.
 
-（2）通信-计算重叠：隐藏分布式训练或推理中的通信延迟。通过流水线技术，将计算任务的数据通信（如：AllReduce）与另一个计算任务的计算过程在时间上重叠执行，将通信时间“隐藏”在计算时间内，以克服网络通信瓶颈。
+(2) Communications - Calculate overlap: Hide communication delays in distributed training or inference. Through pipeline technology, time overlaps between the computational data communication process (e.g. AllReduce) and another computing task are performed, and communication time is “hidden” within the calculation time to overcome network communication bottlenecks.
 
-（3）动态Shape优化：高效处理输入数据形状动态变化的场景。根据输入张量的实际形状，动态调整算子的执行策略或内存分配，避免因形状固定而导致的内存浪费或计算低效。
+(3) Dynamic Shape optimization: efficient handling of dynamic changes in input data shape. The operator execution strategy or memory allocation is dynamically adjusted to the actual shape of the input load to avoid memory waste or computational inefficiency due to fixed shapes.
 
-（4）Weight预取：减少计算单元因等待数据而从慢速全局内存中读取的延迟。在计算开始前，预先将模型权重等关键数据从全局内存加载到速度更快的L2缓存中，使计算单元能够快速获取数据，提高计算速度。
+(4)Weight prefetch: Reduces the delay in the calculation unit reading from slow Global Memory because of data waiting. Prior to calculation, pre-empt key data such as model weights from Global Memory Loads to a faster L2 cache, allowing the calculation module to quickly capture data and increase the speed of calculation.
 
 ![deepseek_operator_optimize](images/deepseek_operator_optimize.jpeg)
 
-图2. 传统的算子级优化示例
+Figure 2. Traditional examples of operator-level optimization
 
-### 2.1.2网络执行优化
+### 2.1.2 Network Implementation Optimisation
 
-网络执行优化主要通过整合多种并行与流水线技术来提升硬件资源利用率和任务执行效率。其核心手段可归纳为以下三类：（1）多Batch并行：提升计算吞吐量，通过同时处理多个Batch的数据，充分利用计算资源，提高计算效率；（2）多流并行：通过多流并行技术，使得多个计算任务可以并行执行，减少计算延迟；（3）相互掩盖：通过任务之间的相互掩盖，减少任务之间的等待时间，提高计算效率。
+Network implementation optimization mainly through the integration of multiple parallels pipeline Technology to improve the utilization of hardware resources and the efficiency of mandate implementation. Its core tools can be grouped into three categories: (1) MultiBatch Parallel: Upgrade Calculating throughput and Make full use of computational resources by simultaneously processing multiple Batch data; (2) Multistream parallel: Multiple computational tasks can be performed in parallel by means of multistream parallel technology, reducing the delay in calculation; (3) Hide each other: improve the efficiency of computations by concealing between tasks, reducing waiting time between tasks.
 
 ![deepseek_framework_optimize](images/deepseek_framework_optimize.png)
 
-图3. 网络执行优化示例
+Figure 3. Examples of network implementation optimization
 
-尽管上述优化手段可以显著提升了模型的性能，但在实际应用中，仍然存在进一步优化的空间。特别是在模型的调度层面，通过优化任务调度，减少计算过程中的等待时间，提高模型的运行效率。
+While the above means of optimization have significantly enhanced the performance of the model, there is still room for further optimization in practical applications. Especially at the scheduling level of the model, by optimizing the task scheduling, reducing the waiting time in the calculation process and improving the operating efficiency of the model.
 
-以DeepSeekV3网络中的一层为例，根据Profiling数据分析发现，网络上肉眼可见的Task等待调度开销较为明显。在BatchSize大小为96、Sequence长度3K的场景下，平均每层的Task平均等待的开销约为18us左右。按照61层网络计算，总的调度等待开销在1.1ms左右。这些开销基本是绝对开销，在大的Batch场景下还会进一步扩大。
+Using the first layer of the DeepSeek V3 network, an analysis of Profiling data shows that the observable Task on the network is more visible in waiting for scheduling costs. On average, the average cost of Task on the floor is around 18us, in a set of 96 sizes and 3K lengths of Sequence. Based on the 61 layer network, the total scheduling is waiting to be spent around 1.1ms. These costs are basically absolute and will be further expanded in the larger Batch scene.
 
-为了进一步减少这些调度等待开销，我们采用SuperKernel技术。SuperKernel技术通过将多个任务合并为一个超级任务，减少任务调度的开销，提高模型的运行效率。
+In order to further reduce these, scheduling Waiting for expenses, we use SuperKernel technology. SuperKernel technology improves the operating efficiency of the model by combining multiple tasks into one super-task, reducing the cost of tasks scheduling.
 
-## 3. SuperKernel技术原理
+## 3. SuperKernel Technical Rationale
 
-根据计算图，利用JIT的编译能力，将标记范围内算子的Kernel代码重新编译为新的算子，如下所示：
+Based on the calculation chart, the Kernel code within the marked range of operator has been redacted to the new operator using the ability of JIT to compile, as follows:
 
 ![superkernel_principle](images/superkernel_principle.png)
 
-图4. Superkernel技术原理示例
+Figure 4. Example of Superkernel Technical Principles
 
 ```
 __global__ __aicore__ void sk_start_xxx_stop_yyy(...)
 ```
 
-通过详细评估和调试，SuperKernel技术优化后的基本收益模型可以分为以下三部分：首先是两个Task之间的调度开销降低；其次是每个Task结束后会执行Cache Flush操作，将所有修改的Cache内容刷新出去，其中包含一些不必要的栈空间；最后是算子调度后的核启动时间，包括同地址访问的排队延迟、Scalar执行初始化等环节。
+Through detailed assessment and debugging, the basic benefit model following the SuperKernel technological optimization can be divided into three components: first, a reduction in scheduling costs between two Tasks; The second is that each Task will perform the Cache Flush operation after the end, refreshing all the modified Cache contents to include some unnecessary storage space; And finally... operator  scheduling Post-nuclear start-up time, including delays in queued access to the same address, initialization of Scalar.
 
 ![superkernel_benifit](images/superkernel_benifit.jpeg)
 
-图5. 收益模型图
+Figure 5. Revenue model maps
 
-当前已经支持将DeepSeekV3模型61层网络中的58层融合为1个SuperKernel算子，整网收益平均10-20%左右，远超前面的任务调度分析的开销部分。
+The implementation can fuse 58 of the 61 layers in DeepSeek V3 into one SuperKernel operator. Average end-to-end gains are about 10–20%, exceeding the contribution from task scheduling alone.
 
-### 3.1 SuperKernel执行流程
+### 3.1 SuperKernel Implementation Process
 
 ![superkernel_execute_example](images/superkernel_execute_example.jpeg)
 
-图6. SuperKernel执行示例
+Figure 6. SuperKernel executory
 
 ![superkernel_workflow](images/superkernel_workflow.jpeg)
 
-图7. CANN SuperKernel的基本流程
+Figure 7. Basic processes for CANN SuperKernel
 
-### 3.2 SuperKernel编译流程
+### 3.2 SuperKernel compiler
 
 ![simple_superkernel_debugging_process](images/simple_superkernel_debugging_process.png)
 
-图8. SuperKernel简易调试过程
+Figure 8. SuperKernel Simple Debugging Process
 
 ![superkernel_compile_flowchart](images/superkernel_compile_flowchart.jpeg)
 
-图9. SuperKernel编译流程
+Figure 9. SuperKernel compiler
 
-要点解释如下：
+The main points are explained as follows:
 
-relocatbale: 基于function，参数通寄存器或者栈传递；
+(b) relocatbale: based on function, parameter is passed to the register or to the store;
 
-executable: 参数通过SPR传递，初始化栈基址；
+Executable: parameter passed through SPR, initialization of base site;
 
-SuperKernel代码生成：根据子Kernel的依赖和执行顺序生成调用代码，并自动插入同步。
+SuperKernel Code Generation: Generates the call code according to the dependency and execution order of subKernel and inserts the sync automatically.
 
-### 3.3 SuperKernel优化手段
+### 3.3 SuperKernel Optimization Tool
 
-在基于简易SK模型的调试过程中，虽然调度开销被成功消除，但引入了Kernel间同步开销，并且模型执行行为与预期存在偏差，优化效果未达预期。为此，我们从算子级和网络级两个层面进行了针对性优化。
+While scheduling costs were successfully eliminated during the debugging process based on a simple SK model, synchronized costs between Kernel were introduced, and there were deviations between model execution behaviour and expectations, and the optimisation effect was below expectations. For this reason, we're from operator Both the level and the network level have been optimized.
 
-#### 3.3.1算子级优化
+#### 3.3.1 operator Level Optimisation
 
-**1）ICache Preload优化**
+**1)ICache Preload optimization**
 
-在SuperKernel执行过程中，由于运行时系统通常仅预取其入口点的指令，子Kernel的代码段往往无法被硬件预取机制有效捕获，导致指令缓存（ICache）未命中率增高。
+During the SuperKernel execution, the subKernel code segment was often not effectively captured by the hardware prefetch mechanism, resulting in an increase in the command cache (ICache) hit-rate because the system usually operates only with instructions from its entry point at prefetch.
 
-为解决此问题，可采用针对子Kernel的主动ICache预加载技术。该技术在当前子Kernel执行完毕前，以2KB对齐的方式，提前将下一个即将执行的子Kernel代码段预取到ICache中。这种“提前一个Kernel”的流水线式预加载策略，能够有效将指令加载的延迟隐藏在当前Kernel的计算时间内，从而显著减少因ICache Miss引起的性能损失。
+In order to address this problem, proactive ICache preloading technology for sub-Kernel could be used. The technology will pre-position the next sub-Kernel code section prefetch to ICache in a 2KB alignment before the current sub-Kernel is completed. This "a Kernel" one. pipeline The preloading policy allows for the effective hiding of the delay in loading the command within the calculation time of the current Kernel, thereby significantly reducing the loss of performance caused by ICache Miss.
 
 ![icache_preload](images/icache_preload.jpeg)
 
-图10. ICache Preload优化
+Figure 10. ICache Preload optimization
 
-**2）同地址访存优化和亲和部署**
+**2) Same address memory access optimization and prosthesis deployment**
 
-在多核处理器系统中，当多个计算核心同时执行同一个内核函数时，它们会访问内存中完全相同的指令地址（Text段）。这种对同一地址的并发访问会在共享的L2缓存层面形成一个串行化的访问队列，导致多个核心的请求发生争用，即使数据已缓存在L2中，也会因队列拥堵产生访问延迟，显著削弱多核并行带来的性能提升。
+In the multinuclear processor system, when multiple computing cores are executed simultaneously with the same inner kernel, they access exactly the same command address in the memory (Text paragraph). Such simultaneous visits to the same address would form a series of visit queues at the shared L2 cache level, leading to competing requests from multiple cores, and even if data were delayed in L2, it would result in delays in access due to crowding, significantly reducing the performance improvements associated with multiple nuclear parallels.
 
-为解决该问题，可将子内核的代码段复制为多份副本，使不同核通过核ID映射到不同的物理地址执行。该方法既缓解了多核对同一缓存地址的争用，又使各核能在后续执行时充分利用已加载的缓存指令，提升整体执行效率。
+In order to address this problem, the code segments of the kernels can be copied into multiple copies, enabling different nuclears to be mapped through the nucleotide to different physical addresses. This method both eases the competition for more than one cache address and allows nuclear energy to take full advantage of the stored cache instructions in follow-up implementation and improves overall implementation efficiency.
 
 ![same_address_memory_access_and_affinity_optimization](images/same_address_memory_access_and_affinity_optimization.jpeg)
 
-图11. 同地址访存和亲和优化
+Figure 11. Same address memory access and filiation optimisation
 
-**3）Early-start优化**
+**3)Early-start optimization**
 
-在常规的Task调度机制或SK内部同步前后两个算子之间，系统通常需要等待所有硬件线程完成当前操作后才启动下一个算子。但实际上，大多数算子在启动初期会先进行 Scalar计算，随后才执行数据搬入和搬出操作。这种固定的同步机制可能会造成流水线空闲，影响整体性能。优化思路是利用算子执行初期的Scalar阶段，与前一个Kernel中MTE3搬出线程之间的执行间隙，实现更早地启动下个Kernel。首先，在前一个Kernel的MTE3搬出阶段，设置线程级的同步点（set）；其次，在下一个Kernel的MTE2搬入阶段前，仅对数据依赖部分进行同步等待（wait）； 然后，在Scalar阶段无需等待前一个Kernel完成，可直接启动，从而实现两个Kernel之间的“早启动”流水线重叠。
+In the regular Task scheduling Two syncs within mechanism or SK operator Between, the system usually waits for all hardware threads to complete the current operation before starting the next operator . In practice, however, most operator will perform Scalar calculations at the beginning of the start-up before performing data in and out of the operation. This fixed synchronisation mechanism may cause pipeline to be idle and affect overall performance. The idea is to use the implementation gap between the initial Scalar phase of operator implementation and the removal of the MTE3 from the former Kernel, to start the next Kernel earlier. First, at the MTE3 stage of the former Kernel, a synthesizing point (set) of the line level was set; Second, prior to the next migration phase for the Kernel MTE2 component, only data-dependent parts were kept in sync (wait); Then, without waiting for the previous Kernel to complete in the Scalar phase, it can be activated directly, thus achieving an "early start" pipeline overlap between the two Kernels.
 
 ![early_start_optimize](images/early_start_optimize.jpeg)
 
-图12.  Early-start优化
+Figure 12. Early-start optimization
 
-**4）算子间同步优化**
+**4) Synchronization between operator**
 
-在SK中的两个Kernel之间，为了解决数据依赖关系而插入同步操作后，同步的开销较大，影响了整体性能。为此，在SK代码生成阶段，可根据前后两个依赖算子的类型，动态选择并插入不同粒度的同步模式，从而有效降低同步开销，提升执行效率。
+Between the two Kernels in SK and after inserting synchronisation to address data dependency, the cost of synchronization was higher, affecting overall performance. To this end, during the SK code generation phase, synchronisation patterns of different particle sizes can be dynamically selected and inserted depending on the two pre- and post-dependency operator-types, thereby effectively reducing synchronous costs and increasing the efficiency of implementation.
 
 ![inter_operator_synchronization_optimize](images/inter_operator_synchronization_optimize.jpeg)
 
-图13. 算子间同步优化
+Figure 13. Synchronization between operator
 
-#### 3.3.2网络级优化
+#### 3.3.2 Network-level optimization
 
-**1）支持Tiling下沉和Weight预取**
+**1) Support Tiling Down and Weight prefetch**
 
-在实际优化过程中，Tiling下沉算子是一个重要的优化点，它依赖于设备内的内存状况。此类算子通过将Tiling值加载到AICPU执行，并在Tiling完成后通知AICore执行Kernel。此过程通过同步事件完成。此外，在算子执行前触发的Weight预加载机制，会借助CMO任务调用SDMA硬件，将GM内存的数据加载至L2 Cache中，以优化加载效率。
+In actual optimization, Tiling sinkes operator as an important point of excellence, depending on the memory state within the device. This type of operator is performed by loading the Tiling value to AICPU and notifying AICORE of Kernel's execution after Tiling is completed. This process is done by synchronizing events. In addition, the Weight preloading mechanism, which was triggered before the operator implementation, will use the CMO mission to call SDMA hardware to load the GM memory data into L2 Cache to optimize the load efficiency.
 
 ![tiling_sink_and_weight_preload](images/tiling_sink_and_weight_preload.jpeg)
 
-图14. Tiling下沉和Weight预取示例
+Figure 14. Example of Tiling sinking and Weight prefetch
 
-为了进一步提升效率，当前需要将这两种机制中使用的SK内部事件发送与接收功能替换为基于内存操作的Notify-Wait机制，以此减少对Event的依赖，提高整体执行效率。
+In order to further improve efficiency, there is a need to replace the SK internal event sending and receiving functions used in both mechanisms with the Notify-Wait mechanism based on memory, thereby reducing reliance on Event and improving overall implementation efficiency.
 
-**2）支持双流并发融合**
+**2) Supports double-flux integration**
 
-通过多流实现Cube/Vector并发场景后，在简单转换为SK时，如果不感知依赖关系，仅依据执行顺序进行处理，SK内部的执行将退化为串行，导致整体性能相比融合前有所下降。
+Following the introduction of Cube/Vector by multi-flux, when the simple conversion to SK is done in a sequence of implementation only if the dependency relationship is not perceived, implementation within SK will be reduced to a chain of action, resulting in a decrease in overall performance compared to pre-integration.
 
-为了解决这一问题，可以将算子按类型进行分类，并在SK内部根据Cube和Vector的不同特性分配执行队列；同时，结合流的属性和Event事件，精准插入同步点，从而实现Cube与Vector的高效并发执行。
+In order to address this problem, operator could be classified by type and the implementation queue could be assigned within the SK according to the different characteristics of Cube and Vector; At the same time, in conjunction with the properties of the flow and the Event event, precision is inserted into the synchronous point, which enables Cube to perform efficiently and efficiently with Vector.
 
 ![dual_stream_concurrent_fusion](images/dual_stream_concurrent_fusion.jpeg)
 
-图15. 双流并发融合
+Figure 15. Double-flux integration
 
-## 4. 收益情况
+## 4. Proceeds
 
-通过对多个实际应用场景中的性能数据分析，验证了所采用的SuperKernel优化策略的有效性。这些优化在系统响应速度、模型运行效率及用户体验等方面均带来了显著提升。
+The effectiveness of the SuperKernel optimization strategy used was validated through the analysis of performance data in multiple practical applications. These optimizations have led to significant improvements in system response speed, model operating efficiency and user experience.
 
-具体来看，在某平台通过启用混合专家（MoE）功能并对涉及的多个算子进行优化，整体网络延迟降低了1.7毫秒，显著提升了系统响应速度。在某客户集群设备上，通过采用特定的Batch数，实现了4.8毫秒的性能提升，优化了大规模数据批处理的效率。
+Specifically, the overall network delay reduced 1.7 milliseconds and significantly increased system response speed at a given platform by enabling hybrid specialist (MoE) functions and optimizing the multiple operators involved. On a client cluster equipment, performance upgrades of 4.8 milliseconds were achieved through the use of a specific number of Batchs, optimizing the efficiency of large-scale batch processing.
 
-在模型架构层面，将注意力（ATTN）模块与前馈网络（FFN）模块进行分离的优化措施，带来了4毫秒的显著性能改进，大幅提升了模型运行时的计算效率。
+At the model architecture level, optimization measures to separate the attention (ATTN) module from the front feed network (FFN) module have resulted in significant performance improvements for 4 milliseconds, which have significantly increased the computational efficiency of model operations.
 
-在某客户的实地验证中，结合CANN提供的优化算子和客户自定义开发的优化算子，成功将解码阶段的延迟降低了6ms，有效改善了终端用户的使用体验。此外，针对MMoE（Multi-gate Mixture-of-Experts）推荐网络，通过基于SuperKernel对TBE算子进行扩展，实现了整网性能10%至20%的提升，进一步增强了系统在处理复杂推荐任务时的竞争力。
+In the field verification of a client, the optimisation operator provided by CANN and the optimization of custom development by the client operator successfully reduced the decoding phase by 6ms and effectively improved end-user use experience. In addition, the MMoE (Multi-gate Mixture-of-Experts) network was recommended through a SuperKernel-based video feed on TBE operator Extensions, full web performance 10% to 20% The upgrading further enhanced the system ' s competitiveness in dealing with complex recommended tasks.
 
-综上所述，各项优化措施在不同应用场景下均取得了明确的性能收益，为系统整体效率与响应能力的提升提供了有力支撑。
+In summary, the optimization measures have yielded clear performance gains across different application scenarios, providing a strong support for the overall efficiency and responsiveness of the system.
 
-## 5. SuperKernel使用方法
+## 5. SuperKernel Usage
 
-SuperKernel是一种算子的二进制融合技术，它通过在内核函数级别进行深度优化，将多个子内核函数融合为一个统一的SuperKernel函数，显著减少任务调度等待时间和调度开销，并优化算子头开销。以下为相关使用方法与限制。
+SuperKernel is a kind of operator The binary integration technology. It goes through. kernel Level optimizes depth and multi-subsections. kernel Merge into a single SuperKernel function, significantly reducing tasks scheduling Waiting time and scheduling Cost and optimize operator Head charges. The following are relevant usage methods and restrictions.
 
-### 5.1 开启方法
+### 5.1 Start method.
 
-使用torch.compile启用SuperKernel功能时，核心前提是确保计算图为静态图，即图中所有张量的形状（Shape）均为已知。
+When using torch.compile to enable SuperKernel functions, the core premise is to ensure that the calculation is static, i.e. that the shape (Shape) of all the volumes in the map is known.
 
 ```
 class RunModel(nn.Module):
 ```
 
-具体提供以下两种配置方式：
+Specifically, two configurations are provided:
 
-| 关键参数 | 操作步骤 | 适用场景 |
+| Key parameters | Operational Steps | Applied scene |
 | --- | --- | --- |
-| dynamic=True | 1. 在编译模型时设置 dynamic=True。<br/> 2. 必须使用 torch._dynamo.mark_static()将模型输入张量显式标记为静态。<br/> 3. 执行模型。 | 适用于需要动态性控制的场景，可对特定输入进行静态化处理。 |
-| dynamic=False | 1. 在编译模型时直接设置 dynamic=False。<br/> 2. 无需手动标记静态张量，直接执行模型即可。 | 适用于输入形状固定的典型静态图场景，操作更为简便。 |
+| dynamic=True | 1. Set dynamic=True when compiling models.<br/> 2. The model must be entered in a stento-face marked as static using torch._dynamo.mark_static().<br/> 3. Implementation model. | For scenarios that require dynamic control, a specific input can be treated staticly. |
+| dynamic=False | 1. Sets dynamic=False directly when compiling models.<br/> 2. The application of the model is done directly without the need to manually mark the static load. | A typical static scenario for which you have a fixed input shape, which is easier to operate. |
 
-### 5.2 使用限制
+### 5.2 Usage Limit
 
-当前SuperKernel技术在实际应用中存在以下限制，需予以关注：
+The following limitations exist in the practical application of the SuperKernel technology, which requires attention:
 
-算子和硬件引擎支持范围有限：目前支持AscendC开发的算子，对于TBE算子SuperKernel特性会自动跳过，不予融合
+operator and hardware engine support is limited: operator currently developed in support of AscendC will skip automatically for the TBE operator SuperKernel feature and not merge
 
-自定义算子需支持入图：开发者自定义的算子必须实现相应的接口，确保能够被计算图正确识别和捕获，否则无法参与SuperKernel的融合过程。
+Custom operator needs to support the chart: Developer ' s custom operator must achieve the interface to ensure that it can be correctly identified and captured by the calculated map, otherwise it cannot be involved in the SuperKernel integration process.
 
-特定执行模式需要适配：对于设计上原本AIC和AIV配比为1:1的算子，需要对其进行适配，使其能够在AIC和AIV配比为1:2的模式下正确执行，以满足SuperKernel的调度要求。
+Specific execution modalities need to be adapted: operator for the design of the original AIC and AIV matching of 1:1 needs to be adapted to enable it to be correctly implemented under the AIC and AIV matching of 1:2 to meet SuperKernel ' s scheduling requirements.
 
-仅支持静态图模式：当前SuperKernel特性仅支持静态图模式运行。这要求模型在编译前，所有中间张量的形状必须是可推断的、确定的。不支持动态图运行。
+Only static graph mode: the current SuperKernel feature only supports static graph mode operations. This requires that the shape of all intermediate positions must be extrapolable and determined before the model is compiled. Do not support dynamic map operations.
 
-请注意，接口支持和限制可能随版本更新而变化，建议及时关注最新版本说明。开发者们可以访问Gitcode开源社区和文档获取SuperKernel的最新动态。
+Please note that interface support and restrictions may vary with the updates and recommend that timely attention be paid to the latest versions of the instructions. The developers can access the Open Source community and documents in Gitcode to access the latest developments in SuperKernel.
 
-## 6. 维测和问题定位
+## 6. Visibility and problem positioning
 
-### 6.1 如何确认图是否是静态图
+### 6.1 how to confirm whether the map is static
 
-最终需要确保Torch转换为GE的图为静态图，否则无法开启SuperKernel，动态图的识别方法，最直接的方式开启GE图的Dump：
+Ultimately, it is necessary to make sure that Torch converts to GE as a static map, otherwise it is not possible to open SuperKernel's dynamic map identification method and, most directly, the map's Dump:
 
 ```
 export DUMP_GE_GRAPH=3
 export DUMP_GRAPH_LEVEL=3
 ```
 
-在运行目录下找到 ge_**_Build.txt/pbtxt 文件。
+Found ge_**_Build.txt/pbtxt files under the running directory.
 
-使用Netron工具打开查看 “_unknow” 结尾子图节点，或者搜索 “unknow” 子图节点。
+Opens the view of the sub-map node at the end of the '_unknow ', or searches the submap node of 'unknow ', using the Netron tool.
 
 ```
 node {
@@ -227,7 +227,7 @@ node {
 }
 ```
 
-或者查看Node对应算子 “_is_unknown_shape” 属性是否为1。
+Or see whether the Node operator '_is_unknown_shape 'requires are 1.
 
 ```
 node {
@@ -240,24 +240,24 @@ node {
 }
 ```
 
-### 6.2 SuperKernel执行卡死定位
+### 6.2 SuperKernel executes card kill position.
 
-打开环境变量保留SuperKernel生成的中间代码：
+Open environment variable to keep the middle code generated by SuperKernel:
 
 ```
 export ASCEND_OP_COMPILE_SAVE_KERNEL_META=1
 ```
 
-打开SuperKernel调试选项，多个SK的选项用冒号分割，比如：
+Open the SuperKernel debugging option, with multiple SK options divided by colons, such as:
 
 stream-fusion=1:compile-options=-g​​​​​​​
 
 ```
 torchair.scope.super_kernel('layers', 'compile-options=-g') 
-# 多个compile-option用逗号分割，如compile-options=-g,-O3
+# Multicompile-option split by comma, e. g. comma
 ```
 
-重新执行模型查看日志：
+Reexecut model view logs:
 
 ```
 The error from device(chipId:4, dieId:0), serial number is 16, there is an exception
@@ -266,90 +266,90 @@ Aicore kernel execute failed, device_id=4, stream_id=64, report_stream_id=2,task
 ```
 
 
-几个关键点的解释如下：
+Several key points are explained as follows:
 
-- fftgplusaivector error：vector核，如果是cube核则打印的是fftgplusaicore error；
-- pc start: 0x12c0c02421ec, current: 0x12c0c0244260: PC偏移0x2074；
-- te_superkernel_9402ca1fea123485884b41b334led1b238c4c478452ba4988: 出问题的object文件为：
+- fftgpusaivecor error:vector, fftgplusaicore error in the case of cube;
+- pc start: 0x12c0c02421ec, current: 0x12c0c0244260: PC offset 0x2074;
+- Te_superkernel_9402ca1fea123485884b41b334led1b238c4c478452ba4988: The problematic object file is:
 
-te_superkernel_9402ca1fea123485884b41b334led1b238c4c478452ba4988.o。使用反汇编工具llvm-objdump(CANN包路径)查看代码行，例如：
+te_superkernel_9402ca1fea123485884b41b334led1b238c4c478452ba4988.o. View code lines using the countercompilation tool llvm-objdump (CANN package path), for example:
 
 ```
 llvm-objdump -S -l 
 te_superkernel_9402ca1fea123485884b41b334led1b238c4c478452ba4988.o
 ```
 
-查看偏移对应的代码行。注意，如果是aivector error则pc start对应的是
+View the opposite code line. Note, if aivector error, pc start corresponds to
 
 ```
-te_superkernel_xxx_mix_aiv 符号地址，如果是aicore error，pc start对应的是te_superkernel_xxx_mix_aic。
+Te_superkernel_xx_mix_aiv sign address, if aicore error, pc start corresponds to te_superkernel_xx_mix_aic.
 ```
 
-### 6.3 精度调试
+### 6.3 Precision Debugging
 
-通过Cache和同步排查，对应的SK选项如下：
-
-```
-torchair.scope.super_kernel('layers', 'debug-dcci-all=1') # 自动为每个算子结束后插入cache强制刷新，每算子约2-3us耗时，仅做排查问题使用
-torchair.scope.super_kernel('layers', 'debug-sync-all=1') # 算子之间强制使用饱和同步模式，针对双流下性能对比不开sk可能劣化，仅做排查问题使用
-```
-
-如果使用debug-dcci-all=1排除问题，则需要排查算子代码中Cache刷新部分；
-
-如果使用debug-sync-all=1排除问题，则需要排查SuperKernel生成的代码中同步是否正确，通过Review生成的代码或者联系SK研发处理。
-
-### 6.4 SuperKernel下的算子开发注意事项
-
-#### 6.4.1 使用Ascend C提供的API，SuperKernel在部分API中做了适配
+The corresponding SK options are as follows through Cache and synchronization:
 
 ```
-block_idx/get_block_idx() -> AscendC::GetBlockIdx() // 获取当前核索引，sk内部做了1:1/1:2下的区分
-block_num/get_block_num() -> AscendC::GetBlockNum() // 获取当前核数，sk内部做了固定核数的适配
-get_task_ration() -> AscendC::GetTaskRation() // 获取运行时vector/cube比例，sk未来可能会做适配
+torchair.scope.super_kernel('layers', 'debug-dcci-all=1') # Automatically insert cache refreshment after each operator with each operator about 2-3us time-consuming, only for checking problems
+torchair.scope.super_kernel('layers', 'debug-sync-all=1') # Mandatory saturation sync mode between operator, which may be poor for double-fluent performance, only for screening problems
 ```
 
-GM地址使用Scalar读写时依赖API的Cache刷新，例如：
+If debug-dcci-all = 1 excludes problems, then Cache will need to be updated in the operator code;
 
-【错误写法】
+If the debug-sync-all = 1 excludes the problem, the correct sync in the code generated by SuperKernel will have to be checked for correct processing through the code generated by Review or by contacting SK R & D.
+
+### 6.4 Developing Operators for SuperKernel
+
+#### 6.4.1 adapts to Part API using API provided by Ascend C, SuperKernel
+
+```
+block_idx/get_block_idx() -> AscendC::GetBlockIdx() // Retrieve the current nucleic index, where sk makes a distinction between 1:1/ 1:2
+block_num/get_block_num() -> AscendC::GetBlockNum() // Gets the current number of cores, sk makes the right match for the fixed number of cores inside.
+get_task_ration() -> AscendC::GetTaskRation() // Get the vector/cube ratio when running, sk may fit in in the future
+```
+
+The GM address is updated using Cache, which relies on API when Scalar reads and writes, such as:
+
+[By error]
 
 ```
 *(__gm__ int32_t)xGm = 1;
 auto scale = *(__gm__ float *)scaleGm;
 ```
 
-【正确写法】
+Correct implementation
 
-【方式一】使用AscendC提供的API
+Using API from AscendC
 
-SuperKernel编译时会在GlobalTensor的GetValue/SetValue/operator()中增加Cache刷新的指令:
+SuperKernel will compile new instructions in the GetValue/SetValue/operator () at GlobalTensor:
 
 ```
 auto xGlobal = GlobalTensor<int32_t>(...);
 xGlobal.SetValue(0, 1);
 auto scaleGlobal = GlobalTensor<float>(...);
-auto scale = scaleGlobal.GetValue(0); // 或 scaleGlobal(0)
+auto scale = scaleGlobal.GetValue(0); // or scaleGlobal (0)
 ```
 
-【方式二】自行刷新Cache
+Motion Two.
 
-（不推荐）DCCI非标准API可能存在跨代兼容问题：
+(not recommended) DCCI non-standard API may have cross-generational compatibility issues:
 
 ```
 *(__gm__ int32_t)xGm = 1;
-dcci(xGm, 0, 2); // 写入后刷新，xGm地址所在cache行(cache一行64字节，64对齐)
+dcci(xGm, 0, 2); // Refresh after writing, XGm address in cache line (line 64 byte, 64 alignment)
 // ...
-dcci(scaleGm, 0, 2); // 读取前刷新
+dcci(scaleGm, 0, 2); // Refresh before reading
 auto scale = *(__gm__ float *)scaleGm;
 ```
 
-#### 6.4.2 MIX 1:1算子，当前依赖算子在运行时支持1:2
+#### 6.4.2 MiX 1: 1 operator, currently dependent on operator to support 1: 2 when running
 
 ```
 if (AscendC::GetSubBlockIdx() != 0) {
-  // NotifyEvent/WaitEvent 适配，不做数据搬运和Vector计算
+  // NotifyEvent/WaitEvent is appropriate, without data removal and Vector calculations
 }
 ```
 
-## 7. 总结
+## 7. Summary
 
-SuperKernel技术通过将多个算子融合成一个大算子，显著减少了任务调度开销。它还在算子级和网络级层面进行了多项优化，进一步提升了模型的运行效率，成为了大模型推理加速的有效解决方案。
+SuperKernel technology has significantly reduced mission scheduling costs by converting multiple operator fusion into one large operator. It has also made several improvements at the operator level and network level, further enhancing the operational efficiency of the model and becoming an effective solution for the inference acceleration of the large model.

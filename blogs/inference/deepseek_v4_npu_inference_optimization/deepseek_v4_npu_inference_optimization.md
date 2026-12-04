@@ -1,312 +1,312 @@
-# NPU DeepSeek-V4推理优化实践
+# Optimizing DeepSeek V4 Inference on Ascend NPUs
 
-DeepSeek团队发布了最新的模型DeepSeek-V4系列模型，包含DeepSeek-V4 Flash和DeepSeek-V4 Pro两种规格。通过Compressed Sparse Attention (CSA)和 Heavily Compressed Attention (HCA)，在不同层间交织使用KV Cache滑窗、压缩和稀疏算法，减少Attention的计算和访存开销，大幅提升长序列的计算效率，降低推理的成本。本实践0 Day支持了DeepSeek-V4的模型推理部署，并适配支持`Atlas A3`和`950PR/DT`多代际昇腾芯片，提供长达1M序列的高性能推理能力。
+DeepSeek V4 includes Flash and Pro variants. Compressed Sparse Attention (CSA) and Heavily Compressed Attention (HCA) alternate across layers, using sliding-window KV cache, compression, and sparsity to reduce attention computation and memory traffic. This implementation provided day-zero inference support on `Atlas A3` and `950PR/DT` Ascend devices and supports sequences up to 1M tokens.
 
-针对新模型结构特点，实践打造了低时延、高吞吐的部署方案，创新设计高性能NPU融合Kernel和多流并行方案，大幅提升推理性能。在量化支持上，本实践在`Atlas A3`芯片适配了W8A8C16（Int8）量化方案，在`950PR/DT`芯片上支持了原生Hybrid FP8-MXFP4混合量化模式，以及硬件亲和的Hybrid MXFP8-MXFP4模式，充分发挥不同硬件的算力优势。本实践同步开源了TileLang和PyPTO实现，为高效算子开发提供可直接参考的样例，仅需几百行代码即可完成复杂融合kernel的开发工作。针对DeepSeek-V4模型的新结构，本次开源提供了一系列高性能融合算子，主要包括：
+The deployment combines fused NPU kernels and multi-stream execution for low latency and high throughput. It supports W8A8C16 (INT8) quantization on `Atlas A3` and native hybrid FP8–MXFP4 and hardware-oriented hybrid MXFP8–MXFP4 on `950PR/DT`. The open-source TileLang and PyPTO implementations show how to build complex fused kernels in a few hundred lines. Operators for DeepSeek V4 include:
 
-- 针对多Layer交织的Window/Sparse/Compress Attention，提供了SparseAttnSharedKV (SAS)统一接口支持多种Attention计算。
+- For Windows/Sparse/Compress Attention, which is interwoven by multiple Layer, a standard SparseAttnSharedKV (SAS) interface is provided to support multiple Attention calculations.
 
-- 针对不同的Compress Ratio，支持Compressor和CompressEpilog融合算子，实现Cache的高效压缩与更新。
+- For different Compress Ratio, support Compressor and CompressEpilog integration operator to achieve Cache's efficient compression and updating.
 
-- 强化LightningIndexer(LI)算子功能，新增Compress Ratio特性支持。
+- Strengthens the LightingIndexer(LI) operator function, adding the Compress Ratio feature support.
 
-- 针对mHC (Manifold-Constrained Hyper-Connections) 架构，提供了HCPre和HCPost融合算子。
+- For the mHC (Manifold-Constrained Hyper-Connings) architecture, HCPre and HCPost integration operator was provided.
 
-Manifold-Constrained Hyper-Connections地址：
+Address of Manifold-Constrained Hyper-Connections:
 
 https://arxiv.org/pdf/2512.24880
 
-上述融合算子的Ascend C实现，均已在0 Day开源。此外，本次开源还提供了PyPTO和TileLang实现，为高效算子开发提供可直接参考的样例，仅需几百行代码即可完成复杂融合kernel的开发工作。
+The above integration operator The Ascend C implementation is in progress. 0 Day Open Source. In addition, PyPTO and TileLang were provided with a sample to provide direct reference for efficient operator development, which required a few hundred lines of code to complete complex integration of kernel development.
 
 ## Highlights
 
-- 整体部署策略沿用DeepSeek的EP并行方案，针对模型的新结构特征，设计实现NPU亲和的并行策略，支持`Atlas A3`和`950PR/DT`多代际昇腾芯片部署，提供长达1M序列的高性能推理能力。模型推理代码已在本仓开源，同时也适配了主流开源推理框架vLLM和SGLang。模型推理代码：
+- The overall deployment strategy follows DeepSeek ' s EP parallel programme to design a parallel strategy to achieve NPU affinity in response to the new structural features of the model.`Atlas A3`and`950PR/DT`Multigenerational Ascend chip deployment to provide a high performance inference capability of 1M sequence. The model inference code is already in use in this warehouse, and is also adapted to the mainstream open source inference frameworkvLLMM and SSGLang. Model inference code:
 https://gitcode.com/cann/cann-recipes-infer/blob/master/models/deepseek-v4/README.md
 
-- 基于Ascend C开源发布HC Pre和HC Post融合算子，高性能计算mHC的前后处理流程。Ascend C Kernel技术文档和代码已开源。Ascend C Kernel技术文档：
+- The HC Pre and HC Post integration operator based on the Ascend C open source, high performance calculation of the pre- and post-processing process for mHC. The Ascend C Kernel technical documents and codes are open. Ascend C Kernel technical document:
 https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_mHC_guide.md
-代码：
+Code:
 https://gitcode.com/cann/cann-recipes-infer/blob/master/ops/ascendc/README.md
 
-- 基于PyPTO发布HC Pre和MLAProlog融合算子，提高融合算子的编程易用性，算子前端无需感知芯片的代际差异，后端通过pass IR和PTO-ISA指令进行区分，实现代际兼容。PyPTO Kernel技术文档、PTO-ISA的使用指南和代码已开源。
-PyPTO Kernel技术文档：https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_pypto_operator_guide.md
-PTO-ISA的使用指南：https://gitcode.com/cann/pto-isa/blob/master/README.md
+- Based on PyPTO ' s release of HC Pre and MLAProlog integration operator to improve programming ease for integration of operator, the operator front end does not need to sense intergenerational differences in chips, and the back end achieves intergenerational compatibility by distinguishing between pass IR and PTO-ISA directives. PyPTO Kernel technical files, PTO-ISA guidelines and codes are open.
+PyPTO Kernel technical file:https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_pypto_operator_guide.md
+Guide to PTO-ISA use:https://gitcode.com/cann/pto-isa/blob/master/README.md
 
-- 开源社区TileLang同步支持了DeepSeek-V4中的所有新增算子开发，并分别对应Tilelang-Ascend的Expert和Developer开发模式，提供Ascend C基础指令和PTO AS两种对接层次，为各种编程前端语言和编译器提供多层开放接口，在tile-ai开源社区发布，TileLang Kernel技术文档和代码已同步开源。
-TileLang Kernel技术文档：https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_tilelang_operator_guide.md代码：https://gitcode.com/cann/cann-recipes- infer/blob/master/ops/tilelang/README.md
+- The Open Source Community TileLang synchronized all the new operator developments in DeepSeek-V4 and responded to the Telelang-Assend Expert and Developmenter models, respectively, providing the Ascend C Basic Commands and PTO AS interfaces, providing multi-layered open interfaces for various programming front-end languages and compilers, release in the Tile-ai open-source community, and the TileLang Kernel technical files and codes are synchronized.
+TileLang kernel guide: <https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_tilelang_operator_guide.md>. Source: <https://gitcode.com/cann/cann-recipes-infer/blob/master/ops/tilelang/README.md>.
 
-- 基于NpuGraphEx后端，叠加dynamo编译缓存、静态编译等独有特性，释放昇腾算力，实现极致的图模式加速。
+- Based on the NpuGraphEx backend, superimposed features such as dynamo compilation cache, static compilation, release Ascend compute capacity and achieve an extreme graph mode acceleration.
 
-- `950PR/DT`支持原生Hybrid FP8-MXFP4混合量化模式，可实现权重无损平滑迁移。同时本实践支持采用MXFP8替代原生FP8计算，在Prefill或Decode高吞吐场景下进一步提升计算效率。
+- `950PR/DT`Supports the original Hybrid FP8-MXFP4 mixed quantization mode to achieve smooth migration of weight without loss. At the same time, this practice supports the replacement of the original FP8 calculation with MXFP8 to further improve the efficiency of the calculation in the context of the Prefil or Decode high-sprawl scenarios.
 
-- 基于上述优化点，CANN已0 Day支持DeepSeek-V4推理部署。Decode的参考性能：DeepSeek-V4 Flash在`950DT`芯片16卡128K序列场景TPOT小于10ms；在`Atlas A3`芯片64卡8K序列场景Decode单卡吞吐4388TPS@30ms。
+- Based on the above optimization points, CANN has 0 Day supported DeepSeek-V4 inference deployments. Decode's reference performance: DeepSeek-V4 Flash`950DT`Chips 16 card 128K sequence scene TPOT less than 10 ms; Yes.`Atlas A3`Chip 64 card 8K sequence scene Decode single-card toss 4388 TPS@30ms.
 
-## 模型结构
+## Model structure
 
-DeepSeek-V4每个Layer包含mHC、Attention和Mixture of Experts (MoE)三种模块。相较于DeepSeek-V3.2，DeepSeek-V4在Attention部分沿用了LI稀疏注意力机制，并新增了滑窗注意力机制 (Window Attention) 和KV Cache压缩技术，使得Attention的整体计算量、访存量保持在较低水平（对比Full Cache），从而大幅提升长序列下的性能表现。
+DeepSeek-V4 each has three modules: mHC, Attention and Mixture of Options (MoE). Compared to DeepSeek-V3. 2, DeepSeek-V4 follows the LI sparse attention mechanism in Part Attention and adds the Windows Attention and KV Cache compression techniques, which have enabled Attention to maintain the overall calculation and memory access at a lower level (comparison with Full Cache), thereby significantly increasing performance under the long series.
 
-DeepSeek-V4模型的结构如下图所示：
+The structure of the DeepSeek-V4 model is shown in the figure below:
 
 ![deepseek_v4_model_architecture](images/deepseek_v4_model_architecture.png)
 
-> 受篇幅所限，图片所呈现的内容简化表达了部分结构。
+> The simplified content presented in the picture reflects some of the structure, subject to space constraints.
 
-#### Attention 稀疏与压缩
+#### Attention Fragmentation and Compression
 
-- 在模型的前两层，Deepseek-V4 Flash采用Window Attention (SWA)，使用`sliding_window=128`大小的KV Cache，有效降低Attention的计算量和KV Cache的内存占用；Deepseek-V4 Pro则使用128倍Compress Ratio，通过Compressor将Full Cache压缩128倍 (HCA)；
+- In the first two layers of the model, Deepseek-V4 Flash uses Windows Attention (SWA), which is used`sliding_window=128`KV Cache of size, which effectively reduces the calculation of Attention and KV Cache ' s memory occupancy; Deepseek-V4 Pro uses 128 times Comress Ratio to compress Full Cache 128 times (HCA) through Compressor;
 
-- 在后续的层中，交替使用Compressed Sparse Attention (CSA)和Heavily Compressed Attention (HCA)，通过Compressor将Full Cache压缩4倍 (CSA) 或128倍 (HCA)；
+- In the following layer, Full Cache is compressed through Compressor using the Converted Sparse Attention (CSA) and the Healthed Compressed Attention (HCA) alternately. 4 Double (CSA) or 128 (HCA);
 
-- 在CSA层中，在压缩后的Cache上通过LI叠加KV Cache稀疏技术，选取Top 512对KV参与Attention计算，进一步提升长序列下的性能表现；
+- In the CSA layer, the performance of the long series is further enhanced by adding KV Cache thinner technology to the compressed Cache, selecting Top 512 for KV participation in Attention calculations;
 
-- Attention计算采用MQA (Multi-Query Attention)而非MLA，不再区分Prefill和Decode的计算流差异（`naive`或者`absorb`），同时引入`attention_sink`参数。
+- Attention calculates using MQA (Multi-Query Attention) instead of MLA, and no longer distinguishes between Prefil and Decode ' s computational flow differences.`naive`Or...`absorb`) and also introduce`attention_sink`parameter.
 
-#### MoE 专家
+#### MoE Expert
 
-| 模型规格 | 路由专家数 | 共享专家数 | 单Token路由专家激活参数量 |
+| Model Specifications | Number of routers | Number of shared experts | The parameters are activated by a single Token by an expert |
 | --- | --- | --- | --- |
 | 285B | 256 | 1 | 6G |
 | 1.6T | 384 | 1 | 22.5G |
 
-在MoE部分，DeepSeek-V4 MoE模块参数详见上表，每次激活6个路由专家和1个共享专家。在专家选取上，前3层采用了`hash routing`，后40层则采用可学习的`soft routing`。
+In the MoE component, the DeepSeek-V4 MoE module parameters are detailed in the table above, with 6 route experts and 1 shared experts activated each time. The 3 level was used before the expert selection`hash routing`, after 40 level use a learning option`soft routing`.
 
 #### mHC (Manifold-Constrained Hyper-Connections)
 
-mHC是对于传统残差连接的扩展，它将`hidden_state`从一路扩展到多路，在Attention/MoE计算前通过Pre Mapping融合回一路，保持Attention/MoE的计算过程不变。对于Attention和MoE的输出结果，再通过Post Mapping扩展回多路，同时多路残差通过Res Mapping进行特征融合，融合结果与Post Mapping结果加和，得到mHC输出。
+mHC is an extension of the traditional residual connection that will`hidden_state`From this route to multiple paths, the process of calculating Attention/MoE is maintained until it is calculated by Pre Mapping. For the output of Attention and MoE, multiple circuits are expanded through Post Mapping, while multiple road residues are integrated through Res Mapling, which combines the results with Post Mapping and obtains mHC output.
 
 ![mhc_hyperconnection_structure](images/mhc_hyperconnection_structure.png)
 
-> 图片源自mHC论文 Manifold-Constrained Hyper-Connections (Xie et al., 2026):
+> Image from mHC dissertation Manifold-Constrained Hyper-Connections (Xie et al., 2026):
 
 > https://arxiv.org/pdf/2512.24880
 
-#### KV Cache内存分析
+#### KV Cache Memory Analysis
 
-- 在DeepSeek-V4中，通过多种算法有效降低KV Cache占用的内存。SWA仅需保留`sliding_window`大小的KV Cache；在压缩Cache的层中，KV Cache中存储压缩后的KV，内存大小为：
+- In DeepSeek-V4, multiple algorithms have been effective in reducing the memory occupied by KV Cache. SWA only needs to be kept`sliding_window`KV Cache of size; In the compressed Cache layer, KV stored in KV Cache with a condensed KV memory size:
 
 $$
 \mathrm{batch\_size}\times (\mathrm{kv\_length} // \mathrm{compress\_ratio} ) \times \mathrm{head\_dim} \times \mathrm{storage\_bytes} \times \mathrm{num\_compress\_layers}
 $$
 
-- 未满足压缩长度，暂时不被压缩的`kv_state`和对应的`score_state`，会被保存在`remainder`中。因此`remainder`的最大大小为：
+- Unsatisfactory compression length, not temporarily compressed`kv_state`And the corresponding`score_state`, will be saved in`remainder`Yeah. So, uh...`remainder`The maximum size is:
 
 $$
 \mathrm{batch\_size}\times (\mathrm{compress\_ratio - 1}) \times \mathrm{compress\_dim} \times \mathrm{storage\_bytes} \times \mathrm{num\_compress\_layers}
 $$
 
-- 在压缩倍率为4的层中（CSA），采用了LI进一步稀疏KV Cache，因此与DeepSeek-3.2类似，LI需要保留对应的Indexer Cache。为了与KV Cache的压缩对应，在LI中也通过Compressor模块进行了4倍压缩，因此Indexer Cache的存储数据量也为压缩后的长度，如当前的`kv_length`不满足压缩长度，则会暂存在`indexer_kv_state`和`indexer_score_state`中。
+- In compression multiplier 4 and DeepSeek-- 3.2 Similarly, LI needs to retain the corresponding Indexer Cache. 4 times compression was also performed in LI through Compressor module to match KV Cache 's compression, so the Indexer Cache 's stored data volume is also the length of the compression, as is currently the case`kv_length`If the compression length is not satisfied, it will remain.`indexer_kv_state`and`indexer_score_state`Yeah.
 
-综合来看，得益于滑窗和高倍率压缩，不保留Full Cache可以使得KV Cache整体存储的数据量明显降低，如128k序列，在128倍压缩（HCA）后，仅需保留1k KV；在4倍压缩（CSA）后，保留32k KV，对于长序列下的内存压力得以显著缓解。
+In aggregate, the non-maintenance of Full Cache can result in a significant reduction in the overall amount of data stored by KV Cache, such as the 128k series, which requires only 1 k KV after the 128 compression (HCA); After the 4 compression (CSA), 32k KV is retained and the RAM under the long sequence is significantly reduced.
 
-针对上述的差异和模型特点，本实践设计了NPU亲和的并行策略，并实现了SAS, Compressor, LI, GatingTopK, mHC等融合Kernel，详细介绍请参考后续章节。
+In response to the above differences and model characteristics, the practice has designed a parallel strategy for NPU affinity and has achieved the integration of SAS, Compressor, LI, GatingTopK, mHC, etc., Kernel, for further information.
 
-## 融合Kernel
+## Merge Kernel
 
-使用融合Kernel可以获得算子间的数据流优化、流水并行、减少算子调度开销等优化收益。在DeepSeek-V4中，本次开源的融合算子覆盖Attention、MoE、mHC等各模块。
+The use of the blend Kernel can yield optimal benefits such as optimized data flow between operator, parallel pipeline, and reduced operatorscheduling costs. In DeepSeek-V4, this open source integration operator covers modules such as Attention, MoE, mHC.
 
-Attention部分的融合算子包括Compressor、LI、KvCompressEpilog、IndexerCompressEpilog、SAS，其整体结构如下图所示：
+The integration of the Attention section operator includes Compressor, LI, KvCompressEpilog, IndexerCompressEpilog, SAS, whose overall structure is illustrated in the following graphs:
 
 ![attention_fused_operator_architecture](images/attention_fused_operator_architecture.png)
 
-> LI部分Compressor结构与KV的Compressor结构相同，图中简化表示。
+> The LI part Compressor structure is the same as the KV Compressor structure and is simplified in the figure.
 
-- Compressor：包含了KV/Gate的Linear计算和`kv_state`/`score_state`更新，并选取对应的数据（CSA场景存在Overlap）计算压缩KV并输出；
+- Compressor: Includes the Linear calculation and configuring of KV/Gate`kv_state`/`score_state`Update and select the corresponding data (the CSA scene exists in Overlap) to calculate the compression of KV and output;
 
-- KvCompressEpilog：包含对压缩后的压缩KV的量化、量化后压缩KV和其Scale的拼接，和刷新到KV Cache的操作；
+- KvCompressEpilog: contains a combination of quantization, quantization and Scale for compressed KV, and refreshing to KV Cache;
 
-- IndexerCompressEpilog：包含Indexer Cache的量化、刷新操作；
+- IndexerCompressEpilog: quantization with Indexer Cache, refreshing operations;
 
-- LightningIndexer：包含了`score_batchmatmul`、`re_lu`、`reduce_sum`、`topk`等操作，长序列场景`topk`操作会成为瓶颈，可用`topk`计算耗时流水掩盖其他操作的耗时，从而拿到计算流水收益；
+- LightingIndexer: contains`score_batchmatmul`、`re_lu`、`reduce_sum`、`topk`Wait for the operation. Long sequence scene.`topk`Operation becomes a bottleneck. Available.`topk`Calculates the time spent pipeline to cover the time spent on other operations, thereby obtaining compute pipeline returns;
 
-- SparseAttentionSharedKV：包含了Sparse Attention、Compress Attention和Window Attention的计算；
+- SparseAttentionShared KV: contains calculations of the Space Attention, Commress Attention and Windows Attention;
 
-- mHC模块的融合算子由`hc_pre`和`hc_post`组成，其中`hc_pre`融合算子同步提供 Ascend C、PyPTO 两种实现版本，融合范围如下图所示：
+- MHC module integration operator by`hc_pre`and`hc_post`Composition, of which`hc_pre`The integration operator synchronizes the Ascend C and PyPTO versions of the realization, which are shown in the following graphs:
 
 ![mhc_pre_post_fusion_scope](images/mhc_pre_post_fusion_scope.png)
 
-上述NPU融合Kernel均已开源，使用方式参见 融合Kernel执行指导 。
+The above-mentioned NPU blends Kernel with open sources, using the integration Kernel Implementation Guide.
 
-融合Kernel执行指导 ：
+Integration Kernel executive guide:
 
 https://gitcode.com/cann/cann-recipes-infer/blob/master/ops/ascendc/README.md
 
-## 并行策略
+## Parallel Strategy
 
-针对Decode场景，在`950DT`芯片下，可以采用8卡或16卡部署，获取极低单用户时延；在`Atlas A3`芯片采用64卡大EP部署，获得高吞吐性能收益。针对Prefill场景，在`950PR`芯片下，采用8卡或16卡部署，针对长短序列可以分别选用DP或CP并行，提升TTFT。
+For the Decode scene, in`950DT`Under the chip, you can deploy 8 or 16 card to a very low single user latency; Yes.`Atlas A3`Chips are used 64 Carta EP deployment, yielding high toll performance benefits. For Prefill scene, yes.`950PR`Under the chip, deployment of 8 or 16 cards is used, with a parallel selection of DP or CP for the length series to upgrade TTFT.
 
-### Prefill并行策略
+### Prefill parallel strategy
 
-DeepSeek-V4主要面向长序列推理场景，Prefill阶段的内存占用和TTFT会面临巨大挑战，因此优化内存占用和TTFT是并行策略设计的主要目的。如果采用Attention DP (Data Parallel) 策略，每个Rank都需要推理超长序列，总体计算量较大，TTFT较高，用户体验较差。因此，针对长序列场景，在Attention部分设计选用Context Parallel（CP）并行，通过多Rank分摊计算和访存开销，提升整体性能。
+DeepSeek-V4 is mainly oriented towards a long sequence inference scenario, with significant challenges to the RAM and TTFT phases, and therefore optimizing RAM and TTFT is the main purpose of parallel strategy design. If the Attention DP (Data Parallel) policy is used, each Rank needs a inference super-long sequence, with a larger overall calculation, a higher TTFT and a less experienced user. Thus, for long sequence scenarios, the design of the Attention part uses the Fontext Parallel (CP) parallels to enhance overall performance through multiRank share calculations and memory access costs.
 
-由于LI采用`causal_mask`，越往后的Context Chunk访存和计算量越大，在CP切分时，可以沿用之前Recipes在DeepSeek-3.2使用的`zig_zag`切分方式，将首尾的序列块放在同一Rank上，使得CP后各卡间的计算量相对均衡。
+Because LI used to`causal_mask`, the bigger the Context Chuck memory access and the larger the calculation volume, the more caps can be used in DeepSeek-3.2 by Recipes when CPs are cut`zig_zag`The split method, which places the first and end sequence blocks on the same Rank, allows for a relative balance of calculations between the post-CP cards.
 
 ![context_parallel_zigzag_partition](images/context_parallel_zigzag_partition.png)
 
-此外，在切分序列时，还需要考虑Attention模块采用的Window Attention和KV Cache压缩。
+In addition, the Windows Attention and KV Cache compressions used in the Attention module need to be taken into account when severing sequences.
 
-- SWA层计算时，每个Chunk需要获取到前序`win_size=128`长度的KV；
+- When calculating the SWA layer, each Chunk needs to get the prefix`win_size=128`The length of KV;
 
-- 在HCA层中，可以通过切分使得前序Rank上的序列为128对齐，则无需传递额外的Token给后续`chunk`所在的Rank，同时除最后一个`chunk`以外，其余`chunk`不需要处理`remainder`；
+- In the HCA layer, you can cut the sequence on the front Rank as 128 Alignment, no extra Token to follow`chunk`Rank, where he is, except for the last.`chunk`The rest.`chunk`There's no need to deal with it.`remainder`;
 
-- 在CSA层中，由于Compressor需要处理Token Overlap的信息，因此需要获取到前序4个Token来实现Overlap压缩；假设前序`chunk`的序列长度为128对齐，则除最后一个`chunk`所在的Rank外，无`remainder`。
+- In the CSA layer, because Compressor needs to process Token Overlap information, it is necessary to get to the front sequence 4 Token to achieve Overlap compression; Assumption pre-order`chunk`sequence length of the series is 128 Alignment, divided by the last`chunk`There's nothing outside Rank.`remainder`.
 
-因此在Attention模块执行时，需要从前序序列获取的最大Token长度为128（满足Window Cache），每个`chunk`向后续`chunk`传递128个Token。通过全局的`all_gather`通信算子，获取所有Rank最后的128个Tokens，并通过对应的`receive_idx`裁切出各`chunk`所需的数据。首个序列块`chunk_0`不需要获取额外的Token。
+Therefore, the maximum token length required for the implementation of the Attention module is 128 (satisfactory with Windows Cache), each of which requires a previous sequence`chunk`Follow-up`chunk`Pass 128 to Token. It's through the world.`all_gather`Communication operator, get all Rank's last 128 Tokens and pass the corresponding`receive_idx`Cut the pieces out.`chunk`Data required. First Sequence Block`chunk_0`No need to get extra Token.
 
 ![window_attention_token_exchange](images/window_attention_token_exchange.png)
 
-因此在Attention模块会引入2次通信：
+Therefore, 2-letters will be introduced in the Attention module:
 
-- 在MQA模块起始做一次通信，通信128大小的`hidden_states`。此时MLAProlog的计算量会略有冗余，但实现较为简洁；
+- Start a communication at MQA module. 128 Size`hidden_states`. At this point, the calculation of the MLAProlog will be slightly redundant, but it will be simpler;
 
-- 在Compressor计算后，由于Query已进行CP切分，需要对Compress Cache进行CP域的`all_gather`，获取到完整的压缩后的Cache，用于LI和SAS的计算。针对`zig_zag`场景，在`all_gather`后需要对Cache进行顺序重排。以CSA为例，实现如下图：
+- After Compressor calculated that since Query had performed CP fractions, it was necessary to perform the CP domain for Compress Cache`all_gather`, get the full compressed Cache for LI and SAS calculations. Target`zig_zag`Scene, yes.`all_gather`This will require a reordering of Cache. In the case of the CSA, the following figure is achieved:
 
 ![csa_compressor_allgather](images/csa_compressor_allgather.png)
 
-由于两个Compressor存在并行空间，同时CSA的Compressor仅需4个Overlap的Token信息，因此也可以将Window Attention和Compressor需要的数据分别进行通信，实现计算通信掩盖，冗余计算的数据量也较少。Compressor后同样需要对Compressed Cache做CP域的`all_gather`通信。以CSA为例，实现如下图：
+As two Compressors have parallel spaces and CSA Compressor only needs 4 of Overseas Token information, it is possible to communicate the data required by Windows Attention and Compressor separately, to achieve a calculated communication mask and to have a smaller amount of redundant data. Compressed Cache is also required after Compressor to do the CP domain.`all_gather`Communications. In the case of the CSA, the following figure is achieved:
 
 ![window_attention_compressor_overlap](images/window_attention_compressor_overlap.png)
 
-### Decode并行策略
+### Decode parallel strategy
 
-在Decode阶段，并行策略参考DeepSeek-R1和DeepSeek-3.2的并行方案：
+In the Decode phase, parallel strategies refer to DeepSeek-R1 and DeepSeek-3.2 parallel programmes:
 
-- Attention采用Data Parallel (DP) 并行；
+- Attention uses Data Parallel (DP) in parallel;
 
-- MoE采用Expert Parallel (EP) 并行；
+- MoE uses Extrat Parallel (EP) in parallel;
 
-- LM_head采用Tensor Parallel (TP) 并行；
+- LM_head uses Tensor Parallel (TP) in parallel;
 
-- Attention后的Output Projection中`o_a_proj`的权重较大，访存耗时较长。在低时延场景可以选择性地采用TP切分，让多个Rank并行分担访存开销，并通过`all_to_all`和`reduce_scatter`通信算子实现DP和TP间的转换，如下图所示：
+- Output Project after Attention`o_a_proj`, and memory access takes longer. The TP cut can be used selectively in low latency scenes, allowing multiple Rank to share memory access costs in parallel, and through`all_to_all`and`reduce_scatter`Communication operator achieves the conversion between DP and TP, as shown in the figure below:
 
 ![decode_output_projection_parallelism](images/decode_output_projection_parallelism.png)
 
 ## MTP
 
-DeepSeek-V4依然提供了原生的Multi-Token Prediction(MTP)机制，MTP机制允许在一次主模型推理过程中同时计算验证多个Token，在未达到计算瓶颈前，可以通过较少的时延增加，有机会获得更多的输出Token，从而降低单Token的推理耗时。DeepSeek-V4涉及的滑窗/压缩/稀疏Hybrid Attention算法复杂度较高，为适配MTP带来了新的挑战。
+DeepSeek-V4 continues to provide the original Multi-Token Prediction (MTP) mechanism, which allows for one main model inference Multiple Tokens are verified by calculating simultaneously, and fewer can be used before the computational bottlenecks are met latency More, more opportunities to get more output from Token, thereby reducing the single Token inference Time-consuming. The high complexity of the slide/compress/weak Hybrid Attention algorithms involved in DeepSeek-V4 presents new challenges for the adaptation of MTPs.
 
-### Main Model方案
+### Main Model Programme
 
-- Cache设计：本模型针对Window KV和Compressor模块的`kv_state`/`score_state`设计了Ring Buffer，可以通过`block_table`与`slot_mapping`实现对少数几块Cache的内存复用；其余KV Cache的内存按照压缩后的最大长度申请。
+- Cache Design: This model is for Windows KV and Compressor modules`kv_state`/`score_state`Ring Buffer. We can do it.`block_table`and`slot_mapping`I'm going to get a few pieces of Cache. memory reuse ; The rest of KV Cache ' s memory is requested on a compressed maximum length basis.
 
-两种Cache管理方式的对比实现，如下图所示：
+A comparison between the two Cache management approaches was achieved, as shown in the figure below:
 
 ![normal_vs_ring_buffer_cache_management](images/normal_vs_ring_buffer_cache_management.png)
 
-- MTP场景适配：假如主模型在Decode阶段每个Step每个Batch需要额外验证`next_n`个Token。在每个Step的推理过程中，算子正常在`kv_length`维度递进，如果满足CSA/HCA的压缩条件就进行压缩。这一场景需要沿用LI和SAS算子内置的梯形掩码，确保待验证Token的压缩Cache不参与主模型Token的计算。假如有MTP Token校验不被接受，需要在下一个Step重新推导该Token。重新推导的场景需要为Compressor的`kv_state`/`score_state`额外缓存。如下图所示，左侧是`kv_state`/`score_state`缓存范围，右侧是Indexer/Attention计算使用梯形掩码。
+- MTP scenario fit: If the main model needs additional validation at each StepBatch at the Decode stage`next_n`A Token. operator is normal in every Step inference process`kv_length`The dimension evolves and is compressed if the CSA/HCA compression conditions are met. This scenario requires the use of a gradient mask built into LI and SAS operator to ensure that Token ' s compressed Cache is not involved in the calculation of the main model. If an MTP Token verification is not accepted, the Token will need to be re-proven at the next Step. The reprofiling scene needs to be for Compressor.`kv_state`/`score_state`Extra cache. The left side is as shown in the following graph.`kv_state`/`score_state`Cache range, to the right is Indexer/Attention calculates using a gradient mask.
 
 ![mtp_compressed_cache_update](images/mtp_compressed_cache_update.png)
 
-结合本模型的Ring Buffer设计，只需要提前申请更大的Buffer，就可以自然实现额外缓存的动作。需要缓存的Cache大小可以以`compress_ratio`个Token为一组进行统计，具体多少组Token的计算公式为
+Together with the Ring Buffer design of this model, it is only necessary to apply in advance for a larger Buffer that the extra cache action can naturally be achieved. The Cache size that needs to be cached can be`compress_ratio`One Token is counted for one group, and the formula for the exact group Token is
 
 $$
 \mathrm{num\_ratio\_group} = (1 \ \mathrm{if} \ \mathrm{next\_n}\  == 0 \ \mathrm{else}\ 2) + \mathrm{overlap}
 $$
 
-其中`overlap`在CSA等于1，在HCA等于0。`num_ratio_group`里预留了余数Token和可能需要重新压缩的前序Token。每个Batch需要的Cache Block个数为
+of which`overlap`In CSA equals 1 and in HCA equals 0.`num_ratio_group`The remaining number of Token is set aside and the front order of Token, which may need to be recompressed. The number of Cache Blocks per Match is
 
 $$
 \mathrm{ceil}(\mathrm{num\_ratio\_group} * \mathrm{ratio} \ / \ \mathrm{block\_size})
 $$
 
-### MTP Spec Model方案
+### MTP Spec Model Programme
 
-- 模型结构：MTP模型仅使用Window Attention (SWA)。
+- Model structure: The MTP model only uses Windows Attention (SWA).
 
-- Cache结构：在当前实现中，`next_n`个Draft Token共享一份MTP权重和KV Cache。
+- The Cache structure: in the process of being implemented,`next_n`One Draft Token shares an MTP weight and KV Cache.
 
-### 性能分析
+### Performance analysis
 
-MTP机制允许Decode在一次主模型推理过程中同时对小模型投机的`next_n`个Token批量Verify，在相似的数据搬运下，有机会能得到更多的预测Token，提高了Decode推理阶段的计算访存比；
+The MTP allows Decode to be in the main model. inference It's a process of speculation on small models.`next_n`A Token batch of Verify, under similar data movement, has the opportunity to obtain more predictions of Token and to improve the calculation of the memory access ratio for the Decode inference phase;
 
-- Attention部分：在MTP场景下，CSA的FA计算在极端情况下需要搬运的KV Cache数据量是非MTP场景的`next_n + 1`倍，一定程度上增加了离散访存代价。但是SWA/HCA/LI的Cache搬运量与非MTP场景几乎一致，能够自然地提升计算访存比。
+- Section Attention: In the MTP scenario, the CASA ' s FA calculated the amount of KV Cache data that would need to be moved in extreme cases is not a MTP scenario`next_n + 1`Multiplier, to some extent, the cost of separation memory access. However, the Cache handling volume of SWA/HCA/LI is almost identical to the non-MTP scenario and can be naturally upgraded memory access BET.
 
-- 其余算子，如Matmul等，在MTP机制下可以复用权重搬运，达到更好的计算访存比，因此MTP有比较可观的加速比。
+- The remaining operator, such as Matmul, can be reused weighting under the MTP mechanism to a better calculation of the memory access ratio, so the MTP has a relatively high acceleration ratio.
 
-- 在高吞吐场景下，使用多个Draft Token很容易触及计算瓶颈，因此可采用MTP1进行加速；在低时延场景下，计算密度更小，可采用MTP3获得更大加速比；
+- (a) The use of multiple Draft Token to easily touch computational bottlenecks in high-sprawl scenarios, which can be accelerated using MTP1; The calculation density is smaller in the low latency scenario and the MTP3 is used to obtain a greater acceleration;
 
-## 量化策略
+## quantization Policy
 
-### Int8量化策略
+### Int8 quantization policy
 
-基于`Atlas A3`芯片，本实践支持了Int8 W8A8量化。相对于BF16推理，W8A8量化可以有效降低端到端时延，提升系统吞吐。量化策略如下：
+Based on`Atlas A3`Chip, this practice supports Int8 W8A8quantization. W8A8Xquantization is an effective way to reduce end-to-endlatency compared to BF16 inference and to boost the system to vomit. The quantization policy is as follows:
 
 ![int8_quantization_strategy](images/int8_quantization_strategy.png)
 
-- MLAProlog：`q_b_proj`使用W8A8量化，其它Linear不量化；KV Cache使用C16；
+- MLAProlog：`q_b_proj`Use W8A8quantization, other Linear not quantization; KV Cache uses C16;
 
-- IndexerProlog：`q_b_proj`使用W8A8，`indexer_weight`不量化；`indexer_q`使用A8量化；Indexer Cache使用C8量化；
+- IndexerProlog：`q_b_proj`We're using W8A8.`indexer_weight`No quantization;`indexer_q`Use A8 quantization; Indexer Cache uses C8quantization;
 
-- LightningIndexer: `batch_matmul`使用Int8计算；
+- LightningIndexer: `batch_matmul`Calculated using Int8;
 
-- Compressor: Linear不量化；
+- Compressor: Linear does not quantization;
 
-- MLAEpilog：`o_a_proj`不量化，`o_b_proj`使用W8A8量化；
+- MLAEpilog：`o_a_proj`Oh, no. quantization ，`o_b_proj`Use W8A8quantization;
 
-- MoE：路由和共享专家的Linear使用W8A8量化；
+- MoE: Linear of routers and shared experts uses W8A8quantization;
 
-- LMHead：不量化。
+- LMhead: No quantization.
 
-> 注： W8A8：W8指权重使用静态Per-Channel Int8量化，A8指数据使用动态Per-Token Int8量化； A8C8：A8表示LI中的Q使用动态Per-Token-Head Int8量化，Indexer Cache使用动态Per-Token-Head Int8量化。
+> Note: W8A8: W8 means the static Per-Channel Int8 quantization weight and A8 means the dynamic Per-Token Int8 quantization for data use; A8C8: A8 indicates that Q in LI uses Dynamic Per-Token-Head Int8 quantization, and Indexer Cache uses Dynamic Per-Token-Head Int8 quantization.
 
-出于性能考虑，只对参数量较多的部分Linear模块进行量化。因此Linear模块里只对MLA的`q_b_proj`, `o_b_proj`和Indexer的`q_b_proj`进行量化，KV Cache暂时维持BF16存算。LI通过A8C8量化进一步降低计算时延，同步优化TTFT和TPOT。
+For performance reasons, only some of the Linear modules with larger parameters are performed quantization. So the Linear module is only for MLA.`q_b_proj`, `o_b_proj`And Indexer's.`q_b_proj`Perform quantization, KV Cache temporarily maintains BF16. LI uses A8C8quantization to further reduce the computational latency and synchronizes the optimization of TTFT and TTPOT.
 
-### Hybrid MXFP8-MXFP4量化策略
+### Hybrid MXFP8-MXFP4 quantization policy
 
-基于`950PR/DT`芯片，本实践支持了原生Hybrid FP8-MXFP4量化方式，同时也支持了使用MXFP8替换原生FP8格式的Linear模块，在Prefill和Decode高吞吐场景可以进一步提升算力利用率，提高整体性能。Hybrid MXFP8-MXFP4整体量化策略如下：
+Based on`950PR/DT`Chips, this practice supports the original Hybrid FP8-MXFP4 quantization approach, as well as the replacement of the original FP8-forminary Linear module with MXFP8 and the use of the Prefil and Decode high-smelting scenes to further improve compute capacity utilization and overall performance. Hybrid MXFP8-MXFP4 as a whole quantization policy as follows:
 
 ![mxfp8_quantization_strategy](images/mxfp8_quantization_strategy.png)
 
-- MLAProlog：`q_a_proj`, `q_b_proj`, `kv_proj`使用W8A8量化；KV Cache采用C8伪量化；
+- MLAProlog：`q_a_proj`, `q_b_proj`, `kv_proj`Use W8A8quantization; KV Cache uses C8 fake quantization;
 
-- IndexerProlog：`q_b_proj`使用W8A8，`indexer_weight`不量化；`indexer_q`使用A8量化；Indexer Cache使用C8量化；
+- IndexerProlog：`q_b_proj`We're using W8A8.`indexer_weight`No quantization;`indexer_q`Use A8 quantization; Indexer Cache uses C8quantization;
 
-- LightningIndexer: `batch_matmul`使用FP8计算；
+- LightningIndexer: `batch_matmul`Calculated using FP8;
 
-- Compressor: Linear不量化；
+- Compressor: Linear does not quantization;
 
-- MLAEpilog：`o_a_proj`和`o_b_proj`使用W8A8量化；
+- MLAEpilog：`o_a_proj`and`o_b_proj`Use W8A8quantization;
 
-- MoE：路由专家的Linear使用W4A8量化，共享专家的Linear使用W8A8量化；
+- MoE: Linear of the travelling expert uses W4A8 quantization and Linear of the sharing expert uses W8A8 quantization;
 
-- LMHead：不量化。
+- LMhead: No quantization.
 
-> 注： W8A8：W8和A8指MXFP8量化； LI A8C8：A8表示LI中的Q使用动态Per-Token-Head FP8量化，Scale格式为FP32，Indexer Cache使用动态Per-Token-Head FP8量化，Scale格式为FP32； KV Cache C8：表示KV Cache使用动态Per-Group-64 FP8量化，Scale格式为E8M0。
+> Note: W8A8:W8 and A8 means MXFP8 quantization; LI A8C8:A8 indicates that Q in LI uses Dynamic Per-Token-Head FP8 quantization, Scale in FP32, Indexer Cache in Dynamic Per-Token-Head FP8 quantization, and Scale in FP32; KV Cache C8: means KV Cache uses dynamic Per-Group-64 FP8 quantization in Scale format E8M0.
 
-MLAProlog KV Cache的量化策略使用了动态存8算16。在超长序列情况下，C8 KV Cache内存优化2倍。LI通过A8C8获取计算收益，降低LI计算时延，同步优化TTFT和TPOT。
+The quantization policy of MLAProlog KV Cache uses dynamic memory 8 to calculate 16. Optimizes 2 times the memory of C8 KV Cache in a very long sequence. LI obtains the calculation benefit through A8C8, reduces the calculation of LI latency and synchronizes the optimization of TTFT and TTPOT.
 
-## 多流并行优化
+## Multistream juxtaposition
 
-#### Attention多流并行
+#### Attention Multistream Parallel
 
-在Attention计算前的MLAProlog模块，Query的计算流与KV的计算流有计算并行的空间；在CSA时，LI与CSA Compressor无数据依赖，同样存在并行空间。因此，我们可以通过CANN软件栈提供的算子控核和多流并行技术，实现Attention模块的细粒度的计算流控制，提升推理性能。以CSA为例，可以实现如下方案：
+(a) The MLAProlog module before the Attention calculation, where Query ' s calculation stream has the space to calculate in parallel with KV ' s calculation stream; At the CSA, LI and CSA Compressor were not dependent on data and there was also parallel space. Therefore, we can enhance inference performance through the operator controlled nuclear and multi-stream parallel technology provided by the CANN software warehouse to achieve the fine particle size control of the Attention module. In the case of CSA, the following programmes can be achieved:
 
 ![attention_multistream_parallelism](images/attention_multistream_parallelism.png)
 
-- MLAProlog中的`kv_proj`，`q_b_proj`等Matmul使用Cube核进行计算，与`q_rms_norm`等使用Vector核计算的算子，可以并行；
+- From MLAProlog`kv_proj`，`q_b_proj`When Matmul uses the Cube core to calculate,`q_rms_norm`Waiting for Vector to verify. operator, may be parallel;
 
-- `q_b_proj`后的`rms_norm`和`rope`可以和LI的`li_q_b_proj`并行计算；
+- `q_b_proj`After`rms_norm`and`rope`It's for L.I.`li_q_b_proj`(a) Parallel calculations;
 
-- LI和CSA的Compressor模块，可以通过CV控核，确保算子分配到合适的Cube和Vector核数，在多流并行时减少计算资源抢占对性能的影响，从而完全掩盖CSA的Compressor；
+- The LI and CSA Compressor modules, through CV controls, can ensure that operator is assigned to the appropriate Cube and Vector numbers, reducing the impact on performance of computing resource grabs in multi-stream parallels, thereby completely concealing CSA Compressor;
 
-- HCA中没有LI，可以直接用MLAProlog计算掩盖部分Compressor。
+- The HCA does not have LI and can directly use MLAProlog to compute the portion of Compressor.
 
-> 部分逻辑简化表示；算子框的长度不代表实际的执行耗时，仅作为图示。
+> Partial logical simplification; The length of the operator box does not represent the actual implementation time, but is used as a icon.
 
-#### MoE共享路由多流并行
+#### Moe shares a lot of ways in parallel.
 
-在MoE模块中，共享专家和路由专家也存在计算与计算、计算与通信的并行机会，通过多流并行，可以在基本不影响路由专家的同时掩盖共享专家的计算耗时。本实践针对Int8和MXFP8量化场景实现了专家多流并行，可获得较大收益。实现如下图所示：
+In the MoE module, there is also a parallel opportunity for shared experts and routers to calculate, calculate and communicate, and through multistream parallels, the time-consuming calculation of shared experts can be masked while largely affecting routers. This practice achieves a multi-expert parallel with the Int8 and MXFP8 quantization scenes, with significant benefits. The following figures illustrate the achievement:
 
 ![moe_expert_multistream_parallelism](images/moe_expert_multistream_parallelism.png)
 
-#### AICPU Scheduler算子多流并行
+#### AICPU Scheduler operator Multistream Parallel
 
-Attention及LI这类算子在计算时依赖实际上下文长度，本次实践中提供了对应的AICPU Scheduler算子，可以在算子执行前计算出分核策略，减少算子执行负担，提升性能。以SparseAttnSharedkv为例，提供如下接口：
+operator such as Attention and LI relies on the actual following length for calculation, and in this practice the corresponding AICPU Scheduler operator is provided to calculate the operator implementation strategy, reduce the operator execution burden and enhance performance. Take the example of SparseAttnShuredkv, which provides the following interfaces:
 
-- npu_sparse_attn_sharedkv_metadata：根据`cu_seqlens_q`、`seqused_kv`、`cmp_ratio`等算子入参得到包含关键负载均衡信息的Tiling；
+- _sparse_attn_sharadkv_metadata:`cu_seqlens_q`、`seqused_kv`、`cmp_ratio`Waiting for operator entry to get Tiling containing key load balancing messages;
 
-- npu_sparse_attn_sharedkv：根据`npu_sparse_attn_sharedkv_metadata`输出的tiling信息，执行Attention计算；
+- Npu_sparse_attn_sharadkv: According to`npu_sparse_attn_sharedkv_metadata`Output tiling information to perform Attention calculations;
 
-整网单轮推理中，每个SAS（SWA, CSA, HCA）, LI算子依赖的AICPU Scheduler算子只需要执行一次，Tiling信息可在不同层的算子间复用。因此，Tiling计算与Embedding及MLAProlog计算存在并行机会，通过多流并行，可以有效掩盖Tiling计算的耗时。以SWA为例，参考伪代码如下：
+The AICPU Scheduler operator on which each SAS (SWA, CSA, HCA), LI operator depend in the whole net single wheel inference only needs to be executed once, and Tiling information can be reused between layers of operator. Therefore, Tiling ' s calculations have parallel opportunities with Ebeding and MLAProlog ' s calculations, which can effectively conceal the time-consuming calculations of Tiling through multiple streams. In the case of the SWA, the reference code is as follows:
 
 ```
 # prepare metadata
@@ -330,13 +330,13 @@ for layer in model_layers:
 
 ```
 
-整网单轮推理需要调用4次AICPU Scheduler算子，其多流并行方案图如下。
+The entire web of single wheels inference requires an 4 AICPU Scheduler operator call. Its multi-stream parallel scheme is shown below.
 
 ![aicpu_scheduler_multistream_parallelism](images/aicpu_scheduler_multistream_parallelism.png)
 
 ## Benchmark
 
-下述Benchmark数据均基于Offine推理模式采集，不包含Serving调度和框架负载均衡影响。
+The following Benchmark data are collected on the basis of Office inference mode and do not include Serving scheduling and frame load balancing effects.
 
 #### 950DT
 
@@ -344,7 +344,7 @@ profile_data：
 
 https://cann-ai.obs.cn-north-4.myhuaweicloud.com/cann-quantization/DeepSeek/profile_data/trace_view_950DT_decode.json
 
-在`950DT`芯片上，本实践使用16卡部署W8A8C8模型，部署策略采用 Attention Data Parallel (DP) 和 MoE Expert Parallel (EP)并行。DeepSeek-V4 Flash 8K序列场景Decode单卡吞吐1625TPS@10ms，对应的Profile数据已在上方链接开源，不同Batch Size和序列长度的性能Benchmark测试如下：
+Yes.`950DT`On the chip, this practice deploys the W8A8C8 model using an 16 card, with deployment strategies using Attention Data Parallel (DP) and MoE Supert Parallel (EP) in parallel. DeepSeek-V4 Flash 8K Sequence scene Decode single-card vomiting of 1625 TPS@10ms, the corresponding Profile data has been linked to open source above, and the performance of different Batch Size and sequence length Benchmark tests as follows:
 
 950DT Deepseek-V4 Flash Benchmark
 
@@ -357,7 +357,7 @@ https://cann-ai.obs.cn-north-4.myhuaweicloud.com/cann-quantization/DeepSeek/prof
 | 256 | 16 | 3 | Hybrid FP8-MXFP4 | 8192 | 11.06 | 1447.00 |
 | 1536 | 16 | 1 | Hybrid FP8-MXFP4 | 8192 | 24.28 | 3953.49 |
 
-DeepSeek-V4 Pro 8K序列场景Decode单卡吞吐，不同Batch Size和序列长度的性能Benchmark测试如下：
+DeepSeek-V4 Pro 8K Sequence scene Decode single-card vomiting, with different Batch Size and sequence length performance from Benchmark tested as follows:
 
 950DT Deepseek-V4 Pro Benchmark
 
@@ -367,17 +367,17 @@ DeepSeek-V4 Pro 8K序列场景Decode单卡吞吐，不同Batch Size和序列长�
 | 64 | 16 | 3 | Hybrid MXFP8-MXFP4 | 8192 | 19.03 | 210.16 |
 | 128 | 16 | 3 | Hybrid MXFP8-MXFP4 | 8192 | 20.61 | 388.23 |
 
-> 注：Global Batch Size为16及256的性能数据基于MTP3与强制EPLB配置采集，平均3个Draft Token中Accepted Token个数为1.44。Global Batch Size为1536的性能数据基于MTP1与强制EPLB配置采集，平均1个Draft Token中Accepted Token个数为0.7，用户可按照数据集实际接受率自行折算benchmark性能。
+> Note: Global Catch Size performance data for 16 and 256 are collected on the basis of MTP3 and mandatory EPLB configurations, with the average number of Accepted Tokens in 3 Draft Token being 1.44. Global Catch Size as 1536 performance data are collected on the basis of MTP1 and mandatory EPLB configurations, average 1 The number of Accepted Tokens in Draft Token is 0.7, the user can convert the benchmark performance according to the actual acceptance rate of the data set.
 
-> 注：Hybrid FP8-MXFP4指转换后的权重中部分Matmul FP8量化 + MoE模块MXFP4量化；Hybrid MXFP8-MXFP4指转换后的权重中部分Matmul MXFP8量化 + MoE模块MXFP4量化，详情见量化策略。
+> Note: Hybrid FP8-MXFP4 refers to Matmul FP8 quantization + MoE module MXFP4 quantization in the converted middle weight; Hybrid MXFP8-MXFP4 refers to Matmul MXFP8 quantization + MoE module MXFP4 quantization for details see the quantization policy.
 
-> 量化策略：https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_inference_guide.md#%E9%87%8F%E5%8C%96%E7%AD%96%E7%95%A5
+> quantization policy:https://gitcode.com/cann/cann-recipes-infer/blob/master/docs/models/deepseek-v4/deepseek_v4_inference_guide.md#%E9%87%8F%E5%8C%96%E7%AD%96%E7%95%A5
 
 #### Atlas-A3
 
 profile_data：https://cann-ai.obs.cn-north-4.myhuaweicloud.com/cann-quantization/DeepSeek/profile_data/trace_view_a3_decode.json
 
-在`Atlas A3`芯片上，本实践使用64卡部署W8A8C16模型，部署策略采用Attention Data Parallel (DP)和MoE Expert Parallel (EP)并行。DeepSeek-V4 Flash 8K序列场景Decode单卡吞吐可达4388TPS@30ms，对应的Profile数据已在上方链接开源，不同场景的性能Benchmark测试如下：
+Yes.`Atlas A3`On the chip, this practice deploys the W8A8C16 model using an 64 card, with deployment strategies parallel to Attention Data Parallel (DP) and MoE Supert Parallel (EP). DeepSeek-V4 Flash 8K Sequence scene Decode single-card vomiting can reach 4388 TPS@30ms. The corresponding Profile data has opened up links above, and the performance of different scenes is tested as follows:
 
 Atlas A3 Deepseek-V4 Flash Benchmark
 
@@ -386,14 +386,14 @@ Atlas A3 Deepseek-V4 Flash Benchmark
 | 7168 | 64 | 1 | 8192 | 27.82 | 4025 |
 | 8192 | 64 | 1 | 8192 | 29.17 | 4388 |
 
-> 注：LI Cache使用Int8量化，KV Cache使用BF16计算。性能数据基于MTP1与强制EPLB配置采集，平均1个Draft Token中Accepted Token个数为0.7，用户可按照数据集实际接受率自行折算benchmark性能。
+> Note: LI Cache uses Int8 quantization and KV Cache uses BF16. Performance data are collected on the basis of MTP1 and mandatory EPLB configurations, with an average of 1 X-X-X-X-Draft Token as 0.7, and users can convert their own benchmark performance according to the actual acceptance rate of the dataset.
 
 ## Future Plan
 
-- Atlas A3 DeepSeek-V4 Pro模型支持：在`Atlas`平台，泛化支持DeepSeek-V4 Pro模型；
+- Atlas A3 DeepSeek-V4Pro model support: in`Atlas`Platform to support the DeepSeek-V4Pro model;
 
-- 量化：在`950PR/DT`芯片，将进一步支持HiFloat8量化方式，丰富量化形态；
+- quantization: In`950PR/DT`Chips, which will further support the HiFloat8quantization approach to enrich the quantization form;
 
-- SuperKernel：使能Super Kernel进一步降低算子启动开销与调度间隙，提升计算执行效率；
+- SuperKernel: enable Super Kernel to further reduce the gap between operator start-up costs and scheduling and increase the efficiency of the calculation;
 
-- 融合Kernel性能优化：通过Flash Decode等技术，优化长序列场景下的LI/SAS性能。
+- Integration of Kernel performance optimization: optimizes LI/SAS performance in long sequence scenarios through techniques such as Flash Decode.

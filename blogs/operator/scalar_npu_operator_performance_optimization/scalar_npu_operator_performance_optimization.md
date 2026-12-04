@@ -1,107 +1,107 @@
-# Scalar对昇腾NPU算子性能的影响与优化
+# Diagnosing and Optimizing Scalar-Bound Operators on Ascend NPUs
 
-## 摘要
+## Summary
 
-Scalar单元是昇腾NPU AI Core中的标量运算流水线，负责指令分发与地址计算。当Scalar成为性能瓶颈（即ScalarBound）时，会阻塞Cube/Vector/MTE等其他流水线，导致算子性能大幅下降。本文基于Ascend 950上的实测用例的统计分析，发现Cube类和Mix类算子中ScalarBound问题最为突出（占比超过97%）。根因分析表明，Load/Store指令过多（占比普遍超过30%） 是ScalarBound的主因，其根源在于编译器的寄存器spill。
+The Scalar unit in an Ascend NPU AI Core dispatches instructions and computes addresses. When Scalar becomes the bottleneck (ScalarBound), Cube, Vector, and MTE pipelines can stall. An analysis of Ascend 950 samples found that Cube and Mix operators were most affected, with a reported share above 97%. A high proportion of load/store instructions, typically above 30%, was the main contributor. These instructions often arise from compiler register spills.
 
-针对FusedInferAttentionScore和QuantBatchMatmul两个典型算子，本文详细阐述了四类优化手段：（1）icache预取；（2）静态创建LocalTensor；（3）局部变量替代成员变量；（4）消除多级指针解引用。优化后Scalar耗时分别平均降低33%和50%，端到端性能平均提升15%和10%。最后，本文总结出7条Scalar高性能算子编码原则，并提供了一套可落地的ScalarBound诊断流程。
+The case studies on FusedInferAttentionScore and QuantBatchMatmul cover four techniques: (1) instruction-cache prefetching, (2) static LocalTensor construction, (3) replacing member variables with local variables, and (4) eliminating multiple levels of pointer dereferencing. Average Scalar time fell by 33% and 50%, respectively, and end-to-end performance increased by 15% and 10%. The article also provides 7 coding practices and a workflow for diagnosing ScalarBound.
 
-## 1. 昇腾AI Core架构
+## 1. Ascend AI Core Architecture
 
-### 1.1 AI Core架构概览
+### 1.1 AI Core Architecture Overview
 
-昇腾NPU的AI Core是其计算核心单元，内部包含多条并行流水线，协同完成深度学习算子的计算任务。其核心流水线包括：
+AI Core is the Ascend NPU compute unit. It uses multiple parallel pipelines to execute deep learning operators:
 
-- Cube（矩阵计算单元）：执行矩阵乘加（MMAD）运算，是Matmul/Conv/FlashAttention等算子的核心计算单元。
+- Cube: Performs matrix multiply-accumulate (MMAD) and handles the core computation in Matmul, Conv, and FlashAttention.
 
-- Vector（向量计算单元）：执行向量运算，如element-wise操作、规约（Reduce）等。
+- Vector: Performs vector computation, such as elementwise operations and reductions.
 
-- MTE（Memory Transfer Engine）：负责不同存储层级间的数据搬运，分为：
+- MTE (Memory Transfer Engineering): responsible for data movement between different storage levels, divided into:
 
   - MTE1：L1 -> L0
 
-  - MTE2：外部存储（GM/DDR） -> L1/UB
+  - MT2: External storage (GM/DRR) - > L1/UB
 
-  - MTE3：L1/UB -> 外部存储
+  - MTE3: L1/UB-> External Storage
 
-- Scalar Unit（标量计算单元）：即本文的主角，负责标量计算、地址计算、指令参数构造，以及为其他流水线分发指令。
+- Sclar Unit: the main player of this paper, which is responsible for the calculation of the scale, the calculator of the address, the construction of the command parameters, and the distribution of instructions for other pipeline.
 
-- FixPipe：L0C -> 外部存储/UB，以及数据格式转换和后处理。
+- FixPipe: L0C-> External storage/UB and data format conversion and reprocessing.
 
-各流水线通过Issue队列接收指令，多条流水线可以并行执行。
+Each pipeline receives the command through the Issue queue, and multiple pipelines can be executed in parallel.
 
-## 2. Scalar单元简介
+## 2. Profile of Scalar module
 
-Scalar单元（Scalar Unit）是AI Core中的标量运算流水线，负责算子中的标量计算，包括：访存地址的计算，以及构造Vector/Cube/MTE等单元的指令参数。
+The Scalar Unit is the volume operation pipeline in AI Core, which is responsible for the calculation of the scale in operator, including: calculation of the memory access address, and the command parameters for the construction of units such as Vector/Cube/MTE.
 
-此外，Scalar还承担指令分发的职责。如下图所示，Scalar会根据指令类型将指令分发到不同流水线的Issue队列中。例如：`CopyGmToUbuf`指令会分发到MTE2单元的Issue队列；`MMAD`指令会分发到Cube单元的Issue队列。
+In addition, Scalar is responsible for the distribution of instructions. Scalar will distribute the instructions to different directions according to the type of instruction, as shown in the figure below. pipeline Issue in the queue. For example:`CopyGmToUbuf`Instructions will be distributed to the Issue queue of the MTE2 module;`MMAD`Instructions are distributed to the Issue queue of the Cube module.
 
 ![scalar_instruction_dispatch](images/scalar_instruction_dispatch.png)
 
-Scalar指令分发示意图
+Scalar Command Distribution of Maps
 
-> 由于Scalar承担着指令分发的"中枢"角色，它的性能直接影响所有其他流水线能否满负荷运行。
+> Since Scalar has the role of "centre" for the distribution of instructions, its performance directly affects the ability of all other pipeline to run at full capacity.
 
-> 如果某个流水线的issue队列满载（如上图所示的Vector单元），会反压导致Scalar无法继续前进。
+> If an pipeline Queue queue is full (as shown in the Vector module above), the back pressure prevents Scalar from moving forward.
 
-## 3. ScalarBound对性能的影响
+## 3. Impact of ScalarBound on performance
 
-### 3.1 ScalarBound的定义
+### 3.1 Definition of ScalarBound
 
-如上文所述，Scalar单元为其他流水线分发指令。理想情况下，Scalar应能及时将指令分发到各流水线的Issue队列中，使所有流水线保持满载并行。
+As mentioned above, the Scalar module distributes instructions for other pipeline units. Ideally, Scalar should be able to distribute the instructions to the Issue queues of pipeline in a timely manner so that all pipelines remain full in parallel.
 
-当Scalar单元本身成为瓶颈，无法及时为其他流水线分发指令，导致流水线产生bubble（空闲周期）时，这种现象称为ScalarBound。
+This is known as ScalarBound when the Scalar module itself becomes a bottleneck in the timely distribution of instructions for other pipeline, resulting in bubble (free cycle) from pipeline.
 
-### 3.2 ScalarBound对算子性能的影响
+### 3.2 ScalarBound for operator performance
 
-ScalarBound对性能的影响主要体现在两个层面：
+The impact on performance of ScalarBound is reflected mainly at two levels:
 
-影响一：导致流水中断，破坏指令并行性。以下Conv2D算子的例子中，MTE2和MTE1的间隔超过1000个cycle，流水线出现明显空泡，指令级并行严重受损：
+Impact one: causing pipeline interruptions and destruction of command parallelism. Conv2D below operator In the case of the MTE2 and MTE1 the interval is greater. 1000 It's a cyclique. pipeline Visible bubbles with severe damage to command level parallel:
 
 ![conv2d_pipeline_stall](images/conv2d_pipeline_stall.png)
 
-Conv2D流水线中断示例
+Examples of Conv2D pipeline interruption
 
-影响二：Scalar本身的高耗时直接拖慢算子总耗时。即使暂不考虑对其他流水线的中断影响，Scalar自身的执行耗时也是不可忽视的开销。下图展示了一个BatchMatmul算子各流水线的耗时分布，其中Scalar耗时为18155个cycle，远超其他流水线：
+Impact two: Scalar's own high time-consuming directly slows down operator total time-consuming. Even if the disruption effect on other pipeline is not considered for the time being, Scalar ' s own implementation will take a long time to cover. The following graph shows a time-consuming distribution of CatchMatmur operator pipeline each, in which Scalar spends 18155 cycles, far beyond the other pipeline:
 
 ![batch_matmul_pipeline_latency](images/batch_matmul_pipeline_latency.png)
 
-BatchMatmul各流水线耗时分布
+CatchMatmul pipeline time-consuming distributions
 
-## 4. ScalarBound算子现状分析
+## 4. SclarBound operator Status Analysis
 
-### 4.1 实验环境
+### 4.1 Experimental Environment
 
-| 项目 | 说明 |
+| Item | Annotations |
 | --- | --- |
-| 芯片平台 | Ascend 950 |
-| CANN版本 | 9.0（具体版本随发布更新） |
-| Profiling工具 | msprof+cannsim |
-| 用例总规模 | 约8000+个用例（含不同shape/精度组合） |
+| Chip Platform | Ascend 950 |
+| CANN Version | 9.0 (specific version updated with publication) |
+| Profiling Tool | msprof+cannsim |
+| Total size by case | About 8000+ examples (with different shape/precision combinations) |
 
-> 说明：本文所有性能数据均基于上述特定环境采集。不同芯片型号或不同CANN版本下，具体数值可能存在差异，但优化趋势和结论具有通用性。
+> Note: All performance data are collected on the basis of the specific environment mentioned above. Specific values may vary under different chip models or versions of CANN, but the optimization trends and conclusions are generic.
 
-### 4.2 ScalarBound算子统计
+### 4.2 ScalarBound operator Statistics
 
-我们统计了测试集中每个算子用例各流水线的耗时（含Scalar），筛选标准为：
+We've counted the tests together. operator Use individual cases pipeline, the screening criteria are:
 
-1. 算子端到端总耗时 > 10us（排除过小用例的噪声）
+1. operator end-to-end total time > 10us (noise excluding minor cases)
 
-2. Scalar耗时占算子总耗时的比例排名最高
+2. Scalar has the highest percentage of total time spent on operator.
 
-经人工逐一确认是否确实存在ScalarBound后，最终分布如下：
+After a manual confirmation of the existence of ScalarBound, the distribution is as follows:
 
-| Op Name | Count | 类型分类 |
+| Op Name | Count | Type Classification |
 | --- | --- | --- |
 | conv2dv2 | 160 | Conv |
 | mat_mul_v3 | 152 | Matmul |
 | conv3d_backprop_input_v2 | 142 | Conv |
-| quant_batch_matmul_v3 | 127 | Matmul(量化) |
+| quant_batch_matmul_v3 | 127 | Matmul( quantization ) |
 | conv3d_backprop_filter_v2 | 122 | Conv |
 | fused_infer_attention_score | 96 | Mix(FlashAttention) |
 | batch_mat_mul_v3 | 70 | Matmul |
-| weight_quant_batch_matmul_v2 | 52 | Matmul(量化) |
-| quant_batch_matmul_v4 | 39 | Matmul(量化) |
+| weight_quant_batch_matmul_v2 | 52 | Matmul( quantization ) |
+| quant_batch_matmul_v4 | 39 | Matmul( quantization ) |
 | conv2d_backprop_filter_v3 | 33 | Conv |
 | conv3dv2 | 25 | Conv |
 | extend_conv2d | 20 | Conv |
@@ -111,93 +111,93 @@ BatchMatmul各流水线耗时分布
 | flash_attention_score_grad | 10 | Mix(FlashAttention) |
 | split_v | 9 | Vector |
 
-> Count：该算子在测试集中出现ScalarBound的用例数量（不同shape/配置计为不同用例）
+> Count: The operator shows the number of cases in which ScalarBound is concentrated in the test (differentshape/configuration is counted as different cases)
 
-关键发现：FlashAttention + Matmul + Conv类用例共1096个，占ScalarBound总用例数（1105个）的99.2%。Vector类算子仅占不到1%。
+Key findings: The FlashAttenance + Matmul + Conv class has a total of 1096, representing 99.2% of the total SclarBound case (1105). Vector class operator Not really. 1% .
 
-结论：Cube类算子（Matmul/Conv）和Mix类算子（FlashAttention）是ScalarBound的重灾区，应作为优化重点。 Vector类算子ScalarBound问题相对不突出（但不代表不存在，本文暂不深入分析Vector场景）。
+Conclusion: Cube-type operator (Matmul/Conv) and Mix-type operator (FlashAttention) are areas of heavy disaster in ScalarBound and should be given an optimal focus. Vector-type operator ScalarBound issues are relatively unfocused (not to say that they do not exist, but that the Vector scene is not analysed in depth).
 
-### 4.3 ScalarBound原因分析
+### 4.3 ScalarBound Reason Analysis
 
-ScalarBound主要有以下三种产生原因：
+The three main causes of ScalarBound are:
 
-| 原因 | 描述 | 是否属于Scalar自身问题 |
+| Reason | Description | Whether or not it's Scalar's own problem |
 | --- | --- | --- |
-| Load依赖阻塞 | Scalar计算依赖Load指令的执行结果（如从栈上加载数据），Load未完成时Scalar无法推进 | 是 |
-| 计算指令过多 | Scalar计算指令数量过多，分发速度跟不上其他流水线的消费速度 | 是 |
-| 反压阻塞 | 某个或多个Issue队列已满，反向阻塞Scalar无法继续分发 | 一般不是（属于其他流水线的瓶颈） |
+| Load relies on blockage. | Sclar calculates the results of implementation that rely on the Load command (e.g., load data from the padding), and Sclar is unable to advance until Load is finished | Yes. |
+| Compute too many commands | Scalar calculates too many commands to distribute as fast as other pipeline consumption rates. | Yes. |
+| Counter-pressure jamming | One or more Issue queues are full, back-to-back blocking Scalar cannot continue distribution | Not normally (other pipeline bottlenecks) |
 
-从Cube/Mix算子的实际分析结果来看，Load/Store指令数占比普遍超过30%，指令间的RAW（Read After Write）数据依赖是Scalar流水线stall的主要原因，其中大部分stall来自对Load指令结果的等待。
+From the actual analysis of Cube/Mix operator, Load/Store command numbers generally exceed 30%, and inter-command RAW data reliance is the main reason for Scalar pipeline stal, most of which comes from waiting for the results of the Load command.
 
-> 核心结论：消除算子ScalarBound的关键不在于减少Scalar计算指令的数量，而在于如何有效减少Load/Store指令的数量。
+> Core conclusion: The key to eliminating operator SclarBound is not to reduce the number of Scalar ' s calculation instructions, but to effectively reduce the number of Load/Store commands.
 
-### 4.4 Load/Store产生原因
+### 4.4 Load/Store causes
 
-编译器会尽量使用寄存器保存变量，但硬件寄存器的个数是有限的。当活跃变量数超过可用寄存器个数时，编译器必须选择一个寄存器，将其当前值通过Store指令保存到栈内存上，这个过程称为寄存器Spill（Register Spill）。等到需要再次使用该变量时，编译器再通过Load指令从栈内存读回寄存器。
+The compiler uses the register to keep the variables as much as possible, but the number of hardware repositories is limited. When the number of active variables exceeds the number of available transmitters, the compiler must select a register and save its current value through the Store command to the memory, which is called the sender Spill. When the variable is needed again, the compiler reads the memory from the memory in the Load command.
 
-> 栈内存位于Global Memory，如果dcache miss，Load完成需要几百cycle。
+> The memory is located in Global Memorial, and if dcache miss, Load needs hundreds of cycles to complete.
 
 ![register_spill](images/register_spill.png)
 
-寄存器Spill示意图
+Cannot initialise Evolution's mail component.
 
-寄存器Spill过程对程序员不可见，因此在算子开发中容易被忽略。然而，算子的编码方式会显著影响编译器的寄存器分配决策，进而影响Spill的频率和Load/Store指令的总量。以下编码模式容易加剧寄存器Spill：
+The sender Spil process is not visible to programmers and is therefore easy to ignore in the operator development. However, the operator coding will significantly influence the decision on the distribution of the translator's register, which in turn will affect the frequency of Spill and the total amount of Load/Store command. The following coding mode can easily exacerbate the memory carrier Spill:
 
-- 类成员变量过多（每个成员需通过`this`指针+偏移访问，增加寄存器压力）
+- Class membership variables are too many (each member is required to pass)`this`Pointer + offset access, increased memory pressure)
 
-- 结构体变量的拷贝（触发大量字段的逐个Load/Store）
+- Copy of structural variables (Load/Store triggers a large number of fields)
 
-- 变量生命周期过长（占用寄存器时间长，挤压其他变量的寄存器空间）
+- Too long a variable life cycle (occupation of memory space for long periods of time and squeeze of other variables)
 
-- 多级指针解引用（每一级解引用都引入Load依赖链）
+- Multi-level pointer dereferencing (each level of decitation introduces Load's chain of dependence)
 
-下图展示了一个结构体拷贝过程引入的大量Load/Store指令：
+The following graph shows the large number of Load/Store instructions introduced by a structural copying process:
 
 ![struct_copy_load_store](images/struct_copy_load_store.png)
 
-结构体拷贝引入的Load/Store指令
+Log/Store command for structure copy introduction
 
-## 5. 算子Scalar优化实践
+## 5. operator Scalar Optimization Practice
 
-基于FusedInferAttentionScore和QuantBatchMatmul两个典型算子，结合对Scalar性能瓶颈的根因分析，本节详细阐述针对性的优化手段及其效果。
+Based on two typical operators: FusedInferAttentionScore and QuantBatchMatmul, this section elaborates on targeted optimization tools and their effects, in conjunction with the root causes of Scalar performance bottlenecks.
 
-> 选择依据：这两个算子分别代表了Mix类（FlashAttention，涉及Cube+Vector+MTE协同）和Cube量化类（QuantBatchMatmul，指令密集型）的典型场景，且ScalarBound优化空间较大。
+> The selection was based on the following: these two operators represent the typical scenes of the Mix (FlashAttention, covering the Cube+Vector+MTE synergy) and Cube quantization (QuantBatchMatmul, command-intensive), respectively, and the larger scope of ScalarBound optimisation.
 
 ### 5.1 FusedInferAttentionScore
 
-#### 5.1.1 优化手段
+#### 5.1.1 Optimisation Tool
 
-##### 手段一：icache预取消除icache miss
+##### Tool 1: icche prefetch eliminate icche miss
 
-原理：分析算子执行时PC（Program Counter）地址随cycle的变化，可识别icache miss的位置。当Scalar需要从I-Cache加载指令但缓存未命中时，会产生数十到数百cycle的等待。
+Rationale: Analysis of the PC (Program Counter) address at the time of operator execution, which changes with cycle, identifies the location of the icache miss. When Scalar needs to load the command from I-Cache but the cache is missed, dozens to hundreds of cycle waits are generated.
 
-诊断方法：绘制"PC地址 vs Cycle"折线图。图中出现的水平红线段表示icache miss（PC地址不变，说明在等待指令加载），红线越长表示等待时间越久：
+Diagnosis: Draw a line "PC address vs Cycle". The horizontal red line appearing in the figure indicates that icche miss (PC address unchanged, indicating waiting for the command to be loaded) and the longer the red line is the longer the waiting time:
 
-优化前（存在icache miss）：
+Before optimisation (with iache miss):
 
 ![icache_miss_before_optimization](images/icache_miss_before_optimization.png)
 
-icache miss诊断图
+Diagnosis of icche misss
 
-优化方法：在代码中关键位置插入icache预取指令（通过AscendC内置预取API），提前将要执行的指令加载到I-Cache中。
+Optimization method: Inserts the icche prefetch command (through AssendC in prefetch API) at a key location in the code and loads the command to be executed in advance to I-Cache.
 
-适用条件：代码体量较大（如超过I-Cache容量），且存在循环体中调用大函数的场景。
+Applicable condition: The code is large (e.g., exceeding I-Cache capacity) and there is a scenario in the loop calling large functions.
 
-优化后（icache miss完全消除）：
+After optimisation (icache miss total elimination):
 
 ![icache_miss_after_optimization](images/icache_miss_after_optimization.png)
 
-icache miss消除后
+After eliminating instruction-cache misses
 
-> 注意：icache预取的位置和预取量需要根据实际代码布局调优。预取过早会浪费带宽，预取过晚则无法消除miss。一般建议在循环入口或函数调用前1-2个基本块处预取。
+> Note: The location and prefetch volume of icche prefetch need to be improved according to the actual code layout. prefetch waste bandwidth prematurely, and prefetch is too late to remove miss. It is generally recommended that 1-2 base block prefetch be called before the loop entry or function.
 
-##### 手段二：静态创建LocalTensor
+##### Tool two: static creation of LocalTensor
 
-原理：`TPipe::InitBuffer`是AscendC的通用buffer管理框架，支持动态分配、状态追踪和队列调度。但在FlashAttention这类buffer数量固定、地址布局已知的场景下，这些通用能力带来的Scalar开销（内部含条件判断、队列操作等）是不必要的浪费。
+Principle:`TPipe::InitBuffer`A generic buffer management framework for AscendC supports dynamic allocation, status tracking and queue scheduling. However, in a scenario where the number of buffers such as FlashAttention is fixed and the address layout is known, the cost of Scalar (internal conditionality judgement, queue operation, etc.) of these generic capabilities is unnecessarily wasted.
 
-适用条件：buffer布局在编译期完全确定（数量、大小、偏移均已知），无动态分配需求。
+Applicable conditions: Buffer layout is fully determined (number, size, deviation is known) during the compilation phase, with no dynamic distribution of needs.
 
-优化前，buffer通过`TBuf`和`TQue`动态分配：
+Before optimisation, buffer passes`TBuf`and`TQue`Dynamic distribution:
 
 ```
 for (int32_t i = 0; i < L1KVNumSacler; ++i) {
@@ -213,7 +213,7 @@ L1KRopeTensor = tmpBufL1KRope.template Get<T>();
 
 ```
 
-优化后，`LocalTensor`通过常量直接静态创建，类型（`TPosition`）与地址偏移均手动指定：
+It's not a good idea.`LocalTensor`Created by Constant Direct Static, Type (`TPosition`) Manually specified with address deviation:
 
 ```
 L1KVTensorPingPong0 = LocalTensor<T>(TPosition::B1, (Q_L1_SIZE + 2 * P_L1_SIZE) * 2, KV_L1_SIZE);
@@ -225,17 +225,17 @@ L1KRopeTensor = LocalTensor<T>(TPosition::B1, (Q_L1_SIZE + 2 * P_L1_SIZE + 3 * K
 
 ```
 
-其中偏移计算规则为：`起始地址 = 之前所有buffer大小之和 * 2`（乘2是因为ping-pong双缓冲），`大小 = 该buffer的元素数`。
+The rules for calculating offsets are:`start address = sum of preceding buffer sizes * 2`(by 2 because of ping-pong double buffering),`size = number of elements in this buffer`.
 
-效果：仅修改L1层级后，`TPipe::InitBuffer`的调用次数和执行cycle均有明显下降，头开销优化约900 cycle，端到端耗时优化约0.5us。
+Effect: Change L1 level only,`TPipe::InitBuffer`The number of calls and implementation of cycles has declined significantly, with head-cost optimizations of about 900 cycles and end-to-end time-consuming optimizations of about 0.5us.
 
-##### 手段三：使用局部变量提高数据访问局部性
+##### Tool III: Use local variables to improve local access to data
 
-原理：`ConstParam`保存了FlashAttention计算过程中所需的参数，在算子执行期间会被频繁访问。它默认是类的成员变量——这对编译器来说意味着：(1) 必须通过`this`指针+偏移访问；(2) 别名分析无法排除其他指针修改它的可能；(3) 跨函数调用后必须重新从内存加载。这些因素共同导致大量Load指令。
+Principle:`ConstParam`Saves the parameters required during the FlushAttention calculation and is frequently accessed during the operator execution. It is by default a member variable of the class -- which means that the compiler (1) must pass through`this`Pointers + offset access; (2) Alias analysis does not rule out the possibility that other fingers can modify it; (3) After a cross-function call, you must reload from the memory. Together, these factors have led to a large number of Load directives.
 
-适用条件：参数仅在单个函数（或少数内联函数）中使用，无需跨多个非内联函数共享。
+Applicable condition: The parameter is used only for a single function (or a small number of internal functions) and does not need to be shared across multiple non-internal functions.
 
-优化前（`constParam`为类成员变量）：
+before optimization (`constParam`As class membership variable:
 
 ```
 template <typename PFAT>
@@ -248,7 +248,7 @@ protected:
 
 ```
 
-优化后（改为函数内的局部变量）：
+Optimize (renumbered local variables in function):
 
 ```
 template<typename PFAT>
@@ -260,28 +260,28 @@ __aicore__ inline void PromptFlashAttentionNormalBNS1PreloadBasicApi<PFAT>::Init
 
 ```
 
-效果：Cube核Scalar耗时优化15%，Load/Store指令数大幅减少，dcache miss完全消除。
+Effects: Cube Nuclear Scalar is time-consuming to optimize 15%, Load/Store command numbers are significantly reduced and dcache misss are completely eliminated.
 
-##### 手段四：优化tilingdata拷贝
+##### Tool four: optimized copy of tilingdata
 
-原理：Kernel启动时，惯例做法是在栈上创建一个tilingdata对象，然后将kernel入参指向的tilingdata内存整块拷贝到栈上对象中。对于FlashAttention这类tilingdata很大的算子（字段多、总尺寸大），拷贝过程会引入大量Load/Store指令，导致算子头开销暴增。
+Rationale: When Kernel starts, it is the practice to create a tilingdata object on a pad and then to insert the kernel into the pointed tilingdata memory block of the stack into the object. For a large operator (multiple fields, total size) of the FlashAttention type of tilingdata, the copying process will introduce a large number of Load/Store commands, resulting in a surge in operator head costs.
 
-优化方法：改为直接通过kernel入参指针读取tilingdata参数，省去拷贝的中转过程。
+Optimization method: read the Tilingdata parameters directly through the kernel to save the transit process for copying.
 
-效果：
+Effect:
 
-| 用例名称 | 软件头开销（优化前，cycle） | 软件头开销（优化后，cycle） | 优化幅度 |
+| Use Case Name | Head cost of software (prior to optimization, cycle) | Head cost of software (excerpt, cycle) | Optimized range |
 | --- | --- | --- | --- |
 | bf16_8_128_4096_512_bsnd_rope | 9060 | 4117 | -54.6% |
 | BF16_FP4_E2M1_BF16_64_8_4096_128_GQA_KAnti_pto_noff_VAnti_pto_noff | 8626 | 4426 | -48.7% |
 
-#### 5.1.2 优化结果
+#### 5.1.2 Optimise Results
 
-以下为8组不同shape/配置下的端到端性能数据对比。优化后Scalar耗时平均降低33.22%（算术平均），端到端耗时平均提升14.74%，ScalarBound完全消除。
+Below is a comparison of the end-to-end performance data of the 8 group according to the differentshape/configuration. Optimizes the average time spent by Scalar to decrease 33.22% (arithmetic average), end-to-end to increase 14.74%, and ScalarBound to eliminate it completely.
 
-表5-1 FusedInferAttentionScore优化前后对比（单位：cycle）
+Table 5 - 1 UsedInferAttentionScore Optimization Pre- and In: cycle
 
-| 优化后 TOTAL | SCALAR | CUBE | VECTOR | MTE1 | MTE2 | MTE3 | FIXPIPE | 优化前 TOTAL | 优化前 SCALAR | Scalar优化比例 | 端到端提升比例 |
+| Total after optimization | SCALAR | CUBE | VECTOR | MTE1 | MTE2 | MTE3 | FIXPIPE | Total before optimization | ScALAR before optimizing | Scalar optimisation ratio | end-to-end Scale Up |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 19890 | 9979 | 5343 | 7273 | 6479 | 11084 | 974 | 1547 | 24408 | 14876 | 32.92% | 18.51% |
 | 27432 | 14425 | 4867 | 7894 | 8001 | 16158 | 1336 | 2579 | 32400 | 19148 | 24.67% | 15.33% |
@@ -294,17 +294,17 @@ __aicore__ inline void PromptFlashAttentionNormalBNS1PreloadBasicApi<PFAT>::Init
 
 ### 5.2 QuantBatchMatmul
 
-#### 5.2.1 优化手段
+#### 5.2.1 Optimisation Tool
 
-##### 手段一：使用局部变量提高数据访问局部性
+##### Tool I: Use local variables to improve local access to data
 
-原理：使用局部变量且定义尽量贴近使用位置时，编译器更容易将变量缓存在寄存器中，显著减少Load/Store指令数。
+Rationale: When local variables are used and defined to be as close as possible to the location in which they are used, the compiler is more likely to slow the variables into the register, significantly reducing the number of Load/Store commands.
 
-适用条件：适用于参数在单个计算阶段内使用、生命周期可控的场景。
+Conditions of application: A life-cycle controlled scenario applicable to the use of parameters within a single calculation stage.
 
-优化前：代码中使用一个"上帝类"（God Class）保存所有参数，且在函数入口处很早就创建了类对象。变量生命周期贯穿整个函数，编译器倾向于将其溢出到栈上。
+Before optimization: The code uses a God Class to save all parameters and creates class objects well in advance of the function entry. The variable life cycle runs through the function and the compiler tends to spill it out onto the pad.
 
-优化后：定义局部结构体保存计算所需参数，同时精简类的成员变量：
+Optimization: Defines the parameters required for the local structure to save calculations while streamlining the categories of membership variables:
 
 ```
 using BlockMmad = Cmct::Gemm::Block::BlockMmadGmm<
@@ -342,13 +342,13 @@ __aicore__ inline void operator()(const Params& params)
 
 ```
 
-##### 手段二：消除tiling的多级指针解引用
+##### Tool two: eliminate the Tiling multilevel pointer dereferencing
 
-原理：多级指针的每一级解引用都引入一条Load指令，且这些Load之间存在数据依赖链，延迟累加。改用值类型的聚合结构体可以消除中间的指针跳转。
+Rationale: Each level of de-reference to multi-level needles introduces a Load command and there is a data-dependent chain between these Loads, which delays over-incrementation. The change to a value type of polymer structure removes the middle pointer jump.
 
-适用条件：参数在kernel生命周期内只读，或可以在初始化阶段一次性拷贝到本地。
+Applicable condition: The parameter is read-only during the life cycle of the kernel or can be copied locally at the initialization stage.
 
-优化前（`matmulTiling_`为`TCubeTiling`类型的类成员指针变量）：
+before optimization (`matmulTiling_`Yes.`TCubeTiling`Type of group member pointer variable:
 
 ```
 class MatMulPerBlock {
@@ -359,13 +359,13 @@ isTailBL1 = (kInner + minStepK_) >= matmulTiling_->Kb;
 
 ```
 
-每次访问`matmulTiling_`的成员变量（如`Kb`），需要先Load `matmulTiling_`自身的地址值（一次Load），再根据`Kb`的偏移计算地址并Load `Kb`的值（又一次Load），共两次Load，且中间还引入额外的加法指令计算偏移：
+Each visit`matmulTiling_`membership variable (e.g.,`Kb`We need to get to Load first. `matmulTiling_`Cannot initialise Evolution's mail component.`Kb`offset and Load `Kb`, the value of which is also Load, twice, and an additional add-on command is included in the middle:
 
 ![pointer_dereference_loads](images/pointer_dereference_loads.png)
 
-多级指针解引用的Load指令
+Load command for multilevel pointer dereferencing
 
-优化后：通过`tuple`类型的值变量`problemShape_`来存储shape信息：
+Optimized: by`tuple`Value variable of type`problemShape_`To store shape information:
 
 ```
 using TupleShape = AscendC::Shape<int64_t, int64_t, int64_t>;              // m,n,k
@@ -374,27 +374,27 @@ Get<MNK_K>(problemShape_);
 
 ```
 
-`problemShape_`是值类型（非指针），访问其中的成员变量仅需一次Load：
+`problemShape_`is the value type (non-guide), and access to the membership variable takes only Load once:
 
 ![value_type_single_load](images/value_type_single_load.png)
 
-单次Load访问值类型成员
+Single Load Access Value Type Members
 
-##### 手段三：解决数组导致常量传播失效的问题
+##### Tool III: Solve the problems of the arrays that render constant transmission ineffective
 
-原理：与FusedInferAttentionScore类似，本算子也尝试通过静态常量创建`LocalTensor`来减少Scalar指令。但实际测试发现Scalar耗时并未降低。
+Rationale: similar to the FusedInferAttentionScore, this operator also tried to create it through static constants`LocalTensor`To reduce Scalar's command. However, actual tests found that Scalar was not time-consuming.
 
-根因定位：观察到一个明显现象——每次调用`DataCopy`时，即使`LocalTensor<T>& dst`的`TPosition`为编译期已知的固定值，运行时仍要动态获取该值并进行判断：
+Each DataCopy call reads and checks the destination TPosition at runtime even when the value in LocalTensor<T>& dst is known at compile time:
 
 ![constant_propagation_failure](images/constant_propagation_failure.png)
 
-常量传播失效现象
+Deactivation of constant transmission
 
-原因在于：类中包含数组类型成员变量（如`event_t eventIdV2Mte2[2]`）。当通过动态下标变量`x1ScalePingPongID_`访问该数组时，编译器无法确定下标值，必须假设数组元素可能被修改。由于数组成员与其他成员共享同一结构体内存布局，编译器会保守地放弃对整个结构体所有成员的常量传播和常量折叠优化。
+The reason for this is that the categories contain group type membership variables (e.g.,`event_t eventIdV2Mte2[2]`）. When by dynamic subscript`x1ScalePingPongID_`When the array is visited, the compiler cannot determine the subscript and must assume that the array elements may be modified. As array members share the same structure's internal layout with other members, the compiler conservatively relinquishes the constant transmission and constant folding optimization of all members of the structure as a whole.
 
-适用条件：类/结构体中同时存在数组成员和其他需要常量优化的成员时触发。如果数组是独立的（不与其他需优化的成员共存），则影响有限。
+Conditions of application: triggers when there are several groups of members and other members requiring constant optimization in a class/structure. If the arrays are independent (not coexisting with other members that need to be optimized), the impact is limited.
 
-优化前：类变量包含数组，存储ping-pong模式下不同缓冲区使用的同步eventId：
+Prior to optimization: Class variables include arrays that store sync eventsId for use in different buffer zones under the Ping-pong mode:
 
 ```
 class MatMulPerBlock {
@@ -408,7 +408,7 @@ x1ScalePingPongID_ ^= 1;
 
 ```
 
-优化后：去除类中的数组类型成员变量，改用独立的标量成员：
+Optimized: Remove the array type membership variable in the class and replace it with an independent target member:
 
 ```
 class MatMulPerBlock {
@@ -420,13 +420,13 @@ x1ScalePingPongID_ ^= 1;
 
 ```
 
-#### 5.2.2 优化结果
+#### 5.2.2 Optimise Results
 
-以下为25组不同shape/配置下的端到端性能数据对比。优化后Scalar耗时平均降低30.3%（算术平均），端到端耗时平均提升10.37%，ScalarBound完全消除。
+Below is a comparison of the end-to-end performance data of the 25 group according to the differentshape/configuration. Optimizes the average time spent by Scalar to decrease 30.3% (arithmetic average), end-to-end to increase 10.37%, and ScalarBound to eliminate it completely.
 
-表5-2 QuantBatchMatmul优化前后对比（单位：cycle）
+Table 5 - 2 QuantBatchMatmul
 
-| 优化后 TOTAL | 优化后 SCALAR | 优化前 TOTAL | 优化前 SCALAR | Scalar优化比例 | 端到端提升比例 |
+| Total after optimization | Optimize after SCALAR | Total before optimization | ScALAR before optimizing | Scalar optimisation ratio | end-to-end Scale Up |
 | --- | --- | --- | --- | --- | --- |
 | 7965374 | 1611787 | 8294647 | 2153329 | 25.15% | 3.97% |
 | 10872031 | 2425274 | 12207123 | 3819802 | 36.51% | 10.94% |
@@ -454,129 +454,129 @@ x1ScalePingPongID_ ^= 1;
 | 35455432 | 5011354 | 40085011 | 9478127 | 47.13% | 11.55% |
 | 2358969 | 866393 | 2658785 | 1118957 | 22.57% | 11.28% |
 
-## 6. 优化方法论总结
+## 6. Summary of optimized methodology
 
-第5章展示了两个具体算子的优化实践，本章从中提炼通用优化模式，形成可复用的方法论，并给出诊断流程。
+Chapter 5 shows two specific operator optimisation practices from which the chapter extracts generic optimization models, develops reusable methodologies and gives diagnostic processes.
 
-### 6.1 从实践中提炼的优化模式
+### 6.1 Optimization model for extraction from practice
 
-从FusedInferAttentionScore和QuantBatchMatmul的优化经验中，可以归纳出以下四类通用优化模式：
+The following four types of common optimisation model can be summarized from the experiences of the FusedInferAttentionScore and QuantBatchMatmul:
 
-| 模式 | 核心思想 | 典型手段 | 对应实践 |
+| Mode | Core idea | Typical method | Reciprocal practice |
 | --- | --- | --- | --- |
-| 减少内存访问 | 减少Load/Store指令数，降低寄存器Spill | 局部变量替代成员变量；静态创建LocalTensor；消除多级指针 | 5.1手段二三；5.2手段一二三 |
-| 改善指令缓存 | 消除I-Cache miss，保证Scalar指令流的连续供给 | icache预取；代码精简；循环拆分减少代码体量 | 5.1手段一 |
-| 改善数据缓存 | 提高数据访问的空间/时间局部性 | 变量定义贴近使用；避免大结构体；减少数据拷贝 | 5.1手段四；5.2手段一 |
-| 消除编译器优化障碍 | 帮助编译器完成常量传播、常量折叠等优化 | 去除结构体中的动态索引数组；用值类型替代指针类型 | 5.2手段二三 |
+| Reduction of memory access | Reduction of Load/Store command and lower sender Spill | Local variables to replace membership variables; Static creation of LocalTensor; Remove Multilevel Pointers | 5.1 Tool XXIII; 5.2 Tool One Two Three |
+| Improve Command Cache | Elimination of I-Cache Miss and guarantee of continuous supply of Scalar command stream | icache prefetch ; Simplification of codes; Circulation reduces code size | 5.1 Tool I |
+| Improve Data Cache | Increase spatial/time locality of data access | The definition of variable is close to use; Avoid large structures; Reduce Data Copy | 5.1 Tool IV; 5.2 Tool I |
+| Remove barriers to the optimization of compilers | Help compilers complete constant diffusion, constant folding, etc. optimization | Remove dynamic index arrays from structures; Replace the pointer type with the value type | 5.2 Tool II-III |
 
-各模式的优先级建议：
+Priority recommendations for the modalities:
 
-1. 首先排查"减少内存访问：这是投入产出比最高的方向，因为Load/Store是ScalarBound的主因（占比超30%），且优化手段通常只需修改代码结构，不涉及算法变更。
+1. First, "Reducing memory visits": This is the direction where input output is highest, since Load/Store is the leading cause of ScalarBound (exceeding 30%), and the optimisation method usually involves only modifying the code structure and not involving arithmetic changes.
 
-2. 其次关注"消除编译器优化障碍：这类问题隐蔽性强（编译器行为程序员不可见），但修复成本通常不高（改成员变量类型、调整结构体布局）。
+2. Second, concern is "eliminate barriers to the optimization of compilers: these problems are very hidden (unavailable to compilers acting programmers), but the cost of repair is generally low (modification of the membership variable type, adjustment of the structure layout).
 
-3. 最后处理"缓存相关优化：icache/dcache优化需要借助profiling工具诊断（PC-Cycle图、cache miss统计），且调参（预取位置、预取量）需要反复尝试。
+3. The final processing of "cache/dcache associated optimization" requires diagnostics using the profiling tool (PC-Cyclé, cache miss) and repeated attempts are required for entanglement (prefetch location, prefetch volume).
 
-### 6.2 ScalarBound诊断流程
+### 6.2 ScalarBound diagnostic process
 
-当怀疑算子存在ScalarBound时，建议按以下步骤诊断和处理：
-
-```
-Step 1: 采集Profiling数据
-    └─ 工具：msprof或者cannsim仿真
-    └─ 关键命令：msprof --application=./your_op --output=./prof_data
-    └─ 输出：各流水线耗时（含Scalar）、instr_popped_log.dump文件等
-
-Step 2: 判断Scalar耗时占比
-    └─ 查看各pipeline的cycle分布
-    └─ 阈值建议：Scalar耗时超过其它pipeline的耗时，可能存在ScalarBound
-    └─ 更准确的判断：通过打点图观察其他pipeline（Cube/MTE）是否出现明显bubble
-
-Step 3: 分析Scalar瓶颈类型
-    ├─ 检查 instr_popped_log.dump → 统计Load/Store指令占比
-    │   └─ Load/Store占比 > 30% → 寄存器Spill问题（进入Step 4a）
-    ├─ 绘制 PC vs Cycle 图 → 检查icache miss
-    │   └─ 出现长水平线段 → I-Cache问题（进入Step 4b）
-    └─ 检查 branch预测统计 → 分支预测失败率
-        └─ 失败率高 → 分支预测问题（进入Step 4c）
-
-Step 4: 针对性优化
-    ├─ 4a: 寄存器Spill → 对照第7章原则排查代码
-    │   ├─ 成员变量过多？→ 改为局部变量（7.4）
-    │   ├─ 结构体含动态索引数组？→ 去除数组（7.1）
-    │   ├─ 多级指针解引用？→ 改为值类型（7.6）
-    │   ├─ 变量定义过早？→ 贴近使用位置（7.5）
-    │   └─ tilingdata拷贝开销大？→ 直接读入参（5.1手段四）
-    ├─ 4b: I-Cache Miss → icache预取；精简代码体量
-    └─ 4c: 分支预测 → 循环主尾块分离（7.2）；显式for循环（7.3）
-
-Step 5: 验证优化效果
-    └─ 重新采集profiling数据，对比优化前后
-    └─ 关注指标：Scalar cycle数、Load/Store指令数、端到端耗时
+When operator is suspected to exist in ScalalarBound, the following steps are recommended for diagnosis and treatment:
 
 ```
+Step 1: Collecting Profiling data
+    └─ Tools: msprof or cannsim simulation
+    └─ Command: msprof --application=./your_op --output=./prof_data
+    └─ Output: per-pipeline timings, including Scalar, and instr_popped_log.dump
 
-> Scalar优化与其他优化的协同：在开始Scalar优化前，应先确认算子的tiling策略和数据搬运（MTE）策略是否合理。如果tiling粒度过小导致kernel启动开销占比过高，或MTE搬运策略不当导致带宽利用率低，则应优先解决这些问题。
+Step 2: Determining Scalar's time-consuming ratio
+    └─ Inspect the cycle distribution across pipelines.
+    └─ If Scalar time exceeds the other pipeline times, the operator may be ScalarBound.
+    └─ For a more precise diagnosis, inspect the timeline for idle gaps on Cube or MTE.
 
-## 7. Scalar高性能算子编码原则
+Step 3: Analyse Scalar bottleneck type
+    ├─ Use instr_popped_log.dump to calculate the proportion of load/store instructions.
+    │   └─ Above 30% → inspect register spills in Step 4a.
+    ├─ Plot PC versus cycle count to check for instruction-cache misses.
+    │   └─ Long horizontal segments → inspect the instruction cache in Step 4b.
+    └─ Inspect the branch misprediction rate.
+        └─ High misprediction rate → investigate branch prediction in Step 4c.
 
-基于第5章的优化实践和第6章的方法论总结，本章提炼出7条编写Scalar高性能算子的编码原则。每条原则包含"原理"、"做法"和"反面/正面示例"三部分。
+Step 4: Targeted optimization
+    ├─ 4a: Register spilling → review the code using the guidance in Section 7.
+    │   ├─ Too many member variables? Replace them with local variables (7.4).
+    │   ├─ Dynamically indexed arrays in structures? Eliminate the arrays (7.1).
+    │   ├─ Multiple levels of pointer dereferencing? Use value types (7.6).
+    │   ├─ Variables defined too early? Move declarations closer to use (7.5).
+    │   └─ Expensive tiling data copies? Read the input arguments directly (Section 5.1, technique 4).
+    ├─ 4b: Instruction-cache misses → prefetch instructions and reduce code size.
+    └─ 4c: Branch prediction → separate regular iterations from tail tiles (7.2) and use explicit for loops (7.3).
 
-> 核心原则：所有原则的共同目标都是帮助编译器更好地进行寄存器分配和常量传播优化，从而减少Load/Store指令，最终降低ScalarBound的风险。
+Step 5: Validate optimization
+    └─ Collect profiling data again and compare with the baseline.
+    └─ Compare Scalar cycles, load/store instruction counts, and end-to-end time.
 
-### 7.1 结构体内慎用数组
+```
 
-原理
+> Synergy between Scalar and other optimizations: before starting Scalar optimization, it should be confirmed operator This is the first time that the government has been able to use the technology to support the development of the technology. These issues should be addressed as a matter of priority if the smallness of the tiling particles leads to an overspending ratio of kernel start-up costs, or if the inappropriate move strategy of the MTE leads to low bandwidth utilization.
 
-结构体内的数组成员，如果通过动态下标（运行时变量）访问，会导致编译器的别名分析（Alias Analysis）失败，进而阻断常量传播（Constant Propagation）和常量折叠（Constant Folding）优化。
+## 7. Scalar High Performance operator Encoding Principles
 
-具体机制：当编译器无法确定动态下标的具体值时，必须考虑最坏情况——下标可能越界或经过计算后恰好指向结构体中的其他成员。为了保证正确性，编译器会放弃对该结构体所有成员的常量传播，改为从内存重新读取。
+Based on the optimisation practice of chapter 5 and the methodological summary of chapter 6, this chapter extracts the coding principle of article 7 for Scalar high performance operator. Each principle contains three parts: "principle", "practice" and "negative/positive example".
 
-如果其他结构体包含该结构体（作为成员或继承），别名分析的失败会向上传播，污染父结构体。
+> Core principles: The common objective of all principles is to help compilers to improve the allocation and constant diffusion optimization of their transmitters, thereby reducing the Load/Store directive and ultimately the risk of ScularBound.
 
-做法
+### 7.1 Physician array in structure
 
-- 将数组中的不同元素拆分为独立的标量成员变量
+Rationale
 
-- 如果数组的语义是"多个独立状态"，每个状态用独立变量命名
+The array of members in the structure, if accessed through dynamic subscripts (wiring-time variables), will result in the failure of the Alias Analysis analysis of the compiler, thereby disrupting constant transmission and constant folding optimization.
 
-示例
+Specific mechanisms: When the compiler cannot determine the exact value of the dynamic subscript, it must take into account the worst-case scenario - where the subscript may cross the border or, when calculated, properly point to other members of the structure. In order to ensure correctness, the compiler will abandon the constant transmission of all members of the structure and read it from memory.
 
-结构体不含动态索引数组时，编译器可以成功完成常量折叠，直接给寄存器赋常量值：
+If other structures include the structure (as members or successors), the failure of alias analysis spreads upwards and pollutes the parent structure.
+
+Practice
+
+- Splits the different elements in the array into separate marker membership variables
+
+- If the synonym of the array is "multiple separate states", each state is named after a separate variable.
+
+Example:
+
+When the structure does not contain dynamic index arrays, the compiler successfully completes the constant folding and assigns the constant value directly to the sender:
 
 ![constant_folding_without_array](images/constant_folding_without_array.png)
 
-无数组时的常量折叠
+Constant folding of countless groups
 
-当使用动态变量`index`访问结构体数组`obj_array[index]`时，编译器无法确定`index`的范围，做保守编译——放弃常量传播，改为从内存重新读取：
+When using dynamic variables`index`Access structure arrays`obj_array[index]`At the time, the compiler can't be sure.`index`, conservatively compiled — abandon constant transmission and read from memory:
 
 ![dynamic_index_conservative_compilation](images/dynamic_index_conservative_compilation.png)
 
-含动态索引数组时的保守编译
+Conservative compiler with dynamic index arrays
 
-量化参考：在QuantBatchMatmul算子中（5.2.1手段三），去除类中的`event_t`数组后，配合其他优化，该用例Scalar耗时平均降低50%。
+quantization reference: in QuantBatchMatmul operator (5.2.1 Tool III), remove category`event_t`When arrayed, the example Scalar takes an average time to decrease 50%, in conjunction with other optimizations.
 
-### 7.2 循环主尾块分离
+### 7.2 Cycle main tailings separated
 
-原理
+Rationale
 
-对于Cube类算子（如Conv、Matmul），K维度的Reduce循环是计算密度最高的热路径，循环次数通常很多（数十到数百次）。如果在单一`for`循环内通过`if`判断处理首块、周期性事件和尾块，则每次迭代都需要执行3次分支判断（即使大部分迭代只需要执行计算主体）。
+For Cube operators such as convolution and matrix multiplication, the reduction loop over K is usually the hottest compute path and runs for tens to hundreds of iterations. Handling the first tile, periodic events, and tail tiles with if statements in one for loop adds 3 branch checks per iteration, even though most iterations only need the main computation.
 
-Scalar的分支预测器较简单，对"条件大部分时间为false但偶尔为true"的模式（如`k == 0`、`k % N == 0`）预测效果差。在热路径中，每一次分支预测失败的代价会被放大。
+Scalar's branch forecaster is simpler, but it's a "false for most of the time, but occasionally true" model.`k == 0`、`k % N == 0`) The projected effect is poor. In the thermal path, the cost of failure of each branch forecast is magnified.
 
-做法
+Practice
 
-将单一循环拆分为三段：
+The single cycle is divided into three paragraphs:
 
-1. Prologue（首块）：仅执行1次，处理初始化逻辑
+1. Prologue (first block): only 1 time to handle initialization logic
 
-2. Hot Loop（中间段）：循环主体，零分支，仅包含纯计算和参数更新
+2. Hot Loop (median segment): circular subject, zero branch, containing only pure calculations and parameter updates
 
-3. Epilogue（尾块）：仅执行1次，处理收尾逻辑
+3. Epilogue (end block): only 1 time to handle closing logic
 
-示例
+Example:
 
-优化前（单一循环，每次迭代3个分支判断）：
+Prior to optimization (single cycle, 3 branch judgements at each time):
 
 ```
 __aicore__ inline void ReduceK_InlineChecks(KernelCtx* self) {
@@ -599,7 +599,7 @@ __aicore__ inline void ReduceK_InlineChecks(KernelCtx* self) {
 
 ```
 
-优化后（三段式，Hot Loop零分支）：
+Optimized (triple segment, Hot Loop branch):
 
 ```
 __aicore__ inline void ReduceK_ThreeStage(KernelCtx* self) {
@@ -631,29 +631,29 @@ __aicore__ inline void ReduceK_ThreeStage(KernelCtx* self) {
 
 ```
 
-适用条件与注意事项：当循环次数较少（< 5次）时，三段式拆分带来的代码体量增加可能反而触发I-Cache miss，需权衡。
+Applicable conditions and concerns: When the number of loops is less (< 5 times), the increased volume of codes resulting from three-part splits may trigger I-Cache miss, which needs to be weighed.
 
-### 7.3 显式编写循环代码
+### 7.3 Affordable writing loop code
 
-原理
+Rationale
 
-Scalar的分支预测器远不如通用CPU复杂，对复杂的`if/else`分支往往难以准确预测。当算子通过隐式状态机（如`while(iterate())`循环配合返回值控制）实现多维嵌套循环时，每次Tile切换都会触发大量进位判断，嵌套层级越深，连续的分支预测失败次数越多（一次Tile切换可能引发3-5次连续mispredict）。
+Scalar's branch forecaster is much less complex than the generic CPU.`if/else`Branches are often difficult to predict accurately. When operator passes the invisible state machine (e.g.)`while(iterate())`When a loop is combined with a return value control, each Tile switch triggers a large number of introspections, the deeper the nesting level, and the more frequent successive branch prediction failures (a Tile switch may trigger 3-5 consecutive mics.)
 
-此外，状态机函数（如`Iterate`）为处理各种维度的Tail和边界条件，代码体积通常很大（数百行），容易触发I-Cache miss。
+In addition, state machine functions (e.g.`Iterate`The size of the code is usually large (in hundreds of rows) to deal with the Tail and boundary conditions of various dimensions, which are easily triggered by I-Cache miss.
 
-显式的`for`循环有两方面优势：
+Showable.`for`The cycle has two advantages:
 
-- 硬件层面：`for`循环的回跳不经过分支预测器（使用专用的循环硬件），不会发生flush
+- Hardware level:`for`The loop jump without the branch forecaster (using a dedicated loop hardware) will not occur
 
-- 编译器层面：编译器更容易对显式循环进行循环展开、循环无关变量外提等优化
+- Compiler level: compilers are more likely to loop through the loop, loop out of the non-relationship variables, etc.
 
-做法
+Practice
 
-将隐式的状态机循环改为显式的多层嵌套`for`循环。
+Replace hidden state cycle with visible multi-layered nesting`for`Circulation.
 
-示例
+Example:
 
-优化前（隐式状态机，复杂控制流）：
+Prior to optimization (invisible state machine, complex control stream):
 
 ```
 while (IterateMFirstMMode(self, enPartialSum)) {
@@ -705,13 +705,13 @@ __aicore__ inline bool IterateMFirstMMode(Intf *self)
         self->ctx.batchIter = 0;
     }
 
-    // ... 后续还有多层嵌套判断 ...
+    // And then there's the multilayered judgment.
     returnfalse;
 }
 
 ```
 
-优化后（显式嵌套for循环，代码完全内联且线性排列）：
+After optimization (obvious nesting for loops, code fully inlined and linear):
 
 ```
 for (uint64_t nBL1 = 0; nBL1 < self->ctx.ddr2l1LoopN; ++nBL1) {
@@ -729,7 +729,7 @@ for (uint64_t nBL1 = 0; nBL1 < self->ctx.ddr2l1LoopN; ++nBL1) {
                     self->ctx.mL0Iter = mL0;
                     self->ctx.loadBL0Flag = false;
 
-                    // 执行 L0 层实际计算任务
+                    // Perform actual calculation tasks for L0 layers
                 }
             }
         }
@@ -738,175 +738,175 @@ for (uint64_t nBL1 = 0; nBL1 < self->ctx.ddr2l1LoopN; ++nBL1) {
 
 ```
 
-### 7.4 尽量使用局部变量
+### 7.4 Use local variables as much as possible
 
-原理
+Rationale
 
-局部变量与成员变量在编译器优化层面存在三方面本质差异：
+There are three essential differences between local and membership variables at the compiler optimization level:
 
-（1）寄存器分配的难易度
+(1) The ease with which the register is assigned
 
-- 局部变量：活跃范围通常不跨越函数调用（除非取地址），编译器能精确分析其使用点。许多局部变量可能从不进入内存，完全在寄存器中运算。
+- Local variables: Active ranges are not normally called across functions (unless the address is taken), and compilers can accurately analyse their usage points. Many local variables may never enter memory and operate exclusively in the register.
 
-- 成员变量：属于某个对象，编译器必须通过`this`指针+偏移访问。即使`this`在寄存器中，每次读写成员变量仍需至少一次内存访问（除非编译器能证明该成员可以长期驻留寄存器——但别名分析通常不允许这种假设）。
+- Member variable: belongs to an object and the compiler must pass`this`Pointers + offset access. Even if...`this`In the register, at least one memory access is still required for each reading and writing member variable (unless the compiler proves that the member can remain in the register for a long period of time — but this assumption is not usually allowed under alias analysis).
 
-（2）别名分析（Alias Analysis）的保守性
+（ 2 The conservativeness of Alias Analysis
 
-编译器必须保证：两次读取同一个变量，中间如果有未知的写入，则不能重用第一次读取的值。
+The compiler must ensure that the same variable is read twice and that the first reading cannot be repeated if there is an unknown writing in the middle.
 
-- 局部变量：如果未取地址，编译器知道没有任何其他指针能指向它，可以大胆地将多次读取优化为寄存器复用。例如`x = a + b; y = a * 2;`中的`a`不会在中间被意外修改，可以一直驻留寄存器。
+- Local variables: If the address is not taken, the compiler knows that there is no other pointer to point to it and can boldly optimize multiple readings to the memory. For example...`x = a + b; y = a * 2;`Medium`a`It will not be accidentally modified in the middle, and it will be possible to stay in the memory.
 
-- 成员变量：其他代码可能通过其他指针或引用修改同一对象。编译器通常无法证明两个指针不指向同一对象（即"指针别名"问题），因此每次读取成员变量都可能需要重新从内存加载。
+- Member variable: Other codes may modify the same object by other points or references. The compiler usually cannot prove that the two points are not directed to the same object (i.e., the question of the "pointing aliases"), so that each reading of the membership variable may need to be reloaded from memory.
 
 ```
 void foo(Point* p1, Point* p2) {
     p1->x = 10;
-    p2->x = 20;   // 若 p1 == p2，则 p1->x 被修改
-    // 编译器无法确定 p1 和 p2 是否指向同一对象
-    int v = p1->x; // 必须重新从内存读取
+    p2->x = 20;   // If p1 = p2, p1->x is modified
+    // The compiler cannot determine whether p1 and p2 point to the same object
+    int v = p1->x; // Must read from memory again
 }
 
 ```
 
-（3）跨函数调用的行为
+(3) Behavior called across functions
 
-- 局部变量（未取地址）：编译器知道被调用函数没有该变量的地址，因此局部变量可以安全地跨函数调用保持在寄存器中。
+- Local variable (no address taken): The compiler knows that the call function does not have an address for the variable, so that the local variable can safely call across functions in the register.
 
-- 成员变量：编译器通常假定任何外部函数都可能修改对象的任意成员（除非有`const`成员函数标记或严格别名规则）。调用一个普通函数后，成员变量的缓存值被丢弃，需重新从内存加载。
+- Member variable: The compiler usually assumes that any external function may modify any member of the object (unless there is a member)`const`is a member function marked or a strict aliasing rule. After a normal function is called, the member variable's cache value is discarded and reloads from the memory.
 
 ```
 struct S { int x; };
 void use(S* s) {
     s->x = 1;
-    some_func();   // 编译器不知道 some_func 是否会修改 s->x
-    int y = s->x;  // 必须重新从内存读取 s->x
+    some_func();   // The compiler does not know if some_fund will modify s->x
+    int y = s->x;  // Reread s->x from memory
 }
 
 ```
 
-做法
+Practice
 
-- 将计算过程中频繁访问的参数，从类成员变量改为函数内的局部变量
+- Change the parameter frequently visited during the calculation from class member variable to local variable within function
 
-- 局部变量在函数入口或首次使用前定义，通过函数参数或初始化列表获取值
+- Local variables are defined before function entry or first use, and values are obtained by function parameter or initialization list
 
-量化参考：在FusedInferAttentionScore中（5.1.1手段三），仅将`constParam`从成员变量改为局部变量，Cube核Scalar耗时即降低15%。
+quantization reference: in UsedInferAttentionScore (5.1.1 tool III), only replace`constParam`From membership variable to local variable, the Cube nuclear scalar takes time to decrease 15%.
 
-### 7.5 变量定义贴近使用位置
+### 7.5 variable definition close to usage position
 
-原理
+Rationale
 
-编译器需要将变量映射到寄存器。变量的活跃范围（Live Range）——即从定义到最后一次使用的代码范围——越长，该变量占用寄存器的时间就越长。
+The compiler needs to map the variables to the register. The longer the variable is active (Live Range), that is, from definition to last use of the code range, the longer it takes to occupy the memory.
 
-- 长生命周期的代价：变量长期占用一个寄存器，当编译器遇到其他变量时可能寄存器不够用，被迫进行寄存器Spill。
+- Cost of a long life cycle: Variables occupy a register for long periods and may not be sufficient when compilers encounter other variables and are forced to use the repository, Spill.
 
-- 贴近使用的效果：变量在真正需要前才定义，用完后活跃状态立即结束。短生命周期的变量可能直接使用临时寄存器，甚至被优化掉。
+- Closeness to the effects of use: variables are defined before they are really needed and active status ends immediately after they are used. The short life-cycle variables may be directly using the temporary register, or even optimized.
 
-做法
+Practice
 
-将变量的定义移动到首次使用它的代码行附近，避免在函数顶部集中定义所有变量。
+Moves the definition of the variable to the line close to which it is first used, avoiding a concentration of all variables at the top of the function.
 
-示例
+Example:
 
 ```
-// 反面：定义过早，生命周期跨越100行代码
+// Reverse: Defines prematurely, life cycle crossing 100 line code
 void foo() {
-    int a = 1;          // 生命周期从函数开始
-    // ... 100 行复杂计算，调用很多函数 ...
-    printf("%d", a);    // 最后才用
+    int a = 1;          // Life cycle starts with function
+    // ... 100 lines of computation with multiple function calls ...
+    printf("%d", a);    // It's the last one.
 }
 
-// 正面：贴近使用
+// Front: Close to use
 void foo() {
-    // ... 100 行复杂计算 ...
-    int a = 1;          // 紧邻使用位置
+    // ... 100 Line complex calculations...
+    int a = 1;          // Close-neighbor Use Location
     printf("%d", a);
 }
 
 ```
 
-### 7.6 避免多级指针解引用
+### 7.6 Avoid multilevel pointer dereferencing
 
-原理
+Rationale
 
-多级指针（如`T`、`Struct* -> member*`）带来三方面问题：
+Multilevel (e.g., multilevel)`T`、`Struct* -> member*`This raises three questions:
 
-（1）更多的访存延迟
+（ 1 More. memory access Delay
 
-每一级解引用本质上是一条Load指令，且这些Load之间存在数据依赖（前一条Load的结果是下一条Load的地址），延迟串行累加。
+Each level of interpretation is essentially a Load directive and there is data dependency between these Loads (the result of the previous Load is the address of the next Load), delaying the accumulation of the chain.
 
-（2）破坏数据访问局部性
+(2) Disruption of local access to data
 
-多级指针的各级地址可能散落在堆内存的不同位置，每一级解引用都可能触发一次D-Cache miss。而单级数组（连续内存布局）可以通过一个cacheline预取多个元素，局部性好得多。
+The various levels of multi-level finger addresses may be scattered in different locations within the stacks, and each level of decitation may trigger a D-Cache miss. The single-level array (continuous memory layout) is much better localized through a cacheline prefetch element.
 
-（3）编译器优化困难
+(3) composer optimization difficulties
 
-- 指针别名问题：编译器不确定指针的某一级内容是否会被其他写操作修改，每次解引用都必须从内存重新加载
+- Pointer aliases problem: compilers are not sure if a level of content in the pointer will be modified by other writing operations, and each decitation must be reloaded from memory
 
-- 跨函数调用：多级指针作为参数传递时，函数内部的解引用通常不会被优化掉
+- Call across functions: when multilevel points are passed as parameters, extracts from inside functions are not usually optimized
 
-做法
+Practice
 
-- 用值类型的聚合结构体替代多级指针
+- Superseding multi-level fingers with polymeric structures of value type
 
-- 如果参数在kernel生命周期内只读，在初始化阶段一次性拷贝到本地值变量
+- If parameters are read-only during the Kernel life cycle, a one-time copy to local value variable during the initialization phase
 
-示例
+Example:
 
 ```
-// 反面：多级指针，每次访问需2次Load
+// Reverse: Multilevel Pointers, 2 Load per visit
 class MatMulPerBlock {
 protected:
-    const TCubeTiling *matmulTiling_;  // 指针
+    const TCubeTiling *matmulTiling_;  // Pointers
 };
-isTailBL1 = (kInner + minStepK_) >= matmulTiling_->Kb;  // 2次Load
+isTailBL1 = (kInner + minStepK_) >= matmulTiling_->Kb;  // 2 Load
 
-// 正面：值类型，1次Load
+// Front: Value type, 1 Load
 using TupleShape = AscendC::Shape<int64_t, int64_t, int64_t>;
-TupleShape problemShape_;  // 值类型
-Get<MNK_K>(problemShape_);  // 1次Load
+TupleShape problemShape_;  // Value Type
+Get<MNK_K>(problemShape_);  // 1 Load
 
 ```
 
-### 7.7 避免使用超大结构体
+### 7.7 Avoid the use of superstructure
 
-原理（1）缓存局部性差
+Rationale (1) Cache locality
 
-D-Cache的cacheline大小为64字节。结构体过大时，访问不同成员可能落在不同的cacheline上，导致D-Cache miss增多。一般建议将结构体大小控制在64字节以内（1个cacheline），最大不超过128字节。
+D-Cache's cacheline size is 64 bytes. When the structure is too large, visits to different members may fall on different cachelines, resulting in an increase in the number of D-Cache misss. It is generally recommended that the size of the structure be kept within 64 bytes (1 cachelines), with a maximum of 128 bytes.
 
-（2）寄存器溢出
+（ 2 ） register spilling
 
-编译器无法将超大结构体完全放入寄存器，必须分配到栈内存上。每次访问成员都生成Load/Store指令。
+The compiler cannot fully place the superstructure into the register and must be assigned to the memory. Each interview member produces the Load/Store command.
 
-（3）指针传递引入别名问题
+(3) Pointing to introduce aliases
 
-为避免拷贝开销，大结构体通常通过指针传递，但这引入了别名问题——编译器无法确定两个指针是否指向同一块内存，从而无法激进优化。
+In order to avoid the cost of copying, large structures are usually passed through the pointer, but this introduces the problem of aliases - the compiler cannot determine whether the two points are directed to the same memory and therefore cannot be radically optimized.
 
 ```
 void compute(struct Huge *a, struct Huge *b) {
     a->data[0] = 1;
-    b->data[0] = 2;   // 如果 a == b，则上一条赋值被覆盖
-    int x = a->data[0]; // 编译器必须重新从内存读取（b可能别名a）
+    b->data[0] = 2;   // If a = b, the previous assigned value is overridden
+    int x = a->data[0]; // The compiler must read again from the memory (b possible aliasa)
 }
 
 ```
 
-做法
+Practice
 
-- 将大结构体按功能拆分为多个小结构体（每个 < 64字节）
+- Disassemble large structures into multiple small structures by function (each < 64 byte)
 
-- 热路径中只保留当前计算阶段所需的小结构体指针/引用
+- Thermal path only retains the small structural pointers/references required at the current stage of calculation
 
-- 考虑使用局部副本（值语义）而非指针传递，以便编译器优化
+- Consider local copy (value semantic) instead of pointer transmission to optimize compilers
 
-## 8. 总结与展望
+## 8. Summary and the way forward
 
-### 8.1 本文核心结论
+### 8.1 Core Conclusion
 
-1. ScalarBound的本质是Load/Store指令过多：ScalarBound的主因并非Scalar计算指令过多，而是寄存器Spill导致的大量Load/Store指令阻塞了Scalar流水线。消除ScalarBound的关键在于减少Load/Store。
+1. The essence of SclarBound is that there are too many Load/Store commands: the main reason for SclarBound is not that there are too many Scal calculations, but that a large number of Load/Store commands, caused by the sender Spill, blocked Scalar pipeline. The key to eliminating ScalarBound is to reduce Load/Store.
 
-2. Cube/Mix算子是重灾区：统计分析表明，FlashAttention、Matmul、Conv三类算子占ScalarBound用例的97%以上。Vector类算子的ScalarBound问题相对不突出。
+2. Cube/Mix operator It is a disaster-stricken area: statistical analysis shows that FlashAttention, Matmul, Conv, three categories operator For ScalalarBound. 97% Over. Vector-type operator's ScalalarBound issues are relatively unfocused.
 
-3. 编码方式是根因：类成员变量过多、结构体含动态索引数组、多级指针解引用、变量生命周期过长等编码模式，会阻碍编译器进行寄存器分配和常量传播优化，是Load/Store过多的直接诱因。
+3. The coding is based on the following coding patterns: there are too many variables in the class membership, the structure contains a dynamic index array, multilevel pointer dereferencing, the life cycle of the variable, etc., which prevent the compiler from assigning the memory and optimizing the constant transmission, and this is a direct incentive for Load/Store to do so.
 
-4. 优化效果显著：两个典型算子的优化实践表明，通过针对性的代码结构调整（不涉及算法变更），Scalar耗时可降低30%-50%，端到端性能提升3%-27%。
+4. Optimization effects are significant: two typical operator optimization practices show that Scalar can reduce 30%-50% and end-to-end performance enhancement 3%-27% by targeting code restructuring (not involving algorithmal changes).

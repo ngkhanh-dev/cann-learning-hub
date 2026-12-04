@@ -1,85 +1,85 @@
-# 基于昇腾的DeepXTrace推理集群快慢卡在线检测
+# Detecting Stragglers Online in Ascend MoE Inference Clusters with DeepXTrace
 
-## 1 背景
+## 1 Background
 
-在大规模分布式环境下部署MoE（Mixture of Experts）模型时，随着ExpertParallelism（EP）数量增加，通信开销（如Dispatch和Combine操作）可能显著影响推理延迟（TTFT & TPOT）。由于通信变慢的原因复杂多样（如token负载不均、通信链路异常、进程锁或CPU层面问题），通信slow问题的定界和定位变得困难。因此，为MC2 Dispatch/Combine算子设计一套轻量级异常诊断方案，实现分钟级的问题精准定位，成为大规模集群MOE模型部署的迫切诉求。
+When the MoE model is deployed in a large-scale distributed environment, with the increase in the number of expert parallelism (EP), communication costs (e.g., Dispatch and Combine operations) may have a significant impact on the inference delay (TTFT & TTPOT). As the causes of slow communications are complex and diverse (e.g., token loads are uneven, communication links are abnormal, process locks or CPU-level problems), the delineation and positioning of communication slow issues becomes difficult. Therefore, the design of a lightweight-level abnormal diagnosis programme for MC2 Dispatch/Combine operator, which allows for the precise positioning of minute-scale problems, has become an urgent requirement for the deployment of a large cluster MOE model.
 
-目前，昇腾CANN社区已经支持对接开源非均衡通信架构（e.g. MOE）的快慢卡轻量级精准定位方案——DeepXTrace。为了充分发挥DeepXTrace在昇腾NPU集群上的诊断效果，在社区开发者的联合共创下，首次实现遵循CANN社区开源规则的生态玩法，基于ops-transformer社区SIG组织，参与社区SIG例会，并在SIG例会讨论和评审需求、设计方案、代码合入，最终实现了社区贡献ops-transformer社区首个PR合入和DeepXTrace支持昇腾，实现了昇腾CANN开源社区和DeepXTrace开源社区的双赢，扩大了昇腾开源生态影响力，形成了多方社区的共赢：
+At present, the Ascend CANN community has supported the fast-track card lightweight positioning programme, DeepXTrace, which links open-source non-balanced communication structures (e.g. MOE). In order to make full use of the diagnostic effects of DeepXTrace on the Ascend NPU cluster, the first eco-playing method, based on open-source rules for the CANN community, based on community SIG organizations in the ops-transformer community, participated in the community SIG regular meeting and discussed and evaluated needs, design programmes, code integration at the SIG regular meeting, which culminated in the first PR merger of the community contribution and Deep-transformer community supported Ascend by DeepXTrace, achieved a win-win between the Ascend CANN open-source community and the Deepxtrace open-source community, expanded the Ascend open-source ecological impact and created multi-community co-wins:
 
-- 解决用户通信slow难题：轻量级、高效、精准rank粒度定位推理/训练场景下表象为MC2 Dispatch/Combine slow的问题，方便用户推理/训练变慢问题得到有效解决。
-- MOE异构硬件通信诊断统一：方便用户侧异构硬件下MC2/DeepEP的Dispatch/Combine通信算子slow诊断产品统一，降低用户切换成本。
-- 社区共建：社区开发者往ops-transformer贡献新能力，同时支持和接入DeepXTrace社区，共建一套诊断方案，加速方案演进及长期社区维护。
+- Addressing user communication slow dilemmas: Lightweight, Efficient, Precision Rank Particle Positioning inference / Training Sites with MMC2 Dispatch/Combine Slow, user-friendly inference / Training Slowing Issues are effectively resolved.
+- MOE isomer hardware communications diagnostic harmonization: Dispatch/Combine communication operator slow diagnostic product under the user side isomer hardware, reducing user switching costs.
+- Community co-building: community developers contribute new capacities to ops-transformer, while supporting and accessing the DeepXTrace community, developing a diagnostic programme, accelerating the evolution of the programme and long-term community maintenance.
 
-## 2 DeepXTrace介绍
+## Introduction by 2 DeepXTrace
 
-DeepXTrace是业界针对MOE模型场景下的轻量级快慢卡检测工具，它通过对DeepEP库进行扩展和增强实现了慢卡的快速和精确定位。它包括两个模块：DeepEP指标探测模块和指标分析模块，其链接如下：
+DeepXTrace, a lightweight slow-card detection tool for the MOE model scene in industry, has achieved rapid and accurate positioning of slow-cards by expanding and enhancing the DeepEP library. It consists of two modules: the DeepEP indicator detection module and the indicator analysis module, which are linked to the following:
 
 <https://github.com/antgroup/DeepXTrace/pull/2>
 
-DeepXTrace支持的检测场景如下：
+The detection scenes supported by DeepXTrace are as follows:
 
-- 发送端异常：慢卡是由于发送端异常导致，比如由于计算不均（e.g. Attention/MOE）导致MOE通信算子延迟执行
-- 接收端异常：慢卡是由于接收端异常导致，比如计算不均（e.g. Attention/MOE）导致某些卡更早执行MOE通信算子或热点专家导致的接收端Incast拥塞
-- 通信路径异常：慢卡是由于接收端和发送端的通信链路异常导致
+- Sending end anomaly: The slow card was caused by an anomaly in the sender end, e.g. due to an uneven calculation (e.g. Attention/MOE) resulting in a delay in the execution of MOE communications operator
+- Receiving end anomaly: The slow card was caused by an anomaly in the receiving end, such as an uneven calculation (e.g. Attention/MOE) that led to early performance of MOE communications operator or the hotspot expert resulting from the receiving end Incast congestion
+- Communication path abnormal: The slow card was caused by an anomaly in the communication links of the receiving and sending end
 
-具体图示如下：
+The concrete illustrations are as follows:
 
 ![deepeptrace_latency_matrix_construction](images/deepeptrace_latency_matrix_construction.png)
 
-DeepXTrace会自动收集所有进程组中Dispatch/Combine算子的通信诊断指标，同时在Rank 0上根据聚合的指标构建一个大小为N×N的延迟矩阵M（其中Mij表示rank_i等待rank_j的延迟）。
+DeepXTrace automatically collects the communication diagnostic indicators of Dispatch/Combine operator in all process groups, while building a delayed matrix M with NxN size on Rank 0 based on the polymeric indicators (where Mij indicates that rank_i awaits the delay of rank_j).
 
-### 2.1 DeepEP指标探测方案介绍
+### 2.1 Collecting DeepEP Metrics
 
-基于DeepEP开源库的扩展增强探测模型实现方案是在dispatch和combine算子增加打点计时，dispatch和combine的实现分为两阶段，第一阶段是发送tokens，buf按rank维度排布，高速直连则调用load、store高速内存拷贝，RoCE则调用shmem接口走RDMA操作，发送后进行sync同步保证所有数据都发出。第二阶段为接收tokens，buf按local expert维度排布，下图为DeepEP的dispatch算子流程图示：
+The Extended Enhanced Detection Model realization based on the DeepEP open library is performed in two phases: Dispatch and Combine operator, which are timed to add points. The first stage is to send tokens, the buff is typed in a rank-dimensional manner, the high-speed direct link calls a load, the store high-speed memory copy, and the ROCE calls the Shmem interface to run the RDMA operation and sends it with a sync sync to ensure that all data are released. The second stage is to receive tokens, and the buff is typed in a local extert dimension, with the following chart showing the DeepEP 'sdispatch operator flow chart:
 
 ![deepep_dispatch_two_stage_workflow](images/deepep_dispatch_two_stage_workflow.png)
 
-其中的红色probe即为在dispatch算子的接收数据前后进行计时打点实现指标检测。combine算子的流程类似。具体实现请参考PR链接：
+The red probe is the time-pointing to achieve the target before and after receiving the data from the Display operator. The process for combine operator is similar. Please refer to the PR link:
 
 <https://github.com/deepseek-ai/DeepEP/pull/311>
 
-## 3 MOE算子介绍
+## Introduction to 3 MOE operator
 
-当前A2上MoeDistributeDispatch和MoeDistributeCombine支持非分层Fullmesh和分层Hierarchy两种通信算法，分别对应DeepEP中的Low-Latency和Normal模式。非分层Fullmesh算法下，所有卡之间通过RDMA互联；在分层Hierarchy算法下，跨server间同号卡通过RDMA互联，server内通过HCCS互联。
+Currently, on A2, Moe Distribute Dispatch and Moe DistributeCombine support two non-stratification algorithms, Fullmesh and Hierarchy, corresponding to the Low-Latency and Normal models in DeepEP. Under the non-stratification Fullmesh algorithm, all cards are connected through RDMA; Under the layered Hierarchy algorithm, cross-server cards are connected via RDMA and server through HCCS.
 
 ![fullmesh_hierarchy_communication_diagram](images/fullmesh_hierarchy_communication_diagram.png)
 
-*Fullmesh和Hierarchy通信示意图*
+*Fulmesh and Hierarchy communication map*
 
-在Fullmesh通信算法下，发送token的数据会按照选择的topk个专家，复制topk份，保存到目标rank对应的缓冲区，全部token数据重排完成后，通过RDMA链路将数据发送。
+Under the Fullmesh communication algorithm, the data sent totoken will be copied to the selected topk specialist, stored in the buffer zone corresponding to the target rank, and the data will be sent via the RDMA link when all token data are re-allocated.
 
 ![fullmesh_token_reordering](images/fullmesh_token_reordering.png)
 
-*Fullmesh 数据重排示意图*
+*Fullmesh Data Reorder Map*
 
-每个token选择的topk个专家会很可能存在某些专家部署在同一个server，由于RDMA带宽较低，为了降低RDMA通信数据量，在hierarchy通信算法中，仅会向topk专家所在server发送一份数据，在同号卡间做RDMA通信；再利用机内HCCS高带宽，由该同号卡将token转发给专家所在的目标卡。多核下通过RDMA和HCCS通信流水并行，进一步获取性能收益。
+The TOPK experts selected by token would probably have some specialists deployed in the same server and, in order to reduce the volume of RDMA communications data due to the low bandwidth of RDMA, in the hierarchy communication algorithm, only one data would be sent to the server where the ToPK experts are located and RDMA communications would be made between the same cards; The HCCS high bandwidth is re-used and the same card forwards totoken to the expert ' s target card. Multi-nucleic communication pipeline parallels between MDMA and HCCS to further gain performance gains.
 
 ![hierarchy_multicore_pipeline](images/hierarchy_multicore_pipeline.png)
 
-*hierarchy多核流水并行示意图*
+*Hierarchy multinuclear pipeline parallel map*
 
-## 4 MOE算子支持打点方案
+## 4 MOE operator Supports Pointing Programs
 
-### 4.1 方案概述
+### 4.1 Programme Overview
 
-本节介绍了算子主流程中打点的位置，计时逻辑，以及接口设计。具体实现代码见如下PR：
+This section describes the location of points in the operator main process, the timing logic, and the interface design. The practical realization code can be found in the following PR:
 
 <https://gitcode.com/cann/ops-transformer/pull/288>
 
-#### 4.1.1 主流程打点位置
+#### 4.1.1 Main flow location
 
-选择打点的位置是在前述第3节中介绍的算子主流程中等待接收数据的位置，根据分层和不分层以及算子不同而不同，具体打点的函数见下表
+Select the point location where the operator main process, described in section 3 above, awaits the data, depending on the stratification and without layers and operator, the specific pointing function is shown in the table below.
 
 ![probe_function_mapping_table](images/probe_function_mapping_table.png)
 
-打点的详细位置和方案见下节4.2-4.5。
+Details of the location and the options are shown in the next section 4.2-4.5.
 
-#### 4.1.2 计时逻辑
+#### 4.1.2 Timing logic
 
-我们设计了GetCurrentTimestampUs函数获取当前系统时间。通过系统调用GetSystemCycle获取系统cycle数，cycle数转微秒因子为50，具体实现如下：
+We designed the GetCurrentTimestampUs function to capture the current system time. The system calls GetSystemCycle for system cycles, the 50 spin-down microscopic factor, as follows:
 
 ```cpp
-constexpr uint32_t TIME_CYCLE = 50; // 系统cycle数转换成时间的基准单位，固定为50
+constexpr uint32_t TIME_CYCLE = 50; // System cycle numbers converted to time base units fixed to 50
 
 __aicore__ inline int64_t GetCurrentTimestampUs()
 {
@@ -87,166 +87,166 @@ __aicore__ inline int64_t GetCurrentTimestampUs()
 }
 ```
 
-获取打点位置前后的时间差，并根据RankID保存对应卡的处理耗时到LocalTensor的对应位置，具体实现如下：
+The time lag before and after getting a hit position and the time taken to save the matching card according to the processing of the Ranki ID to the corresponding position in LocalTensor, is as follows:
 
 ```cpp
 __aicore__ inline void RecordRankCommDuration(AscendC::LocalTensor<int32_t> performanceInfoU32Tensor, uint32_t rankId, int64_t startTime)
 {
     int64_t endTime = GetCurrentTimestampUs();
-    int32_t duration = static_cast<int32_t>(endTime - startTime); // int32_t可以表示2^31(us)，约35min在实际场景下满足需要
-    performanceInfoU32Tensor.SetValue(rankId * sizeof(int64_t) / sizeof(int32_t), duration); // 使用int32_t是因为atomicAdd不支持int64_t类型，这里只赋值到int64_t的低32位。
+    int32_t duration = static_cast<int32_t>(endTime - startTime); // Int32_t can mean 2^31(us), about 35min to meet needs in the actual scenario
+    performanceInfoU32Tensor.SetValue(rankId * sizeof(int64_t) / sizeof(int32_t), duration); // The use of int32_t is due to the fact that atomicAdd does not support the type of int64_t, where only low 32 bits are assigned to int64_t.
 }
 ```
 
-#### 4.1.3 接口设计
+#### 4.1.3 Interface Design
 
-算子的API需要增加记录Rank打点时间的Tensor，因此新增aclnnMoeDistributeDispatchV4、aclnnMoeDistributeCombineV4接口，相比V3接口增加了可选参数。
+The API of operator requires an additional Tensor to record the time of the Rank, thus adding optional parameters to the V3 interface by adding the aclnnMoe Distribute DispatchV4 interface and the aclnnMoe DistributeCombineV4.
 
 ![aclnn_dispatch_combine_v4_api](images/aclnn_dispatch_combine_v4_api.png)
 
-### 4.2 dispatch非分层埋点方案
+### 4.2dispatch non-historical burial site programme
 
-如前4.1.1所述，非分层埋点在函数WaitDispatch里面实现。该函数的核心功能分核接收Rank数据。
+As previously stated in 4.1.1, non-hierarchical burial points are performed in the function WaitDispatch. The core function of the function is to receive the Rank data separately.
 
-#### 4.2.1 分核接收Rank数据的策略
+#### 4.2.1 Disaggregated Policy to Receive Rank Data
 
-dispatch_fullmesh分核策略是，将worldSize_张卡的数据尽可能均匀地分配给aivNum_个核心处理，总核心数为48个。
+The dispacht_fullmesh sub-nuclear strategy is to distribute as evenly as possible the data from the worldSize_card to the aivNum_ core processing, with a total core number of 48.
 
-以2机16卡为例，前16个核心处理对应rankId的数据。
+The former 16 core handles data corresponding to rankID, for example, using 2 machine 16 card.
 
 ![fullmesh_2node_16card_core_assignment](images/fullmesh_2node_16card_core_assignment.png)
 
-以8机64卡为例，前16个核心各处理2张卡数据，后32个核各处理1张卡数据，如下图所示。
+By 8 Machine 64 For example, the card, before 16 Core processing 2 Card data, after 32 All nuclear processing. 1 The card data are shown in the figure below.
 
 ![fullmesh_8node_64card_core_assignment](images/fullmesh_8node_64card_core_assignment.png)
 
-#### 4.2.2 数据接收逻辑和打点位置
+#### 4.2.2 Data Receiving Logic and Pointing
 
-非分层算法为fullmesh算法，遍历每张卡，获取该卡所有发过来的token的状态，并记录耗时。
+The non-tiered algorithm is the Fullmesh algorithm, which runs through each card, captures all the Token status sent from the card and records the time-consuming.
 
 ![fullmesh_receive_probe_location](images/fullmesh_receive_probe_location.png)
 
-### 4.3 dispatch分层埋点方案
+### 4.3dispatch stratification program
 
-分层算法下，流程比fullmesh非分层算法更复杂，需统计的时间包括跨机和机内两部分。
+Under a layered algorithm, the process is more complex than a non-stratification algorithm for Fullmesh, and the time to be counted includes both inter- and intra-boarding.
 
-#### 4.3.1 跨机通信分核接收Rank数据的策略
+#### 4.3.1 Inter-Technology Debugging Policy for Receiving Rank Data
 
-dispatch分层跨机通信分核策略是，前serverNum个核处理发送任务，第serverNum+1个核负责计算outer表，剩下的核用于接收来自serverNum台机器的数据，多个核会负责接收来自同一个server的数据，总核心数为48个。
+The nucleictic strategy for the trans-air communications of the dispatch layer is that the former serverNum nuclear processing dispatch task, the ersverNum+1 nuclear calculation of the uter table, the rest of the core is used to receive data from the serverNum machine, and multiple kernels are responsible for receiving data from the same server, with a total core of 48.
 
-以8机64卡为例，core0-7核处理发送任务，core8核负责计算outer表，剩余的核平均分配给8台机器，每台server分配到(48-8-1)/8=4个核，因此core9-12处理server0的跨机数据发送，core13-16处理server1的跨机数据发送，以此类推，多出的核空出不用。
+By 8 Machine 64 For example, core0-- 7 Nuclear processing dispatch task, core8 calculation of the uter table, with the remaining nuclear distribution on average 8 machine, each server is assigned to ( 48 - 8 - 1 )/ 8 = 4 Nucle, so core9-- 12 Process server 0's inter-office data dispatch, core13- 16 Trans-air data distribution for processing server 1 is processed, by analogy, for extra nuclear empties.
 
 ![hierarchy_cross_server_send_core_assignment](images/hierarchy_cross_server_send_core_assignment.png)
 
-#### 4.3.2 跨机通信数据接收逻辑和打点位置
+#### 4.3.2 Trans-air communications data reception logic and location
 
-dispatch分层跨机通信的接收逻辑是循环判断获取到serverId对应的接收状态是否为到达，记录通信耗时。
+The logic of receiving communications across aircraft in the dispatch layer is a circular judgement as to whether the reception status corresponding to the server Id is an arrival and the recording of communications takes time.
 
 ![hierarchy_cross_server_receive_probe_location](images/hierarchy_cross_server_receive_probe_location.png)
 
-源卡ID的计算：srcRankId=rankId_%SERVER_RANK_SIZE+curServerId*SERVER_RANK_SIZE，
+Source card ID calculation: srcRankId=rankId_%SERVER_RANK_SIZE+curServeId*SERVER_RANK_SIZE
 
-其中，rankId_：全局rankId号
+Of which, rankID_: Global rankID
 
-SERVER_RANK_SIZE：单台服务器卡数量，一般为8
+SERVER_RANK_SIZE: number of single server cards, usually 8
 
-curServerId=logicAivId/coresPerServer，logicAivId为在核物理Id号加偏移后的Id（见4.3.1），coresPerServer为每台服务器处理数据的aiv核数
+CurServerId=logicAivId/cracePerServer, logicAivId for Id after deviation from Nuclear Physics (see 4.3.1) and coresPerServer for aiiv for each server
 
-#### 4.3.3 机内通信分核接收Rank数据的策略
+#### 4.3.3 In-board communication coding policy for receiving Rank data
 
-dispatch分层机内通信分核策略是，前SERVER_RANK_SIZE个核参与同步，剩下的核未参与处理。
+The communications sub-nuclear strategy within the dispatch stratification machine is the synchronization of the former SERVER_RANK_SIZE nuclear units, with the remaining nuclears not involved in processing.
 
-以8机64卡为例，单机8卡，前8个核各对应1个rank的数据收发。
+By 8 Machine 64 For example, a single machine. 8 Cut, forward. 8 Each nucleotide. 1 One rank's data received and sent.
 
 ![hierarchy_intra_server_core_assignment](images/hierarchy_intra_server_core_assignment.png)
 
-#### 4.3.4 机内通信数据接收逻辑和打点位置
+#### 4.3.4 In-board communications data reception logic and location
 
-dispatch分层机内通信的数据接收是通过判断同号卡数据的接收状态是否为到达，并记录到达前后的时间，为通信耗时。
+Data reception for communications within the dispatch layer is done by determining whether the receiving status of the same card data is an arrival and by recording the time before and after arrival, which takes time to communicate.
 
 ![hierarchy_intra_server_receive_probe_location](images/hierarchy_intra_server_receive_probe_location.png)
 
-源卡ID的计算：srcRankId=curServerId*SERVER_RANK_SIZE+destRankIdx，其中destRankIdx为接收卡的local rankId。
+Source card ID calculation: srcRankId=curServeId*SERVER_RANK_SIZE+destRankIdx, of which destRankIdx is the local rankId of the card.
 
-### 4.4 combine非分层埋点方案
+### 4.4 combine non-hidden burial programme
 
-#### 4.4.1 分核接收Rank数据的策略
+#### 4.4.1 Disaggregated Policy to Receive Rank Data
 
-combine非分层分核策略与dispatch非分层相同，具体逻辑可参考4.2章节。
+Combine has the same non-hierarchical nucleic strategy as the dispatch non-hierarchical strategy, and the specific logic can be referred to in chapter 4.2.
 
-#### 4.4.2 数据接收逻辑和打点位置
+#### 4.4.2 Data Receiving Logic and Pointing
 
-combine非分层的接收逻辑是判断该核负责的rank是否全部收到数据，若没有，判断目标卡数据状态是否为到达，未到达进入下一个rank，到达则记录通信耗时。
+The non-stratification logic of combine is to determine whether all the nuclear-responsible rank received the data or, if not, whether the target card data state is arriving and not reaching the next rank, to record the communication time.
 
 ![combine_fullmesh_receive_probe_location](images/combine_fullmesh_receive_probe_location.png)
 
-### 4.5 combine分层埋点方案
+### 4.5 combine stratification program
 
-#### 4.5.1 跨机通信分核接收Rank数据的策略
+#### 4.5.1 Inter-Technology Debugging Policy for Receiving Rank Data
 
-combine分层跨机通信分核策略是，仅前serverNum个核参与跨机通信，且只有其他服务器对应的本地核心才需要等待（本服务器核心跳过）。
+The combine stratification trans-air communications strategy is that only the former serverNum nuclears are involved in trans-air communications and that only local cores corresponding to other servers are required to wait (this server core skips).
 
-以8机64卡为例，对于server0，仅core1-7参与跨机通信，core0不参与是因为它处理本server的数据，如下图所示。
+In the case of machine 8 64 card, only core1-7 is involved in inter-air communications for the server 0, which is not involved because it handles the data for this server, as shown in the figure below.
 
 ![combine_hierarchy_cross_server_core_assignment](images/combine_hierarchy_cross_server_core_assignment.png)
 
-#### 4.5.2 跨机通信数据接收逻辑和打点位置
+#### 4.5.2 Trans-air communications data reception logic and location
 
-combine分层跨机通信数据接收首先判断本核处理的rank是否全部收到数据，然后判断卡状态是否到达，到达后记录通信耗时。
+Combine trans-air communications data receipt will first determine whether all the processed rank received the data and then determine whether the card status has arrived and, on arrival, will be time-consuming to record communications.
 
 ![combine_hierarchy_cross_server_receive_probe_location](images/combine_hierarchy_cross_server_receive_probe_location.png)
 
-#### 4.5.3 机内通信分核接收Rank数据的策略
+#### 4.5.3 In-board communication coding policy for receiving Rank data
 
-combine分层机内通信分核策略与dispatch分层机内通信相同，具体逻辑可参考4.3章节。
+The communications nucleicology strategy in the combine stratification machine is the same as in the dispatch stratification machine, and the specific logic can be referred to in chapter 4.3.
 
-#### 4.5.4 机内通信数据接收逻辑和打点位置
+#### 4.5.4 In-board communications data reception logic and location
 
-combine分层的机内通信逻辑和机间通信类似，都是通过while循环等待到达目标状态后计时，区别是机间通信映射的是serverNum个卡，机内通信映射的是rankSize个卡。
+The combine layer is similar to the intra-board communication logic and inter-board communication, which are timed to reach the target status via the while cycle, the difference being that the inter-board communication map was made of the server Num card and the intra-board communication map of the rankSize card.
 
-## 5 MOE算子接入DeepXTrace方案
+## 5 MOE operator Access DeepXTrace Program
 
-### 5.1 昇腾适配方案
+### 5.1 Ascend adaption
 
-昇腾NPU提供了脚本自动迁移至NPU的方法，操作简单，且修改内容少，只需在代码中添加一下
+Ascend NPU provides a method to automatically migrate scripts to NPU, simple to operate and with few modifications, just add a few words to the code
 
 ```python
 from torch_npu.contrib import transfer_to_npu
 ```
 
-即可完成脚本迁移。
+So you can complete the script migration.
 
-在DeepXTrace中，通过上述方式，完成NPU的适配，具体PR见：
+In DeepXTrace, the above-mentioned approach is used to complete the adaptation of NPUs, as described in the following table:
 
 <https://github.com/antgroup/DeepXTrace/pull/2>
 
-### 5.2 分层算法/非分层算法兼容
+### 5.2 Algorithm/ Non-Serial Algorithm Compatibility
 
-#### 5.2.1 分层打点计时异常
+#### 5.2.1 It's an anomaly.
 
-在非分层算法逻辑下，dispatch和combine每张卡之间相互存在通信，Tensor每个位置都有耗时信息，使用基本异常检测逻辑即可。而在hierarchy分层算法逻辑，只存在机内通信和机间通信，机间通信为同号卡通信，单机8卡模式下，rank0和rank8存在通信，因此通信矩阵中存在大量的“0”。
+Under the non-stratification algorithm logic, there is communication between each of the cards of the dispatch and cobine, and each location of Tensor has time-consuming information, which is sufficient to use the basic abnormal detection logic. In contrast to the heeranchy stratification logic, which only exists for intra-board and inter-board communications, inter-board communication is the same card, single machine 8 card mode, and a large number of “0” is present in the matrix of communications.
 
-deepxtrace通过计算行/列/点的归一化值，和用户设置的阈值进行比较，当归一化值>阈值时，检测出异常。对于行/列，大量0值对计算并无影响，但对于异常点的计算，大量的0会使点平均值值变小，归一化值变大，导致大于阈值的异常点数量增加，影响结果判断。
+Deepxtrace detects anomalies when applying the `standardization' threshold by calculating the unicoded values of rows/columns/points and comparing them with the thresholds set by the user. For rows/columns, a large number of 0 values have no effect on the calculation, but for the calculation of the anomaly, a large number of 0 values can reduce the average value of the point and the size of the unicode value, leading to an increase in the number of anomalies above the threshold, which affects the determination of the result.
 
-针对这个问题，在下节提出了异常检测逻辑，能够有效避免这种异常导致的快慢卡误判。
+In response to this, the following section presents an abnormal detection logic that effectively avoids the miscalculation of the speed card resulting from such anomalies.
 
-#### 5.2.2 异常检测逻辑
+#### 5.2.2 Anomalous detection logic
 
-异常检测逻辑实现了对3种异常场景的检测，具体实现逻辑如下图示
+The abnormal detection logic is done. 3 Detection of an anomaly, with the following illustrations of logic
 
 ![anomaly_detection_logic](images/anomaly_detection_logic.png)
 
-我们设计了环境变量DEEPEP_DIAGNOSE_EXCLUDING_ZEROS，当改环境变量=0时，不排除0计算；=1时排除0计算。
+We have designed the environmental variable DEEPEP_DIAGNOSE_EXCLUDG_ZEROS, which does not exclude 0 calculations when the environmental variable = 0 is changed; = Excludes 0 calculations at 1.
 
-相关PR：<https://github.com/antgroup/DeepXTrace/pull/8>
+Related PR:<https://github.com/antgroup/DeepXTrace/pull/8>
 
-## 6 上线诊断
+## 6 Online Diagnosis
 
-### 6.1 安装使用步骤
+### 6.1 Install Usage Step
 
-步骤1：根据DeepXTrace ReadMe安装性能数据处理工具，在脚本开头引入from deepxtrace import diagnose as ds。
+Step 1: Introduction of the From deepxtrace import as ds at the beginning of the script, based on DeepXTrace Readme installation of performance data processing tools.
 
-步骤2：初始化_diagnose并调用get_stats_ll_stats_tensor()函数生成1D，shape=(ep_world_size)，datatype=int64的performance_info_dispatch，performance_info_combine。
+Step 2: Initializes_diagnose and calls the get_stats_ll_stats_tensor() function to generate 1D,shape=(ep_world_size), datatype=int64 performation_info_dispatch, performance_info_combine.
 
 ```python
 #  Initialize the diagnostic instance.
@@ -262,10 +262,10 @@ _diagnose = get_diagnose(group = dist.group.WORLD, enable_async = False)
 performance_info_dispatch = _diagnose.get_stats_ll_stats_tensor()[0]
 performance_info_combine = _diagnose.get_stats_ll_stats_tensor()[1]
 #  print: Torch.Tensor[0,0,0,...].device("npu:{rankid}")
-#                     ep_world_size个0
+#                     p_world_size 0
 ```
 
-步骤3：将变量传入MC2算子。
+Step 3: Enter the variable into MC2 operator.
 
 ```python
 output1 = torch_npu.moe_distribute_dispatch_v2(
@@ -278,41 +278,41 @@ output2 = torch_npu.moe_distribute_combine_v2(
 )
 ```
 
-步骤4：算子运行完成后，使用_diagnose.diagnose_ll_sync()函数获取性能数据，并汇聚到0卡上，在同级目录下生成一个diagnose_rank0.txt文件。
+Step 4: After operator has been run, use the _diagnose.diagnose_ll_sync() function to get performance data and assemble on 0 card to generate a diagnose_rank0.txt file under the same level directory.
 
 ```python
-diagnose_res = _diagnose.diagnose_ll_sync(diagnose_step = 10) # 每10步记录一次
+diagnose_res = _diagnose.diagnose_ll_sync(diagnose_step = 10) # Record every 10 step
 if rank == 0:
     print(diagnose_res)
 ```
 
-### 6.2 结果分析
+### 6.2 Results analysis
 
-### 通信路径异常场景
+### Communication path anomaly scenario
 
-我们正常运行算子时，经常会出现通信慢卡场景，是由于接收端和发送端的通信链路异常导致，如下所示，检测出两个异常点。
+We're running. operator At times, communications slow-cards are often detected due to communications chain anomalies at the receiving and sending end, as shown below.
 
 - batch_size=32
-- diagnose_step=58（算子执行58次记录一组数据）
-- mode=dispatch_hierarchy（分层）
+- diagnose_step = 58 (operator executable 58 recording a data set)
+- Mode=display_hierarchy
 
 ![hierarchy_dispatch_anomaly_detection_result](images/hierarchy_dispatch_anomaly_detection_result.png)
 
-根据异常点检测逻辑，异常点阈值设置为5.0，[9,1]处的归一化值计算为5.52，超出阈值，工具报告[9,1]为异常点。同理，[12,4]处的归一化值同样超出阈值5.0（原始值为761），工具报告[12,4]为异常点。
+Based on the anomaly detection logic, the anomaly threshold is set at 5.0, the normalized value at [9,1] is calculated as 5.52, the threshold is exceeded, and the tool report [9,1] is the anomaly. Similarly, the normalized value at [12,4] also exceeds the threshold 5.0 (the original value is 761) and the tool report [12,4] is an anomaly.
 
-### 发送端异常场景
+### Send End Anomalous Settings
 
 - batch_size=32
-- diagnose_step=10（算子执行10次记录一组数据）
-- mode=dispatch_hierarchy（分层）
+- diagnose_step = 10 (operator executable 10 recording a data set)
+- Mode=display_hierarchy
 
-我们模拟了双机8卡rank2发送慢的情况，每次执行算子时2号卡休眠1秒（time.sleep(1)），循环10次，结果显示rank2和rank10发送端耗时增大到了10秒（表格中的单位为us）。
+We simulated the double. 8 Karank2 sent slow, each execution operator Hours 2 No. Card's hibernation. 1 sec (time.sleep) 1 ), circular 10 And the next time, the results showed that the rank2 and rank10 senders were going to be increased in time. 10 s (in US in the table).
 
 ![slow_sender_rank_detection_result](images/slow_sender_rank_detection_result.png)
 
-## 7 附录
+## 7 Appendix
 
-PR列表：
+PR List:
 
 - <https://gitcode.com/cann/ops-transformer/pull/288>
 - <https://github.com/deepseek-ai/DeepEP/pull/311>

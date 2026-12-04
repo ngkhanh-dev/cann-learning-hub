@@ -1,80 +1,80 @@
-# Reg矢量计算编程优化实践
+# Optimizing Register-Based Vector Programming
 
-## 背景介绍
+## Background
 
-Ascend C基础API提供了简易的矢量算子实现接口，开发者通过直接输入输出LocalMemory的数据便能完成算子的调用，轻松地实现算子开发。但对于性能需求更高的场景，基础API以LocalTensor为输入和输出，数据搬运与矢量计算过程的控制粒度有限，难以充分发挥RegBase架构的硬件能力。
+The basic Ascend C APIs provide vector operators through LocalTensor inputs and outputs in Local Memory. For performance-critical workloads, they offer limited control over the scheduling of data movement and vector operations, which can leave Regbase hardware underused.
 
-为此，Ascend 950支持了Reg矢量计算编程，由Ascend C提供了相应的接口，允许开发者直接操作芯片中的Vector计算寄存器，并自主组织Unified Buffer（UB）与寄存器之间的数据加载、计算和存储过程。计算数据可在寄存器中连续完成多步处理，减少不必要的中间结果落盘及重复搬运，从而提升数据复用效率和算子执行性能。
+To this end, Assend 950 supports the reg vector calculation programming, with Assend C providing the interfaces to allow the developers to directly operate the Vector computing memory in the chip and to organize the data loading, calculation and storage process between Unified Buffer (UB) and the sender. Computation data can be processed on a multi-step basis in the register to reduce unnecessary intermediate failure and repeated handling, thus increasing data reuse efficiency and operator performance.
 
-本文将介绍Reg矢量编程如何通过对寄存器分组利用以提高寄存器利用率的优化思路。
+This paper presents the best thinking on how reg vector programming can improve the utilization of the transmitter by grouping the transmitter.
 
-## 问题引入
+## Question introduced
 
-我们以矢量融合算子为例，假设存在一个矢量融合算子计算公式如下：
+In the case of vector integration operator, we assume that there is a vector integration operator formula as follows:
 
 ```
 y = (x1 + x2) * x3 + x4 * (1 - x3)
 ```
 
-数据类型特点如下：
+The characteristics of the data type are as follows:
 
-- 输入 x1、x2、x3、x4 为BF16
+- Enter x1, x2, x3, x4 for BF16
 
-- 输出 y 为BF16
+- Output y to BF16
 
-- 中间计算使用 FP32，以保证计算精度
+- FP32 is used for intermediate calculations to ensure accuracy
 
-那由于中间计算和输入输出数据类型不一致，因此在计算中需要频繁执行BF16 -> FP32 和 FP32->BF16的转换。
+That requires frequent conversions of BF16->FP32 and FP32->BF16 in the calculation, as intermediate calculations and input output data types are not consistent.
 
-优化前实现的主要特点：
+Main features achieved before optimization:
 
-- 每轮处理 64 个 BF16元素
+- 64 elements BF16 per round
 
-- BF16->FP32 使用 CAST_BF16_TO_FP32_ZERO，只形成一组FP32寄存器计算链路
+- BF16->FP32 Use CAST_BF16_TO_FP32_ZERO to form only a set of FP32 senders computing links
 
-- 主路径使用 DIST_UNPACK_B16 加载BF16，使用 DIST_PACK_B32 写回BF16
+- Main path uses DIST_UNPACK_B16 to load BF16 and DIST_PANK_B32 to write back BF16
 
-- 计算链路为单组
+- Calculating Links to Single Groups
 
-该实现逻辑简单清晰，但没有充分利用BF16低位宽数据在Regbase中可映射到 ZERO/ONE 两个布局位置的特性。对Ascend950PR 的Regbase API 而言，128个 BF16 元素可以拆成 64 个 FP32 lane 并行处理，因此原实现存在向量粒度和寄存器利用不足的问题。
+The logic is simple but does not make full use of the properties of the BF16 low-bit width data that can be mapped in Regbase to the position of the two layouts of ZERO/ONE. For Regbase API of Ascend 950PR, the 128 BF16 elements can be broken into 64 32 FP32 plane in parallel processing, so there is a problem of vector particle size and underutilization of the sender.
 
-## 优化思路
+## Optimizing ideas
 
-本次优化核心思路是利用 RegLayout::ZERO 和 RegLayout::ONE 将 BF16 数据拆成两组 FP32 寄存器链路，并在同一轮循环中完成两组数据的计算。
+The core idea of this optimization is to use RegLayout: ZERO and RegLayout:ONE to break BF16 data into two sets of FP32 depository links and to complete the calculation of two sets of data in the same cycle.
 
-优化后主路径处理流程：
+Optimizing the post-main path processing process:
 
-- 每轮加载 128 个 BF16 元素
+- Load 128 elements per wheel
 
-- 对同一组 BF16 寄存器执行两次 cast
+- Two pastes for the same group BF16 register
 
-  - CAST_BF16_TO_FP32_ZERO 生成 zero 侧 FP32 寄存器
+  - CAST_BF16_TO_FP32_ZERO Generate Zero side FP32 register
 
-  - CAST_BF16_TO_FP32_ONE 生成 one 侧 FP32 寄存器
+  - CAST_BF16_TO_FP32_ONE Generates one side FP32 register
 
-- 对 zero/one 两组 FP32 寄存器分别执行同构算术计算
+- Perform numeracy calculations for two sets of zero/one FP32 units, respectively
 
-- 写回 BF16 时先cast one侧结果，再cast zero侧结果
+- First one side results when BF16 is written back, then cast side results
 
-- 最后通过 DIST_NORM 将合并后的 BF16 寄存器写回 UB
+- Finally write back to UB via DIST_NORM
 
-该策略本质是将原来的单链路：
+The strategy is essentially to turn the original single link:
 
 ```
 64 BF16 -> 64 FP32 -> compute -> 64 BF16
 ```
 
-扩展为双链路：
+Extended to two links:
 
 ```
 128 BF16 -> 64 FP32(ZERO) + 64 FP32(ONE) -> compute twice -> 128 BF16
 ```
 
-## 关键设计点
+## Key Design Point
 
-### 新增 CastTrait
+### Add CastTrain
 
-新增四组 AscendC::MicroAPI::CastTrait，显式描述 BF16/FP32 转换时的寄存器布局，饱和模式、mask merge 模式和舍入模式。
+Adds four new groups: AscendC: MicroAPI: CastTrait, display description of the register layout of BF16/FP32 conversion, saturation mode, mask mode and rounding mode.
 
 ```cpp
 constexpr AscendC::MicroAPI::CastTrait CAST_BF16_TO_F32_ZERO = {
@@ -106,9 +106,9 @@ constexpr AscendC::MicroAPI::CastTrait CAST_F32_TO_BF16_ONE = {
 };
 ```
 
-### 主循环向量长度从64扩展为128
+### Extension of main cycle vector length from 64 to 128
 
-优化前：
+Before optimization:
 
 ```cpp
 constexpr uint32_t VL = 64;
@@ -117,7 +117,7 @@ uint32_t tailCount = count % VL;
 MaskReg maskFull = UpdateMask<float>(VL);
 ```
 
-优化后：
+After optimization:
 
 ```cpp
 constexpr uint32_t VL = 128;
@@ -128,11 +128,11 @@ MaskReg maskBF16 = CreateMask<bfloat16_t>();
 MaskReg maskFP32 = UpdateMask<float>(vl);
 ```
 
-这里 VL=128 表示每轮处理 128 个BF16元素；vl=64 表示拆分后，每组FP32寄存器处理64个元素。
+VL = 128 here means 128 BF16 elements per round; vl = 64 means that each group of FP32 repositories handles 64 elements after split.
 
-### BF16到FP32 拆分成 zero/one 两路
+### BF16 to FP32 split by Zero/one
 
-以上述算子为例，优化后每个输入都生成两组 FP32 寄存器。并且LoadDist的配置，需要从DIST_UNPACK_B16，修改为DIST_NORM。
+Using the above operator example, each input is optimized to generate two sets of FP32 repositories. And the configuration of LoadDist needs to be modified from DIST_UNPACK_B16 to DIST_NORM.
 
 ```cpp
 LoadAlign<bfloat16_t, LoadDist::DIST_NORM>(vb16, x1Ub + base);
@@ -144,11 +144,11 @@ Cast<float, bfloat16_t, CAST_BF16_TO_F32_ZERO>(vx2, vb16, maskBF16);
 Cast<float, bfloat16_t, CAST_BF16_TO_F32_ONE>(vx2One, vb16, maskBF16);
 ```
 
-x3/x4 同样按 zero/one 拆分。这样后续计算可以在两套 FP32 寄存器中展开。
+x3/x4 also splits with Zero/one. This allows subsequent calculations to be performed in two FP32 units.
 
-### FP32计算链路复制为两组
+### FP32 computational links are copied to two groups
 
-优化前只计算一组：
+Before optimization, only one group was calculated:
 
 ```cpp
 Add(vresult, vx1, vx2, maskFull);
@@ -156,7 +156,7 @@ Mul(vresult, vresult, vx3, maskFull);
 ... ...
 ```
 
-优化后 zero/one 两组并行展开：
+After optimization, two groups of zero/ones will operate in parallel:
 
 ```cpp
 Add(vresult, vx1, vx2, maskFP32);
@@ -166,9 +166,9 @@ Mul(vresultOne, vresultOne, vx3One, maskFP32);
 ... ...
 ```
 
-### FP32到BF16 按one到zero的顺序合并
+### FP32 to BF16 merge in one to Zero
 
-写回时，需要先处理ONE，再处理ZERO
+When you write back, you have to deal with ONE and ZERO.
 
 ```cpp
 Cast<bfloat16_t, float, CAST_F32_TO_BF16_ONE>(vb16, vresultOne, maskFP32);
@@ -176,48 +176,48 @@ Cast<bfloat16_t, float, CAST_F32_TO_BF16_ZERO>(vb16, vresult, maskFP32);
 StoreAlign<bfloat16_t, StoreDist::DIST_NORM>(yUb + base, vb16, maskBF16);
 ```
 
-这里顺序不能随意调整，原因是 CAST_F32_TO_BF16_ZERO 使用 MaskMergeMode::MERGING, 用于最终BF16寄存器中合并zero侧结果；而 CAST_F32_TO_BF16_ONE 被限制，只能使用 MaskMergeMode::ZEROING，用于先写入one侧结果，其他未写入的位置默认置零，留给zero侧结果覆盖写入。这里的StoreAlign也需要将StoreDist，由DIST_PACK_B32，修改为DIST_NORM。
+The order cannot be adjusted at will here because CAST_F32_TO_BF16_ZERO uses Mask MergeMode:MERGING to merge the Zero side results in the final BF16 register; CEST_F32_TO_BF16_ONE is restricted to MaskMegeMode:ZEROING, which is used to write first to one side results, while other unwritten positions are defaulted zero, leaving the Zero side side result coverage to write. The StoneAlign here also needs to change the StreetDist from DIST_PANK_B32 to DIST_NORM.
 
-## 优化前后对比
+## Optimize the contrast between the rear
 
-| 维度 | 优化前 | 优化后 |
+| Dimensions | Before optimizing | Optimize after |
 | --- | --- | --- |
-| 主循环VL | 64 | 128 |
-| 每轮BF16元素数 | 64 | 128 |
-| FP32计算链路 | 单链路 | zero/one 双链路 |
+| Main loop VL | 64 | 128 |
+| BF16 elements per round | 64 | 128 |
+| FP32 Calculating Links | Single Link | Zero/one two-link |
 | BF16 -> FP32 cast | layoutZMrgZ | CAST_BF16_TO_F32_ZERO + CAST_BF16_TO_F32_ONE |
 | FP32 -> BF16 cast | layoutZMrgZRndRSatNS | CAST_F32_TO_BF16_ONE + CAST_F32_TO_BF16_ZERO |
-| 主路径 load/store | DIST_UNPACK_B16 / DIST_PACK_B32 | DIST_NORM / DIST_NORM |
-| 主要收益点 | 实现简单 | 更高向量粒度和寄存器利用率 |
+| Main Pathload/store | DIST_UNPACK_B16 / DIST_PACK_B32 | DIST_NORM / DIST_NORM |
+| Main points of return | Make Simple | Higher vector particle size and memory utilization |
 
-## 总结
+## Summary
 
-该优化模式适用于以下类型的Regbase算子：
+This optimisation mode applies to the following types of Regbase operator:
 
-- 输入/输出为 BF16
+- Input/output to BF16
 
-- 中间计算为 FP32
+- FP32 intermediate
 
-- 主路径存在频繁的 bf16 -> fp32 和 fp32 -> bf16 转换
+- Bf16-> fp32 and fp32-> bf16 conversions are frequent in the main path
 
-- 单轮向量粒度较小，未充分利用低位宽数据布局
+- Small single-wheel vector particle size, low-bit wide data layout not fully utilized
 
-- 大shape主循环耗时占比高
+- Bigshape main cycle takes a high proportion of time.
 
-复用步骤如下：
+Reuse steps are as follows:
 
-1. 确认原始主循环的 BF16 处理粒度和 FP32 寄存器使用方式
+1. Confirm the original primary cycle BF16 processing particle size and FP32 register usage
 
-2. 定义 zero/one 两组 CastTrait
+2. Define Zero/one pairs CastTrain
 
-3. 将 BF16 主路径 load/store 切换至 DIST_NORM
+3. Switch BF16 Main Pathload/store to DIST_NORM
 
-4. 将每个 BF16 输入cast成 zero/one 两组 FP32 寄存器
+4. Enter each BF16 into two sets of FP32 registers
 
-5. 将 FP32 计算链路复制为 zero/one 两套
+5. Copy FP32 computational links to Zero/one
 
-6. 写回 BF16 时，先cast one，再cast zero
+6. First one, then cast Zero
 
-7. 对齐路径和尾块路径，分别验证精度
+7. Align path and end block path, verify accuracy separately
 
-8. 使用 msprof 对大shape做before/after 对比
+8. Use msprof to compare before/after with larger shampee

@@ -1,153 +1,153 @@
-# 深入理解NDDMA多维数据搬运：昇腾算子开发性能优化利器
+# Multidimensional Data Movement with NDDMA
 
 ---
 
-## 🔥 引言：你还在手动循环搬运数据吗？
+## 🔥 Introduction: Are you still recycling data manually?
 
-在Ascend C算子开发过程中，你是不是经常遇到这些痛点：
-- 卷积前需要对特征图Padding，自己写循环填充效率低
-- 矩阵转置需要手动计算偏移地址，代码又长又容易出错
-- 多维数据切片、广播需要多层循环，算力全浪费在数据搬运上了
+In Ascend C operator Do you often encounter these pains in the development process:
+- You have to write your own loops to be inefficient.
+- Matrix conversion requires manual calculation of deviation address, long code and easy error
+- It's a multi-dimensional data cut, a broadcast that requires a multi-layer loop. compute capacity It's all wasted on the data.
 
-今天给大家介绍Ascend C新一代芯片的黑科技：**NDDMA（N-Dimensional DMA，多维直接内存访问）**，它能在数据搬运过程中**硬件自动完成Padding/Transpose/Broadcast/Slice等多种变换**，只用一次API调用就能完成原来几十行代码的工作，性能还提升数倍！
+Today, we present the new generation of Ascend C chip hardware feature: **NDDMA (N-Dimensional DMA, multidimensional direct memory access)**, which can automatically complete multiple changes like Padding/Transpose/Broadcast/Slice in the process of data movement**, and can do dozens of lines of code with only one API call, with multiple performances!
 
-读完本文你将收获：
-1. ✅ 理解NDDMA的核心原理和优势
-2. ✅ 掌握5种典型NDDMA使用场景
-3. ✅ 看懂NDDMA的参数配置方法
-4. ✅ 学会在自己的算子中集成NDDMA
-5. ✅ 拿到NDDMA最佳实践清单
+After reading this, you will get:
+1. Understanding the core principles and advantages of NDDMA
+2. Master of 5 typical NNDDA use scenes
+3. See how NNDDA's parameters are configured
+4. ✅ Learn to integrate NDDMA in your own operator
+5. Get the list of NDDMA best practices.
 
 ---
 
-## 🧱 基础概念铺垫：什么是NDDMA？
+## Base concept: What is NDDMA?
 
-### NDDMA定义
-NDDMA（N-Dimensional DMA）是**昇腾新一代芯片（Atlas 350加速卡及后续产品）提供的硬件加速多维数据搬运功能**，相比于传统的一维DMA搬运，它支持灵活配置每个维度的步长（Stride）和Padding参数，在搬运数据的同时自动完成各种数据变换。
+### DEDMA Definitions
+The NDDMA (N-Dimensional DMA) is a hardware acceleration multi-dimensional data removal function provided by the **Ascend new generation chip (Atlas 350 acceleration card and follow-up product),** which supports flexible configuration of step length (Stride) and Padding parameters for each dimension, and automated data conversions while moving data.
 
-### 官方支持情况
-| 产品 | 是否支持NDDMA |
+### Official support
+| Products | Whether NNDDA is supported |
 | ---- | ---- |
-| Atlas 350 加速卡 | ✅ 完全支持 |
-| Atlas A3/A2系列 | ❌ 暂不支持 |
-| 老款Atlas推理/训练系列 | ❌ 暂不支持 |
+| Atlas 350 acceleration card | Full support. |
+| Atlas A3/A2 series | Not yet. |
+| Old Atlas inference/ Training Series | Not yet. |
 
-### NDDMA vs 传统DataCopy对比
-| 对比项 | 传统一维DataCopy | NDDMA多维DMA |
+### DNDDA vs Traditional DataCopy Comparison
+| Contrast | Tradition 1DataCoppy | NDDMA Multidimensional DMA |
 |--------|-----------------|--------------|
-| 支持维度 | 只能一维连续搬运 | 支持N维（最高5维） |
-| 数据变换 | 搬完需要软件循环处理 | 搬运+变换一步完成，硬件加速 |
-| 代码量 | 需要写多层循环计算地址 | 配置参数，一次API调用完成 |
-| 性能 | 软件循环开销大，CPU占用高 | 硬件自动处理，效率提升3~5倍 |
-| 适用场景 | 简单连续数据搬运 | 复杂多维数据变换场景 |
+| Support dimension | We can only move one dimension in succession. | Support N-D (max. 5-D) |
+| Data Conversion | It takes software recycling to complete the move. | Move + change step complete, hardware acceleration |
+| Code volume | Need to write multi-layered computing address | Configure parameters, one API call complete |
+| Performance | Software loops cost a lot, CPU takes a lot. | Hardware autoprocessing, efficiency enhancement 3 ~ 5 times |
+| Applied scene | Simple Continuous Data Removal | Complex multi-dimensional data transformation scenario |
 
 ---
 
-## 🎯 典型应用场景：5大功能一网打尽
+## Typical application scenario: 5 I'm running out of power.
 
-我们以官方样例 `data_copy_gm2ub_nddma` 为例，看看NDDMA能实现哪些常见数据操作：
+We'll take the official example. `data_copy_gm2ub_nddma` For example, see what common data operations NNDDA can achieve:
 
-### 场景1：Padding填充
-**需求**：输入 `[16, 32]` 矩阵，四周填充0，输出 `[32, 64]`
+### Scene 1:Padding Filling
+**Demand**: input `[16, 32]` Matrix, Fill 0, Output `[32, 64]`
 ```cpp
-// 参数配置
+// Parameter Configuration
 AscendC::NdDmaLoopInfo<2> loopInfo{
-  {1, 32},      // 每个维度的step
-  {1, 64},      // 目的维度step
-  {32, 16},     // 源数据总长度
-  {15, 13},     // 左/上padding
-  {17, 3}       // 右/下padding
+  {1, 32},      // Step per dimension
+  {1, 64},      // destination dimensionstep
+  {32, 16},     // Total Source Length
+  {15, 13},     // Left/Uppading
+  {17, 3}       // right/downpadding
 };
-AscendC::NdDmaParams<float, 2> params{loopInfo, 0}; // padding值为0
+AscendC::NdDmaParams<float, 2> params{loopInfo, 0}; // Padding is 0
 AscendC::DataCopy<float, 2>(xLocal, xGm, params);
 ```
-**应用场景**：卷积层输入特征图边界填充，保证输出尺寸不变。
+**Application site**: The file layer input features boundary to be filled to ensure that the output size remains constant.
 
-### 场景2：Nearest Padding最近邻填充
-**需求**：输入 `[28, 15]` 矩阵，填充到 `[32, 32]`，填充区域使用边界数据而不是0
+### Scene 2: Nearest Padding Recent Neighbor Filling
+**Demand**: input `[28, 15]` Matrix, fill to `[32, 32]`, use boundary data instead of 0
 ```cpp
 AscendC::NdDmaLoopInfo<2> loopInfo{{1, 15}, {1, 32}, {15, 28}, {11, 3}, {6, 1}};
 AscendC::NdDmaParams<float, 2> params{loopInfo, 0};
-static constexpr AscendC::NdDmaConfig dmaConfig = {true}; // 开启最近邻填充
+static constexpr AscendC::NdDmaConfig dmaConfig = {true}; // Open the nearest neighbor fill.
 AscendC::DataCopy<float, 2, dmaConfig>(xLocal, xGm, params);
 ```
-**应用场景**：图像预处理、对边界精度要求高的算子。
+**Application scene**: image pre-processing, high border accuracy operator.
 
-### 场景3：Transpose转置
-**需求**：输入 `[16, 64]` 矩阵，转置为 `[64, 16]`
+### Scene 3: Transpose Conversion
+**Demand**: input `[16, 64]` Matrix, Convert To `[64, 16]`
 ```cpp
-// 关键：交换源和目的的stride配置
+// Key: Exchange source and destination stride configuration
 AscendC::NdDmaLoopInfo<2> loopInfo{{1, 64}, {16, 1}, {64, 16}, {0, 0}, {0, 0}};
 AscendC::NdDmaParams<float, 2> params{loopInfo, 0};
 AscendC::DataCopy<float, 2>(xLocal, xGm, params);
 ```
-**应用场景**：矩阵乘法前维度转换、Transformer Attention层QKV维度交换。
+**Application scene**: pre-dimensional conversion of arrays, Transformer Attention Layer QKV-dimensional exchange.
 
-### 场景4：Broadcast广播
-**需求**：输入 `[1, 16]` 行向量，广播为 `[3, 16]` 矩阵
+### Scene 4: Broadcast
+**Demand**: input `[1, 16]` vectors, broadcast as `[3, 16]` Matrix
 ```cpp
-// 关键：将被广播维度的源step设置为0，重复读取同一行
+// Key: Set the source of broadcast dimensions to 0, repeat the same line
 AscendC::NdDmaLoopInfo<2> loopInfo{{1, 0}, {1, 16}, {16, 3}, {0, 0}, {0, 0}};
 AscendC::NdDmaParams<float, 2> params{loopInfo, 0};
 AscendC::DataCopy<float, 2>(xLocal, xGm, params);
 ```
-**应用场景**：偏置添加、归一化层参数广播、向量矩阵运算。
+**Application scenario**: offset added, unilayered parameters broadcast, vector matrix calculation.
 
-### 场景5：Slice切片
-**需求**：从 `[32, 64]` 大矩阵中截取左上角 `[16, 16]` 子块
+### Scene 5:Slice Slice
+**Needs**: From `[32, 64]` Pick the upper left corner in the big matrix `[16, 16]` Subsets
 ```cpp
 AscendC::NdDmaLoopInfo<2> loopInfo{{1, 64}, {1, 16}, {16, 16}, {0, 0}, {0, 0}};
 AscendC::NdDmaParams<float, 2> params{loopInfo, 0};
 AscendC::DataCopy<float, 2>(xLocal, xGm, params);
 ```
-**应用场景**：特征图分块计算、大张量切片处理。
+**Application scenario**: Characteristic block calculation, large slice processing.
 
 ---
 
-## ⚙️ 核心代码深度解析：参数怎么配？
+## Core code depth: how do parameters fit?
 
-NDDMA的核心是 `NdDmaLoopInfo` 这个参数结构体，我们以二维为例拆解每个字段的含义：
+The core of NNDDA is `NdDmaLoopInfo` This parameter structure, we use two-dimensionals as an example to decode the meaning of each field:
 
 ```cpp
-// 二维NDDMA参数配置
+// 2D NNDDA Parameter Configuration
 AscendC::NdDmaLoopInfo<2> loopInfo{
-  {srcStep0, srcStep1},    // 源数据每个维度的步长（每走一步跳过多少元素）
-  {dstStep0, dstStep1},    // 目的数据每个维度的步长
-  {srcLen0, srcLen1},      // 源数据每个维度的总长度
-  {padLeft0, padLeft1},    // 每个维度左边/上边的padding长度
-  {padRight0, padRight1}   // 每个维度右边/下边的padding长度
+  {srcStep0, srcStep1},    // The length of steps per dimension of the source data (number of elements per step)
+  {dstStep0, dstStep1},    // The length of the destination data per dimension
+  {srcLen0, srcLen1},      // Total length of source data per dimension
+  {padLeft0, padLeft1},    // Left/padding length per dimension
+  {padRight0, padRight1}   // Page length per dimension to the right/down
 };
 ```
 
-### 核心原理：通过步长（Step）实现各种变换
-不同操作的本质就是对步长的不同配置：
-- **转置**：交换源和目的的步长配置
-- **广播**：被广播维度的源步长设为0（重复读取同一位置）
-- **切片**：设置源长度为需要的切片大小
-- **Padding**：配置左右上下padding参数
+### Core rationale: Change through Step
+The essence of different operations is different configurations of the length of the steps:
+- **Conversion**: step configuration for exchange sources and purpose
+- **Broadcasting**: 0 (repeated reading of the same location)
+- **Slice**: Set source length to the required size of the slice
+- **Padding**: Configure up and downpading parameters
 
 ---
 
-## 📝 完整实现流程：从输入到输出
+## Complete implementation process: from input to output
 
-我们以完整的官方样例实现为例，看看NDDMA在算子中的集成流程：
+Take as an example the complete official sample, and look at the integration process of NDDMA in operator:
 
-### 第一步：定义场景参数
+### Step 1: Define scenario parameters
 ```cpp
 #if SCENARIO_NUM == 1
     constexpr uint32_t SRC_TOTAL_LENGTH = 16 * 32;
     constexpr uint32_t DST_TOTAL_LENGTH = 32 * 64;
-// 其他场景的参数定义...
+// Parameters for other scenarios...
 #endif
 ```
 
-### 第二步：核函数实现
+### Step 2: kernel Achieved
 ```cpp
 template <typename T>
 class KernelDataCopy {
 public:
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, uint32_t xCountIn, uint32_t yCountIn, AscendC::TPipe* pipeIn) {
-        // 初始化全局内存指针和队列
+        // Initialize Global Memory pointers and queues
         xGm.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(x));
         yGm.SetGlobalBuffer(reinterpret_cast<__gm__ T*>(y));
         pipe->InitBuffer(inQueueX, 1, xCount * sizeof(T));
@@ -155,26 +155,26 @@ public:
     }
 
     __aicore__ inline void Process() {
-        CopyIn();  // 用NDDMA从GM搬运到UB，同时完成变换
-        CopyOut(); // 从UB搬运回GM
+        CopyIn();  // Moved from GM to UB using NDDMA while completing the conversion
+        CopyOut(); // Remove GM from UB
     }
 
 private:
     __aicore__ inline void CopyIn() {
         AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
-        // 根据不同场景配置NDDMA参数
+        // Configure NDDMA parameters according to different scenarios
         if constexpr (scenarioNum == 1) {
             AscendC::NdDmaLoopInfo<2> loopInfo{{1, 32}, {1, 64}, {32, 16}, {15, 13}, {17, 3}};
             AscendC::NdDmaParams<T, 2> params{loopInfo, 0};
-            AscendC::NdDmaDci(); // 刷新cache
+            AscendC::NdDmaDci(); // Refresh Cache
             AscendC::DataCopy<T, 2>(xLocal, xGm, params);
         }
-        // 其他场景的参数配置...
+        // Parameter Configuration of Other Scenes...
         inQueueX.EnQue(xLocal);
     }
 
     __aicore__ inline void CopyOut() {
-        // 结果从UB搬运回GM
+        // And then they moved the GM back from UB.
         AscendC::LocalTensor<T> xLocal = inQueueX.DeQue<T>();
         AscendC::LocalTensor<T> yLocal = outQueueY.AllocTensor<T>();
         AscendC::DataCopy(yLocal, xLocal, yCount);
@@ -188,7 +188,7 @@ private:
 };
 ```
 
-### 第三步：核函数调用
+### Step 3: kernel Call
 ```cpp
 __global__ __vector__ void datacopy_custom(GM_ADDR x, GM_ADDR y) {
     AscendC::TPipe pipe;
@@ -200,38 +200,38 @@ __global__ __vector__ void datacopy_custom(GM_ADDR x, GM_ADDR y) {
 
 ---
 
-## 💡 最佳实践总结：避坑指南
+## • Summary of best practices: a guide to safe haven
 
-### 使用NDDMA的注意事项：
-1. **✅ 芯片兼容性检查**：首先确认目标芯片是否支持NDDMA，目前只有Atlas 350及后续产品支持
-2. **✅ 维度对齐要求**：不同数据类型有不同的对齐要求，float类型建议对齐到32字节
-3. **✅ 合理配置队列深度**：根据数据量大小配置合理的队列深度，避免内存溢出
-4. **✅ 调用NdDmaDci刷新cache**：每次NDDMA调用前建议刷新cache，保证数据一致性
-5. **✅ 优先使用硬件完成变换**：凡是能通过NDDMA完成的操作，不要用软件循环实现
-6. **❌ 不要在NDDMA后立即读取数据**：需要等待DMA搬运完成后再操作数据
-7. **❌ 不要配置超过硬件支持的维度数**：目前最高支持5维配置
+### Note using NDDMA:
+1. **Chip compatibility check**: confirm first whether the target chip supports NDDA, currently only Atlas 350 and subsequent product support
+2. **Width alignment requirements**: Different data types have different alignment requirements and float type recommendations are aligned to 32 bytes
+3. **Reasonable configuration of Queue depth**: Configure reasonable Queue depth according to the size of the data to avoid overflow of memory
+4. **Call NdDmadci to refresh cache**: every time a NDDMA call is recommended to update cache to ensure data consistency
+5. **Priority hardware for conversion**: no software loop for any operation that can be done via NDDA
+6. **❌ Do not read data immediately after NDDMA**: need to wait until the DMA port is complete before the data is operational
+7. **❌ Do not configure dimensions beyond hardware support**: current maximum support 5-dimensional configuration
 
-### 性能优化技巧：
-- 尽量将多个连续的小搬运合并成一次NDDMA调用，减少DMA启动开销
-- 合理配置Stride参数，尽量让内存访问连续，提高缓存命中率
-- 对于复杂场景，可以将多次变换合并到一次NDDMA搬运中完成
-
----
-
-## 🔚 总结与回顾
-
-今天我们系统学习了昇腾NDDMA多维数据搬运技术：
-1. **NDDMA是什么**：硬件加速的多维数据搬运接口，支持搬运+变换一步完成
-2. **5大典型场景**：Padding/Nearest Padding/Transpose/Broadcast/Slice
-3. **参数配置方法**：核心是NdDmaLoopInfo结构体的5组参数
-4. **完整实现流程**：从参数定义到核函数集成的全流程
-5. **最佳实践**：使用注意事项和性能优化技巧
-
-NDDMA是昇腾算子开发中提升性能的利器，尤其是对于数据密集型算子，用好NDDMA可以大幅减少数据搬运开销，把算力真正用在计算上。
+### Performance optimization techniques:
+- As much as possible, multiple consecutive small moves are combined into one NNDDA call to reduce DMA start-up costs
+- Rationalize stride parameters to keep memory access as continuous as possible and improve the Cache Hit
+- For complex scenarios, multiple changes can be combined into a NDDMA move
 
 ---
 
-## 📚 参考资料
-1. [CANN官方文档：多维数据搬运 (ISASI)](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta2/API/ascendcopapi/atlasascendc_api_07_00131.html)
-2. 昇腾官方样例仓库：[data_copy_gm2ub_nddma](https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/02_features/03_basic_api/00_data_movement/data_copy_gm2ub_nddma/README.md)
-3. Ascend C算子开发指南
+## • Summary and review
+
+Today, we learn Ascend NDDMA multi-dimensional data-handling technology:
+1. **What's NDDMA?** A multidimensional data removal interface for hardware acceleration to support moving + transformation step complete
+2. **5 Model scenario**: Padding/Nearest Padding/Transpose/Broadcast/Slick
+3. **Parameter configuration method**: 5 group parameters for NdDma LoopInfo structures
+4. **Complete Implementation Process**: Full Process from Parameter Definition to Integrated kernel
+5. **Best practices**: use of care and performance optimization techniques
+
+NDDMA is... Ascend  operator Development of performance-enhancing sharps, especially for data-intensive operator, with a good NDDMA, you can significantly reduce the cost of data removal, compute capacity It's really in the calculations.
+
+---
+
+## References
+1. [CANN official file: multidimensional data movement (ISSI)](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta2/API/ascendcopapi/atlasascendc_api_07_00131.html)
+2. Ascend Official sample warehouse:[data_copy_gm2ub_nddma](https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/02_features/03_basic_api/00_data_movement/data_copy_gm2ub_nddma/README.md)
+3. Ascend C operator Development Guide

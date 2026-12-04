@@ -1,114 +1,114 @@
-# 从一个向量加法出发，深入理解Regbase编程范式
+# Understanding Regbase Programming Through Vector Addition
 
-大家好，欢迎来到Ascend C深度学习编程的深度探索之旅。在昇腾AI芯片的开发生态中，Ascend C作为面向AI Core的高性能编程语言，为我们提供了从高层抽象到底层控制的完整编程体系。而在这个体系中，Regbase编程范式就像是一把精密的手术刀——它让我们能够直接操作硬件寄存器，以最细粒度控制数据的流动和计算过程。
+Hello, welcome to the deep exploration tour of Ascend C's in-depth learning programming. Yes. Ascend In the development ecology of the AI chip, Ascend C, as a high-performance programming language for AI Core, provides us with a complete programming system from top abstract to bottom-level control. And in this system, the Regbase programming paradigm is like a sophisticated surgical knife -- it allows us to operate the hardware register directly to control the flow of data and the computation process with the most fine particle size.
 
-在深度学习算子开发中，我们常常面临这样的抉择：是使用封装完善的高层API快速交付，还是深入底层挖掘每一丝性能潜力？对于大多数场景，高层API已经足够优秀；但在追求极致性能的关键路径上，Regbase编程范式就成为了我们的秘密武器。
+In the depth learning operator development, we often face a choice between fast delivery using a well-enclosed top API or deep-down exploitation of every silk potential. For most of the scenes, the top API is good enough; But the Regbase programming paradigm has become our secret weapon on the key path to extreme performance.
 
-本文将从硬件内存架构出发，通过一个实际的向量累加案例，逐层拆解Regbase编程的核心原理和最佳实践。无论你是刚接触Ascend C的新手，还是希望深入底层优化的资深开发者，相信这篇文章都能给你带来新的启发。
+This paper will start with a hardware memory structure that will take down the core principles and best practices of regbase programming from one layer to another through a real vector-cum-accuracy case. Whether you're a newcomer to Ascend C or a senior developer who wants to get to the bottom of the board, I'm sure this article will give you new inspiration.
 
-## 一、为什么需要Regbase？
+## I. Why do you need Regbase?
 
-在AscendC的编程体系中，有两种主要的编程范式：
+In the programming system of AscendC, there are two main programming paradigms:
 
-- **Membase（基于内存）**：使用LocalTensor，API封装程度高，开发便捷
-- **Regbase（基于寄存器）**：直接操作向量寄存器，灵活性最大，性能最优
+- **Mambase (based on RAM)**: API is heavily enclosed and easily developed using LocalTensor
+- **Regbase (remote memory)**: direct operation vector sender, maximum flexibility and optimal performance
 
-Regbase矢量计算API是专门为RegBase架构设计的，它允许我们直接操作芯片中Vector计算单元的寄存器。与基础API相比，Regbase的核心差异在于：
+The Regbase Vector Calculator API is designed specifically for the RegBase architecture, which allows us to directly operate the Vector units in the chip. The core difference between Regbase and base API is that:
 
-| 特性 | 基础API | Regbase API |
+| Feature | Basic API | Regbase API |
 |------|---------|-------------|
-| 输入输出 | LocalTensor | Reg矢量计算寄存器 |
-| 控制权 | 封装好的流程 | 用户自主控制数据搬运和计算 |
-| 灵活性 | 中等 | 极高 |
+| Enter Output | LocalTensor | Reg Vector Calculator |
+| Right of control | Sealed Process | Self-control of data movement and calculation by users |
+| Flexibility | Secondary | It's very high. |
 
-## 二、SIMD Vector内存架构深度解析
+## II. SIMD Vector Memory Architecture In-depth Analysis
 
-在开始写代码之前，我们必须理解硬件的内存层级，这是Regbase编程的基础。
+Before we start writing codes, we must understand the memory level of hardware, which is the basis for Regbase programming.
 
-### 2.1 内存层级结构
+### 2.1 Memory Tier Structure
 
 ```
 ┌─────────────────────────────────────────┐
-│      Global Memory (GM) 全局内存         │
-│           容量大，访问慢                  │
+│          Global Memory (GM)             │
+│          High capacity, slower access   │
 └────────────────┬────────────────────────┘
                  │ DataCopy
                  ↓
 ┌─────────────────────────────────────────┐
-│    Unified Buffer (UB) 统一缓冲区        │
-│         单核共享，中等速度                │
+│          Unified Buffer (UB)             │
+│          Shared within a core            │
 └────────────────┬────────────────────────┘
                  │ Load/Store
                  ↓
 ┌─────────────────────────────────────────┐
-│      VF Reg 向量寄存器文件               │
-│    SIMD私有内存，最接近计算单元           │
+│          VF vector register file         │
+│          SIMD-private, close to compute  │
 │  ┌───────────────────────────────────┐  │
-│  │ RegTensor1 寄存器张量              │  │
-│  │ RegTensor2 寄存器张量              │  │
-│  │ MaskReg 掩码寄存器                 │  │
+│  │ RegTensor1: register tensor       │  │
+│  │ RegTensor2: register tensor       │  │
+│  │ MaskReg: mask register            │  │
 │  └───────────────────────────────────┘  │
 └─────────────────────────────────────────┘
 ```
 
-### 2.2 关键硬件约束（非常重要！）
+### 2.2 Critical Hardware Constraint (Very important!) ）
 
-**规则一：不能直接从GM加载到寄存器**
+**Rule No. 1: Cannot load directly from GM to the register**
 
-SIMD架构不支持从Global Memory直接加载数据到Reg矢量计算寄存器。数据流向必须是：
+The SIMD architecture does not support the direct loading of data from Global Memory to Reg vector computing of the register. The data flow must be:
 ```
-GM → UB → VF Reg → 计算 → VF Reg → UB → GM
+GM → UB → VF registers → compute → VF registers → UB → GM
 ```
 
-**规则二：所有VF Reg共享同一个UB**
+**Rule number two: all VF Reg share the same UB**
 
-在一个AI Core内，所有的向量运算单元共享同一个Unified Buffer。这意味着我们需要合理规划UB的使用。
+In an AI Core, all vector units share the same Unified Buffer. This means we need to plan the use of UB rationally.
 
-**规则三：寄存器是私有内存**
+**Rule III: The register is private memory**
 
-每个向量运算单元都有自己私有的VF Reg，这为数据并行提供了天然的支持。
+Each vector unit has its own privately owned VF Reg, which provides natural support for data parallelism.
 
-## 三、Regbase编程模型
+## III. REgbase programming model
 
-### 3.1 向量函数（Vector Function）
+### 3.1 vector function
 
-Regbase编程的核心是向量函数，用`__simd_vf__`标记：
+The core of regbase programming is vector function. Use`__simd_vf__`Tags:
 
 ```cpp
 template <typename T>
 __simd_vf__ inline void AddVF(__ubuf__ T* dstAddr, ...)
 {
-    // 这里面的代码会被发送到向量运算单元执行
-    // 使用Reg矢量计算API操作寄存器
+    // The code in this is sent to the vector operation.
+    // Calculate API server using the Reg vector
 }
 ```
 
-`__simd_vf__`是一个编译器指令，它告诉编译器：
-- 这个函数要在向量运算单元上执行
-- 函数内部可以使用Reg矢量计算API
-- 调用者需要从AI Core的标量控制流调用这个函数
+`__simd_vf__`It's a compiler command, which tells the compiler:
+- This function is to be performed on the vector operation unit
+- inside a function you can calculate API using a Reg vector
+- Caller needs to call this function from AI Core's vector control stream
 
-### 3.2 Regbase vs Membase 调用层级对比
+### 3.2 Regbase vs Mambase Call Level Contrast
 
-让我们通过一个对比图来理解两种范式的差异：
+Let us understand the differences between the two paradigms by means of a comparative map:
 
-**Membase调用层级：**
+**Mambase Call Level:**
 ```
-核函数 → LocalTensor → 基础API（自动处理搬运） → 计算
-```
-
-**Regbase调用层级：**
-```
-核函数 → UB指针 → Load（手动搬运到寄存器） → 计算 → Store（手动搬回UB）
+Kernel → LocalTensor → basic API (automatic transfers) → compute
 ```
 
-这就是Regbase灵活性的来源——你控制每一步。
+**Regbase calling level:**
+```
+Kernel → UB pointer → load into registers → compute → store to UB
+```
 
-## 四、深入案例：矩阵逐行累加
+That's the source of Regbase's flexibility -- you control every step.
 
-现在我们用一个实际案例来展示Regbase编程的完整流程。我们要实现的功能是：
+## IV. In-depth cases: matrix-line cumulative
 
-输入一个64×64的矩阵，沿着行方向做逐行累加：
+Now we're going to use a practical case to show the complete process of regbase programming. The functions to be achieved are:
+
+Enter a 64×64 matrix to add row by row:
 ```
 y[0] = x[0]
 y[1] = x[1] + y[0]
@@ -117,81 +117,81 @@ y[2] = x[2] + y[1]
 y[i] = x[i] + y[i-1]
 ```
 
-### 4.1 整体架构设计
+### 4.1 Overall architecture design
 
-我们采用经典的三段式结构：
+We use a classic three-part structure:
 
 ```cpp
 __aicore__ inline void Process()
 {
     CopyIn();   // 1. GM → UB
-    Compute();  // 2. UB → Reg → 计算 → Reg → UB
+    Compute();  // 2. UB — Reg — Calculating
     CopyOut();  // 3. UB → GM
 }
 ```
 
-### 4.2 CopyIn：数据从GM搬到UB
+### 4.2 CopyIn: Data moved from GM to UB
 
 ```cpp
 __aicore__ inline void CopyIn()
 {
-    // 从队列分配LocalTensor（对应UB内存）
+    // Allocation of LocalTensor from Queue
     AscendC::LocalTensor<T> xLocal = inQueueX.AllocTensor<T>();
 
-    // 执行Global Memory到Unified Buffer的搬运
+    // Execute Global Memory to Unified Buffer
     AscendC::DataCopy(xLocal, xGm, count);
 
-    // 入队，供后续Compute使用
+    // Join the team for follow-up use by Compute
     inQueueX.EnQue<T>(xLocal);
 }
 ```
 
-**关键点：**
-- `DataCopy`是异步的，但队列机制会帮我们处理同步
-- 使用队列可以方便地扩展为流水并行
+**Key points:**
+- `DataCopy`It's an anecdotal, but the queuing mechanism will help us with the synchronization.
+- Use queues to easily expand to pipeline in parallel
 
-### 4.3 Compute：核心计算的深度解析
+### 4.3 Compute: depth of core calculations
 
-这是最精彩的部分，让我们逐层拆解：
+This is the best part. Let's break it down one by one:
 
 ```cpp
 __aicore__ inline void Compute()
 {
-    // 1. 取出输入Tensor
+    // 1. Remove input Tensor
     AscendC::LocalTensor<T> xLocal = inQueueX.DeQue<T>();
     AscendC::LocalTensor<T> yLocal = outQueueY.AllocTensor<T>();
 
-    // 2. 先把x复制到y（y[0] = x[0]）
+    // 2. Copy x to y (y [0]=x [0]])
     AscendC::DataCopy(yLocal, xLocal, inner * outter);
 
-    // 3. 获取UB的物理地址——这是连接UB和寄存器的桥梁
+    // 3. Get the physical address of UB -- this is the bridge linking UB to the register.
     __ubuf__ T* dstAddr = reinterpret_cast<__ubuf__ T*>(yLocal.GetPhyAddr());
 
-    // 4. 计算一次向量操作能处理的数据量
+    // 4. Calculate the amount of data that a single vector operation can process
     constexpr uint32_t oneRepeatSize = AscendC::GetVecLen() / sizeof(T);
 
-    // 5. 计算需要多少次迭代
+    // 5. How many turns do you need to calculate?
     uint16_t repeatTimes = AscendC::CeilDivision(inner, oneRepeatSize);
 
-    // 6. 调用真正的Regbase计算
+    // 6. Call real Regbase to calculate
     AddVF(dstAddr, inner, outter, repeatTimes, oneRepeatSize);
 
     outQueueY.EnQue<T>(yLocal);
 }
 ```
 
-**关于oneRepeatSize的深入理解：**
+**One deep understanding of one RepeatSize:**
 
-`AscendC::GetVecLen()`返回向量单元一次能处理的字节数。对于float32：
-- 假设向量长度是256字节
-- oneRepeatSize = 256 / 4 = 64个float
-- 也就是说，一条向量指令能处理64个float的加法
+`AscendC::GetVecLen()`Returns the bytes of a vector unit that can be processed at once. For float32:
+- Assuming vector length is 256 bytes
+- OneRepeatSize = 256/ 4 = 64 float
+- That means a vector command can handle the addition of 64 floats.
 
-这就是SIMD（单指令多数据）的威力！
+That's the power of SIMD!
 
-### 4.4 AddVF：Regbase编程的精髓
+### 4.4 AddVF: The essence of Regbase programming
 
-现在让我们深入最核心的向量函数：
+Now let's go deep into the core vector function:
 
 ```cpp
 template <typename T>
@@ -199,192 +199,192 @@ __simd_vf__ inline void AddVF(__ubuf__ T* dstAddr, uint32_t inner, uint32_t outt
                               uint32_t repeatTimes, uint32_t oneRepeatSize)
 {
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 步骤一：创建掩码寄存器
+    // Step one: Create a mask register
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    // ALL模式表示所有元素都参与计算
+    // All elements are involved in the calculation.
     AscendC::Reg::MaskReg mask = AscendC::Reg::CreateMask<T, AscendC::Reg::MaskPattern::ALL>();
 
-    // 掩码的作用：在向量计算中，有时候我们只需要处理部分元素
-    // 比如最后一次repeat可能不足oneRepeatSize个元素
-    // 这时就需要用掩码来mask掉超出范围的元素
+    // The role of the mask: In vector calculations, sometimes we just have to deal with some elements.
+    // For example, the last time a repeat might be less than one RepeatSize element.
+    // It'll take a mask to get mask off the over-extended element.
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 步骤二：声明寄存器张量
+    // Step two: declaration of register loads
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    AscendC::Reg::RegTensor<T> srcReg;  // 存放第i行
-    AscendC::Reg::RegTensor<T> dstReg;  // 存放第i+1行，也是结果
+    AscendC::Reg::RegTensor<T> srcReg;  // Store line 1
+    AscendC::Reg::RegTensor<T> dstReg;  // Store line i+1, as a result
 
-    // RegTensor是对向量寄存器的抽象
-    // 它不是一个单一的寄存器，而是一组寄存器的组合
-    // 能够容纳oneRepeatSize个T类型的元素
+    // RegTensor is an abstract vector register.
+    // It's not a single register, it's a combination of a set of transmitters.
+    // Capable of accommodating one RepeatSize T-type elements
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // 步骤三：外层循环（遍历行）
+    // Step three: Outer cycle (through rows)
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    // 注意这里是 outter - 1，因为我们处理i和i+1两行
+    // Note that this is outter-1, because we're dealing with the i+1 lines.
     for (uint16_t i = 0; i < outter - 1; ++i) {
 
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        // 步骤四：内层循环（遍历一行中的数据块）
+        // Step four: inner cycle (through a row of data blocks)
         // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
         for (uint16_t j = 0; j < repeatTimes; ++j) {
 
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-            // 步骤五：Load - 从UB加载到寄存器
+            // Step five: Load - Loading from UB to register
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-            // 加载第i行的数据到srcReg
+            // Load data from line 1 to srcReg
             AscendC::Reg::LoadAlign(srcReg, dstAddr + i * inner + j * oneRepeatSize);
 
-            // 加载第i+1行的数据到dstReg
+            // Load data from line i+1 to dstReg
             AscendC::Reg::LoadAlign(dstReg, dstAddr + (i + 1) * inner + j * oneRepeatSize);
 
-            // LoadAlign要求地址对齐到向量边界
-            // 这就是我们前面计算oneRepeatSize并按此切分数据的原因
+            // LoadAlign requires that the address be aligned to the vector boundary
+            // That's why we calculated one RepeatSize and cut the data accordingly.
 
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-            // 步骤六：Compute - 向量加法
+            // Step six: Compute - vector addition
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-            // 执行：dstReg = dstReg + srcReg
+            // Execute: dstReg = dstReg + srcReg
             AscendC::Reg::Add(dstReg, dstReg, srcReg, mask);
 
-            // 这是一条向量指令！
-            // 在一个时钟周期内，oneRepeatSize个元素同时完成加法
-            // 这就是SIMD架构的核心优势
+            // It's a vector order!
+            // One RepeatSize elements are completed at the same time during a clock cycle
+            // That's the core strength of the SIMD architecture.
 
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-            // 步骤七：Store - 从寄存器存回UB
+            // Step seven: Store - Repository of UB from the register
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
             AscendC::Reg::StoreAlign(dstAddr + (i + 1) * inner + j * oneRepeatSize, dstReg, mask);
 
-            // 现在dstReg中的结果已经写回UB了
-            // 下一次循环的i+1就是这里的i+1
+            // Now the results in the dstReg have been rewritten.
+            // The next i+1 is here i+1
 
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-            // 步骤八：Memory Barrier - 内存屏障
+            // Step 8: Memory Barrier - Memory barrier
             // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
             AscendC::Reg::LocalMemBar<AscendC::Reg::MemType::VEC_STORE,
                                        AscendC::Reg::MemType::VEC_LOAD>();
 
-            // ⚠️ 这是最关键的一行代码！
+            // Xiang, this is the most critical line of code!
 
-            // 为什么需要屏障？
-            // 因为下一次循环的i = 当前i + 1
-            // 那时的srcReg就是现在的dstReg
-            // 我们必须确保Store完成后，才能执行下一次Load
+            // Why do you need a barrier?
+            // Because next cycle i = current i + 1
+            // That's when the srcReg was now the dstReg.
+            // We have to make sure that Store's done before we can execute the next Load.
 
-            // 这个屏障的含义：
-            // "所有在屏障之前的VEC_STORE操作完成后，
-            //  才能执行屏障之后的VEC_LOAD操作"
+            // The meaning of the barrier:
+            // "All the VEC_STORE operations before the barrier are completed,
+            //  "to perform the VEC_LOAD operation after the barrier."
 
-            // 如果没有这行代码，会产生数据竞争，结果错误！
+            // Without this code, there's a data competition, and it's a mistake!
         }
     }
 }
 ```
 
-## 五、流水线同步控制深度解析
+## V. pipeline Synchronous Control Depth Parsing
 
-在上面的代码中，我们使用了`LocalMemBar`，这是Regbase编程中同步机制的一种。让我们系统地理解一下同步控制。
+In the code above, we used it.`LocalMemBar`And this is a synchronisation mechanism in regbase programming. Let's get to the point of synchronization.
 
-### 5.1 为什么需要同步？
+### 5.1 Why do you need to synchronize?
 
-现代处理器都是乱序执行的，硬件为了优化性能会重排指令。但在有数据依赖的情况下，我们必须保证某些指令在另一些指令之前完成。
+Modern processors are executed in a random manner and hardware reorders instructions to optimize performance. However, where data are dependent, we must ensure that certain directives are completed before others.
 
-在我们的案例中，数据依赖是：
+In our case, the data depend on:
 ```
-Store（第i+1行结果）→ Load（第i+1行作为下一次的src）
+Store row i+1 → load row i+1 as the next src
 ```
 
-### 5.2 LocalMemBar的工作原理
+### 5.2 LogalMembar's working principles
 
 ```cpp
 LocalMemBar<BeforeType, AfterType>()
 ```
 
-这个屏障保证：
-- 所有类型为`BeforeType`的指令在屏障之前完成
-- 然后才能执行类型为`AfterType`的指令
+This barrier guarantees:
+- Of All Types`BeforeType`The command is completed before the barrier.
+- Then you can execute the type`AfterType`Commands
 
-常用的内存类型：
-- `VEC_STORE`：向量存储指令
-- `VEC_LOAD`：向量加载指令
-- `VEC_CMP`：向量比较指令
+Common memory type:
+- `VEC_STORE`: vector storage command
+- `VEC_LOAD`: vector load command
+- `VEC_CMP`: vector comparison command
 
-## 六、Reg矢量计算寄存器详解
+## VI. DESCREAM OF REG VALUATION TRANSFERS
 
-### 6.1 MaskReg（掩码寄存器）
+### 6.1 MaskReg (shadow register)
 
-掩码寄存器用于控制向量计算中哪些元素参与计算。
+The mask register is used to control which elements of the vector calculation are involved in the calculation.
 
 ```cpp
-// 常用掩码模式
-MaskPattern::ALL          // 所有元素都参与
-MaskPattern::SEQUENCE     // 前N个元素参与
-MaskPattern::EVERY_OTHER  // 隔一个参与一个
+// Common mask mode
+MaskPattern::ALL          // All elements involved.
+MaskPattern::SEQUENCE     // Participation of the former N element
+MaskPattern::EVERY_OTHER  // One by one.
 ```
 
-### 6.2 RegTensor（寄存器张量）
+### 6.2 RegTensor (receiver stretch)
 
-RegTensor是一个抽象概念，它代表一组向量寄存器，能够容纳多个数据元素。
+RegTensor is an abstract concept that represents a set of vectors that can accommodate multiple data elements.
 
 ```cpp
 AscendC::Reg::RegTensor<T> reg;
 ```
 
-RegTensor的容量由`GetVecLen()`和数据类型T共同决定。
+RegTensor's capacity by`GetVecLen()`and data type T jointly.
 
-## 七、Regbase编程的最佳实践
+## VII. BEST PRACTICE OF REgbase programming
 
-### 7.1 数据对齐
+### 7.1 Data Alignment
 
-始终使用`LoadAlign`和`StoreAlign`，确保地址对齐到向量边界。对齐访问比非对齐访问快得多。
+Always Use`LoadAlign`and`StoreAlign`to ensure that the address is aligned to the vector boundary. The alignment visit was much faster than the non-segment visit.
 
-### 7.2 合理使用掩码
+### 7.2 Rational use of mask
 
-不要总是用`ALL`模式。在循环的最后一次迭代中，如果数据不足一个向量长度，应该用合适的掩码来避免越界访问。
+Don't always use it`ALL`Mode. In the last rotation of the cycle, if the data are less than one vector length, cross-border access should be avoided with the appropriate mask.
 
-### 7.3 减少内存屏障的使用
+### 7.3 Reduce the use of memory barriers
 
-内存屏障会影响性能，因为它会暂停流水线。只在真正有数据依赖的地方使用屏障。
+Memory barriers affect performance because they suspend pipeline. The barriers are used only where data are truly dependent.
 
-### 7.4 充分利用向量长度
+### 7.4 fully utilize vector length
 
-一次向量操作处理的数据越多，计算效率越高。尽可能按`oneRepeatSize`来组织数据。
+The more data are processed by a single vector operation, the more efficient the calculation is. Press as much as possible.`oneRepeatSize`To organize the data.
 
-## 八、总结与回顾
+## VIII. SUMMARY AND REVIEW
 
-今天我们从硬件架构出发，深入探讨了Regbase编程范式。让我们总结一下核心要点：
+Today, we look into the Regbase programming paradigm from the hardware architecture. Let's take a look at the main points:
 
-### 核心知识点回顾
+### Review of core knowledge points
 
-1. **内存层级**：GM → UB → VF Reg，理解这个流是基础
-2. **向量函数**：用`__simd_vf__`标记，在向量单元执行
-3. **Regbase四步曲**：CreateMask → Load → Compute → Store
-4. **内存屏障**：在有数据依赖时使用，保证正确性
-5. **数据对齐**：对齐访问发挥最佳性能
+1. **Memory level**: GM  UB  VF Reg, understand this stream as the foundation
+2. **Vector function**: Use`__simd_vf__`Mark, execute in vector units
+3. **Regbase :CreateMask  Load Compute  Store
+4. **Memory barrier**: used when data are relied upon to ensure correctness
+5. **Data alignment**: align access to optimize performance
 
-### Regbase的适用场景
+### The regbase fit.
 
-- 需要极致性能的关键路径
-- 基础API无法满足的特殊计算模式
-- 需要精细控制指令调度的场景
-- 对数据布局有特殊要求的算法
+- Critical path requiring extreme performance
+- A special calculation mode that API cannot satisfy
+- A scene requiring precision control command scheduling
+- Algorithms with special requirements for data layout
 
-Regbase编程虽然更底层，但正是这种对硬件的直接控制能力，让我们能够充分挖掘Ascend芯片的计算潜力。希望这篇深度解析能帮助你更好地理解和使用Regbase！
+Regbase programming, although at a lower level, is precisely this direct control of hardware that allows us to fully exploit the computing potential of the Ascend chip. I hope this in-depth analysis will help you better understand and use Regbase!
 
 ---
 
-**参考资料：**
-- CANN社区版 9.0.0-beta.2 开发文档
-- Ascend C算子开发指南 - Reg矢量计算编程
-- 本文代码案例参考：https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/00_introduction/04_reg_compute/add
+**References:**
+- CANN community version 9.0.0-beta. 2 development document
+- Ascend C operator Development Guide - Reg Vector Calculating Programming
+- This document code case reference:https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/00_introduction/04_reg_compute/add
 
-（该样例实现 y=x+x 自加（4 核连续段），无 LocalMemBar、无 CreateMask（掩码接口为 AscendC::Reg::UpdateMask）。本文基于CANN asc-devkit样例整理，支持Ascend 950PR/Ascend 950DT产品）
+(This example achieves y=x+x self-increment (4 nuclear segment), no Local Membar, no Create Mask (covering interface is AscendC: Reg: Updatemask). This paper is based on the CANN asc-devkit sample, supporting Ascend 950PR/Ascend 950DT products)

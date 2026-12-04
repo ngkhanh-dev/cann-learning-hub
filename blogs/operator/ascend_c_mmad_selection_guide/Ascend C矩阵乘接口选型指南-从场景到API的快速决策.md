@@ -1,90 +1,90 @@
-# Ascend C矩阵乘接口选型指南：从场景到API的快速决策
+# Choosing an Ascend C Matrix Multiplication API
 
-> 最近后台有好几个刚接触Ascend C的小伙伴问我：矩阵乘相关的API怎么这么多啊？一会儿Mmad，一会儿MmadWithBias，还有Fixpipe系列，看得头都大了，不知道该怎么选？
-> 我自己刚接触的时候也踩过不少坑：一开始图省事不管啥场景都用最基础的Mmad，结果矩阵乘完还要加偏置做量化，自己写了一堆额外指令，性能比别人差了30%；后来知道有高级接口了又乱试，明明不需要转置硬用LoadDataWithTranspose，反而多了不必要的开销。
-
----
-
-## 一、先搞懂底层：Ascend C矩阵乘的硬件背景
-要选对接口，首先得搞明白昇腾AI处理器AI Core的矩阵乘计算单元（Cube）是怎么工作的，不用研究得太深入，记住这三点就够了：
-1. **计算单元特性**：Cube单元是专门做矩阵乘的"专用加速器"，默认吃16x16的NZ分形格式数据，吐出来的也是16x16的NZ分形结果，格式对不上就得额外做转换，影响性能
-2. **数据流向**：`全局内存(GM) → L1缓存 → L0A/L0B缓存 → Cube计算 → L0C缓存 → L1缓存 → 全局内存(GM)`，数据搬的次数越少，性能越高
-3. **随路能力**：Cube算完之后，结果可以通过Fixpipe通道直接顺便做量化、ReLU激活、格式转换这些操作，不需要再额外写指令搬数据出来算，这个特性一定要用上，性能提升非常明显
+> Developers new to Ascend C often ask how to choose among Mmad, MmadWithBias, and the Fixpipe APIs.
+> I ran into this myself. I initially used Mmad for every workload, then wrote separate instructions for bias addition and quantization. That implementation was 30% slower. Later, I tried LoadDataWithTranspose on a workload that did not need transposition and introduced unnecessary overhead.
 
 ---
 
-## 二、矩阵乘接口全分类&适用场景对比
-我把平时常用的矩阵乘相关接口整理成了四大类，每类的功能、适用场景、优劣势都列清楚了，大家可以直接对照：
+## 1. Ascend C Matrix Multiplication Hardware
+Choose an API based on how the Cube matrix computation unit in the Ascend AI Core works:
+1. **Computation:** Cube accelerates matrix multiplication. Its default input and output are in 16×16 NZ fractal format. Other layouts may require conversion, which adds overhead.
+2. **Data flow:** `Global Memory (GM) → L1 → L0A/L0B → Cube → L0C → L1 → Global Memory (GM)`. Reducing transfers improves performance.
+3. **Output-path operations:** Fixpipe can apply quantization, ReLU, and layout conversion while transferring Cube results, avoiding separate transfers and computation instructions.
 
-| 接口类别                | 代表API                          | 核心功能描述                                                                 | 适用场景                                                                 | 性能优势               | 开发复杂度 |
+---
+
+## 2. API Categories and Use Cases
+The table compares common APIs by functionality, use case, performance benefit, and development effort.
+
+| Category | Representative APIs | Functionality | Use cases | Performance benefit | Development effort |
 |-------------------------|----------------------------------|------------------------------------------------------------------------------|--------------------------------------------------------------------------|------------------------|------------|
-| 基础矩阵乘类            | `Mmad`                           | 最基础的矩阵乘，实现C = A * B                                                 | 普通矩阵乘场景，不需要额外特性                                           | 无额外开销，性能最高   | 低         |
-| 增强特性矩阵乘类        | `MmadWithBias`、`MmadWithSparse`、`Mmad(enable_unitflag=true)` | 支持偏置添加、稀疏矩阵计算、精度控制flag                                     | 1. 带偏置的全连接层<br>2. 大模型稀疏推理<br>3. 对精度要求高的计算场景     | 特性硬件实现，无额外开销 | 中         |
-| 灵活加载类              | `LoadData3DV2`、`LoadDataWithTranspose` | 支持矩阵转置、灵活分形加载、不同数据类型适配                                 | 1. 需要A/B矩阵转置的场景<br>2. 大尺寸矩阵分块加载<br>3. 多精度混合计算场景 | 减少手动转置/分块的开销 | 中         |
-| 流式输出类（Fixpipe）   | `FixpipeCo12C1`、`FixpipeCo12GM`等 | 支持结果直接搬运+随路量化、ReLU、NZ转ND、Channel Split等特性组合              | 1. 矩阵乘后需要接量化/激活的场景<br>2. 结果直接输出到GM不需要后续计算的场景 | 减少数据搬运次数，节省带宽 | 中高       |
-| 批量矩阵乘类            | `BatchMmad`                      | 支持多batch矩阵乘运算，批量搬运和计算                                         | 小批量多矩阵的场景，比如多样本同时推理                                   | 减少循环开销，提升计算密度 | 中         |
+| Basic matrix multiplication | `Mmad` | Compute C = A × B | Matrix multiplication without additional features | Minimal overhead | Low |
+| Matrix multiplication with additional features | `MmadWithBias`, `MmadWithSparse`, `Mmad(enable_unitflag=true)` | Bias addition, sparse computation, and control via unitflag | 1. Fully connected layers with bias<br>2. Sparse LLM inference<br>3. Workloads with strict numerical requirements | Hardware implementation of supported features | Medium |
+| Flexible loading | `LoadData3DV2`, `LoadDataWithTranspose` | Transposition, configurable fractal loading, and multiple data types | 1. Transposing A or B<br>2. Loading tiles of large matrices<br>3. Mixed-precision computation | Less manual transposition and partitioning overhead | Medium |
+| Streaming output (Fixpipe) | `FixpipeCo12C1`, `FixpipeCo12GM`, and others | Direct output transfers with quantization, ReLU, NZ-to-ND conversion, or channel splitting | 1. Quantization or activation after matrix multiplication<br>2. Output directly to GM without further computation | Fewer transfers and lower bandwidth use | Medium to high |
+| Batched matrix multiplication | `BatchMmad` | Transfer and multiply batches of matrices | Batches of small matrices, such as inference across multiple samples | Lower loop overhead and higher compute density | Medium |
 
 ---
 
-## 三、快速选型决策树
-按照下面的流程走，30秒就能选到最适合你的接口，不用纠结：
+## 3. Selection Guide
+Use the following steps to select an API for your workload.
 
-### 第一步：先看你的业务场景有没有特殊需求
-✅ **场景1：需要矩阵乘后直接接量化/激活/格式转换** → 选**Fixpipe系列接口**，直接用随路能力实现，不需要额外写搬运和计算代码，性能提升30%起步
-✅ **场景2：需要做稀疏矩阵乘** → 选`MmadWithSparse`，硬件原生支持稀疏计算，稀疏度高的场景性能比普通Mmad高2-4倍
-✅ **场景3：需要带偏置的矩阵乘** → 选`MmadWithBias`，硬件直接实现偏置加法，不需要额外写向量加法指令
-✅ **场景4：需要处理批量小矩阵** → 选`BatchMmad`，批量搬运和计算，减少循环开销，计算密度更高
+### Step 1. Identify Required Features
+✅ **Quantization, activation, or layout conversion after multiplication:** Use **Fixpipe** to perform these operations on the output path without writing separate transfer and compute code. The reported improvement starts at 30%.
+✅ **Sparse matrix multiplication:** Use `MmadWithSparse`. The hardware implements sparse computation, with reported gains of 2–4× over standard Mmad at high sparsity.
+✅ **Matrix multiplication with bias:** Use `MmadWithBias` to add bias in hardware without separate vector addition instructions.
+✅ **Batches of small matrices:** Use `BatchMmad` to reduce loop overhead and increase compute density.
 
-### 第二步：看你的矩阵格式和数据类型需求
-✅ **需要A/B矩阵转置** → 选带`LoadDataWithTranspose`或者支持转置参数的`Mmad`接口，硬件直接做转置，比你自己手写转置快5-10倍
-✅ **大尺寸矩阵需要分块加载** → 选`LoadData3DV2`，支持灵活的分块参数配置，适配不同尺寸的矩阵，还能自动对齐，省很多事
-✅ **多精度混合计算（S8输入/F16计算/F32输出）** → 选支持多精度的`Mmad`接口，直接参考`mmad_s8_f16_f32_with_A_B_transpose_option`样例改就行
+### Step 2. Check Layout and Data Types
+✅ **Transpose A or B:** Use `LoadDataWithTranspose` or a version of `Mmad` with a transpose option. Hardware transposition is reported to be 5–10× faster than a manual implementation.
+✅ **Load large matrices in tiles:** Use `LoadData3DV2` for configurable tile sizes and automatic alignment.
+✅ **Mixed precision with S8 input, F16 compute, and F32 output:** Use a mixed-precision `Mmad` interface. Adapt the `mmad_s8_f16_f32_with_A_B_transpose_option` example.
 
-### 第三步：性能和精度的平衡选择
-✅ **对性能要求极致，精度要求不高（比如大多数推理场景）** → 关闭`unitflag`，用普通`Mmad`就行
-✅ **对精度要求高，能接受少量性能损失（比如训练场景或者对精度要求高的推理）** → 打开`unitflag`，参考`mmad_unitflag`样例
+### Step 3. Balance Performance and Numerical Requirements
+✅ **Performance-sensitive workloads with less stringent numerical requirements, such as many inference workloads:** Use standard `Mmad` with `unitflag` disabled.
+✅ **Workloads with stricter numerical requirements and some performance headroom, such as training or accuracy-sensitive inference:** Enable `unitflag` and consult the `mmad_unitflag` example.
 
-### 第四步：默认选择（无特殊需求）
-如果以上特殊需求都没有，直接选最基础的`Mmad`接口即可，性能最高，开发最简单，不用搞复杂的。
-
----
-
-## 四、常见选型误区&踩过的坑
-### ❌ 误区1：不管什么场景都用最基础的Mmad
-我一开始就踩过这个坑，矩阵乘完还要做量化加ReLU，自己写了一堆搬运和计算指令，后来换成Fixpipe接口，代码少了一半，性能还高了30%。如果你的场景需要偏置、量化、激活这些操作，直接用组合接口就行，别自己折腾。
-
-### ❌ 误区2：手动实现矩阵转置
-千万别自己用向量指令写矩阵转置！Ascend C已经提供了原生的LoadDataWithTranspose接口，硬件直接完成转置操作，比你手写的快好几倍，代码也简洁很多。
-
-### ❌ 误区3：所有场景都打开unitflag
-unitflag确实能提升计算精度，但是会带来10-20%的性能损失，如果你的场景对精度要求不高，完全可以关掉，性能提升很明显。
-
-### ✅ 最佳实践1：优先使用组合接口
-能用`MmadWithBias`就不要用`Mmad + Add`，能用`Fixpipe`就不要用`Mmad + 单独量化`，组合接口都是硬件原生实现的，性能最优，代码也少。
-
-### ✅ 最佳实践2：大尺寸矩阵优先用LoadData3DV2
-LoadData3DV2支持更灵活的分块配置，对于大尺寸矩阵的分块加载效率比普通LoadData高20%以上，还支持自动对齐，省了很多对齐的麻烦。
-
-### ✅ 最佳实践3：稀疏场景必须用MmadWithSparse
-现在大模型大多都做了稀疏化，B矩阵的稀疏度很高，用MmadWithSparse可以获得数倍的性能提升，同时不需要额外的开发工作量，何乐而不为？
+### Step 4. Default for Plain Matrix Multiplication
+Use basic `Mmad` when no additional features are required. It is the simplest implementation and avoids added overhead.
 
 ---
 
-## 五、样例参考索引
-官方已经提供了所有接口的完整可运行样例，不用自己从零写，直接参考改就行：
-| 接口类型               | 样例路径                                                                 |
+## 4. Common Pitfalls and Best Practices
+### Using Basic Mmad for Every Workload
+I used to write separate transfers and compute instructions for quantization and ReLU after matrix multiplication. Switching to Fixpipe halved the amount of code and improved performance by 30%. For bias, quantization, or activation, use a combined API when supported.
+
+### Transposing Matrices Manually
+Use LoadDataWithTranspose to transpose in hardware. This simplifies the code and can be several times faster than a manual implementation using vector instructions.
+
+### Enabling unitflag for Every Workload
+The article reports that using unitflag for accuracy-sensitive cases can cost 10–20% in performance. Benchmark with it disabled when the workload permits.
+
+### Prefer Combined APIs
+Use `MmadWithBias` for bias addition or `Fixpipe` for output quantization where supported. The hardware implementations can reduce code and avoid separate `Mmad + Add` or `Mmad + quantization` operations.
+
+### Use LoadData3DV2 for Large Matrices
+LoadData3DV2 offers configurable tile loading and automatic alignment. The article reports more than 20% higher tile-loading efficiency than standard LoadData for large matrices.
+
+### Use MmadWithSparse for Supported Sparse Inputs
+For sufficiently sparse B matrices, MmadWithSparse can provide several-fold gains without additional implementation effort.
+
+---
+
+## 5. Example Index
+The official samples provide runnable code for these interfaces:
+| API or feature | Sample path |
 |------------------------|--------------------------------------------------------------------------|
-| 基础Mmad               | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad` |
-| 带偏置Mmad             | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_with_bias` |
-| 稀疏Mmad               | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_with_sparse` |
-| 带转置多精度Mmad       | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_s8_f16_f32_with_A_B_transpose_option` |
-| LoadData3DV2样例       | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_load3dv2` |
-| Fixpipe随路量化样例    | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/fixpipe_co12gm_quantization_s322f16` |
-| 批量Mmad样例           | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/batch_mmad` |
+| Basic Mmad | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad` |
+| Mmad with bias | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_with_bias` |
+| Sparse Mmad | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_with_sparse` |
+| Mixed-precision Mmad with transposition | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_s8_f16_f32_with_A_B_transpose_option` |
+| LoadData3DV2 | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/mmad_load3dv2` |
+| Fixpipe output-path quantization | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/fixpipe_co12gm_quantization_s322f16` |
+| Batched Mmad | `examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/batch_mmad` |
 
 ---
 
-## 总结
-Ascend C的矩阵乘接口虽然看起来很多，但其实都是围绕硬件特性做的场景化封装，不用死记硬背。核心原则就一个：**能用硬件原生实现的特性，就不要自己用软件实现**，这样才能最大化发挥Ascend硬件的性能优势，还能少写很多代码。
+## Summary
+Ascend C offers matrix multiplication APIs for different hardware capabilities and workloads. Use the hardware-native operation where possible to reduce software overhead and implementation effort.
 
-> 本文参考Ascend C官方样例集（https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/README.md）编写，所有样例均可直接运行验证。
+> This article draws on the official Ascend C examples at <https://gitcode.com/cann/asc-devkit/blob/master/examples/01_simd_cpp_api/02_features/03_basic_api/01_matrix_compute/README.md>. The examples can be run directly.

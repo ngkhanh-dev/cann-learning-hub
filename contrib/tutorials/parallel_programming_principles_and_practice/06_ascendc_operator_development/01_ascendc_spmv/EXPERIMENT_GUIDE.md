@@ -1,12 +1,12 @@
-# Ascend C FP32 SpMV 与混合精度 Host 原型实验手册
+# Ascend C FP32 SpMV and Mixed-Precision Host Prototypes Lab Guide
 
-## 1. 当前实现边界
+## 1. Implementation Scope
 
-工程现已提供真实 FP32 Ascend C RTC 路径（真实类 `AscendCSpmvBackend`）：`aclrtMalloc` 分配 CSR/x/y，`aclrtMemcpy` 完成 H2D/D2H，RTC 链为 `aclrtcCreateProg` → `aclrtcCompileProg` → `aclrtcGetBinDataSize`/`aclrtcGetBinData` → `aclrtBinaryLoadFromData` → `aclrtBinaryGetFunction` → `aclrtLaunchKernelWithConfig` → `aclrtSynchronizeStream`。原 FP16/BF16/persistent C++ 循环已统一重命名为 **Host Prototype**，不能作为 NPU 混合精度结果。
+The FP32 Ascend C RTC device path uses `AscendCSpmvBackend`. It allocates CSR, x, and y with `aclrtMalloc` and performs H2D and D2H transfers with `aclrtMemcpy`. The RTC flow is `aclrtcCreateProg` → `aclrtcCompileProg` → `aclrtcGetBinDataSize`/`aclrtcGetBinData` → `aclrtBinaryLoadFromData` → `aclrtBinaryGetFunction` → `aclrtLaunchKernelWithConfig` → `aclrtSynchronizeStream`. The FP16, BF16, and persistent C++ loops are labeled **Host Prototype** and produce host measurements.
 
-当前比较包括 CPU reference、Host prototypes 与真实 Ascend C FP32 baseline。只有日志 `Actual Backend=Ascend C RTC`（CSV 中 `actual_backend=ascend_c`）且 Device/H2D/Kernel+Sync/D2H 全链成功的行可标记为 NPU。注意：`ascendc_launch_to_complete_ms` 是 launch-to-complete 口径（kernel 提交到 stream 同步完成），不是纯 kernel 执行时间。
+The comparison covers the CPU reference, host prototypes, and Ascend C FP32 device baseline. Mark a row as NPU only when `Actual Backend=Ascend C RTC` appears in the log (`actual_backend=ascend_c` in CSV) and device setup, H2D, kernel launch and synchronization, and D2H all succeed. `ascendc_launch_to_complete_ms` measures host submission through stream completion.
 
-## 2. 构建与当前能力验证
+## 2. Build and Verify the Supported Paths
 
 ```bash
 cd src/ascend_spmv
@@ -16,9 +16,9 @@ cmake --build build -j
   --results-dir results/current --csv results/current/spmv_benchmark.csv
 ```
 
-以 `spmv_csr_reference` 为 reference，记录各路径相对误差；FP32 采用 `1e-6`，BF16/FP16 必须依据课程给定精度阈值单独判定，不得沿用 FP32 结论。
+Compare each path with `spmv_csr_reference` and record the relative error. Apply the `1e-6` FP32 tolerance to FP32 results and use the course's separate thresholds for BF16 and FP16.
 
-## 3. 真实 Ascend C 路径应包含
+## 3. Evidence for the Ascend C Device Path
 
 ```text
 Host CSR/x → Device allocation → H2D → Ascend C kernel launch
@@ -26,7 +26,7 @@ Host CSR/x → Device allocation → H2D → Ascend C kernel launch
          → CPU reference verification
 ```
 
-950 SIMT 内容在没有目标硬件日志和工具链证据时只能作为待验证设计模板，不能声称已完成。学生应在报告中逐项附上 API、编译产物和运行日志证据。
+Treat 950 SIMT as a design template until the target hardware logs and toolchain evidence are available. Provide API calls, build artifacts, and execution logs for each step in the report.
 
 | Path | Actual backend | Error | Time (ms) | Device evidence | Conclusion |
 |---|---|---:|---:|---|---|
@@ -34,4 +34,4 @@ Host CSR/x → Device allocation → H2D → Ascend C kernel launch
 | baseline prototype | Host CPU | | | none | algorithm prototype |
 | optimized prototype | Host CPU | | | none | algorithm prototype |
 
-练习：画出 `AscendCSpmvBackend` 的资源生命周期与 RTC 调用链，并指出当前工程中仍属 Host 原型的环节（FP16/BF16/persistent）。参考答案见 `answer/`。
+Exercise: Diagram the resource lifecycle and RTC calls in `AscendCSpmvBackend`, and identify the FP16, BF16, and persistent host prototypes. See the solutions in `answer/`.

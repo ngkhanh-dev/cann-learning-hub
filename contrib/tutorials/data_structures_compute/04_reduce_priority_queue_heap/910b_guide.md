@@ -1,49 +1,49 @@
-# Reduce算子与优先队列模拟堆 — 910B 平台运行指南
+# Reduction Operators and Priority Queues: 910B Platform Guide
 
-## 环境要求
+## Requirements
 
-| 项目 | 要求 |
+| Component | Requirement |
 |------|------|
-| 芯片 | 华为昇腾 910B (Ascend910B) |
+| Processor | Huawei Ascend 910B (Ascend910B) |
 | CANN SDK | 8.0+ / 9.0+ (ascend-toolkit / cann) |
-| Python | 3.8+ (含 numpy) |
-| 编译工具 | cmake, gcc |
+| Python | 3.8 or later with NumPy |
+| Build tools | CMake and GCC |
 
-## 一键运行
+## Running the Lab
 
 ```bash
-# 1. 设置 CANN 环境（路径根据实际安装位置调整）
+# 1. Load CANN using the actual installation path
 source /home/developer/Ascend/cann-9.0.0/set_env.sh
-# 或
+# Alternatively
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
 
-# msopgen 需要读取 CANN vendor registry；无权限时请联系环境管理员，
-# 不要对共享 CANN 目录执行 sudo chown/chmod。
+# msopgen must be able to read the CANN vendor registry. Contact the administrator if access is restricted.
+# Leave ownership and permissions on the shared CANN directory as configured.
 test -r "${ASCEND_HOME_PATH}/opp/vendors/config.ini" || {
   echo "Cannot read ${ASCEND_HOME_PATH}/opp/vendors/config.ini" >&2
   exit 1
 }
 
-# 2. 进入实验目录
+# 2. Enter the lab directory
 cd src/reduce_lab
 
-# 3. 编译算子（TARGET=ascend910b，自动设置 BLOCK_DIM=20）
+# 3. Build the operators (TARGET=ascend910b selects BLOCK_DIM=20 automatically)
 TARGET=ascend910b bash scripts/build_ops.sh
 
-# 4. 设置本实验的自定义 OPP 路径
+# 4. Set the custom OPP path for this lab
 source scripts/env_custom_opp.sh
 
-# 5. 编译 runner
+# 5. Build the runner
 bash scripts/build_runner.sh
 
-# 6. 生成测试数据
+# 6. Generate the test data
 python3 scripts/gen_data.py --num_tokens 1024 --top_k 4
 
-# 7. 运行 benchmark
+# 7. Run the benchmark
 aclnn_runner/build/main_reduce_benchmark data 1024 4
 ```
 
-## 预期输出
+## Expected Output
 
 ```
 === Reduce Operator Lab Benchmark ===
@@ -62,27 +62,27 @@ Timing: aclrtEvent, 3 warmup + 10 timed iterations
 === Done ===
 ```
 
-## 910B 与 310B 的差异
+## 910B and 310B Differences
 
-| 项目 | 310B | 910B |
+| Item | 310B | 910B |
 |------|------|------|
-| AI Core 数量 | 8 | 20+ |
+| AI Core count | 8 | 20+ |
 | BLOCK_DIM | 8 | 20 |
-| UB 大小 | ~256KB/核 | ~512KB/核 |
-| Cube Core | 无 | 有 |
-| 编译命令 | `TARGET=ascend310b bash scripts/build_ops.sh` | `TARGET=ascend910b bash scripts/build_ops.sh` |
+| UB capacity | ~256 KB per core | ~512 KB per core |
+| Cube Core | Absent | Present |
+| Build command | `TARGET=ascend310b bash scripts/build_ops.sh` | `TARGET=ascend910b bash scripts/build_ops.sh` |
 
-## 注意事项
+## Implementation Notes
 
-1. **BLOCK_DIM 自动设置**：`build_ops.sh` 根据 `TARGET` 环境变量自动 patch HOST 文件中的 `BLOCK_DIM`（310B=8, 910B=20）
-2. **缓存行隔离的部分结果**：每个 AI Core 的 Reduce/TopK 部分结果都写入独占的 64 字节槽位；Host 再读取每个槽位的首元素做最终合并，避免多核 DCache 写回竞争
-3. **Python 版本**：推荐 Python 3.8+，需安装 numpy（`pip3 install numpy`）
-4. **首次编译慢**：TBE 编译器首次编译 kernel 约需 2-3 分钟
-5. **精度验证**：ReduceSum 的 FP16 累加有微小精度误差（~0.025），属正常现象
+1. **Automatic BLOCK_DIM**. `build_ops.sh` updates the host source based on TARGET: 8 for 310B and 20 for 910B.
+2. **Cache-line isolation**. Each AI Core writes its partial Reduce or TopK result to a dedicated 64-byte slot. The host reads the first element of each slot to combine the results and avoid multicore DCache writeback contention.
+3. **Python**. Use Python 3.8 or later and install NumPy with `pip3 install numpy`.
+4. **First build**. Initial compilation of the kernel with TBE takes about 2–3 minutes.
+5. **Numerical validation**. FP16 accumulation in ReduceSum can introduce a small error of about 0.025.
 
-## 稳定性复验
+## Stability Check
 
-首次通过后，请保持同一份输入数据，连续运行 50 次；每次三个算子都必须为 `PASS`。
+After the first successful run, repeat the benchmark 50 times with identical input data. All three operators should report `PASS` on every run.
 
 ```bash
 mkdir -p data/output
@@ -92,7 +92,7 @@ done
 ! grep -R "FAIL" data/output/reduce_run_*.log
 ```
 
-## 环境清理
+## Cleanup
 
 ```bash
 cd src/reduce_lab

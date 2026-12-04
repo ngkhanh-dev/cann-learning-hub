@@ -1,74 +1,74 @@
-# Lab5_2 部署实验 —— 昇腾香橙派 310B
+# Lab 5.2 Deployment on Orange Pi with Ascend 310B
 
-本目录使用 PyTorch + `torch_npu` 在昇腾香橙派 310B（Ascend 310B）上验证四个阶段的向量算子，对应 Ascend C 算子开发的 Host 侧功能验证。
+This directory uses PyTorch and `torch_npu` to verify four vector operator examples on Orange Pi with Ascend 310B. The examples exercise the host-side functional validation workflow for Ascend C operators.
 
-## 环境依赖
+## Dependencies
 
 - Python 3
 - PyTorch
-- `torch_npu`（昇腾 NPU 适配包）
-- Ascend Toolkit 环境（脚本中会自动 `source set_env.sh`）
+- `torch_npu` (Ascend NPU support)
+- Ascend Toolkit environment (the script automatically runs `source set_env.sh`)
 
-## 文件说明
+## Files
 
-### `add_8core_orangepi.py` —— 阶段一：双向量加法（8 核）
+### `add_8core_orangepi.py` — Stage 1: Adding Two Vectors on 8 Cores
 
-- 算子：`z = x + y`
-- 输入 shape：`(8, 2048)`，共 16384 个元素
-- 输入 `x` 全填 1.2，`y` 全填 2.3，预期输出全为 3.5
-- 8 个 AI Core 并行，每核处理 2048 个元素
-- 运行：`python3 add_8core_orangepi.py`
+- Operation: `z = x + y`
+- Input shape: `(8, 2048)`, with 16,384 elements
+- Fill `x` with 1.2 and `y` with 2.3. Each output value should be 3.5.
+- The 8 AI Cores run in parallel, processing 2,048 elements each.
+- Run: `python3 add_8core_orangepi.py`
 
-### `add_32core_orangepi.py` —— 阶段二：双向量加法（32 核）
+### `add_32core_orangepi.py` — Stage 2: Adding Two Vectors on 32 Cores
 
-- 算子：`z = x + y`
-- 输入 shape：`(32, 2048)`，共 65536 个元素
-- 输入 `x` 全填 2.2，`y` 全填 2.3，预期输出全为 4.5
-- 在阶段一基础上核数 8→32、数据量 16384→65536，每核处理量不变
-- 运行：`python3 add_32core_orangepi.py`
+- Operation: `z = x + y`
+- Input shape: `(32, 2048)`, with 65,536 elements
+- Fill `x` with 2.2 and `y` with 2.3. Each output value should be 4.5.
+- Compared with Stage 1, the core count increases from 8 to 32 and total elements from 16,384 to 65,536. Work per core stays constant.
+- Run: `python3 add_32core_orangepi.py`
 
-### `add3_orangepi.py` —— 阶段三：三向量加法
+### `add3_orangepi.py` — Stage 3: Adding Three Vectors
 
-- 算子：`z = x + y + w`
-- 输入 shape：`(8, 2048)`，共 16384 个元素
-- 输入 `x` 全填 1.2、`y` 全填 2.3、`w` 全填 3.4，预期输出全为 6.9
-- 在阶段一基础上增加第三个输入向量，底层分两次 Add 指令执行
-- 运行：`python3 add3_orangepi.py`
+- Operation: `z = x + y + w`
+- Input shape: `(8, 2048)`, with 16,384 elements
+- Fill `x` with 1.2, `y` with 2.3, and `w` with 3.4. Each output value should be 6.9.
+- This stage adds a third input vector to Stage 1 and uses two Add instructions.
+- Run: `python3 add3_orangepi.py`
 
-### `mul_orangepi.py` —— 阶段四：双向量乘法
+### `mul_orangepi.py` — Stage 4: Multiplying Two Vectors
 
-- 算子：`z = x * y`
-- 输入 shape：`(8, 2048)`，共 16384 个元素
-- 输入 `x` 全填 1.2、`y` 全填 2.3，预期输出全为 2.76
-- 在阶段一基础上将 Add 指令替换为 Mul 指令
-- 运行：`python3 mul_orangepi.py`
+- Operation: `z = x * y`
+- Input shape: `(8, 2048)`, with 16,384 elements
+- Fill `x` with 1.2 and `y` with 2.3. Each output value should be 2.76.
+- This stage replaces the Stage 1 Add instruction with Mul.
+- Run: `python3 mul_orangepi.py`
 
-### `run_orangepi.sh` —— 一键运行脚本
+### `run_orangepi.sh` — Lab Runner
 
-按阶段选择运行对应脚本，默认运行全部（`all`）。
+Select one stage to run or use the default, `all`.
 
 ```bash
-bash run_orangepi.sh        # 运行全部阶段
-bash run_orangepi.sh 1      # 阶段一：加法 8 核
-bash run_orangepi.sh 2      # 阶段二：加法 32 核
-bash run_orangepi.sh 3      # 阶段三：三向量加法
-bash run_orangepi.sh 4      # 阶段四：乘法
+bash run_orangepi.sh        # Run all stages
+bash run_orangepi.sh 1      # Stage 1: add on 8 cores
+bash run_orangepi.sh 2      # Stage 2: add on 32 cores
+bash run_orangepi.sh 3      # Stage 3: add three vectors
+bash run_orangepi.sh 4      # Stage 4: multiply
 ```
 
-## 执行流程（每个 Python 脚本通用）
+## Workflow for Each Python Script
 
-1. **数据参数定义**：核数、每核数据量、填充值
-2. **NPU 设备初始化**：`torch.device('npu:0')`
-3. **Host 侧生成输入数据**：`torch.full`
-4. **数据搬移到 NPU**（Host → Device）：`.to(device)`
-5. **NPU 上执行算子计算**
-6. **结果搬回 Host**（Device → Host）：`.cpu()`
-7. **Golden 计算与精度验证**：`torch.allclose` 逐元素比对
+1. **Set input parameters**: core count, elements per core, and fill values.
+2. **Initialize the NPU device** with `torch.device('npu:0')`.
+3. **Create inputs on the host** with `torch.full`.
+4. **Transfer inputs from host to device** with `.to(device)`.
+5. **Execute the operator on the NPU**.
+6. **Transfer results from device to host** with `.cpu()`.
+7. **Compute the reference and validate correctness** with elementwise comparison using `torch.allclose`.
 
-## 预期结果
+## Expected Result
 
-每个脚本精度验证通过时输出：
+When validation passes, each script prints a message with this meaning:
 
 ```
-[Success] 精度验证通过！
+[Success] Numerical validation passed!
 ```

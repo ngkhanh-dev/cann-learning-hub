@@ -1,21 +1,21 @@
-# tree_queue_lab 源码说明
+# tree_queue_lab Source Code
 
-本目录包含第 10 章的 Python reference 和 910B Ascend C 工程。Python 版本使用标准库模拟“树依赖释放 → 就绪队列调度 → `CopyIn / Compute / CopyOut`”；设备版本通过 `TreeQueuePipelineLite` 的 ACLNN 接口验证同一顺序和流水线时序。
+This directory contains the Chapter 10 Python reference and Ascend C project for 910B. The Python simulation uses the standard library to release tree dependencies, schedule ready tasks, and simulate `CopyIn / Compute / CopyOut`. The device implementation uses the ACLNN interface for `TreeQueuePipelineLite` to verify the same ordering and pipeline timing.
 
-## 输入数据
+## Input Data
 
-`data/input.json` 包含以下字段：
+`data/input.json` contains these fields:
 
-| 字段 | 含义 |
+| Field | Meaning |
 |------|------|
-| `parent` | `parent[i]` 是节点 `i` 的父节点，根节点为 `-1` |
-| `cost` | 节点 `i` 的 Compute 阶段耗时 |
-| `copy_in` | 单个任务的 CopyIn 耗时 |
-| `copy_out` | 单个任务的 CopyOut 耗时 |
-| `queue_depth` | 可复用的缓冲槽数量，默认模拟双缓冲 |
-| `compute_lanes` | 并行 Compute lane 数量 |
+| `parent` | `parent[i]` is the parent of node `i`; the root uses `-1` |
+| `cost` | Compute duration for node `i` |
+| `copy_in` | CopyIn duration per task |
+| `copy_out` | CopyOut duration per task |
+| `queue_depth` | Number of reusable buffer slots. The default simulates double buffering. |
+| `compute_lanes` | Number of parallel Compute lanes |
 
-## 运行流程
+## Running the Simulation
 
 ```bash
 python3 scripts/gen_data.py --num_nodes 31 --seed 10
@@ -23,9 +23,9 @@ python3 scripts/run_lab.py --data_dir data --output data/output.json
 python3 scripts/verify_results.py data/output.json
 ```
 
-`run_lab.py` 会输出 BFS 层级、FIFO 顺序、优先级顺序及两种顺序的流水线完成时间。`verify_results.py` 检查每个任务只执行一次、父节点先于子节点执行，并检查每个任务的三个流水线阶段没有倒序或重叠错误。
+`run_lab.py` prints BFS levels, FIFO and priority order, and pipeline completion time for both orders. `verify_results.py` checks that each task runs once, parents run before children, and pipeline stages follow their required order without invalid overlaps.
 
-## 910B 设备流程
+## Running on 910B
 
 ```bash
 source /usr/local/Ascend/ascend-toolkit/latest/set_env.sh
@@ -36,12 +36,12 @@ python3 scripts/gen_data.py --num_nodes 31 --seed 10 --output data
 aclnn_runner/build/main_tree_queue_benchmark data priority
 ```
 
-`TreeQueuePipelineLite` 接收 `parent`、`cost` 和 Host 侧生成的 `order`，输出 `stage_end` 和 `dependency_ok`。由于树调度包含跨任务依赖，设备 Kernel 使用一个 control block；双缓冲深度和 Compute lane 数作为 Tiling 参数传入。
+`TreeQueuePipelineLite` accepts `parent`, `cost`, and the host-generated `order` and returns `stage_end` and `dependency_ok`. The device kernel uses one control block to handle task dependencies. Buffer depth and the number of Compute lanes are passed in the tiling data.
 
-## 算法对应关系
+## Implemented Algorithms
 
-- `bfs_frontier`：使用 `deque` 维护 FIFO frontier，计算层级和依赖释放顺序。
-- `priority_schedule`：使用 `heapq` 维护已就绪任务，优先处理剩余子树工作量更大的分支。
-- `pipeline_schedule`：使用有限数量的缓冲槽和 Compute lane，记录三阶段的起止时间。
+- `bfs_frontier`: Maintains a FIFO frontier with `deque` to determine levels and dependency release order.
+- `priority_schedule`: Uses `heapq` to track ready tasks and prioritize branches with more remaining subtree work.
+- `pipeline_schedule`: Uses a finite number of buffer slots and Compute lanes and records the start and end of all three stages.
 
-这个实现用于算法学习和结果校验；`910b_guide.md` 给出了将同一数据流映射到 Ascend C 的后续拆分思路。
+This implementation illustrates and validates the algorithms. See `910b_guide.md` for how to decompose the same data flow for Ascend C.

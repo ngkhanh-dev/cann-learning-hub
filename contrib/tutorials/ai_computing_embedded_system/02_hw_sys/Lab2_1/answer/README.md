@@ -1,14 +1,14 @@
-# 参考答案目录
+# Reference Solutions
 
-本目录包含实验1.1「动手开发环节」各题目的参考答案。
+This directory provides answers to the hands-on development exercises identified in the source material as Lab 1.1.
 
-| 文件 | 题目 | 难度 |
+| File | Exercise | Difficulty |
 |---|---|---|
-| `answer1_cpu_info.py` | 获取并打印 CPU 型号和核心数 | ⭐ |
-| `answer2_npu_info.py` | 获取并打印 NPU 型号和健康状态 | ⭐ |
-| `answer3_memory_info.py` | 获取内存总量与使用率 | ⭐⭐ |
+| `answer1_cpu_info.py` | Get and print the CPU model and core count | ⭐ |
+| `answer2_npu_info.py` | Get and print the NPU model and health status | ⭐ |
+| `answer3_memory_info.py` | Get total memory and memory utilization | ⭐⭐ |
 
-## 运行方式
+## Running the Solutions
 
 ```bash
 python answer1_cpu_info.py
@@ -16,4 +16,4 @@ python answer2_npu_info.py
 python answer3_memory_info.py
 ```
 
-> 建议先独立完成题目，再对照参考答案学习。
+> Attempt each exercise before consulting the solution.

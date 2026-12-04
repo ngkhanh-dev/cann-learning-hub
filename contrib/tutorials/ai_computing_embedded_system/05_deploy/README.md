@@ -1,32 +1,32 @@
-# 第五章：智能系统部署与实现
+# Chapter 5. Intelligent System Deployment
 
-本章节讲解智能系统部署方案与流程、CANN 异构计算架构与核心组件、Ascend C 算子开发，并通过实验完成从算子开发到模型转换部署的完整链路。
+This chapter covers deployment strategies, the CANN architecture and its components, and Ascend C operator development. The labs span operator implementation, model conversion, and deployment.
 
-## 理论课程（Lecture）
+## Lectures
 
-| Lecture | 内容概要 | 链接 |
+| Lecture | Overview | Link |
 | --- | --- | --- |
-| Lecture5 智能系统部署与实现 | 部署方案概述与部署流程；CANN 异构计算架构与核心组件详解；模型部署全流程案例；深度学习模型优化技术；AscendCL 推理验证实践 | [查看](./Lecture5/lecture5_intelligent_system_deployment.ipynb) |
+| Lecture 5. Intelligent System Deployment | Deployment approaches and workflows, CANN architecture and components, an end-to-end deployment case study, model optimization, and inference validation with AscendCL. | [Open](./Lecture5/lecture5_intelligent_system_deployment.ipynb) |
 
-### Lecture 章节结构
+### Lecture Outline
 
-- 1. 智能系统部署方案概述
-- 2. 智能系统部署流程
-- 3. CANN 异构计算架构
-- 4. CANN 核心组件详解
-- 5. CANN 应用案例：模型部署全流程
-- 6. 深度学习模型优化技术
-- 7. 动手实践：AscendCL 推理验证
+- 1. Deployment approaches
+- 2. Deployment workflow
+- 3. CANN heterogeneous computing architecture
+- 4. Core CANN components
+- 5. CANN case study: end-to-end model deployment
+- 6. Deep learning model optimization
+- 7. Hands-on AscendCL inference validation
 
-## 实验课程（Lab）
+## Labs
 
-| Lab | 内容概要 | 实验环境 | 链接 |
+| Lab | Overview | Environment | Link |
 | --- | --- | --- | --- |
-| 实验5.1 Ascend C 自定义算子开发循序渐进教程 | 四个递进式实验，引导逐步理解 Ascend C 算子开发核心概念与编程范式 | CANNLab在线实验 | [查看](./Lab5_1/lab5.1_ascendc_CANN_operator.ipynb) |
-| 实验5.2 昇腾香橙派基于 Ascend C 的基础算子开发实验 | 基于香橙派昇腾 310B3 开发板，Python + torch_npu 完成四个递进式算子实验的代码研读、上板运行与结果验证 | 开发板 | [查看](./Lab5_2/lab5.2_ascendc_basic_operator_orangepi.ipynb) |
-| 实验5.3 ONNX 模型到 OM 模型转换与验证CANNLab在线实验 | 以 SimpleCNN（MNIST）为载体，完整走通 ONNX → ATC → OM → AscendCL 推理链路，对比多种模型格式部署效果 | CANNLab在线实验 | [查看](./Lab5_3/lab5.3_cann_sandbox_onnx_to_om.ipynb) |
-| 实验5.4 香橙派开发板 OM 模型转换与手写数字识别 | 以 MNIST 手写数字识别为载体，在香橙派上完成 ATC 模型转换和 ACL 端侧推理 | 开发板 | [查看](./Lab5_4/lab5.4_orangepi_om_model_conversion.ipynb) |
+| Lab 5.1 Custom Ascend C Operator Development | Four progressive experiments introduce the core concepts and programming patterns of Ascend C operator development. | CANNLab | [Open](./Lab5_1/lab5.1_ascendc_CANN_operator.ipynb) |
+| Lab 5.2 Developing Basic Ascend C Operators on Orange Pi | Study, run, and verify four progressive operator examples using Python and torch_npu on an Orange Pi board with Ascend 310B3. | Development board | [Open](./Lab5_2/lab5.2_ascendc_basic_operator_orangepi.ipynb) |
+| Lab 5.3 Converting and Validating ONNX Models as OM in CANNLab | Use SimpleCNN with MNIST to convert ONNX to OM with ATC and run inference through AscendCL. Compare deployment across model formats. | CANNLab | [Open](./Lab5_3/lab5.3_cann_sandbox_onnx_to_om.ipynb) |
+| Lab 5.4 OM Model Conversion and Handwritten Digit Recognition on Orange Pi | Convert an MNIST digit recognition model with ATC and run edge inference with ACL. | Development board | [Open](./Lab5_4/lab5.4_orangepi_om_model_conversion.ipynb) |
 
-## 配套课件
+## Slides
 
-- [第5章 智能系统部署与实现.pdf](https://www.qmpan.com/f/zLjghm/Chapter5_Intelligent_System_Deployment_and_Implementation.pdf)
+- [Chapter 5. Intelligent System Deployment (PDF)](https://www.qmpan.com/f/zLjghm/Chapter5_Intelligent_System_Deployment_and_Implementation.pdf)

@@ -1,37 +1,37 @@
-# code 目录说明
+# Lab 6.3 Source Code
 
-本目录包含实验6.3 昇腾香橙派的图片和视频 YOLO 目标检测实验的所有代码，基于 YOLOv8 模型在香橙派 AIPro（Ascend 310B4 NPU）上实现端侧目标检测，涵盖 DVPP+AIPP 硬件加速与 OpenCV 纯 CPU 两条路径。
+This directory contains the YOLOv8 image and video detection examples for Orange Pi AI Pro with an Ascend 310B4 NPU. It includes hardware-accelerated preprocessing with DVPP and AIPP and a CPU preprocessing path with OpenCV.
 
-## 代码文件说明
+## Files
 
-| 文件 | 说明 |
+| File | Description |
 | --- | --- |
-| `export_om.sh` | YOLOv8 模型 ONNX → OM 转换脚本，使用 ATC 工具编译为昇腾 310B4 的 OM 模型 |
-| `aipp_yolo.cfg` | AIPP 静态预处理配置文件（RGB888_U8 格式、640×640 输入） |
-| `yolo_postprocess.py` | YOLOv8 后处理工具模块：letterbox 预处理、输出解码、NMS、坐标还原、可视化绘制 |
-| `yolo_image_detect.py` | 图片 YOLO 目标检测（DVPP + AIPP 硬件加速路径），DVPP 硬件解码 JPEG → VPC 缩放 → NPU 推理 |
-| `yolo_image_detect_opencv.py` | 图片 YOLO 目标检测（OpenCV 纯 CPU 路径），OpenCV 解码缩放 → NPU 推理 |
-| `yolo_video_detect.py` | 视频 YOLO 目标检测（DVPP + AIPP 硬件加速路径），逐帧 DVPP 硬件解码 + VPC 缩放 |
-| `yolo_video_detect_opencv.py` | 视频 YOLO 目标检测（OpenCV 纯 CPU 路径），逐帧 OpenCV letterbox 缩放 |
-| `yolo_usb_camera_detect.py` | USB 摄像头实时 YOLO 目标检测 + HDMI 显示，视频采集 → NPU 检测 → 显示器输出 |
-| `benchmark_compare.py` | 三种 YOLO 预处理路径性能对比（OpenCV+纯OM / OpenCV+AIPP-OM / DVPP+AIPP-OM） |
-| `download_yolov8n.py` | YOLOv8n 模型获取脚本：优先从直连地址下载 `yolov8n.onnx`，失败则回退至 ultralytics 导出 |
-| `yolov8n.onnx` | YOLOv8n ONNX 模型文件（**不再随仓库分发**，运行 `python3 download_yolov8n.py` 获取） |
-| `fusion_result.json` | 算子融合结果文件 |
+| `export_om.sh` | Uses ATC to convert YOLOv8 from ONNX to OM for Ascend 310B4 |
+| `aipp_yolo.cfg` | Static AIPP preprocessing configuration (RGB888_U8, 640 × 640 input) |
+| `yolo_postprocess.py` | YOLOv8 utilities for letterbox preprocessing, output decoding, NMS, coordinate remapping, and visualization |
+| `yolo_image_detect.py` | Image detection with DVPP and AIPP: DVPP JPEG decoding, VPC resize, and NPU inference |
+| `yolo_image_detect_opencv.py` | Image detection with CPU-side OpenCV decoding and resize followed by NPU inference |
+| `yolo_video_detect.py` | Video detection with DVPP and AIPP, using DVPP decoding and VPC resize per frame |
+| `yolo_video_detect_opencv.py` | Video detection with CPU-side OpenCV letterbox resizing per frame |
+| `yolo_usb_camera_detect.py` | Real-time USB video capture, NPU detection, and HDMI output |
+| `benchmark_compare.py` | Compares OpenCV with plain OM, OpenCV with AIPP-enabled OM, and DVPP with AIPP-enabled OM |
+| `download_yolov8n.py` | Obtains `yolov8n.onnx`. It tries a direct download, then falls back to an Ultralytics export. |
+| `yolov8n.onnx` | YOLOv8n ONNX model. Obtain separately with `python3 download_yolov8n.py`. |
+| `fusion_result.json` | Operator fusion results |
 
-## 模型文件获取
+## Obtaining the Model
 
-ONNX 模型不属于仓库准入文件类型，请运行以下命令在本目录获取 `yolov8n.onnx`：
+Run the following command to obtain `yolov8n.onnx` in this directory:
 
 ```bash
 python3 download_yolov8n.py
 ```
 
-脚本优先从直连地址下载预导出的 `yolov8n.onnx`；若直连失败，可安装 ultralytics 回退导出：
+The script first tries to download a pre-exported `yolov8n.onnx`. If the download fails, install Ultralytics to enable the export fallback:
 
 ```bash
 pip install ultralytics onnx
 python3 download_yolov8n.py
 ```
 
-获取后再执行 `bash export_om.sh yolov8n.onnx ../output` 完成 ATC 转换。
+Once the model is available, run `bash export_om.sh yolov8n.onnx ../output` to convert it with ATC.

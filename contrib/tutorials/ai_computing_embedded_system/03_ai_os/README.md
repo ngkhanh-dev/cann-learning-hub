@@ -1,37 +1,37 @@
-# 第三章：智能软件操作系统
+# Chapter 3. Operating Systems for Intelligent Devices
 
-本章节拆开昇腾的软件操作系统，讲解嵌入式操作系统概念、昇腾全栈软件体系架构、驱动开发与应用软件开发流程，并通过 PyTorch + torch_npu 感受昇腾异构计算能力。
+This chapter covers embedded operating systems, the full Ascend software stack, and driver and application development. Use PyTorch and torch_npu to run a heterogeneous computing workload on Ascend.
 
-## 理论课程（Lecture）
+## Lectures
 
-| Lecture | 内容概要 | 链接 |
+| Lecture | Overview | Link |
 | --- | --- | --- |
-| Lecture3 智能软件操作系统 | 嵌入式操作系统概念；昇腾软件体系四层分层架构；双轨制操作系统策略；Linux 启动流程与内核定制；驱动开发三种方案；wiringOP 库接口开发；NPU-SMI 管理工具；系统构建方法；应用程序开发流程；Git 版本管理；PyTorch + torch_npu 异构计算体验 | [查看](./Lecture3/Lecture3_what_is_embedded_os.ipynb) |
+| Lecture 3. Operating Systems for Intelligent Devices | Embedded operating systems, the four-layer Ascend software architecture, the dual-track OS strategy, Linux boot and kernel customization, three driver development approaches, wiringOP interfaces, NPU-SMI, system builds, application development, Git, and heterogeneous computing with PyTorch and torch_npu. | [Open](./Lecture3/Lecture3_what_is_embedded_os.ipynb) |
 
-### Lecture 章节结构
+### Lecture Outline
 
-- 1. 什么是嵌入式操作系统
-- 2. 昇腾软件体系架构：分层全栈设计
-- 3. 用代码感受昇腾软件环境
-- 4. 昇腾双轨制操作系统策略
-- 5. 嵌入式 Linux 系统启动流程
-- 6. 昇腾定制 Linux 内核
-- 7. Linux 操作系统驱动开发：三种方案对比
-- 8. 昇腾开发板接口开发：wiringOP 库
-- 9. 昇腾 NPU-SMI 系统管理工具
-- 10. Linux 系统构建方法
-- 11. 应用程序开发流程：从 Hello World 到远程开发
-- 12. 代码版本管理：Git
-- 13. 用 PyTorch + torch_npu 感受昇腾异构计算
+- 1. Embedded operating systems
+- 2. The layered Ascend software stack
+- 3. Exploring the Ascend software environment with code
+- 4. Ascend's dual-track operating system strategy
+- 5. Embedded Linux boot process
+- 6. The customized Ascend Linux kernel
+- 7. Comparing three approaches to Linux driver development
+- 8. Programming Ascend board interfaces with wiringOP
+- 9. The Ascend NPU-SMI management tool
+- 10. Building a Linux system
+- 11. Application development from Hello World to remote development
+- 12. Version control with Git
+- 13. Heterogeneous computing with PyTorch and torch_npu
 
-## 实验课程（Lab）
+## Labs
 
-| Lab | 内容概要 | 实验环境 | 链接 |
+| Lab | Overview | Environment | Link |
 | --- | --- | --- | --- |
-| 实验3.1 昇腾平台 GPIO 驱动与 CANN Runtime 协同控制仿真实验 | 基于仿真环境，通过 libgpiod 库完成 GPIO 外设控制，CANN Runtime 接口调用 AI 算力，实践硬件资源调度与协同运行 | CANNLab在线实验 | [查看](./Lab3_1/lab3.1_cann_gpio_control_sim.ipynb) |
-| 实验3.2 昇腾香橙派 GPIO 驱动与 SPI 回环检测实验 | 基于 Orange Pi AI Pro 开发板，GPIO 驱动程序开发与 SPI 回环检测实践 | 开发板 | [查看](./Lab3_2/lab3.2_orange_pi_driver.ipynb) |
-| 实验3.3 昇腾 CANN 基础操作实验 | CANN、操作系统与驱动程序协同架构；CANN 四层软件栈核心模块；NPU 硬件识别、环境验证、ACL 编程体验；香橙派版本信息查询 | CANNLab在线实验 + 开发板 | [查看](./Lab3_3/lab3.3_cann_os_driver.ipynb) |
+| Lab 3.1 Simulating Coordinated GPIO Driver and CANN Runtime Control | Control GPIO peripherals with libgpiod and use the CANN Runtime API for AI computation. Practice scheduling and coordinating hardware resources in simulation. | CANNLab | [Open](./Lab3_1/lab3.1_cann_gpio_control_sim.ipynb) |
+| Lab 3.2 Orange Pi GPIO Driver and SPI Loopback Testing | Develop a GPIO driver and test SPI loopback on an Orange Pi AI Pro. | Development board | [Open](./Lab3_2/lab3.2_orange_pi_driver.ipynb) |
+| Lab 3.3 CANN Fundamentals | Examine how CANN, the operating system, and drivers interact and study the four-layer CANN stack. Identify the NPU, verify the environment, use ACL, and check the Orange Pi software version. | CANNLab and development board | [Open](./Lab3_3/lab3.3_cann_os_driver.ipynb) |
 
-## 配套课件
+## Slides
 
-- [第3章-智能软件操作系统.pdf](https://www.qmpan.com/f/bwL5F0/Chapter3_Intelligent_Software_Operating_System.pdf)
+- [Chapter 3. Operating Systems for Intelligent Devices (PDF)](https://www.qmpan.com/f/bwL5F0/Chapter3_Intelligent_Software_Operating_System.pdf)

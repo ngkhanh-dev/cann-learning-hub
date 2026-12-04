@@ -1,31 +1,31 @@
-# 第一章：智能系统概述
+# Chapter 1. Introduction to Intelligent Systems
 
-本章节介绍智能系统的基本概念、四大重要意义、层级体系与典型应用领域，帮助学习者建立对智能系统的整体认知，为后续昇腾硬件体系与开发实践课程打下基础。
+This chapter introduces intelligent systems, their four main benefits, architectural layers, and common applications. It prepares students for the Ascend hardware and development labs in later chapters.
 
-## 理论课程（Lecture）
+## Lectures
 
-| Lecture | 内容概要 | 链接 |
+| Lecture | Overview | Link |
 | --- | --- | --- |
-| Lecture1 智能系统概述 | 什么是智能系统、智能系统的四大重要意义、层级体系、家庭/医疗/工业/交通等应用领域概览 | [查看](./Lecture1/Lecture1_intelligent_system_overview.ipynb) |
+| Lecture 1. Introduction to Intelligent Systems | Definition, four main benefits, system layers, and applications in homes, healthcare, industry, and transportation. | [Open](./Lecture1/Lecture1_intelligent_system_overview.ipynb) |
 
-### Lecture 章节结构
+### Lecture Outline
 
-- 1.1 什么是智能系统
-- 1.2 智能系统的四大重要意义
-- 1.3 智能系统的层级体系
-- 1.4 智能系统的应用领域概览
-  - 1.4.1 家庭生活场景详解
-  - 1.4.2 智慧医疗场景详解
-  - 1.4.3 工业制造与物流场景详解
-  - 1.4.4 交通与出行场景详解
+- 1.1 Definition of an intelligent system
+- 1.2 Four reasons intelligent systems matter
+- 1.3 Intelligent system layers
+- 1.4 Application areas
+  - 1.4.1 Home applications
+  - 1.4.2 Smart healthcare
+  - 1.4.3 Manufacturing and logistics
+  - 1.4.4 Transportation and mobility
 
-## 实验课程（Lab）
+## Labs
 
-| Lab | 内容概要 | 实验环境 | 链接 |
+| Lab | Overview | Environment | Link |
 | --- | --- | --- | --- |
-| 实验1.1 CANNLab 开发环境搭建和测试 | 基于已配置完成的云沙箱基础环境，聚焦昇腾端侧开发关键问题点，直接进入核心实践环节 | CANNLab在线实验 | [查看](./Lab1_1/lab1.1_cann_env_setup_test.ipynb) |
-| 实验1.2 昇腾香橙派开发板系统制作烧录与基础运行实验 | 香橙派 AI Pro 开发板系统镜像烧录、首次启动、网络配置与基础运行验证 | 开发板 | [查看](./Lab1_2/lab1.2_orangepi_burn_and_run.ipynb) |
+| Lab 1.1 Setting Up and Testing CANNLab | Use the preconfigured cloud sandbox to practice essential Ascend edge development tasks. | CANNLab | [Open](./Lab1_1/lab1.1_cann_env_setup_test.ipynb) |
+| Lab 1.2 Installing and Booting an Orange Pi System Image | Flash the Orange Pi AI Pro system image, complete the first boot, configure networking, and verify basic operation. | Development board | [Open](./Lab1_2/lab1.2_orangepi_burn_and_run.ipynb) |
 
-## 配套课件
+## Slides
 
-- [第1章-智能系统概述.pdf](https://www.qmpan.com/f/kDpgH3/Chapter1_Intelligent_Systems_Overview.pdf)
+- [Chapter 1. Introduction to Intelligent Systems (PDF)](https://www.qmpan.com/f/kDpgH3/Chapter1_Intelligent_Systems_Overview.pdf)

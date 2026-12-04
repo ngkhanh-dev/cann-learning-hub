@@ -1,85 +1,85 @@
-# 栈表达式求值实验 — 参考答案
+# Stack-Based Expression Evaluation Lab: Reference Solutions
 
-## 实践 1：补全 BracketMatchLite 的配对检查逻辑
+## Exercise 1. Complete BracketMatchLite
 
-### 任务要求
-补全括号匹配算子中右括号与栈顶左括号的配对检查。
+### Task
+Check whether each closing bracket matches the opening bracket at the top of the stack.
 
-### 参考思路
-1. 右括号到來时，检查栈是否为空（失配①）
-2. Pop 栈顶左括号，检查类型是否匹配（失配②）
-3. 扫描结束后检查栈是否为空（失配③）
+### Approach
+1. When a closing bracket arrives, check whether the stack is empty (mismatch 1).
+2. Pop the opening bracket and check that the types match (mismatch 2).
+3. At the end of the scan, check that the stack is empty (mismatch 3).
 
-### 关键代码
+### Key Code
 ```bash
 cat answer/bracket_match_answer.cpp
 ```
 
 ---
 
-## 实践 2：实现 SuffixEvalLite 的运算逻辑
+## Exercise 2. Implement SuffixEvalLite
 
-### 任务要求
-实现后缀表达式求值中运算符的处理：Pop 两个操作数，执行运算，Push 结果。
+### Task
+Handle operators during postfix evaluation by popping two operands, evaluating the operation, and pushing the result.
 
-### 参考思路
-1. token >= 0 → 操作数，Push 入栈
-2. token < 0 → 运算符，Pop b、Pop a、计算 a op b、Push 结果
-3. 最终栈底元素为结果
+### Approach
+1. If token >= 0, push the operand onto the stack.
+2. If token < 0, pop b, then a, compute a op b, and push the result.
+3. The remaining element at the bottom of the stack is the answer.
 
-### 关键代码
+### Key Code
 ```bash
 cat answer/suffix_eval_answer.cpp
 ```
 
 ---
 
-## 实践 3：验证 InfixToPostfixLite 的转换结果
+## Exercise 3. Verify InfixToPostfixLite
 
-### 任务要求
-运行 benchmark，确认中缀转后缀结果正确。
+### Task
+Run the benchmark and check the infix-to-postfix conversion result.
 
-### 验证方法
+### Validation
 ```bash
 cat answer/expected_output.txt
 ```
 
 ---
 
-## 课后测试答案
+## Chapter Test Solutions
 
-选择题与填空题答案见 [`chapter_test_answer.md`](./chapter_test_answer.md)。
+See [`chapter_test_answer.md`](./chapter_test_answer.md) for the multiple-choice and fill-in-the-blank answers.
 
 ---
 
-## 关键技术要点
+## Implementation Notes
 
-### 栈空间声明
+### Stack Storage
 
-在 Ascend C Kernel 中，栈数组声明为 Kernel 类的成员变量：
+In an Ascend C kernel, declare the stack array as a kernel class member:
 
 ```cpp
 class KernelBracketMatchLite {
 private:
-    char ubStack[MAX_STACK_SIZE];  // 编译器自动分配到 Local Memory
+    char ubStack[MAX_STACK_SIZE];  // The compiler allocates this array in Local Memory.
     uint32_t top = 0;
 };
 ```
 
-> **注意**：`__ubuf__` 关键字在 CANN 9.0+ 中仅用于指针类型转换，不能用于数组声明。
+> **Note**: In CANN 9.0 and later, use `__ubuf__` for pointer casts only.
 
-### Tiling 参数传递
+### Passing Tiling Parameters
 
-TilingFunc 中通过输入 shape 计算每个核的处理长度：
+Derive the length handled by each core from the input shape in TilingFunc:
 
 ```cpp
 uint32_t blockLength = totalLen / blockDim;
 tiling->exprLength = blockLength;
 ```
 
-### 多算子工程生成
+### Generating Projects for Multiple Operators
 
-JSON 中包含多个算子时，需使用 `-op` 参数逐个生成：
+If the JSON defines several operators, use `-op` to generate them individually:
 
 ```bash
 msopgen gen -i ops.json -c ai_core-ascend910_93 -op BracketMatchLite -m 0

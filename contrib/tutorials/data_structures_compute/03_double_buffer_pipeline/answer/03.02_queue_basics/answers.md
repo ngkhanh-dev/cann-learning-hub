@@ -1,28 +1,28 @@
-# 03.02 课后练习参考答案
+# 03.02 Review Exercise Solutions
 
-## 1. depth 与 num
+## 1. depth and num
 
-<code>TQue&lt;position, depth&gt;</code> 的第二个模板参数描述队列抽象允许连续入队的深度；<code>InitBuffer(queue, num, size)</code> 中的 <code>num</code> 描述为该队列准备的物理 Buffer 数量。本实验的调度会先取出当前 Tile，再预取下一 Tile，任一时刻队列中至多保留一个已入队 Tensor，因此 <code>depth=1</code> 足够；将 <code>num</code> 从 1 改为 2 才会分配双缓冲槽位。
+The second template argument of <code>TQue&lt;position, depth&gt;</code> specifies how many tensors may be queued. The <code>num</code> argument to <code>InitBuffer(queue, num, size)</code> specifies how many physical buffers to allocate. This schedule dequeues the current tile before prefetching the next, so at most one tensor is queued at a time and <code>depth=1</code> is sufficient. Increase <code>num</code> from 1 to 2 to allocate two buffer slots.
 
-## 2. Tensor 生命周期
+## 2. Tensor Lifecycle
 
-输入 Tensor 的顺序是：<code>AllocTensor → DataCopy → EnQue → DeQue → Compute → FreeTensor</code>。输出 Tensor 的顺序是：<code>AllocTensor → Compute → EnQue → DeQue → DataCopy → FreeTensor</code>。
+Input tensor lifecycle: <code>AllocTensor → DataCopy → EnQue → DeQue → Compute → FreeTensor</code>. Output tensor lifecycle: <code>AllocTensor → Compute → EnQue → DeQue → DataCopy → FreeTensor</code>.
 
-<code>EnQue/DeQue</code> 同时承担队列所有权转移与流水同步。如果搬入后不入队，Vector 阶段可能在 MTE2 尚未完成时读取数据；如果消费后不释放，后续 Tile 将无法取得可复用槽位。
+<code>EnQue/DeQue</code> transfer ownership and synchronize pipeline stages. Skipping EnQue after the transfer may allow the Vector stage to read before MTE2 finishes. Skipping FreeTensor after use leaves no reusable slot for later tiles.
 
-## 3. Local Memory 预算
+## 3. Local Memory Budget
 
-本实验有两个输入队列和一个输出队列，共三个 TQue。每核队列有效载荷为：
+The lab uses three TQue instances, two for input and one for output. The queue payload per core is:
 
     queueBytes = 3 × bufferNum × tileLength × sizeof(float)
 
-默认 <code>tileLength=256</code>、<code>sizeof(float)=4</code>：
+The defaults are <code>tileLength=256</code> and <code>sizeof(float)=4</code>.
 
-- 单缓冲：<code>3 × 1 × 256 × 4 = 3072 Byte</code>；
-- 双缓冲：<code>3 × 2 × 256 × 4 = 6144 Byte</code>。
+- Single buffering: <code>3 × 1 × 256 × 4 = 3072 Byte</code>.
+- Double buffering: <code>3 × 2 × 256 × 4 = 6144 Byte</code>.
 
-该数值是每个逻辑 Block 的三个队列槽位有效载荷，不是整个输入输出张量的 GM 字节数，也不需要再乘 <code>blockDim</code> 才能判断单核 UB 是否超限。
+This is the combined payload for the three queues in each logical block. Use it directly to check the per-core UB budget. The global memory footprint of the complete tensors is a separate quantity.
 
-## 4. tileCount 与 bufferNum
+## 4. tileCount and bufferNum
 
-<code>tileCount</code> 是每个 Block 实际覆盖的 GM Tile 数，决定数据区间和循环次数；<code>bufferNum</code> 只决定每个队列有多少物理槽位。把单缓冲改成双缓冲后，默认配置仍处理 8 个 Tile，不能把循环次数改成 <code>tileCount / bufferNum</code>。
+<code>tileCount</code> determines how many global memory tiles each block covers and thus the data range and loop count. <code>bufferNum</code> controls the number of physical slots per queue. With double buffering, the default configuration still processes 8 tiles. The loop count remains <code>tileCount</code>.

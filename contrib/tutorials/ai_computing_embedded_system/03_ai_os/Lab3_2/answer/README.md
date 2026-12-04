@@ -1,37 +1,37 @@
-# answer/ 参考答案目录说明
+# Lab 3.2 Reference Solutions
 
-本目录存放实验 3.2（昇腾香橙派 GPIO 驱动与 SPI 回环检测）的参考答案与预期输出，供实验完成后对照核查。
+Use these reference solutions and expected outputs to check your work after completing the Orange Pi GPIO driver and SPI loopback lab.
 
-## 文件清单
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `README.md` | 参考答案总览与各任务核查要点 |
-| `spi_loopback_output.md` | SPI 回环检测程序的预期输出（未短接 / 已短接两种情形） |
-| `gpio_toggle_output.md` | GPIO 驱动测试程序的预期输出与示波器观测结果 |
-| `lab_report_key_points.md` | 实验报告撰写参考要点（对应手册第四部分问题探究） |
+| `README.md` | Overview of the reference material and verification criteria |
+| `spi_loopback_output.md` | Expected SPI loopback output with and without a jumper |
+| `gpio_toggle_output.md` | Expected GPIO test output and oscilloscope measurements |
+| `lab_report_key_points.md` | Lab report points for the discussion questions in Section 4 |
 
-## 任务依赖关系
+## Task Dependencies
 
 ```
-任务一  SPI0 信道验证（系统工具 spidev_test，零依赖）
+Task 1: Verify SPI0 with the system tool spidev_test (no additional dependencies)
   ▼
-任务二  配置 wiringOP 驱动库（一次性安装库）
+Task 2: Install the wiringOP library once
   ▼
-任务三  基于 wiringOP 的驱动程序（spi_loopback.c + gpio_toggle.c）
+Task 3: Run the wiringOP examples (spi_loopback.c and gpio_toggle.c)
 ```
 
-## 核查要点速览
+## Verification Checklist
 
-### 任务一：SPI0 信道验证（系统工具，无需 wiringOP）
-- `sudo spidev_test -D /dev/spidev0.0`：未短接时收发不一致；短接引脚 19 与 21 后收发一致。
+### Task 1. Verify SPI0 with the system tool
+- Run `sudo spidev_test -D /dev/spidev0.0`. Transmitted and received bytes differ before pins 19 and 21 are jumpered and match afterward.
 
-### 任务二：wiringOP 安装
-- `gpio readall` 输出引脚映射表，出现 SPI0_SD0(19)、SPI0_SDI(21)、SPI0_CLK(23)、SPI0_CS(24)。
-- 注意：“配置 wiringOP”是装库（对所有引脚生效），不是给某个引脚做方向配置。
+### Task 2. Install wiringOP
+- `gpio readall` lists the pin mapping, including SPI0_SD0(19), SPI0_SDI(21), SPI0_CLK(23), and SPI0_CS(24).
+- Installing wiringOP makes the library available for all pins. Pin directions are configured separately.
 
-### 任务三：基于 wiringOP 的驱动程序
-- `spi_loopback`：未短接显示 `[FAIL]`；短接引脚 19/21 后显示 `[PASS]`，通过率 100%。
-- `gpio_toggle`：示波器在引脚 40（GPIO7_05 / wPi 25）观测到约 10µs 周期方波（约 45~48kHz），边沿清晰。
-- `gpio_toggle 500000`：可见 LED 慢闪（0.5s 亮 0.5s 灭）。
-- 关键：引脚 40 = GPIO7_05 = wPi 25（源码 `pinToGpio_AIPRO[25]=229=7*32+5`）；其方向由程序内 `pinMode(25, OUTPUT)` 在运行时配置，等价于 `gpio mode 25 out`，无需额外命令行配置。
+### Task 3. Run the wiringOP examples
+- `spi_loopback` reports `[FAIL]` without a jumper. With pins 19 and 21 jumpered, it reports `[PASS]` with a 100% pass rate.
+- With `gpio_toggle`, the oscilloscope shows a square wave with sharp edges on pin 40 (GPIO7_05 / wPi 25). The configured half-period is 10 µs and the observed frequency is about 45–48 kHz.
+- `gpio_toggle 500000` makes an LED blink slowly: 0.5 s on and 0.5 s off.
+- Physical pin 40 maps to GPIO7_05 and wPi 25 (`pinToGpio_AIPRO[25]=229=7*32+5`). The program sets the direction with `pinMode(25, OUTPUT)`, equivalent to `gpio mode 25 out`.

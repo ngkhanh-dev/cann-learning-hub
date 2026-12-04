@@ -1,58 +1,58 @@
-# 栈表达式求值实验 — 平台运行指南
+# Stack-Based Expression Evaluation Lab: Platform Guide
 
-## 环境要求
+## Requirements
 
-| 项目 | 要求 |
+| Component | Requirement |
 |------|------|
-| 芯片 | 华为昇腾 910A3 / 910B / 310B |
+| Processor | Huawei Ascend 910A3, 910B, or 310B |
 | CANN SDK | 9.0.0+ (ascend-toolkit) |
-| Python | 3.11+ (含 numpy) |
-| 编译工具 | cmake, gcc |
+| Python | 3.11 or later with NumPy |
+| Build tools | CMake and GCC |
 
-## 确认目标平台
+## Identify the Target Platform
 
 ```bash
-# 查看 NPU 型号
+# Check the NPU model
 npu-smi info
 
-# 确认 CANN 环境
+# Verify the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 ```
 
-根据 `npu-smi info` 输出确定 TARGET：
+Use the output of `npu-smi info` to select the TARGET value:
 
-| NPU 型号 | TARGET 值 | SoC 版本 |
+| NPU Model | TARGET Value | SoC Version |
 |----------|-----------|----------|
 | Ascend910 (A3) | `ascend910_93` | ascend910_93 |
 | Ascend910B | `ascend910b` | ascend910b |
 | Ascend310B1 | `ascend310b` | ascend310b |
 
-## 一键运行
+## Running the Lab
 
 ```bash
-# 1. 设置 CANN 环境
+# 1. Load the CANN environment
 source $ASCEND_HOME_PATH/set_env.sh
 
-# 2. 进入实验目录
+# 2. Enter the lab directory
 cd src/stack_expr_lab
 
-# 3. 编译算子（根据平台设置 TARGET）
+# 3. Build the operators with TARGET set for the current platform
 TARGET=ascend910_93 bash scripts/build_ops.sh
 
-# 4. 设置自定义 OPP 路径（自动配置 LD_LIBRARY_PATH）
+# 4. Set the custom OPP path and configure LD_LIBRARY_PATH automatically
 source scripts/env_custom_opp.sh
 
-# 5. 编译 runner
+# 5. Build the runner
 bash scripts/build_runner.sh
 
-# 6. 生成测试数据
+# 6. Generate the test data
 python3 scripts/gen_data.py
 
-# 7. 运行 benchmark
+# 7. Run the benchmark
 aclnn_runner/build/main_stack_benchmark data
 ```
 
-## 预期输出
+## Expected Output
 
 ```
 === Stack Expression Evaluation Lab Benchmark ===
@@ -94,38 +94,38 @@ BLOCK_DIM=8 EXPR_LEN=128 TOKEN_LEN=64
 === Result: 3/3 PASS ===
 ```
 
-## 平台差异
+## Platform Differences
 
-| 项目 | 310B | 910A3 | 910B |
+| Item | 310B | 910A3 | 910B |
 |------|------|-------|------|
-| AI Core 数量 | 8 | 8+ | 20+ |
+| AI Core count | 8 | 8+ | 20+ |
 | BLOCK_DIM | 8 | 8 | 20 |
-| UB 大小 | ~256KB/核 | ~512KB/核 | ~512KB/核 |
-| TARGET 值 | ascend310b | ascend910_93 | ascend910b |
+| UB capacity | ~256 KB per core | ~512 KB per core | ~512 KB per core |
+| TARGET value | ascend310b | ascend910_93 | ascend910b |
 
-## 常见问题
+## Troubleshooting
 
 ### 1. `Get regInfo failed, socVersion does not support opType`
 
-**原因**：TARGET 设置与实际 NPU SoC 版本不匹配。
+**Cause**: TARGET does not match the actual NPU SoC.
 
-**解决**：用 `npu-smi info` 确认芯片型号，设置正确的 TARGET 值后重新编译算子。
+**Resolution**: Confirm the model with `npu-smi info`, set the matching TARGET, and rebuild the operators.
 
 ### 2. `array is only valid for Local Memory, not allowed to have __ubuf__`
 
-**原因**：CANN 9.0+ 中 `__ubuf__` 不能用于数组声明。
+**Cause**: CANN 9.0 and later restrict `__ubuf__` to pointer usage, so array declarations with this qualifier fail.
 
-**解决**：栈数组直接声明为 Kernel 类的普通成员变量（无 `__ubuf__` 前缀），编译器自动分配到 Local Memory。
+**Resolution**: Declare each stack array as a regular kernel class member without `__ubuf__`. The compiler allocates it in Local Memory.
 
 ### 3. `TilingContext has no member named GetAttrValue`
 
-**原因**：CANN 9.0 的 `gert::TilingContext` 不提供 `GetAttrValue` 接口。
+**Cause**: In CANN 9.0, `gert::TilingContext` has no `GetAttrValue` API.
 
-**解决**：在 TilingFunc 中通过输入 shape 计算参数（`blockLength = totalLen / blockDim`），无需从 attr 获取。
+**Resolution**: Derive the parameters from the input shape in TilingFunc (`blockLength = totalLen / blockDim`).
 
-## 注意事项
+## Implementation Notes
 
-1. 本实验的3个算子均为标量操作（逐字符/token处理），适合 AI Core 的 Scalar 单元
-2. 栈数组使用 Kernel 类成员变量，编译器自动分配到 Local Memory
-3. 每个核独立处理一个表达式，天然 SPMD 并行无通信
-4. 栈深度受 MAX_STACK_SIZE 限制（256），足够处理教学级表达式
+1. All three operators process individual characters or tokens and use the AI Core Scalar unit.
+2. The compiler allocates stack arrays declared as kernel class members in Local Memory.
+3. Each core evaluates one expression independently using SPMD, with no inter-core communication.
+4. Stack depth is limited to MAX_STACK_SIZE (256), which is sufficient for these examples.

@@ -1,32 +1,32 @@
-# 第二章：智能硬件系统
+# Chapter 2. Intelligent Hardware Systems
 
-本章节系统介绍智能硬件系统的核心架构与关键技术，涵盖 SoC 片上系统、CPU、协处理加速单元、存储器与接口，并重点解析华为昇腾 AI 处理器的硬件系统、达芬奇架构与开发应用平台。
+This chapter introduces systems on chip, CPUs, accelerator coprocessors, memory, and interfaces. It examines Huawei Ascend processor hardware, the Da Vinci architecture, and Ascend development platforms.
 
-## 理论课程（Lecture）
+## Lectures
 
-| Lecture | 内容概要 | 链接 |
+| Lecture | Overview | Link |
 | --- | --- | --- |
-| Lecture2 智能硬件系统 | SoC 片上系统、CPU、协处理加速单元（NPU/GPU/DSP/FPGA）、存储器单元、常用接口；昇腾硬件系统、达芬奇 AI 处理器架构、昇腾开发应用平台 | [查看](./Lecture2/Lecture2_intelligent_hardware_system.ipynb) |
+| Lecture 2. Intelligent Hardware Systems | Systems on chip, CPUs, accelerator coprocessors (NPUs, GPUs, DSPs, and FPGAs), memory, and common interfaces. Introduces Ascend hardware, the Da Vinci AI processor architecture, and Ascend development platforms. | [Open](./Lecture2/Lecture2_intelligent_hardware_system.ipynb) |
 
-### Lecture 章节结构
+### Lecture Outline
 
-- 1. 智能硬件片上系统芯片（SoC）
-- 2. 中央处理单元（CPU）
-- 3. 协处理加速单元
-- 4. 存储器单元
-- 5. 常用接口
-- 6. 昇腾硬件系统
-- 7. 昇腾 AI 处理器架构
-- 8. 达芬奇 AI 处理器架构
-- 9. 昇腾开发应用平台
+- 1. Systems on chip (SoCs)
+- 2. Central processing units (CPUs)
+- 3. Accelerator coprocessors
+- 4. Memory units
+- 5. Common interfaces
+- 6. Ascend hardware
+- 7. Ascend AI processor architecture
+- 8. Da Vinci AI processor architecture
+- 9. Ascend development and application platforms
 
-## 实验课程（Lab）
+## Labs
 
-| Lab | 内容概要 | 实验环境 | 链接 |
+| Lab | Overview | Environment | Link |
 | --- | --- | --- | --- |
-| 实验2.1 昇腾嵌入式 AI 开发基础探究实验 | 基于CANNLab在线实验环境，围绕昇腾嵌入式 AI 开发基础知识与核心能力展开探究 | CANNLab在线实验 | [查看](./Lab2_1/lab2.1_ascend_embedded_ai_basic_lab.ipynb) |
-| 实验2.2 昇腾香橙派开发板环境测试与部署 | 基于香橙派 AIpro 开发板，完成硬件信息查询、环境验证与程序部署三大核心任务 | 开发板 | [查看](./Lab2_2/lab2.2_ascend_orangepi_env_test.ipynb) |
+| Lab 2.1 Ascend Embedded AI Development Fundamentals | Explore the fundamentals of embedded AI development on Ascend in an online lab. | CANNLab | [Open](./Lab2_1/lab2.1_ascend_embedded_ai_basic_lab.ipynb) |
+| Lab 2.2 Testing the Orange Pi Environment and Deploying an Application | Inspect board hardware, verify the environment, and deploy an application. | Development board | [Open](./Lab2_2/lab2.2_ascend_orangepi_env_test.ipynb) |
 
-## 配套课件
+## Slides
 
-- [第2章-智能硬件系统.pdf](https://www.qmpan.com/f/0ldPSe/Chapter2_Intelligent_Hardware_System.pdf)
+- [Chapter 2. Intelligent Hardware Systems (PDF)](https://www.qmpan.com/f/0ldPSe/Chapter2_Intelligent_Hardware_System.pdf)

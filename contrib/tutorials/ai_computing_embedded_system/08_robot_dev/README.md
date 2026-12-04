@@ -1,27 +1,27 @@
-# 第八章：智能机器人系统开发
+# Chapter 8. Robotics Systems Development
 
-本章节从智能机器人"三大核心模块"出发，讲解机器人本体开发、SLAM 开发与深度强化学习避障，理解差动驱动机器人的运动控制闭环、ROS2 话题机制、多传感器融合、激光 SLAM 与 Nav2 导航的完整技术栈。
+This chapter covers robot platform development, SLAM, and obstacle avoidance with deep reinforcement learning. Study closed-loop differential-drive control, ROS 2 topics, multi-sensor fusion, lidar SLAM, and Nav2 navigation.
 
-## 理论课程（Lecture）
+## Lectures
 
-| Lecture | 内容概要 | 链接 |
+| Lecture | Overview | Link |
 | --- | --- | --- |
-| Lecture8 智能机器人系统开发 | 智能机器人系统概述；机器人本体开发（差动驱动运动控制闭环、ROS2 话题机制）；SLAM 开发（多传感器融合、激光 SLAM、Nav2 导航） | [查看](./Lecture8/Lecture8_robot_system_overview.ipynb) |
+| Lecture 8. Robotics Systems Development | Robot system fundamentals, closed-loop differential-drive control, ROS 2 topics, and SLAM with multi-sensor fusion, lidar, and Nav2 navigation. | [Open](./Lecture8/Lecture8_robot_system_overview.ipynb) |
 
-### Lecture 章节结构
+### Lecture Outline
 
-- 1. 智能机器人系统概述
-- 2. 智能机器人本体开发
-- 3. 智能机器人 SLAM 开发
+- 1. Robotics systems overview
+- 2. Robot platform development
+- 3. SLAM development
 
-## 实验课程（Lab）
+## Labs
 
-| Lab | 内容概要 | 实验环境 | 链接 |
+| Lab | Overview | Environment | Link |
 | --- | --- | --- | --- |
-| 实验8.1 基于深度强化学习的机器人避障开发实验 | 马尔可夫决策过程建模，Dueling DQN 算法实现，昇腾 NPU 上训练与推理 | CANNLab在线实验 | [查看](./Lab8_1/lab8.1_drl_obstacle_avoidance.ipynb) |
-| 实验8.2 CANN 云平台机器人开发实验案例 | 理论知识数字化，云端仿真感知-建图-规划-控制-学习完整链路，昇腾 NPU 加速对比 | CANNLab在线实验 | [查看](./Lab8_2/lab8.2_cloud_robot_demo.ipynb) |
-| 实验8.3 昇腾香橙派嵌入式智能机器人实验 | 基于 ROS2 与昇腾平台香橙派开发板，机器人运动控制、SLAM 建图、自主定位与路径导航完整流程 | 开发板 | [查看](./Lab8_3/lab8.3_ascend_orangepi_experiment.ipynb) |
+| Lab 8.1 Robot Obstacle Avoidance with Deep Reinforcement Learning | Formulate a Markov decision process, implement Dueling DQN, and train and run inference on an Ascend NPU. | CANNLab | [Open](./Lab8_1/lab8.1_drl_obstacle_avoidance.ipynb) |
+| Lab 8.2 Robotics Development on the CANN Cloud Platform | Implement the perception, mapping, planning, control, and learning workflow in cloud simulation and compare performance with Ascend NPU acceleration. | CANNLab | [Open](./Lab8_2/lab8.2_cloud_robot_demo.ipynb) |
+| Lab 8.3 Embedded Robotics on Orange Pi | Use ROS 2 and an Ascend-powered Orange Pi for motion control, SLAM mapping, localization, and autonomous navigation. | Development board | [Open](./Lab8_3/lab8.3_ascend_orangepi_experiment.ipynb) |
 
-## 配套课件
+## Slides
 
-- [第8章-智能机器人系统开发.pdf](https://www.qmpan.com/f/y4RXt8/Chapter8_Intelligent_Robot_System_Development.pdf)
+- [Chapter 8. Robotics Systems Development (PDF)](https://www.qmpan.com/f/y4RXt8/Chapter8_Intelligent_Robot_System_Development.pdf)

@@ -1,26 +1,26 @@
-# 第 8 章知识测验参考答案
+# Chapter 8 Quiz Solutions
 
-## 选择题
+## Multiple-Choice Questions
 
-| 题号 | 答案 | 解析 |
+| Question | Answer | Explanation |
 | -- | -- | -- |
-| 题目 1 | **A** | `msopgen gen -i ops.json -c ai_core-ascend910b -out <dir>` 基于原型定义生成算子工程 |
-| 题目 2 | **A** | 用户目录部署：`bash xxx.run --install-path=${HOME}`，安装到 `${HOME}/vendors/customize`，无需 root |
-| 题目 3 | **B** | `Task Duration(us)` 为算子总执行时间（08.02 实测 ~85ms，与 benchmark 计时一致） |
-| 题目 4 | **B** | seq_len 翻倍 → 耗时约 ×4（85 → 355ms），验证 O(S²) 复杂度 |
-| 题目 5 | **C** | `mssanitizer -t memcheck` 检测内存越界（08.02 注入实验检出 `illegal write of size 2`） |
+| 1 | **A** | `msopgen gen -i ops.json -c ai_core-ascend910b -out <dir>` generates a project from the operator prototype |
+| 2 | **A** | `bash xxx.run --install-path=${HOME}` installs to `${HOME}/vendors/customize` with user privileges |
+| 3 | **B** | `Task Duration(us)` is the operator execution time. In 08.02 it was approximately 85 ms, consistent with the benchmark. |
+| 4 | **B** | Doubling seq_len increased runtime by about 4× (85 to 355 ms), consistent with O(S²) complexity |
+| 5 | **C** | `mssanitizer -t memcheck` detects out-of-bounds accesses. The 08.02 diagnostic was `illegal write of size 2`. |
 
-## 填空题
+## Fill-in-the-Blank Questions
 
-| 题号 | 答案 | 解析 |
+| Question | Answer | Explanation |
 | -- | -- | -- |
-| 题目 6 | **aclnn** | 通过 aclnn 接口（`aclnnAttentionCustom`）单算子调用：GetWorkspaceSize → 执行 |
-| 题目 7 | **4·S²·D** | QKᵀ 与 AV 各 2·S²·D FLOPs，总计 4·S²·D，复杂度 O(S²) |
-| 题目 8 | **调试（debug_switch）** | msDebug 依赖驱动调试通道（`--full`/`/proc/debug_switch`），CANNLab 云环境大概率不可用，可降级为命令演示 |
+| 6 | **aclnn** | Use the aclnn interface (`aclnnAttentionCustom`) for a single operator: GetWorkspaceSize, then execute |
+| 7 | **4·S²·D** | QKᵀ and AV each take 2·S²·D FLOPs, for 4·S²·D total and O(S²) complexity |
+| 8 | **Debug switch (debug_switch)** | msDebug requires a driver debugging channel (`--full` or `/proc/debug_switch`). If it is unavailable in CANNLab, demonstrate the commands. |
 
-## 实践题评分要点
+## Lab Grading Criteria
 
-1. 向量化改造（阶段 B 内层循环 DataCopy + Cast + Muls + Add）——代码正确性
-2. 回归 PASS（maxAbsErr < 1e-2）
-3. msProf 前后对比分析（`aiv_vec_ratio` 从 ≈0 上升）
-4. 环境限制的说明与替代处理（如实记录，不算扣分项）
+1. Correct vectorization of the Stage B inner loop using DataCopy, Cast, Muls, and Add.
+2. Regression test reports PASS (maxAbsErr < 1e-2).
+3. Before-and-after msProf analysis shows an increase in `aiv_vec_ratio` from approximately 0.
+4. Document any environment limitations and alternate steps. Reporting them accurately does not reduce the score.

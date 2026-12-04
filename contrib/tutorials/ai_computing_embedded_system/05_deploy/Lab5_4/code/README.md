@@ -1,72 +1,72 @@
-# code目录说明
+# Lab 5.4 Source Code
 
-本目录存放香橙派开发板上运行的Python程序和脚本, 用于OM模型的转换与手写数字识别推理。
+This directory contains Python programs and scripts for OM model conversion and handwritten digit inference on the Orange Pi board.
 
-## 文件清单
+## Files
 
-| 文件 | 语言 | 功能说明 |
+| File | Language | Purpose |
 |---|---|---|
-| `setup_env.sh` | Shell | CANN环境加载脚本, 配置环境变量并限制编译并行度 |
-| `atc_convert.sh` | Shell | ATC模型转换脚本, 将ONNX转换为OM (Ascend310B4) |
-| `preprocess.py` | Python | 图像预处理模块, 加载图片并归一化为模型输入格式 |
-| `acl_classifier.py` | Python | ACL推理分类器模块, 封装AscendCL接口加载OM并推理 |
-| `infer_single.py` | Python | 单张手写数字图片识别脚本 |
-| `infer_batch.py` | Python | 批量手写数字图片识别脚本, 汇总识别成功率 |
-| `requirements.txt` | Text | Python依赖库列表 |
+| `setup_env.sh` | Shell | Loads the CANN environment and limits compiler parallelism |
+| `atc_convert.sh` | Shell | Compiles ONNX models to OM with ATC for Ascend310B4 |
+| `preprocess.py` | Python | Loads and normalizes images for the model |
+| `acl_classifier.py` | Python | Wraps AscendCL to load OM models and run classification |
+| `infer_single.py` | Python | Classifies a single handwritten digit image |
+| `infer_batch.py` | Python | Classifies a set of handwritten digit images and reports the success rate |
+| `requirements.txt` | Text | Python dependencies |
 
-## 文件功能详解
+## File Details
 
 ### setup_env.sh
-香橙派开发板环境配置脚本。执行 `source setup_env.sh` 加载CANN Toolkit环境变量,
-设置 `TE_PARALLEL_COMPILER=1` 和 `MAX_COMPILE_CORE_NUMBER=1` 限制ATC编译并行度,
-防止开发板内存耗尽。同时打印NPU设备信息。
+Run `source setup_env.sh` on the Orange Pi to load the CANN Toolkit environment.
+The script sets `TE_PARALLEL_COMPILER=1` and `MAX_COMPILE_CORE_NUMBER=1` to limit ATC compiler parallelism
+and avoid exhausting board memory. It also prints NPU information.
 
 ### atc_convert.sh
-ATC模型转换脚本。将 `../models/` 目录下的ONNX模型通过ATC工具编译为OM格式,
-输出到 `../output/` 目录。目标芯片为 `Ascend310B4` (香橙派)。
-支持参数选择转换FP32或剪枝模型。
+The ATC conversion script reads ONNX models from `../models/`, compiles them to OM,
+and writes them to `../output/`. The target is the Orange Pi `Ascend310B4`.
+Use the script arguments to select the FP32 or pruned model.
 
 ### preprocess.py
-图像预处理模块。提供以下功能:
-- `load_image(path)`: 加载图片为28x28灰度numpy数组
-- `preprocess(array)`: 归一化(除255) + 标准化(均值0.1307, 标准差0.3081) + reshape为(1,1,28,28)
-- `preprocess_image(path)`: 一步到位从文件路径预处理
-- `extract_label(filename)`: 从文件名 `test_XX_labelY.png` 提取真实标签Y
+The preprocessing module provides these functions:
+- `load_image(path)`: Load an image as a 28 × 28 grayscale NumPy array.
+- `preprocess(array)`: Divide by 255, standardize using mean 0.1307 and standard deviation 0.3081, and reshape to (1, 1, 28, 28).
+- `preprocess_image(path)`: Preprocess an image directly from its path.
+- `extract_label(filename)`: Extract ground-truth label Y from `test_XX_labelY.png`.
 
 ### acl_classifier.py
-ACL推理分类器模块。`ACLClassifier` 类封装了完整的AscendCL推理流程:
-- `init()`: 初始化ACL运行时 (acl.init, set_device, create_context)
-- `load_model()`: 加载OM模型, 查询输入输出规格, 分配Device内存
-- `infer(input)`: 执行推理, 返回输出logits和耗时
-- `predict(input)`: 推理并返回预测类别、置信度和耗时
-- `release()`: 释放所有资源
+The `ACLClassifier` class wraps the AscendCL inference workflow:
+- `init()`: Initialize ACL with acl.init, set_device, and create_context.
+- `load_model()`: Load the OM model, query input and output specifications, and allocate device memory.
+- `infer(input)`: Run inference and return the logits and elapsed time.
+- `predict(input)`: Return the predicted class, confidence, and elapsed time.
+- `release()`: Release all resources.
 
 ### infer_single.py
-单张图片识别脚本。加载OM模型, 对单张手写数字图片进行识别,
-打印实际数字、识别结果、置信度、推理耗时和识别状态。
+The single-image script loads the OM model, classifies one handwritten digit image,
+and prints the actual digit, predicted digit, confidence, inference duration, and status.
 
 ### infer_batch.py
-批量图片识别脚本。加载OM模型, 对目录下所有测试图片逐张识别,
-打印每张图片的识别结果, 最后汇总识别成功率、平均耗时、吞吐率等统计信息。
+The batch script loads the OM model and classifies each test image in a directory.
+It prints each result and summarizes the success rate, mean duration, and throughput.
 
-## 部署运行流程
+## Deployment Workflow
 
 ```bash
-# 1. 进入code目录
+# 1. Enter the code directory
 cd code
 
-# 2. 加载CANN环境
+# 2. Load the CANN environment
 source setup_env.sh
 
-# 3. 安装Python依赖
+# 3. Install Python dependencies
 pip3 install -r requirements.txt
 
-# 4. ATC转换ONNX -> OM
+# 4. Convert ONNX to OM with ATC
 bash atc_convert.sh
 
-# 5. 单张图片识别
+# 5. Classify a single image
 python3 infer_single.py --om ../output/simplecnn_mnist_fp32.om --image ../output/test_images/test_00_label0.png
 
-# 6. 批量图片识别
+# 6. Classify a batch of images
 python3 infer_batch.py --om ../output/simplecnn_mnist_fp32.om --dir ../output/test_images
 ```

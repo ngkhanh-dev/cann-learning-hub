@@ -1,14 +1,14 @@
-# 课后测试答案
+# Chapter Test Solutions
 
-## 选择题
+## Multiple-Choice Questions
 
-1. **B**（LIFO 后进先出）
-2. **C**（缺少对应左括号）
+1. **B** (last in, first out)
+2. **C** (missing matching opening parenthesis)
 3. **B**（4×2=8, 8÷2=4, 7-4=3, 8+3=11）
-4. **C**（Kernel 类成员数组默认在 Local Memory）
+4. **C** (kernel class member arrays reside in local memory by default)
 
-## 填空题
+## Fill-in-the-Blank Questions
 
 5. **totalLength / blockDim**
-6. **计算模式**
-7. **多余的左括号**
+6. **Compute mode**
+7. **Unmatched opening parenthesis**

@@ -1,6 +1,6 @@
-# answer/ — 第 12 章参考答案
+# answer/ — Chapter 12 Reference Solutions
 
-| 文件 | 内容 |
+| File | Contents |
 | -- | -- |
-| `practice_answer.md` | 12.03 三道编程实践题（简单/中等/困难）参考实现与验证步骤 |
-| `chapter_test_answer.md` | 12.03 知识测验（选择题 + 填空题）参考答案与解析 |
+| `practice_answer.md` | Reference implementations and verification steps for the three Section 12.03 programming exercises (easy, intermediate, and advanced) |
+| `chapter_test_answer.md` | Solutions and explanations for the Section 12.03 multiple-choice and fill-in-the-blank questions |

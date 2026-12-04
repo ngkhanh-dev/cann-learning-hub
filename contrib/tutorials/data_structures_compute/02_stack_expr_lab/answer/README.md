@@ -1,14 +1,14 @@
-# 参考答案
+# Reference Solutions
 
-本目录包含第2章栈表达式求值实验的参考答案。
+This directory contains solutions for the Chapter 2 stack-based expression evaluation lab.
 
-## 文件列表
+## Files
 
-| 文件 | 说明 |
+| File | Description |
 |------|------|
-| `stack_expr_answer.md` | 综合参考答案（含课后测试答案） |
-| `chapter_test_answer.md` | 课后测试（选择题、填空题）答案 |
-| `expected_output.txt` | Benchmark 预期输出 |
-| `bracket_match_answer.cpp` | BracketMatchLite 参考实现 |
-| `suffix_eval_answer.cpp` | SuffixEvalLite 参考实现 |
-| `infix_to_postfix_answer.cpp` | InfixToPostfixLite 参考实现 |
+| `stack_expr_answer.md` | Complete reference solutions, including the chapter test |
+| `chapter_test_answer.md` | Answers to multiple-choice and fill-in-the-blank questions |
+| `expected_output.txt` | Expected benchmark output |
+| `bracket_match_answer.cpp` | BracketMatchLite reference implementation |
+| `suffix_eval_answer.cpp` | SuffixEvalLite reference implementation |
+| `infix_to_postfix_answer.cpp` | InfixToPostfixLite reference implementation |

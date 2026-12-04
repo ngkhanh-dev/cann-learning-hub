@@ -1,6 +1,6 @@
-# 09.01 课后练习答案
+# 09.01 Exercise Solutions
 
-1. `EMPTY` 表示该槽从未被占用，后续不可能存在同一探测链中的记录；`TOMBSTONE` 表示记录被删除，但后续槽仍可能保存有效记录，因此必须继续。
+1. An `EMPTY` slot has never been occupied, so no record from the probe sequence can lie beyond it. A `TOMBSTONE` marks a deleted record. Valid records may follow it, so continue probing.
 2. `α=n/M=128/256=0.5`。
-3. value 可以合法地等于 0，只有独立 `hit_flags` 才能无歧义地区分命中与未命中。
+3. Values may legitimately be 0. Separate `hit_flags` distinguish a hit from a miss unambiguously.
 4. `blockNum=min(1000,20)=20`，`queriesPerCore=ceil(1000/20)=50`。

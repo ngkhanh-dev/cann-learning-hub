@@ -1,6 +1,6 @@
-# 09.02 课后思考答案
+# 09.02 Review Questions and Solutions
 
-1. `TOMBSTONE` 不能截断探测链；如果把墓碑当作空槽，位于墓碑之后的有效 key 会被误判为未命中。
-2. 装填因子升高会减少空槽并增加连续聚集的概率，因此平均、P99 和最大探测长度通常会增大。
-3. SoA 允许先读取 state/key，只有确认命中后才读取 value，能够减少未命中路径的无效 value 带宽。
-4. `probe_counts` 是算法访问次数；NPU 时间还包含哈希计算、分支、GM 访问和 Kernel 启动等成本，两者不能直接等同。
+1. A `TOMBSTONE` keeps the probe sequence intact. Treating it as an empty slot can cause lookup to miss a valid key stored farther along the sequence.
+2. A higher load factor leaves fewer empty slots and increases the likelihood of clustering. Mean, P99, and maximum probe lengths generally rise.
+3. A structure-of-arrays layout allows a lookup to read state and key fields first and fetch the value only on a hit. This reduces memory traffic for misses.
+4. `probe_counts` measures algorithmic accesses. NPU timings also include hashing, branches, global memory accesses, and kernel launch overhead.

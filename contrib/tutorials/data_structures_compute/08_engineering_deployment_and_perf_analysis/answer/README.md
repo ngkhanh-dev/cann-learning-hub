@@ -1,6 +1,6 @@
-# answer/ — 第 8 章参考答案
+# answer/ — Chapter 8 Reference Solutions
 
-| 文件 | 内容 |
+| File | Contents |
 | -- | -- |
-| `practice_vectorize_answer.md` | 08.03 综合编程实践题（注意力算子向量化改造）参考实现与验证步骤 |
-| `chapter_test_answer.md` | 08.03 知识测验（选择题 + 填空题）参考答案与解析 |
+| `practice_vectorize_answer.md` | Reference implementation and validation steps for Exercise 08.03, on vectorizing an attention operator |
+| `chapter_test_answer.md` | Solutions and explanations for the 08.03 multiple-choice and fill-in-the-blank questions |

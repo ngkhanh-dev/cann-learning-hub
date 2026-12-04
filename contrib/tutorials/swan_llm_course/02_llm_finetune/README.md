@@ -2,29 +2,29 @@
 
 ![SwanLab](../images/swanlab.png)
 
-SwanLab x CANN 社区合作课程
+A joint course by SwanLab and the CANN community
 
 </div>
 
 ---
 
-# 第 02 章 · 大语言模型微调
+# Chapter 02. LLM Fine-Tuning
 
-## 章节定位
+## Chapter Overview
 
-本章围绕 Qwen3 系列模型，按"**原理 → 数据 / 模板 → SFT → LoRA → 工程实践**"的顺序，完整跑通一次端到端微调流程。
-预期读者在学完本章后，能理解 Chat Template、Special Token、Loss Mask、LoRA 低秩适配、超参数选择、效果评估等工程细节，并能在昇腾 NPU 上独立完成一次面向自己业务数据的指令微调，而不只是停留在套用 LLaMA Factory 等工具。
+Use Qwen3 to work through an end-to-end fine-tuning workflow. The chapter moves from fundamentals, data, and templates to supervised fine-tuning, LoRA, and implementation.
+By the end, you should understand chat templates, special tokens, loss masking, low-rank adaptation, hyperparameter selection, and evaluation. You should be able to fine-tune a model for instructions using your own data on an Ascend NPU and understand the workflow behind tools such as LLaMA Factory.
 
-## 计划节次
+## Planned Sections
 
-| 节次 | 标题 | 状态 |
+| Section | Title | Status |
 |------|------|------|
-| 02.01 | 章节介绍 | 建设中 |
-| 02.02 | 微调与 LoRA 原理 | 建设中 |
-| 02.03 | Chat Template 与 Special Token | 建设中 |
-| [02.04](./02.04_qwen3_instruction_sft.ipynb) | Qwen3 基座模型指令微调（SFT） | 已发布 |
-| 02.05 | Qwen3 LoRA 微调：量化因子代码生成实战 | 建设中 |
-| 02.06 | 用 ms-swift 复现 SFT / LoRA 微调（成熟工具链对照） | 建设中 |
-| 02.07 | 数据合成 | 建设中 |
-| 02.08 | 微调超参数与科学调参 | 建设中 |
-| 02.09 | 微调效果评估 | 建设中 |
+| 02.01 | Chapter Introduction | In development |
+| 02.02 | Fine-Tuning and LoRA Fundamentals | In development |
+| 02.03 | Chat Templates and Special Tokens | In development |
+| [02.04](./02.04_qwen3_instruction_sft.ipynb) | Supervised Instruction Fine-Tuning of a Qwen3 Base Model | Published |
+| 02.05 | Qwen3 LoRA Fine-Tuning for Quantization Factor Code Generation | In development |
+| 02.06 | Reproducing SFT and LoRA Fine-Tuning with ms-swift | In development |
+| 02.07 | Synthetic Data Generation | In development |
+| 02.08 | Fine-Tuning Hyperparameters and Systematic Tuning | In development |
+| 02.09 | Evaluating Fine-Tuning Results | In development |

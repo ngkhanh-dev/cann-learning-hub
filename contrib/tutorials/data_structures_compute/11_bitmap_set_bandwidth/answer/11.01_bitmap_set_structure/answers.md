@@ -1,6 +1,6 @@
-# 11.01 练习参考
+# 11.01 Exercise Solutions
 
-1. `U=32` 时余数为 0，最后一个有效字的 32 位全部有效，所以掩码必须是 `0xFFFFFFFF`，不能写成 0。
-2. `U=33` 需要 2 个有效字；为了使每行达到 32 Byte，物理跨度向上补齐到 8 个 `uint32` 字。
-3. 位图适合全集有界且需要重复批量集合运算的场景；全集很大而集合极稀疏时，哈希集合通常更节省空间。
-4. 集合交逐字独立，因此可以把批量位图展平成连续物理字数组进行多核切分。
+1. When `U=32`, the remainder is 0 and all 32 bits of the last word are valid. The mask must therefore be `0xFFFFFFFF`.
+2. `U=33` requires 2 valid words. To align each row to 32 bytes, pad the physical stride to 8 `uint32` words.
+3. Bitmaps suit bounded universes and repeated batched set operations. Hash sets typically use less memory for very sparse sets over large universes.
+4. Set intersection can process each word independently. Flatten a batch of bitmaps into a contiguous physical word array to partition it across cores.

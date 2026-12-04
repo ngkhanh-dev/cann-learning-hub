@@ -2,25 +2,25 @@
 
 ![SwanLab](../images/swanlab.png)
 
-SwanLab x CANN 社区合作课程
+A joint course by SwanLab and the CANN community
 
 </div>
 
 ---
 
-# 第 01 章 · 大语言模型基础理论介绍
+# Chapter 01. LLM Fundamentals
 
-## 章节定位
+## Chapter Overview
 
-本章面向**完全没有大模型背景**的同学，建立后续 02-05 章所需的基础知识与术语体系。
-预期读者在学完本章后，能看懂后续章节里出现的 token、Transformer、self-attention、KV cache、SFT、LoRA、RLHF 等术语，知道它们大致在解决什么问题。
+This chapter introduces the concepts and terminology used in Chapters 02–05 and is intended for students who are new to large language models.
+By the end, you should recognize terms such as token, Transformer, self-attention, KV cache, SFT, LoRA, and RLHF, and explain what each concept is used for.
 
-## 计划节次
+## Planned Sections
 
-| 节次 | 标题（暂定） | 状态 |
+| Section | Tentative Title | Status |
 |------|---------------|------|
-| 01.01 | 章节简介与学习路径 | 建设中 |
-| 01.02 | 从词向量到 Transformer | 建设中 |
-| 01.03 | 自注意力机制与位置编码 | 建设中 |
-| 01.04 | 预训练、SFT、RLHF 三段式流程 | 建设中 |
-| 01.05 | 推理过程与 KV cache | 建设中 |
+| 01.01 | Chapter Introduction and Learning Path | In development |
+| 01.02 | From Word Embeddings to Transformers | In development |
+| 01.03 | Self-Attention and Positional Encoding | In development |
+| 01.04 | The Three Stages: Pretraining, SFT, and RLHF | In development |
+| 01.05 | Inference and the KV Cache | In development |

@@ -1,7 +1,7 @@
 #include "kernel_operator.h"
 #include "${OPERATOR_NAME}_tiling.h"
 
-constexpr uint32_t ALIGN_NUM = 8;  // 32字节对齐
+constexpr uint32_t ALIGN_NUM = 8;  // 32-byte alignment
 constexpr uint32_t DOUBLE_BUFFER = 2;
 
 template<typename T>
@@ -18,7 +18,7 @@ public:
         tiling_ = tiling;
         blockIdx_ = AscendC::GetBlockIdx();
         
-        // 计算当前核处理的元素数
+        // Compute the number of elements processed by the current core
         if (blockIdx_ < tiling->blockNum - 1) {
             totalElements_ = tiling->numPerCore;
         } else {
@@ -27,18 +27,18 @@ public:
         
         inputTotalElements_ = inputTotalElements;
         
-        // 32字节对齐处理
+        // 32-byte alignment handling
         uint32_t bufferSize = totalElements_;
         if (bufferSize < ALIGN_NUM) bufferSize = ALIGN_NUM;
         bufferSize = (bufferSize + ALIGN_NUM - 1) / ALIGN_NUM * ALIGN_NUM;
         
-        // 设置GlobalBuffer
+        // Configure GlobalBuffer
         inputGm_.SetGlobalBuffer((__gm__ T*)input, inputTotalElements);
         
         uint32_t outputOffset = blockIdx_ * tiling->numPerCore;
         outputGm_.SetGlobalBuffer((__gm__ T*)output + outputOffset, totalElements_);
         
-        // 初始化Queue
+        // Initialize queues
         pipe_.InitBuffer(inQueue_, DOUBLE_BUFFER, bufferSize * sizeof(T));
         pipe_.InitBuffer(outQueue_, DOUBLE_BUFFER, bufferSize * sizeof(T));
     }
@@ -46,12 +46,12 @@ public:
     __aicore__ inline void Process() {
         if (totalElements_ == 0) return;
         
-        // TODO: 实现计算逻辑
-        // 1. CopyIn: 从GlobalMemory拷贝到LocalMemory
-        // 2. Compute: 在LocalMemory上计算
-        // 3. CopyOut: 从LocalMemory拷贝到GlobalMemory
+        // TODO: Implement computation logic
+        // 1. CopyIn: Copy from Global Memory to Local Memory
+        // 2. Compute: Perform computation in Local Memory
+        // 3. CopyOut: Copy from Local Memory to Global Memory
         
-        // 示例：简单的数据拷贝
+        // Example: simple data copy
         CopyIn();
         CopyOut();
     }
@@ -60,7 +60,7 @@ private:
     __aicore__ inline void CopyIn() {
         AscendC::LocalTensor<T> inLocal = inQueue_.AllocTensor<T>();
         
-        // 对齐count
+        // Align count
         uint32_t alignCount = (totalElements_ + ALIGN_NUM - 1) / ALIGN_NUM * ALIGN_NUM;
         AscendC::DataCopy(inLocal, inputGm_, alignCount);
         
@@ -77,7 +77,7 @@ private:
         inQueue_.FreeTensor(inLocal);
         outQueue_.EnQue<T>(outLocal);
         
-        // 输出到GlobalMemory
+        // Write output to Global Memory
         outLocal = outQueue_.DeQue<T>();
         
         if (totalElements_ == alignCount) {

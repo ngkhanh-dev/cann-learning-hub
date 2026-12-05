@@ -1,6 +1,6 @@
 /**
  * @file main.cpp
- * 算子 API 测试代码模板
+ * Operator API Test Code Template
  */
 #include <algorithm>
 #include <cstdint>
@@ -36,7 +36,7 @@ int64_t GetShapeSize(const std::vector<int64_t> &shape)
 
 int Init(int32_t deviceId, aclrtStream *stream)
 {
-    // ACL 初始化
+    // ACL initialization
     auto ret = aclInit(nullptr);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclInit failed. ERROR: %d\n", ret); return FAILED);
     ret = aclrtSetDevice(deviceId);
@@ -52,15 +52,15 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
                     aclDataType dataType, aclTensor **tensor)
 {
     auto size = GetShapeSize(shape) * sizeof(T);
-    // 分配设备内存
+    // Allocate device memory
     auto ret = aclrtMalloc(deviceAddr, size, ACL_MEM_MALLOC_HUGE_FIRST);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMalloc failed. ERROR: %d\n", ret); return FAILED);
 
-    // 拷贝数据到设备
+    // Copy data to device
     ret = aclrtMemcpy(*deviceAddr, size, hostData.data(), size, ACL_MEMCPY_HOST_TO_DEVICE);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtMemcpy failed. ERROR: %d\n", ret); return FAILED);
 
-    // 创建 aclTensor
+    // Create aclTensor
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, nullptr, 0, aclFormat::ACL_FORMAT_ND, shape.data(),
                               shape.size(), *deviceAddr);
     return SUCCESS;
@@ -69,7 +69,7 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
 void DestroyResources(std::vector<void *> tensors, std::vector<void *> deviceAddrs, aclrtStream stream,
                       int32_t deviceId, void *workspaceAddr = nullptr)
 {
-    // 释放 aclTensor 和设备内存
+    // Release aclTensor and device memory
     for (uint32_t i = 0; i < tensors.size(); i++) {
         if (tensors[i] != nullptr) {
             aclDestroyTensor(reinterpret_cast<aclTensor *>(tensors[i]));
@@ -81,7 +81,7 @@ void DestroyResources(std::vector<void *> tensors, std::vector<void *> deviceAdd
     if (workspaceAddr != nullptr) {
         aclrtFree(workspaceAddr);
     }
-    // 销毁 stream 和重置设备
+    // Destroy stream and reset device
     aclrtDestroyStream(stream);
     aclrtResetDevice(deviceId);
     aclFinalize();
@@ -89,13 +89,13 @@ void DestroyResources(std::vector<void *> tensors, std::vector<void *> deviceAdd
 
 int main(int argc, char **argv)
 {
-    // 1. 初始化设备和 stream
+    // 1. Initialize device and stream
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return FAILED);
 
-    // 2. 创建输入输出张量（根据算子接口修改）
+    // 2. Create input and output tensors (modify according to operator interface)
     std::vector<int64_t> inputXShape = {8, 2048};
     std::vector<int64_t> inputYShape = {8, 2048};
     std::vector<int64_t> outputZShape = {8, 2048};
@@ -106,7 +106,7 @@ int main(int argc, char **argv)
     aclTensor *inputY = nullptr;
     aclTensor *outputZ = nullptr;
 
-    // 准备 host 数据
+    // Prepare host data
     std::vector<aclFloat16> inputXHostData(inputXShape[0] * inputXShape[1]);
     std::vector<aclFloat16> inputYHostData(inputYShape[0] * inputYShape[1]);
     std::vector<aclFloat16> outputZHostData(outputZShape[0] * outputZShape[1]);
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
     std::vector<void *> tensors = {inputX, inputY, outputZ};
     std::vector<void *> deviceAddrs = {inputXDeviceAddr, inputYDeviceAddr, outputZDeviceAddr};
 
-    // 创建输入输出 aclTensor
+    // Create input and output aclTensors
     ret = CreateAclTensor(inputXHostData, inputXShape, &inputXDeviceAddr, aclDataType::ACL_FLOAT16, &inputX);
     CHECK_RET(ret == ACL_SUCCESS, DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
     ret = CreateAclTensor(inputYHostData, inputYShape, &inputYDeviceAddr, aclDataType::ACL_FLOAT16, &inputY);
@@ -127,16 +127,16 @@ int main(int argc, char **argv)
     ret = CreateAclTensor(outputZHostData, outputZShape, &outputZDeviceAddr, aclDataType::ACL_FLOAT16, &outputZ);
     CHECK_RET(ret == ACL_SUCCESS, DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
 
-    // 3. 调用算子 API（二段式）
+    // 3. Invoke operator API (two-stage execution)
     uint64_t workspaceSize = 0;
     aclOpExecutor *executor;
 
-    // 第一段：获取 workspace 大小
+    // Stage 1: Get workspace size
     ret = aclnn${OPERATOR_CLASS}GetWorkspaceSize(inputX, inputY, outputZ, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnn${OPERATOR_CLASS}GetWorkspaceSize failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
 
-    // 分配 workspace
+    // Allocate workspace
     void *workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -144,17 +144,17 @@ int main(int argc, char **argv)
                   DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
     }
 
-    // 第二段：执行算子
+    // Stage 2: Execute operator
     ret = aclnn${OPERATOR_CLASS}(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnn${OPERATOR_CLASS} failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 4. 同步等待任务完成
+    // 4. Synchronize and wait for task completion
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 5. 获取输出结果
+    // 5. Retrieve output results
     auto size = GetShapeSize(outputZShape);
     std::vector<aclFloat16> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outputZDeviceAddr,
@@ -162,10 +162,10 @@ int main(int argc, char **argv)
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result from device to host failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 6. 销毁资源
+    // 6. Destroy resources
     DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr);
 
-    // 7. 验证结果
+    // 7. Verify results
     std::vector<aclFloat16> goldenData(size, aclFloatToFloat16(3.0));
 
     LOG_PRINT("result is:\n");

@@ -1,42 +1,42 @@
-name: Course-Feedback|课程反馈
-description: 如果您需要对课程内容进行反馈或评价，请使用此模板。
-title: "[Course-Feedback|课程反馈]: "
+name: Course Feedback
+description: Use this template if you would like to provide feedback or an evaluation on course content.
+title: "[Course Feedback]: "
 labels: ["course-feedback"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for sending an issue! Please fill in the following template to help quickly solve your problem.
+        Thanks for submitting an issue! Please fill in the following template to help quickly resolve your problem.
   - type: textarea
     attributes:
       label:
-      description: 提供尽可能多的信息描述您的课程反馈
+      description: Provide as much information as possible to describe your course feedback
       value: |
-        ####  一、课程名称 （必填）
-        <!-- 请给出您反馈的课程名称或链接 -->
+        #### 1. Course Name (Required)
+        <!-- Please provide the name or link of the course you are giving feedback on -->
 
 
-        ####  二、反馈类型 （必填）
+        #### 2. Feedback Type (Required)
         <!--
-        • 课程内容错误
-        • 课程内容建议
-        • 课程实验环境问题
-        • 课程难度/节奏反馈
-        • 其他
+        • Course content error
+        • Course content suggestion
+        • Course lab environment issue
+        • Course difficulty/pacing feedback
+        • Other
          -->
 
-        ####  三、反馈详情 （必填）
-        <!-- 请详细描述您的反馈内容，可粘贴截图或日志 -->
+        #### 3. Feedback Details (Required)
+        <!-- Please describe your feedback in detail; you may paste screenshots or logs -->
 
-        ####  四、环境信息 （可选）
+        #### 4. Environment Information (Optional)
         <!--
-        • 昇腾硬件型号：
-        • CANN版本:
-        • 操作系统：
-        • 其他相关软件版本：
+        • Ascend Hardware Model:
+        • CANN Version:
+        • Operating System:
+        • Other Related Software Versions:
          -->
 
-        💡 备注（选填）
+        💡 Notes (Optional)
 
     validations:
       required: true

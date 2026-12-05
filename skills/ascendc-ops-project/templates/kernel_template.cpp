@@ -1,20 +1,20 @@
 /**
- * Ascend C 算子 Kernel 侧代码模板
+ * Ascend C Operator Kernel-Side Code Template
  * 
- * 使用方法：
- * 1. 替换 "Op" 为实际算子名
- * 2. 修改模板类实现计算逻辑
- * 3. 添加 Float16/Int8 等特化（如需要）
- * 4. 修改核函数入口
+ * Usage:
+ * 1. Replace "Op" with the actual operator name
+ * 2. Modify the template class to implement computation logic
+ * 3. Add Float16/Int8 or other specializations (if needed)
+ * 4. Modify the kernel function entry point
  *
- * 注意：模板中的 GetValue/SetValue 仅用于示意数据流、便于理解 Kernel 结构；
- * 正式实现请按 SKILL.md 的 API 黑名单改用 DataCopy 批量搬运 + 向量计算。
+ * Note: GetValue/SetValue in this template are only used to illustrate data flow and Kernel structure;
+ * for production implementations, follow the API blacklist in SKILL.md and use DataCopy bulk data transfer + vector computation.
  */
 
 #include "kernel_operator.h"
 #include "op_tiling.h"
 
-// ==================== 模板类定义 ====================
+// ==================== Template Class Definition ====================
 
 template<typename T>
 class KernelOp {
@@ -28,24 +28,24 @@ public:
         this->blockDim = blockDim;
         blockIdx_ = AscendC::GetBlockIdx();
         
-        // 设置 Global Tensor
+        // Configure Global Tensor
         xGm.SetGlobalBuffer((__gm__ T *)x, totalLength);
         yGm.SetGlobalBuffer((__gm__ T *)y, totalLength);
     }
     
     __aicore__ inline void Process()
     {
-        // 多核切分
+        // Multi-core partitioning
         uint32_t lengthPerCore = (totalLength + blockDim - 1) / blockDim;
         uint32_t start = blockIdx_ * lengthPerCore;
         uint32_t end = (start + lengthPerCore < totalLength) ? 
                        (start + lengthPerCore) : totalLength;
         
-        // 逐元素处理
+        // Element-wise processing
         for (uint32_t i = start; i < end; i++) {
             T value = xGm.GetValue(i);
-            // TODO: 计算逻辑
-            T result = value;  // 替换为实际计算
+            // TODO: Computation logic
+            T result = value;  // Replace with actual computation
             yGm.SetValue(i, result);
         }
     }
@@ -58,7 +58,7 @@ private:
     uint32_t blockIdx_;
 };
 
-// ==================== Float16 特化（需要 float32 中间计算） ====================
+// ==================== Float16 Specialization (requires float32 intermediate computation) ====================
 
 template<>
 __aicore__ inline void KernelOp<half>::Process()
@@ -70,14 +70,14 @@ __aicore__ inline void KernelOp<half>::Process()
     
     for (uint32_t i = start; i < end; i++) {
         half value_half = xGm.GetValue(i);
-        float value = (float)value_half;  // 转换为 float32
-        // TODO: 使用 float32 计算
-        float result = value;  // 替换为实际计算
-        yGm.SetValue(i, (half)result);  // 写回 half
+        float value = (float)value_half;  // Convert to float32
+        // TODO: Compute in float32
+        float result = value;  // Replace with actual computation
+        yGm.SetValue(i, (half)result);  // Cast back to half
     }
 }
 
-// ==================== Int8 特化（可能需要 int32 中间计算） ====================
+// ==================== Int8 Specialization (may require int32 intermediate computation) ====================
 
 template<>
 __aicore__ inline void KernelOp<int8_t>::Process()
@@ -89,18 +89,18 @@ __aicore__ inline void KernelOp<int8_t>::Process()
     
     for (uint32_t i = start; i < end; i++) {
         int8_t value = xGm.GetValue(i);
-        // TODO: 如果需要更大范围，使用 int32 中间计算
+        // TODO: Use int32 intermediate computation if a larger range is needed
         int32_t value_32 = (int32_t)value;
-        int32_t result_32 = value_32;  // 替换为实际计算
+        int32_t result_32 = value_32;  // Replace with actual computation
         yGm.SetValue(i, (int8_t)result_32);
     }
 }
 
-// ==================== 核函数入口 ====================
+// ==================== Kernel Entry Point ====================
 
 extern "C" __global__ __aicore__ void op_kernel(
     GM_ADDR x, 
-    // GM_ADDR other_inputs,  // 其他输入
+    // GM_ADDR other_inputs,  // Other inputs
     GM_ADDR y, 
     GM_ADDR workspace, 
     GM_ADDR tiling)
@@ -110,7 +110,7 @@ extern "C" __global__ __aicore__ void op_kernel(
     
     int32_t dtype = tilingData.dtype;
     
-    // 根据数据类型选择模板实例
+    // Dispatch template instantiation based on data type
     if (dtype == 0) {  // DT_FLOAT
         KernelOp<float> op;
         op.Init(x, y, tilingData.totalLength, tilingData.blockDim);

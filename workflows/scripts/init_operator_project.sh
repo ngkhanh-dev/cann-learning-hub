@@ -9,112 +9,112 @@
 # ----------------------------------------------------------------------------------------------------------
 
 #!/bin/bash
-# init_operator_project.sh - 初始化算子项目目录结构
-# 使用：bash init_operator_project.sh <operator_name>
-# 示例：bash init_operator_project.sh softmax0309
+# init_operator_project.sh - Initialize operator project directory structure
+# Usage: bash init_operator_project.sh <operator_name>
+# Example: bash init_operator_project.sh softmax0309
 
 set -e
 
-# 解析参数
+# Parse arguments
 OPERATOR_NAME=${1:-""}
 if [ -z "$OPERATOR_NAME" ]; then
-    echo "用法: $0 <operator_name>"
-    echo "示例: $0 softmax0309"
+    echo "Usage: $0 <operator_name>"
+    echo "Example: $0 softmax0309"
     exit 1
 fi
 
-# 设置项目根目录
+# Set project root directory
 PROJECT_ROOT="operators/${OPERATOR_NAME}"
 
 echo "================================================================"
-echo "算子项目初始化"
+echo "Operator Project Initialization"
 echo "================================================================"
 echo ""
-echo "算子名称: ${OPERATOR_NAME}"
-echo "项目路径: ${PROJECT_ROOT}"
+echo "Operator name: ${OPERATOR_NAME}"
+echo "Project path: ${PROJECT_ROOT}"
 echo ""
 
-# 检查目录是否已存在
+# Check whether the directory already exists
 if [ -d "$PROJECT_ROOT" ]; then
-    echo "⚠️  警告：项目目录已存在"
+    echo "⚠️  Warning: Project directory already exists"
     if [ -t 0 ]; then
-        # 交互模式：询问用户
-        read -p "是否继续？（y/n）" -n 1 -r
+        # Interactive mode: prompt the user
+        read -p "Do you want to continue? (y/n)" -n 1 -r
         echo
         if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-            echo "已取消"
+            echo "Canceled"
             exit 0
         fi
     else
-        # 非交互模式（Agent 调用）：自动继续
-        echo "  非交互模式，自动继续..."
+        # Non-interactive mode (agent invocation): continue automatically
+        echo "  Non-interactive mode, continuing automatically..."
     fi
 fi
 
-# 创建目录结构
-echo "[1/3] 创建目录结构..."
+# Create directory structure
+echo "[1/3] Creating directory structure..."
 echo "────────────────────────────────────────────────────────────────"
 mkdir -p "${PROJECT_ROOT}/docs"
 mkdir -p "${PROJECT_ROOT}/build"
 mkdir -p "${PROJECT_ROOT}/test"
 
-echo "✓ docs/      - 文档目录"
-echo "✓ build/     - 编译输出目录"
-echo "✓ test/      - 测试数据目录"
+echo "✓ docs/      - Documentation directory"
+echo "✓ build/     - Build output directory"
+echo "✓ test/      - Test data directory"
 echo ""
 
-# 创建 README
-echo "[2/3] 创建 README.md..."
+# Create README
+echo "[2/3] Creating README.md..."
 echo "────────────────────────────────────────────────────────────────"
 cat > "${PROJECT_ROOT}/README.md" << README_EOF
-# ${OPERATOR_NAME} 算子
+# ${OPERATOR_NAME} Operator
 
-## 基本信息
+## Basic Information
 
-- **算子名称**：${OPERATOR_NAME}
-- **创建时间**：$(date '+%Y-%m-%d %H:%M:%S')
-- **开发状态**：开发中
+- **Operator Name**: ${OPERATOR_NAME}
+- **Created At**: $(date '+%Y-%m-%d %H:%M:%S')
+- **Development Status**: In Progress
 
-## 目录结构
+## Directory Structure
 
 \`\`\`
 ${OPERATOR_NAME}/
-├── docs/           # 设计、计划、环境、审查、串讲文档
-├── build/          # 编译输出
-├── test/           # 测试数据
-├── ${OPERATOR_NAME}.asc  # Kernel 实现（待创建）
-├── CMakeLists.txt  # 构建脚本（待创建）
-├── gen_data.py  # Golden 数据生成（待创建）
-└── run.sh          # 运行脚本（待创建）
+├── docs/           # Design, plan, environment, review, and walkthrough documents
+├── build/          # Build outputs
+├── test/           # Test data
+├── ${OPERATOR_NAME}.asc  # Kernel implementation (to be created)
+├── CMakeLists.txt  # Build script (to be created)
+├── gen_data.py  # Golden data generation (to be created)
+└── run.sh          # Run script (to be created)
 \`\`\`
 
-## 开发进度
+## Development Progress
 
-- [ ] Phase 0: 环境准备
-- [ ] Phase 1: 需求分析与方案设计
-- [ ] Phase 2: 算子实现
-- [ ] Phase 3: 全面测试
-- [ ] Phase 4-6: 问题处理、总结、文档
+- [ ] Phase 0: Environment Preparation
+- [ ] Phase 1: Requirements Analysis and Solution Design
+- [ ] Phase 2: Operator Implementation
+- [ ] Phase 3: Comprehensive Testing
+- [ ] Phase 4-6: Issue Resolution, Summary, and Documentation
 
-## 参考资料
+## References
 
-- 设计文档：docs/DESIGN.md（待生成）
-- 环境检查：docs/environment.md（待生成）
+- Design document: docs/DESIGN.md (to be generated)
+- Environment check: docs/environment.md (to be generated)
 README_EOF
 
-echo "✓ README.md 已创建"
+echo "✓ README.md created"
 echo ""
 
-# 显示后续步骤
-echo "[3/3] 后续步骤..."
+# Display next steps
+echo "[3/3] Next steps..."
 echo "────────────────────────────────────────────────────────────────"
 echo ""
-echo "✅ 项目初始化完成！"
+echo "✅ Project initialization complete!"
 echo ""
-echo "下一步操作："
-echo "  1. 加载 /ascendc-env-check skill，按 skill 指引完成 CANN 环境与 NPU 设备检查"
-echo "  2. 按 workflows/templates/environment-template.md 填空，生成"
+echo "Next steps:"
+echo "  1. Load the /ascendc-env-check skill and follow its instructions to complete the CANN environment and NPU device check"
+echo "  2. Fill in workflows/templates/environment-template.md to generate"
 echo "     ${PROJECT_ROOT}/docs/environment.md"
-echo "  3. 开始设计阶段（Phase 1）"
+echo "  3. Start the design phase (Phase 1)"
 echo ""
 echo "================================================================"

@@ -18,15 +18,15 @@ class MMWithCache(torch.nn.Module):
 def custom_compiler(gm: torch.fx.GraphModule, example_inputs):
     cache_file = "./compiled_model.pkl"
     if os.path.exists(cache_file):
-        print("发现缓存，正在加载...")
+        print("Cache found, loading...")
         with open(cache_file, "rb") as f:
             artifacts = pickle.load(f)
         from torchair.npu_fx_compiler import _CompiledFxGraph
         compiled_graph = _CompiledFxGraph.load_artifacts(artifacts)
-        print("从缓存加载成功")
+        print("Successfully loaded from cache")
         return compiled_graph
 
-    print("缓存未命中，开始编译...")
+    print("Cache miss, starting compilation...")
     compiler_config = CompilerConfig()
     compiler_config.mode = "reduce-overhead"
     compiler = torchair.get_compiler(compiler_config)
@@ -34,7 +34,7 @@ def custom_compiler(gm: torch.fx.GraphModule, example_inputs):
     artifacts = compiled_graph.dump_artifacts()
     with open(cache_file, "wb") as f:
         pickle.dump(artifacts, f)
-    print(f"编译产物已保存到 {cache_file}")
+    print(f"Compilation artifacts saved to {cache_file}")
     return compiled_graph
 
 

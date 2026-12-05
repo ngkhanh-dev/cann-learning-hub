@@ -1,4 +1,4 @@
-// Kernel侧核函数实现
+// Device-side kernel function implementation
 #include "kernel_operator.h"
 
 #include "as_strided_tiling.h"

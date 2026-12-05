@@ -32,7 +32,7 @@ def _dpapi(data: bytes, decrypt: bool = False) -> bytes:
     source = Blob(len(data), buffer)
     target = Blob()
     if not function(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(target)):
-        raise OSError("无法使用当前 Windows 账号保护或读取登录会话")
+        raise OSError("Unable to protect or read the login session using the current Windows account")
     try:
         return ctypes.string_at(target.data, target.size)
     finally:
@@ -47,7 +47,7 @@ def save_session(path: Path, data: dict):
     path = Path(path).expanduser()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if path.is_symlink():
-        raise ValueError("会话文件不能是符号链接")
+        raise ValueError("Session file must not be a symbolic link")
     fd, temporary = tempfile.mkstemp(prefix=".session-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as stream:
@@ -63,17 +63,17 @@ def save_session(path: Path, data: dict):
 def load_session(path: Path) -> dict:
     path = Path(path).expanduser()
     if path.is_symlink():
-        raise ValueError("会话文件不能是符号链接")
+        raise ValueError("Session file must not be a symbolic link")
     with path.open("rb") as stream:
         if os.name != "nt":
             metadata = os.fstat(stream.fileno())
             if metadata.st_uid != os.getuid() or stat.S_IMODE(metadata.st_mode) & 0o077:
-                raise ValueError("会话文件须属于当前用户且权限为 600；请重新登录")
+                raise ValueError("Session file must be owned by the current user with mode 600; please log in again")
         payload = stream.read()
     if os.name == "nt":
         if not payload.startswith(DPAPI_PREFIX):
-            raise ValueError("Windows 会话须使用当前账号加密；请重新登录")
+            raise ValueError("Windows session must be encrypted with the current account; please log in again")
         payload = _dpapi(payload[len(DPAPI_PREFIX):], decrypt=True)
     elif payload.startswith(DPAPI_PREFIX):
-        raise ValueError("Windows 会话不能跨平台复用；请在当前机器重新登录")
+        raise ValueError("Windows sessions cannot be reused across platforms; please log in again on this machine")
     return json.loads(payload)

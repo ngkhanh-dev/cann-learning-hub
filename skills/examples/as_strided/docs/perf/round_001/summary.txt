@@ -1,13 +1,13 @@
 ================================================================================
-as_strided 算子性能摘要 - Round 001
+as_strided Operator Performance Summary - Round 001
 ================================================================================
-采集时间: 2026-05-06
-采集方式: torch_npu.profiler (PipeUtilization metrics)
-工作负载: T9 - input=[50000], output=[10000], stride=[3], offset=0, dtype=float32
-调用路径: torch.as_strided() + .contiguous() → Slice kernel (torch_npu built-in)
+Collection Date: 2026-05-06
+Collection Method: torch_npu.profiler (PipeUtilization metrics)
+Workload: T9 - input=[50000], output=[10000], stride=[3], offset=0, dtype=float32
+Call Path: torch.as_strided() + .contiguous() → Slice kernel (torch_npu built-in)
 
 ================================================================================
-1. 算子基本信息 (op_statistic)
+1. Operator Basic Information (op_statistic)
 ================================================================================
 Op Type:       Slice (torch_npu dispatches as_strided+contiguous to Slice)
 Core Type:     AI_VECTOR_CORE
@@ -19,108 +19,112 @@ Max Time:      14.140 us
 Ratio:         100%
 
 ================================================================================
-2. 流水线利用率 (op_summary 平均值)
+2. Pipeline Utilization (op_summary averages)
 ================================================================================
-指标                          值         判定
+Metric                        Value      Assessment
 ------------------------------------------------------------------------
 Task Duration (avg)           12.92 us   
-Block Num                     40         ✅ 满核利用
+Block Num                     40         ✅ Full core utilization
 aiv_time (avg)                10.14 us   
 aiv_total_cycles (avg)        730,831    
 
---- AI Vector Core 流水占比 ---
-aiv_vec_ratio                 2.8%       ⚠️ 极低（gather类算子预期）
-aiv_scalar_ratio              31.5%      ⚠️ 偏高（地址计算开销）
-aiv_mte2_ratio                60.8%      ⚠️ 主导流水（GM→UB 数据读取）
-aiv_mte3_ratio                6.7%       ✅ 正常（UB→GM 数据写回）
-aiv_icache_miss_rate          0.0%       ✅ 优秀
+--- AI Vector Core Pipeline Ratios ---
+aiv_vec_ratio                 2.8%       ⚠️ Very low (expected for gather-like operators)
+aiv_scalar_ratio              31.5%      ⚠️ Relatively high (address calculation overhead)
+aiv_mte2_ratio                60.8%      ⚠️ Dominant pipeline (GM→UB data read)
+aiv_mte3_ratio                6.7%       ✅ Normal (UB→GM data writeback)
+aiv_icache_miss_rate          0.0%       ✅ Excellent
 
 --- AI Cube Core ---
-aicore_time                   0.0 us     ✅ 无 Cube 计算（预期）
-cube_utilization              0.0%       ✅ 预期
+aicore_time                   0.0 us     ✅ No Cube computation (expected)
+cube_utilization              0.0%       ✅ Expected
 
 ================================================================================
-3. 端到端延迟测量 (Python timer)
+3. End-to-End Latency Measurement (Python timer)
 ================================================================================
-测量方式                      中位数      均值        P95
+Measurement Method            Median     Mean       P95
 ------------------------------------------------------------------------
 as_strided + contiguous       126.66 us  145.28 us  147.19 us
-index_select (等价操作)       105.29 us  108.24 us  125.09 us
-纯 Kernel 时间 (profiler)     12.92 us   12.92 us   14.14 us
+index_select (equivalent op)  105.29 us  108.24 us  125.09 us
+Pure Kernel Time (profiler)   12.92 us   12.92 us   14.14 us
 
-注: 端到端延迟包含 Python 开销、Kernel Launch、Stream 同步等。
-    纯 Kernel 时间由 profiler 直接测量，更准确。
+Note: End-to-end latency includes Python overhead, kernel launch, stream synchronization, etc.
+      Pure kernel time is directly measured by the profiler and is more accurate.
 
 ================================================================================
-4. 扩展性分析
+4. Scalability Analysis
 ================================================================================
-配置              输入大小     输出大小     延迟        输入数据量    输出数据量
+Config            Input Size  Output Size Latency     Input Data    Output Data
 ------------------------------------------------------------------------
-Small             1,000       100         43.37 us    3.9 KB       0.4 KB
-Medium            10,000      1,000       42.97 us    39.1 KB      3.9 KB
-Large (T9)        50,000      10,000      43.01 us    195.3 KB     39.1 KB
-XL                100,000     20,000      43.28 us    390.6 KB     78.1 KB
-XXL               500,000     100,000     78.36 us    1953.1 KB    390.6 KB
+Small             1,000       100         43.37 us    3.9 KB        0.4 KB
+Medium            10,000      1,000       42.97 us    39.1 KB       3.9 KB
+Large (T9)        50,000      10,000      43.01 us    195.3 KB      39.1 KB
+XL                100,000     20,000      43.28 us    390.6 KB      78.1 KB
+XXL               500,000     100,000     78.36 us    1953.1 KB     390.6 KB
 
-观察: Small~XL 范围延迟恒定 (~43 us)，说明操作受启动开销主导。
-      XXL 才开始显示数据依赖的扩展性。
+Observation: Latency remains constant (~43 us) from Small to XL, indicating that the
+             operation is dominated by launch overhead.
+             Data-dependent scaling only begins to appear at XXL.
 
 ================================================================================
-5. 数据类型分析 (T9 工作负载)
+5. Data Type Analysis (T9 Workload)
 ================================================================================
-数据类型      延迟        总数据量
+Data Type     Latency     Total Data
 ----------------------------------------
 float32       45.82 us    234.4 KB
 float16       45.31 us    117.2 KB
 int32         45.70 us    234.4 KB
 
-观察: 数据类型对延迟影响极小，进一步确认开销主导。
+Observation: Data type has minimal impact on latency, further confirming that
+             launch/framework overhead dominates.
 
 ================================================================================
-6. 性能达标判定
+6. Performance Compliance Assessment
 ================================================================================
 
-判定维度                    实际值       达标条件     判定
+Assessment Dimension        Actual       Target       Verdict
 ------------------------------------------------------------------------
-核间负载均衡                Block=40     满核利用     ✅ 达标
-Block Dim                   40           ≥20 (910B)   ✅ 达标
-MTE2 ratio                  60.8%        <50%?        ⚠️ MTE2主导(预期)
-VEC ratio                   2.8%         匹配算子类型 ✅ 达标(gather类)
-icache_miss_rate            0.0%         <5%          ✅ 达标
-Task Duration vs 理论耗时   12.9 us      接近理论下限 ✅ 达标
+Inter-core Load Balance     Block=40     Full cores   ✅ Pass
+Block Dim                   40           ≥20 (910B)   ✅ Pass
+MTE2 ratio                  60.8%        <50%?        ⚠️ MTE2-dominant (expected)
+VEC ratio                   2.8%         Matches op   ✅ Pass (gather-like)
+icache_miss_rate            0.0%         <5%          ✅ Pass
+Task Duration vs Theory     12.9 us      Near lower   ✅ Pass
+                                         bound
 
---- 理论耗时估算 ---
-输入读取: 50000 * 4B = 200KB, GM带宽~1.8TB/s → 理论~0.11 us
-输出写入: 10000 * 4B = 40KB, GM带宽~1.8TB/s → 理论~0.02 us
-实际 MTE2 耗时: ~6.2 us (含 Gather 随机读取开销)
-Gather 操作非连续读取，实际耗时远高于顺序搬运理论值，属于正常。
-
-================================================================================
-7. 综合判定
-================================================================================
-
-达标状态: ✅ 性能达标
-
-理由:
-1. 纯 Kernel 耗时 12.9 us，对于 50K 输入的 Gather 操作属于合理范围
-2. Block Dim = 40，充分利用 910B 的 AI Core
-3. MTE2 主导 (60.8%) 符合 Gather 类算子特征（非连续读取）
-4. icache_miss_rate = 0%，指令缓存命中完美
-5. 核间负载均衡良好
-
-注意事项:
-- torch.as_strided() 本身是视图操作（零拷贝），不触发 NPU Kernel
-- 本测量针对 .contiguous() 物化场景，即实际需要数据搬移的情况
-- 自定义 Ascend C Kernel (as_strided) 通过 aclnn API 直接调用时
-  走独立路径，性能特征与 torch_npu 内置 Slice 可能不同
-- 当前 profiler 采集到的是 torch_npu dispatch 到的 Slice kernel，
-  非自定义 Ascend C as_strided kernel
+--- Theoretical Execution Time Estimate ---
+Input read:  50000 * 4B = 200KB, GM bandwidth ~1.8TB/s → theoretical ~0.11 us
+Output write: 10000 * 4B = 40KB, GM bandwidth ~1.8TB/s → theoretical ~0.02 us
+Actual MTE2 duration: ~6.2 us (includes random-read overhead for Gather)
+Because Gather performs non-contiguous reads, the actual duration is much higher than the
+theoretical sequential data transfer time, which is expected.
 
 ================================================================================
-8. 优化建议
+7. Overall Verdict
 ================================================================================
 
-当前性能已达标，进一步优化空间有限:
-1. [低优先级] 可尝试增大 Tiling 切分粒度，减少 scalar 地址计算开销
-2. [低优先级] 对于连续 stride 场景，可优化为更大块的顺序读取
-3. [信息] DoubleBuffer 已在 Path A 中使能 (outQueueDst BUFFER_NUM=2)
+Compliance Status: ✅ Performance Target Met
+
+Rationale:
+1. Pure kernel duration of 12.9 us is within a reasonable range for a Gather operation on a 50K input.
+2. Block Dim = 40, fully utilizing the AI Cores on Ascend 910B.
+3. MTE2 dominance (60.8%) matches the characteristics of gather-like operators (non-contiguous reads).
+4. icache_miss_rate = 0%, indicating a perfect instruction cache hit rate.
+5. Good inter-core load balance.
+
+Notes:
+- torch.as_strided() itself is a view operation (zero-copy) and does not trigger an NPU kernel.
+- This measurement targets the .contiguous() materialization scenario, where actual data movement is required.
+- When invoked directly via the aclnn API, the custom Ascend C kernel (as_strided)
+  takes an independent path whose performance characteristics may differ from torch_npu's built-in Slice.
+- The current profiler capture recorded the Slice kernel dispatched by torch_npu,
+  not the custom Ascend C as_strided kernel.
+
+================================================================================
+8. Optimization Recommendations
+================================================================================
+
+Current performance already meets the target, with limited room for further optimization:
+1. [Low Priority] Consider increasing the tiling granularity to reduce scalar address calculation overhead.
+2. [Low Priority] For contiguous-stride scenarios, optimize to use larger sequential block reads.
+3. [Info] Double buffering is already enabled in Path A (outQueueDst BUFFER_NUM=2).

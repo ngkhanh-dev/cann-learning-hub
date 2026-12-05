@@ -32,7 +32,7 @@ def template():
 def project(root):
     for f in template()['data']['files']:
         (root / f['path']).write_text(f['content'], encoding='utf-8')
-    (root / 'kernel.asc').write_text('// actual implementation 中文', encoding='utf-8')
+    (root / 'kernel.asc').write_text('// actual implementation UTF-8 café', encoding='utf-8')
     (root / 'helper.h').write_text('// helper', encoding='utf-8')
     (root / 'notes.txt').write_text('not submitted', encoding='utf-8')
 
@@ -46,7 +46,7 @@ def test_kernel_payload_contains_only_editable_and_allowed_helpers(tmp_path):
     payload = client.prepare_submission('problem-id', tmp_path)
     assert set(payload) == {'problemId', 'userId', 'files'}
     assert {f['path'] for f in payload['files']} == {'helper.h', 'kernel.asc'}
-    assert '中文' in next(f['content'] for f in payload['files'] if f['path'] == 'kernel.asc')
+    assert 'café' in next(f['content'] for f in payload['files'] if f['path'] == 'kernel.asc')
     client.session.post = Mock(return_value=Mock(status_code=200, json=lambda: {'data': {'submissionId': 'submission-id'}}))
     assert client.submit_payload(payload) == 'submission-id'
     assert client.session.post.call_args.kwargs['json'] == payload
@@ -55,7 +55,7 @@ def test_kernel_payload_contains_only_editable_and_allowed_helpers(tmp_path):
 def test_modified_protected_file_is_rejected(tmp_path):
     project(tmp_path)
     (tmp_path / 'main.asc').write_text('// changed', encoding='utf-8')
-    with pytest.raises(ValueError, match='只读'):
+    with pytest.raises(ValueError, match='read-only'):
         collect_kernel_files(tmp_path, template(), 'problem-id')
 
 
@@ -63,11 +63,11 @@ def test_wrong_problem_and_missing_source_are_rejected(tmp_path):
     project(tmp_path)
     manifest = tmp_path / '.cannjudge-project.json'
     manifest.write_text(json.dumps({'problem_id': 'different'}))
-    with pytest.raises(ValueError, match='题目'):
+    with pytest.raises(ValueError, match='problem'):
         collect_kernel_files(tmp_path, template(), 'problem-id')
     manifest.unlink()
     (tmp_path / 'kernel.asc').unlink()
-    with pytest.raises(ValueError, match='根目录'):
+    with pytest.raises(ValueError, match='root directory'):
         collect_kernel_files(tmp_path, template(), 'problem-id')
 
 
@@ -83,7 +83,7 @@ def test_archive_traversal_never_writes_files(tmp_path, path):
 
 def test_existing_project_not_overwritten(tmp_path):
     (tmp_path / 'project').mkdir()
-    with pytest.raises(ValueError, match='覆盖'):
+    with pytest.raises(ValueError, match='overwriting'):
         extract_package(b'', tmp_path)
 
 
@@ -118,7 +118,7 @@ def test_ambiguous_registry_files_rejected(tmp_path):
     (tmp_path / 'op_kernel').mkdir()
     for p in ('a_tiling.h', 'b_tiling.h'):
         (tmp_path / 'op_kernel' / p).write_text('// x')
-    with pytest.raises(ValueError, match='唯一'):
+    with pytest.raises(ValueError, match='unique'):
         collect_registry_files(tmp_path)
 
 
@@ -165,7 +165,7 @@ def test_missing_submission_id_does_not_retry_post(tmp_path):
     client = CANNJudgeClient(tmp_path / 'session')
     client.user_id = 'test-user'
     client.session.post = Mock(return_value=Mock(status_code=200, json=lambda: {'code': 0}))
-    with pytest.raises(ValueError, match='重复提交'):
+    with pytest.raises(ValueError, match='duplicate submission'):
         client.submit_payload({'problemId': 'problem', 'userId': 'test-user', 'files': []})
     assert client.session.post.call_count == 1
 
@@ -216,7 +216,7 @@ def test_svg_preserves_original_bytes_and_does_not_overwrite(tmp_path):
 
 
 def test_empty_svg_does_not_leave_partial_image(tmp_path):
-    with pytest.raises(ValueError, match='为空'):
+    with pytest.raises(ValueError, match='empty'):
         save_captcha_svg('')
     assert list(tmp_path.iterdir()) == []
 
@@ -250,7 +250,7 @@ def test_package_created_during_extraction_is_preserved(tmp_path, monkeypatch):
         (tmp_path / 'project.zip').write_bytes(b'existing package')
 
     monkeypatch.setattr(zipfile.ZipFile, 'extractall', extract_and_create_package)
-    with pytest.raises(ValueError, match='覆盖'):
+    with pytest.raises(ValueError, match='overwriting'):
         extract_package(data.getvalue(), tmp_path)
     assert (tmp_path / 'project.zip').read_bytes() == b'existing package'
     assert list(tmp_path.iterdir()) == [tmp_path / 'project.zip']

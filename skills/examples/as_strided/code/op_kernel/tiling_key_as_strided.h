@@ -1,4 +1,4 @@
-// TilingKey模板定义的头文件
+// Header file for TilingKey template definitions
 #pragma once
 
 #include "ascendc/host_api/tiling/template_argument.h"

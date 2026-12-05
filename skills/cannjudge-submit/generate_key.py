@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-RSA 密钥对生成脚本
+RSA Key Pair Generation Script
 
-在服务器上运行一次，生成 RSA-2048 密钥对：
-  - private.pem → 留在服务器，用于解密密码（绝不外传）
-  - public.pem  → 拷贝到个人 PC，用于加密密码
+Run once on the server to generate an RSA-2048 key pair:
+  - private.pem → Keep on the server for password decryption (never share externally)
+  - public.pem  → Copy to your personal PC for password encryption
 
-用法：
+Usage:
     python3 generate_key.py
 
-依赖：
+Dependencies:
     pip install pycryptodome
 """
 
@@ -22,8 +22,8 @@ PUBLIC_KEY_PATH = "public.pem"
 
 def generate_keys():
     if os.path.exists(PRIVATE_KEY_PATH) and os.path.exists(PUBLIC_KEY_PATH):
-        print(f"密钥文件已存在：{PRIVATE_KEY_PATH}, {PUBLIC_KEY_PATH}")
-        print("如需重新生成，请先删除旧文件。")
+        print(f"Key files already exist: {PRIVATE_KEY_PATH}, {PUBLIC_KEY_PATH}")
+        print("To regenerate, please delete the existing files first.")
         return
 
     key = RSA.generate(2048)
@@ -37,11 +37,11 @@ def generate_keys():
         f.write(public_key)
 
     print("=" * 60)
-    print("RSA-2048 密钥对已生成")
+    print("RSA-2048 key pair generated")
     print("=" * 60)
-    print(f"\n私钥已保存到: {PRIVATE_KEY_PATH}  (仅保留在服务器，绝不外传)")
-    print(f"公钥已保存到: {PUBLIC_KEY_PATH}  (拷贝到个人 PC 用于加密)")
-    print(f"\n公钥内容（也可直接复制下方内容到 PC）：\n")
+    print(f"\nPrivate key saved to: {PRIVATE_KEY_PATH}  (Keep on the server only; never share externally)")
+    print(f"Public key saved to: {PUBLIC_KEY_PATH}  (Copy to your personal PC for encryption)")
+    print(f"\nPublic key content (you may also copy the content below directly to your PC):\n")
     print(public_key.decode())
 
 

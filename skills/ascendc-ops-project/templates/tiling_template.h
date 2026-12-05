@@ -1,9 +1,9 @@
 /**
- * Ascend C 算子 Tiling 数据结构模板
+ * Ascend C Operator Tiling Data Structure Template
  * 
- * 使用方法：
- * 1. 替换 "Op" 为实际算子名
- * 2. 添加需要的 Tiling 参数
+ * Usage:
+ * 1. Replace "Op" with the actual operator name
+ * 2. Add the required tiling parameters
  */
 
 #ifndef OP_TILING_H
@@ -11,19 +11,19 @@
 #include <cstdint>
 
 struct OpTilingData {
-    // 基础参数
-    uint32_t totalLength;    // 总元素数
-    uint32_t blockDim;       // 使用的核数
-    int32_t dtype;           // 数据类型（用于 kernel 中选择模板）
+    // Basic parameters
+    uint32_t totalLength;    // Total number of elements
+    uint32_t blockDim;       // Number of cores used
+    int32_t dtype;           // Data type (used for template selection in the kernel)
     
-    // TODO: 添加算子特有的参数
+    // TODO: Add operator-specific parameters
     // uint32_t axisLength;
     // uint32_t axisStride;
     // uint32_t outerLength;
     // uint32_t innerLength;
     // int32_t axis;
     
-    // 属性参数（从 Host 传递到 Kernel）
+    // Attribute parameters (passed from Host to Kernel)
     // int32_t exclusive;
     // int32_t reverse;
 };

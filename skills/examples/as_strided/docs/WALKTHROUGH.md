@@ -158,10 +158,10 @@ The review focused on DESIGN.md §1 (API mapping and data flow) and §2.4 (pseud
 
 | API | Variant search command | Available variants | Selected variant | A3 support | Signature match |
 |-----|------------|-----------|---------|---------|---------|
-| Gather | `ls asc-devkit/docs/api/context/ \| grep -iE "^Gather"` | Gather.md, Gather-51.md, Gatherb(ISASI).md, GatherB.md, GatherMask.md, Gather（支持寄存器为源操作数）.md | Gather.md (processes the first n tensor elements) | ✅ | ✅ |
+| Gather | `ls asc-devkit/docs/api/context/ \| grep -iE "^Gather"` | Gather.md, Gather-51.md, Gatherb(ISASI).md, GatherB.md, GatherMask.md, Gather (Register Source Operand Supported).md | Gather.md (processes the first n tensor elements) | ✅ | ✅ |
 | DataCopyPad | `ls asc-devkit/docs/api/context/ \| grep -iE "^DataCopyPad"` | DataCopyPad(ISASI).md | DataCopyPad(ISASI).md | ✅ (GM↔VECIN/VECOUT) | ✅ |
-| SetValue | `ls asc-devkit/docs/api/context/ \| grep -iE "^SetValue"` | SetValue.md, SetValue-3.md | SetValue.md（LocalTensor） | ✅ | ✅ |
-| GetValue | `ls asc-devkit/docs/api/context/ \| grep -iE "^GetValue"` | GetValue.md, GetValue-1.md | GetValue.md（LocalTensor） | ✅ | ✅ |
+| SetValue | `ls asc-devkit/docs/api/context/ \| grep -iE "^SetValue"` | SetValue.md, SetValue-3.md | SetValue.md (LocalTensor) | ✅ | ✅ |
+| GetValue | `ls asc-devkit/docs/api/context/ \| grep -iE "^GetValue"` | GetValue.md, GetValue-1.md | GetValue.md (LocalTensor) | ✅ | ✅ |
 
 **Gather constraints** recorded from Gather.md
 - ✅ A3 supports int16_t, uint16_t, int32_t, uint32_t, float, half, and bfloat16_t, covering the design's half, float, and int32_t types.

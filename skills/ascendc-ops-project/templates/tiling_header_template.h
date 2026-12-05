@@ -5,22 +5,22 @@
 
 #include <cstdint>
 
-// 根据需要定义常量
+// Define constants as needed
 constexpr uint32_t MAX_DIM = 8;
 constexpr uint32_t ALIGN_NUM = 8;
 
 struct ${OPERATOR_CLASS}TilingData {
-    // 核心参数
-    uint32_t blockNum;              // 使用的核数
-    uint32_t totalElements;         // 输出总元素数
-    uint32_t inputTotalElements;    // 输入总元素数（用于边界检查）
+    // Core parameters
+    uint32_t blockNum;              // Number of cores used
+    uint32_t totalElements;         // Total number of output elements
+    uint32_t inputTotalElements;    // Total number of input elements (for boundary checks)
     
-    // 切分参数
-    uint32_t numPerCore;            // 每个核处理的元素数
-    uint32_t tailNumLastCore;       // 最后一个核的尾部元素数
+    // Tiling parameters
+    uint32_t numPerCore;            // Number of elements processed per core
+    uint32_t tailNumLastCore;       // Number of tail elements on the last core
     
-    // TODO: 添加其他需要的参数
-    // 例如：shape、stride、属性参数等
+    // TODO: Add other required parameters
+    // e.g., shape, stride, attribute parameters, etc.
 };
 
 #endif

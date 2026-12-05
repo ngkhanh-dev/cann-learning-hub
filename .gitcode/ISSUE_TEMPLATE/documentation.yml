@@ -1,25 +1,25 @@
-name: Documentation|文档反馈
-description: 如果您需要反馈文档问题，请使用此模板。
-title: "[Documentation|文档反馈]: "
+name: Documentation
+description: Use this template if you need to report a documentation issue.
+title: "[Documentation]: "
 labels: ["documentation"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for sending an issue! Please fill in the following template to help quickly solve your problem.
+        Thanks for submitting an issue! Please fill in the following template to help quickly resolve your problem.
   - type: textarea
     attributes:
       label:
-      description: 提供尽可能多的信息描述产生了什么问题
+      description: Provide as much information as possible to describe the issue that occurred
       value: |
-        ####  一、文档链接 （必填）
-        <!-- 请给出有问题的文档链接 -->
+        #### 1. Documentation Link (Required)
+        <!-- Please provide the link to the problematic documentation -->
 
 
-        ####  二、问题文档片段 （必填）
-        <!-- 请给出问题文档片段或截图 -->
+        #### 2. Problematic Excerpt (Required)
+        <!-- Please provide the problematic documentation excerpt or a screenshot -->
 
-        💡 存在的问题（选填）
+        💡 Issues Identified (Optional)
 
     validations:
       required: true

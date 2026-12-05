@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-RSA 密码加密脚本
+RSA Password Encryption Script
 
-在个人 PC 上运行，用公钥加密 CANNJudge 密码，生成密文。
-将密文提供给服务器端（CANNBot），服务器用私钥解密后登录。
+Run on a personal PC to encrypt a CANNJudge password with a public key and generate ciphertext.
+Provide the ciphertext to the server side (CANNBot), which decrypts it with the private key to log in.
 
-用法：
+Usage:
     python3 encrypt_password.py
 
-或者指定公钥路径：
+Or specify the public key path:
     python3 encrypt_password.py --public-key /path/to/public.pem
 
-依赖：
+Dependencies:
     pip install pycryptodome
 """
 
@@ -36,11 +36,11 @@ def encrypt_password(public_key_path: str, password: str) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="RSA 加密 CANNJudge 密码")
+    parser = argparse.ArgumentParser(description="Encrypt CANNJudge password with RSA")
     parser.add_argument(
         "--public-key",
         default=DEFAULT_PUBLIC_KEY_PATH,
-        help=f"公钥文件路径 (默认: {DEFAULT_PUBLIC_KEY_PATH})",
+        help=f"Path to public key file (default: {DEFAULT_PUBLIC_KEY_PATH})",
     )
     args = parser.parse_args()
 
@@ -48,19 +48,19 @@ def main():
         with open(args.public_key, "r", encoding="utf-8") as f:
             f.read()
     except FileNotFoundError:
-        print(f"错误: 找不到公钥文件 '{args.public_key}'")
-        print("请先将服务器上的 public.pem 拷贝到当前目录或指定路径。")
+        print(f"Error: Public key file '{args.public_key}' not found")
+        print("Please copy public.pem from the server to the current directory or specify its path.")
         sys.exit(1)
 
-    pwd = getpass.getpass("请输入你的 CANNJudge 密码：").strip()
+    pwd = getpass.getpass("Enter your CANNJudge password: ").strip()
     if not pwd:
-        print("错误: 密码不能为空")
+        print("Error: Password cannot be empty")
         sys.exit(1)
 
     encrypted = encrypt_password(args.public_key, pwd)
 
     print("\n" + "=" * 60)
-    print("加密完成！将下方密文提供给 CANNBot 即可登录")
+    print("Encryption complete! Provide the ciphertext below to CANNBot to log in")
     print("=" * 60)
     print(f"\n{encrypted}\n")
 

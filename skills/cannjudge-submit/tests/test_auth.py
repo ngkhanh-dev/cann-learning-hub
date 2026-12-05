@@ -194,7 +194,7 @@ print('restored')
         with patch.object(sys.stdin, "isatty", return_value=False), patch.object(cli.getpass, "getpass") as prompt:
             code, output = self.command("login", "--email", "test@example.com")
         self.assertEqual(code, 1)
-        self.assertIn("交互终端", output)
+        self.assertIn("interactive terminal", output)
         prompt.assert_not_called()
         self.assertFalse(self.path.exists())
 
@@ -244,7 +244,7 @@ print('restored')
         self.adapter.status = 403
         code, output = self.command("rank", "--problem-id", "p")
         self.assertEqual(code, 1)
-        self.assertIn("权限", output)
+        self.assertIn("permission", output)
         self.assertTrue(self.path.exists())
 
     def test_failed_login_removes_previous_account_and_omits_response_body(self):

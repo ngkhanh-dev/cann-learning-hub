@@ -349,7 +349,7 @@ Output output (GlobalTensor)
 
 > The target does not expose `GetUBSizeInBytes()`. The example uses a compile-time constant.
 
-**Path A**：
+**Path A**:
 
 | Buffer | Purpose | Size | TPosition | Double buffering |
 |--------|------|---------|-----------|---------------|
@@ -367,7 +367,7 @@ ubUsed = AlignUp(inputTotalElements × sizeof(T), 32)    // Full input
 
 Constraint: `ubUsed ≤ 192 KiB (196608 bytes)`.
 
-**Path B**：
+**Path B**:
 
 | Buffer | Purpose | Size | TPosition |
 |--------|------|---------|-----------|
@@ -1488,7 +1488,7 @@ All five cases passed with `precision=1.0`. Two matched the recorded best time.
 |------|------|------|------|
 | **1** | **Our submission** | **Pass** | **88.29** |
 | 2 | fuyangchenghu | Pass | 75.04 |
-| 3 | 开源了+v | Wrong Answer | 0.00 |
+| 3 | OpenSourced+v | Wrong Answer | 0.00 |
 
 The submission led the runner-up by 13 points. Case 3 took 91.42 ms against a recorded best time of 83.70 ms. The report identifies the Path B fallback as a possible cause.
 

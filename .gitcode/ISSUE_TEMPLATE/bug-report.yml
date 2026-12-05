@@ -1,37 +1,37 @@
-name: Bug-Report|缺陷反馈
-description: 当您发现了一个缺陷，需要向社区反馈时，请使用此模板。
-title: "[Bug-Report|缺陷反馈]: "
+name: Bug Report
+description: Use this template when you discover a defect and need to report it to the community.
+title: "[Bug Report]: "
 labels: ["bug-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for sending an issue! Please fill in the following template to help quickly solve your problem.
+        Thanks for submitting an issue! Please fill in the following template to help quickly resolve your problem.
   - type: textarea
     attributes:
       label:
-      description: 提供尽可能多的信息描述产生了什么问题
+      description: Provide as much information as possible to describe the issue that occurred
       value: |
-        ####  一、问题描述 （必填）
-        <!-- 可粘贴错误日志或描述截图 -->
+        #### 1. Issue Description (Required)
+        <!-- You may paste error logs or screenshots describing the issue -->
 
 
-        ####  二、环境信息 （可选）
+        #### 2. Environment Information (Optional)
         <!--
-        • 昇腾硬件型号：
-        • CANN版本:
-        • 操作系统：
-        • 其他相关软件版本：
+        • Ascend Hardware Model:
+        • CANN Version:
+        • Operating System:
+        • Other Related Software Versions:
          -->
 
-        ####  三、重现步骤 （可选）
-        <!-- 提供尽可能多的信息描述如何重现该缺陷 -->
+        #### 3. Steps to Reproduce (Optional)
+        <!-- Provide as much detail as possible on how to reproduce this defect -->
 
-        ####  四、预期结果 （可选）
-        <!-- 描述预期的行为应该是什么样子的 -->
+        #### 4. Expected Behavior (Optional)
+        <!-- Describe what the expected behavior should be -->
 
 
-        💡 备注（选填）
+        💡 Notes (Optional)
 
     validations:
       required: true

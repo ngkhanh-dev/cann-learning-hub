@@ -1,4 +1,4 @@
-// Host侧Tiling实现
+// Host-side Tiling implementation
 #include "register/op_def_registry.h"
 
 #include "tiling/platform/platform_ascendc.h"
@@ -17,17 +17,17 @@ namespace optiling {
     }
 
     static ge::graphStatus TilingFunc(gert::TilingContext *context) {
-        // 1. 获取平台信息
+        // 1. Retrieve platform information
         auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
         int32_t num_cores_aiv = platform.GetCoreNumAiv();
 
-        // 2. 获取算子输入信息
+        // 2. Retrieve operator input information
         const gert::Tensor *tensor_input_x = context->GetRequiredInputTensor(0);
         ge::DataType dtype_input_x = tensor_input_x->GetDataType();
-        int dtype_size = ge::GetSizeByDataType(dtype_input_x);  // 字长: 2/4/4
+        int dtype_size = ge::GetSizeByDataType(dtype_input_x);  // Element byte size: 2/4/4
         uint32_t inputTotalElements = tensor_input_x->GetShapeSize();
 
-        // 3. 获取属性
+        // 3. Retrieve attributes
         const gert::RuntimeAttrs *attrs = context->GetAttrs();
         const gert::TypedContinuousVector<int64_t> *attr_size = attrs->GetListInt(0);
         const gert::TypedContinuousVector<int64_t> *attr_stride = attrs->GetListInt(1);
@@ -36,7 +36,7 @@ namespace optiling {
         uint32_t ndim = static_cast<uint32_t>(attr_size->GetSize());
         int32_t storageOffset = static_cast<int32_t>(*attr_storage_offset);
 
-        // 4. 计算输出总元素数和 dimStride
+        // 4. Compute total output elements and dimStride
         uint32_t totalOutputElements = 1;
         uint32_t sizeArr[4] = {1, 1, 1, 1};
         int32_t strideArr[4] = {0, 0, 0, 0};
@@ -56,9 +56,9 @@ namespace optiling {
             dimStrideArr[d] = dimStrideArr[d + 1] * sizeArr[d + 1];
         }
 
-        // 5. 路径判断和 tileSize 计算
+        // 5. Execution path selection and tileSize calculation
         constexpr uint32_t UB_SIZE = 196608;  // 192KB for ascend910b (DAV_2201)
-        constexpr uint32_t RESERVED = 8192;   // 预留 8KB
+        constexpr uint32_t RESERVED = 8192;   // Reserve 8KB
         uint32_t ubBudget = UB_SIZE - RESERVED;  // 188416
 
         uint32_t inputTotalBytes = inputTotalElements * static_cast<uint32_t>(dtype_size);
@@ -67,15 +67,15 @@ namespace optiling {
         uint32_t tileSize = 0;
         uint32_t pathFlag = 0;  // 0=PathA, 1=PathB
 
-        // Path A: 输入全量在 UB
+        // Path A: Full input fits in Unified Buffer (UB)
         if (inputBytesAligned < ubBudget) {
             uint32_t remainBudget = ubBudget - inputBytesAligned;
-            // offset 表: tileSize * 4, 输出: tileSize * dtypeSize * 2 (Double Buffer)
+            // Offset table: tileSize * 4, output: tileSize * dtypeSize * 2 (double buffering)
             uint32_t perTileBytes = 4 + static_cast<uint32_t>(dtype_size) * 2;
-            tileSize = (remainBudget / perTileBytes) & ~0x7u;  // 向下对齐到 8 元素
+            tileSize = (remainBudget / perTileBytes) & ~0x7u;  // Align down to a multiple of 8 elements
             tileSize = std::max(tileSize, 8u);
 
-            // 验证 Path A 可行
+            // Verify Path A feasibility
             uint32_t offsetTileBytes = AlignUp(tileSize * 4, 32);
             uint32_t outputTileBytes = AlignUp(tileSize * static_cast<uint32_t>(dtype_size), 32);
             if (inputBytesAligned + offsetTileBytes + outputTileBytes * 2 <= ubBudget) {
@@ -88,21 +88,21 @@ namespace optiling {
         }
 
         if (pathFlag == 1) {
-            // Path B: 无输入全量，tileSize 受 srcIdx 表 + 输出 tile 约束
-            uint32_t remainBudget = ubBudget - 32;  // 减去单元素临时 buffer
+            // Path B: Without full input in UB; tileSize is bounded by srcIdx table + output tile
+            uint32_t remainBudget = ubBudget - 32;  // Subtract single-element temporary buffer
             uint32_t perTileBytes = 4 + static_cast<uint32_t>(dtype_size);
             tileSize = (remainBudget / perTileBytes) & ~0x7u;
             tileSize = std::max(tileSize, 8u);
         }
 
-        // 6. 多核切分
+        // 6. Multi-core partitioning
         uint32_t blockDim = std::min(static_cast<uint32_t>(num_cores_aiv), totalOutputElements);
         if (blockDim == 0) blockDim = 1;
 
-        // 7. 预计算偏移表（Host侧一次性计算，消除 Kernel 内除法/取模和 SetValue）
+        // 7. Precompute offset table (computed once on Host to eliminate division/modulo and SetValue in kernel)
         std::vector<uint32_t> offsetTable(totalOutputElements);
         for (uint32_t f = 0; f < totalOutputElements; f++) {
-            // 从平坦索引反推多维索引
+            // Reconstruct multi-dimensional index from flat index
             int32_t srcIdx = storageOffset;
             uint32_t remaining = f;
             for (uint32_t d = 0; d < ndim; d++) {
@@ -110,7 +110,7 @@ namespace optiling {
                 remaining = remaining % dimStrideArr[d];
                 srcIdx += static_cast<int32_t>(i_d) * strideArr[d];
             }
-            // 防御性 clamp：防止负 stride 或越界参数导致 Gather 偏移越界
+            // Defensive clamp: prevent out-of-bounds Gather offsets caused by negative strides or out-of-range parameters
             if (srcIdx < 0 || static_cast<uint32_t>(srcIdx) >= inputTotalElements) {
                 srcIdx = 0;
             }
@@ -123,7 +123,7 @@ namespace optiling {
             }
         }
 
-        // 8. 填充 TilingData 并尝试将偏移表追加到 tiling data
+        // 8. Populate TilingData and attempt to append the offset table to tiling data
         AsStridedTilingData *tiling = context->GetTilingData<AsStridedTilingData>();
         tiling->totalOutputElements = totalOutputElements;
         tiling->tileSize = tileSize;
@@ -138,7 +138,7 @@ namespace optiling {
         tiling->pathFlag = pathFlag;
         tiling->blockDim = blockDim;
 
-        // 尝试将偏移表追加到 tiling data（避免 Kernel 内 SetValue 循环）
+        // Attempt to append the offset table to tiling data (to avoid SetValue loops in the kernel)
         uint32_t offsetTableInTiling = 0;
         auto rawTiling = context->GetRawTilingData();
         if (rawTiling != nullptr) {
@@ -146,21 +146,21 @@ namespace optiling {
             size_t currentSize = rawTiling->GetDataSize();
             size_t capacity = rawTiling->GetCapacity();
             if (currentSize + tableBytes <= capacity) {
-                // 容量足够，追加偏移表到 tiling data
+                // Sufficient capacity; append offset table to tiling data
                 rawTiling->Append(offsetTable.data(), totalOutputElements);
                 offsetTableInTiling = 1;
             }
         }
         tiling->offsetTableInTiling = offsetTableInTiling;
 
-        // 9. 配置 tiling key
+        // 9. Configure tiling key
         uint32_t DT_INPUT_X = static_cast<uint32_t>(dtype_input_x);
         ASCENDC_TPL_SEL_PARAM(context, DT_INPUT_X);
 
-        // 10. 配置启动核数
+        // 10. Configure launch core count
         context->SetBlockDim(blockDim);
 
-        // 11. 配置 workspace 大小（偏移表已存入 tiling data，无需 workspace）
+        // 11. Configure workspace size (offset table is stored in tiling data, so no workspace is needed)
         size_t *currentWorkspace = context->GetWorkspaceSizes(1);
         currentWorkspace[0] = 0;
 

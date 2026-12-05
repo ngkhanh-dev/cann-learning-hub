@@ -17,7 +17,7 @@ Open [CANNLab from the CANN open-source organization on GitCode](https://gitcode
 **Register a GitCode account**
 
 1. Visit the [GitCode website](https://gitcode.com).
-2. Select **Register** (注册) in the upper-right corner.
+2. Select **Register** in the upper-right corner.
 3. Choose a registration method: phone number, email, or WeChat.
 4. Follow the prompts to finish registration.
 
@@ -35,7 +35,7 @@ Open [CANNLab from the CANN open-source organization on GitCode](https://gitcode
 
 <img src="./images/CANNLab_env_experience_guide/png1.png">
 
-3. Select **My Environments** (我的环境) in the left navigation, then **New Environment** (新建环境) to create an NPU environment.
+3. Select **My Environments** in the left navigation, then **New Environment** to create an NPU environment.
 
 <img src="./images/CANNLab_env_experience_guide/png2.png">
 
@@ -64,7 +64,7 @@ The NPU environment starts automatically after creation. From **My Environments*
 
 <img src="./images/CANNLab_env_experience_guide/png6.png">
 
-Once the environment is ready, select **Connect** (连接) and choose a connection method:
+Once the environment is ready, select **Connect** and choose a connection method:
 
 | Method | Use case | Requirements |
 |--|--|--|

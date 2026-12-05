@@ -1,6 +1,7 @@
-"""测量帧结构组装 -- TXS-10002-2025 标准 6.3.6-6.3.11.
+"""Measurement frame structure assembly -- TXS-10002-2025 Standard §6.3.6-6.3.11.
 
-包含半可靠组播反馈、测量帧类型 1-4 以及超宽带脉冲测量帧的结构组装功能。
+Includes structure assembly for semi-reliable multicast feedback, measurement
+frame types 1-4, and Ultra-Wideband (UWB) impulse measurement frames.
 """
 
 from __future__ import annotations
@@ -31,24 +32,24 @@ from nearlink_sdr.phy.preamble import generate_preamble
 
 
 class RadioFrameType(IntEnum):
-    """无线帧类型, 用于确定半可靠组播反馈的 m 序列长度。"""
+    """Radio frame type, used to determine the m-sequence length for semi-reliable multicast feedback."""
     FT1 = 1
     FT2 = 2
     FT3 = 3
     FT4 = 4
 
 
-# ── 6.3.6 半可靠组播反馈 ──
+# ── 6.3.6 Semi-reliable multicast feedback ──
 
 
 def _nack_m_sequence(radio_ft: int, m_index: int, cyclic_shift: int) -> np.ndarray:
-    """为指定无线帧类型生成 NACK 反馈 m 序列。
+    """Generate the NACK feedback m-sequence for the specified radio frame type.
 
-    :param radio_ft: 无线帧类型 (1-4)。
-    :param m_index: m 序列索引。
-    :param cyclic_shift: 循环移位量。
+    :param radio_ft: Radio frame type (1-4).
+    :param m_index: m-sequence index.
+    :param cyclic_shift: Cyclic shift amount.
 
-    :returns: NACK 反馈序列比特数组。
+    :returns: NACK feedback sequence bit array.
     """
     if radio_ft == 1:
         seq = m31_sequence(m_index, 31)
@@ -59,7 +60,7 @@ def _nack_m_sequence(radio_ft: int, m_index: int, cyclic_shift: int) -> np.ndarr
         half = m63_sequence(m_index, 63)
         seq = np.concatenate([half, half])
     else:
-        raise ValueError(f"radio_ft 必须为 1-4, 实际为 {radio_ft}")
+        raise ValueError(f"radio_ft must be 1-4, got {radio_ft}")
 
     if cyclic_shift:
         seq = np.roll(seq, cyclic_shift)
@@ -72,44 +73,44 @@ def build_nack_feedback(
     cyclic_shift: int = 0,
     symbol_rate_mhz: float = 1.0,
 ) -> np.ndarray:
-    """构建半可靠组播 NACK 反馈帧 (标准 6.3.6)。
+    """Build a semi-reliable multicast NACK feedback frame (Standard §6.3.6).
 
-    帧结构: 前导信号 | 同步信号 | NACK 反馈序列
+    Frame structure: Preamble | Sync Signal | NACK Feedback Sequence
 
-    :param radio_ft: 无线帧类型 (1-4), 决定 m 序列长度。
-    :param m_index: m 序列索引, 由高层信令配置。
-    :param cyclic_shift: m 序列循环移位量, 由高层信令配置。
-    :param symbol_rate_mhz: 符号速率, 用于前导码生成。
+    :param radio_ft: Radio frame type (1-4), determining the m-sequence length.
+    :param m_index: m-sequence index, configured by upper-layer signaling.
+    :param cyclic_shift: m-sequence cyclic shift amount, configured by upper-layer signaling.
+    :param symbol_rate_mhz: Symbol rate, used for preamble generation.
 
-    :returns: NACK 反馈序列比特数组 (不含前导和同步, 由调用者拼接)。
+    :returns: NACK feedback sequence bit array (excluding preamble and sync, to be prepended by the caller).
     """
     return _nack_m_sequence(radio_ft, m_index, cyclic_shift)
 
 
-# ── 均衡保护 ──
+# ── Equalization guard ──
 
 
 def equalization_guard(sync_last_bit: int) -> np.ndarray:
-    """生成均衡保护序列 (标准 6.3.7)。
+    """Generate an equalization guard sequence (Standard §6.3.7).
 
-    同步信号最后 1 比特为 1 时: 0101 (MSB 优先)
-    同步信号最后 1 比特为 0 时: 1010 (MSB 优先)
+    When the last bit of the sync signal is 1: 0101 (MSB first)
+    When the last bit of the sync signal is 0: 1010 (MSB first)
 
-    :param sync_last_bit: 同步信号的最后一个比特值 (0 或 1)。
+    :param sync_last_bit: Last bit value of the sync signal (0 or 1).
 
-    :returns: 4 比特均衡保护序列。
+    :returns: 4-bit equalization guard sequence.
     """
     if sync_last_bit:
         return np.array([0, 1, 0, 1], dtype=np.int8)
     return np.array([1, 0, 1, 0], dtype=np.int8)
 
 
-# ── 测量帧配置 ──
+# ── Measurement frame configuration ──
 
 
 @dataclass
 class MeasFrameConfig:
-    """测量帧配置参数。"""
+    """Measurement frame configuration parameters."""
     sync_signal: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int8))
     measurement_signal: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int8))
     switch_interval_samples: int = 0
@@ -118,18 +119,18 @@ class MeasFrameConfig:
     is_first_sender: bool = True
 
 
-# ── 6.3.7 测量帧类型 1 ──
+# ── 6.3.7 Measurement Frame Type 1 ──
 
 
 def build_measurement_frame_1(config: MeasFrameConfig) -> np.ndarray:
-    """组装测量帧类型 1 (标准 6.3.7)。
+    """Assemble Measurement Frame Type 1 (Standard §6.3.7).
 
-    先发节点: 前导信号 | 同步信号 | 均衡保护 | 切换间隔 | 测量信号
-    后发节点: 测量信号 | 切换间隔 | 前导信号 | 同步信号 | 均衡保护
+    First sender:  Preamble | Sync Signal | Equalization Guard | Switch Interval | Measurement Signal
+    Second sender: Measurement Signal | Switch Interval | Preamble | Sync Signal | Equalization Guard
 
-    :param config: 测量帧配置。
+    :param config: Measurement frame configuration.
 
-    :returns: 组装后的帧比特/符号序列。
+    :returns: Assembled frame bit/symbol sequence.
     """
     preamble = generate_preamble(config.radio_frame_type, config.symbol_rate_mhz)
     sync = config.sync_signal
@@ -142,35 +143,35 @@ def build_measurement_frame_1(config: MeasFrameConfig) -> np.ndarray:
     return np.concatenate([meas, switch, preamble, sync, guard])
 
 
-# ── 6.3.8 测量帧类型 2 ──
+# ── 6.3.8 Measurement Frame Type 2 ──
 
 
 def build_measurement_frame_2(config: MeasFrameConfig) -> np.ndarray:
-    """组装测量帧类型 2 (标准 6.3.8)。
+    """Assemble Measurement Frame Type 2 (Standard §6.3.8).
 
-    仅包含测量信号。
+    Contains only the measurement signal.
 
-    :param config: 测量帧配置。
+    :param config: Measurement frame configuration.
 
-    :returns: 测量信号序列。
+    :returns: Measurement signal sequence.
     """
     return config.measurement_signal.copy()
 
 
-# ── 6.3.9 测量帧类型 3 ──
+# ── 6.3.9 Measurement Frame Type 3 ──
 
 
 def build_measurement_frame_3(config: MeasFrameConfig) -> np.ndarray:
-    """组装测量帧类型 3 (标准 6.3.9)。
+    """Assemble Measurement Frame Type 3 (Standard §6.3.9).
 
-    先发节点: 前导信号 | 同步信号 | 均衡保护
-    后发节点: 前导信号 | 同步信号 | 均衡保护 | 切换间隔 | 测量信号
+    First sender:  Preamble | Sync Signal | Equalization Guard
+    Second sender: Preamble | Sync Signal | Equalization Guard | Switch Interval | Measurement Signal
 
-    用于位置测量事件组的初始化阶段。
+    Used in the initialization phase of a position measurement event group.
 
-    :param config: 测量帧配置。
+    :param config: Measurement frame configuration.
 
-    :returns: 组装后的帧比特/符号序列。
+    :returns: Assembled frame bit/symbol sequence.
     """
     preamble = generate_preamble(config.radio_frame_type, config.symbol_rate_mhz)
     sync = config.sync_signal
@@ -184,20 +185,22 @@ def build_measurement_frame_3(config: MeasFrameConfig) -> np.ndarray:
     return np.concatenate([preamble, sync, guard, switch, meas])
 
 
-# ── 6.3.10 测量帧类型 4 ──
+# ── 6.3.10 Measurement Frame Type 4 ──
 
 
 def build_measurement_frame_4(config: MeasFrameConfig) -> np.ndarray:
-    """组装测量帧类型 4 (标准 6.3.10)。
+    """Assemble Measurement Frame Type 4 (Standard §6.3.10).
 
-    先发/后发节点结构相同: 前导信号 | 同步信号 | 均衡保护 | 切换间隔 | 测量信号
+    Identical structure for first and second senders:
+    Preamble | Sync Signal | Equalization Guard | Switch Interval | Measurement Signal
 
-    用于超宽带脉冲测量的初始化同步阶段,
-    测量信号应为窄带波形测量信号 1 或 N=1 的窄带波形测量信号 2。
+    Used for initialization synchronization in UWB impulse measurement; the
+    measurement signal shall be narrowband waveform measurement signal 1 or
+    N=1 narrowband waveform measurement signal 2.
 
-    :param config: 测量帧配置。
+    :param config: Measurement frame configuration.
 
-    :returns: 组装后的帧比特/符号序列。
+    :returns: Assembled frame bit/symbol sequence.
     """
     preamble = generate_preamble(config.radio_frame_type, config.symbol_rate_mhz)
     sync = config.sync_signal
@@ -207,26 +210,26 @@ def build_measurement_frame_4(config: MeasFrameConfig) -> np.ndarray:
     return np.concatenate([preamble, sync, guard, switch, meas])
 
 
-# ── 6.3.11 超宽带脉冲测量帧 ──
+# ── 6.3.11 UWB impulse measurement frame ──
 
 
 @dataclass
 class UWBPulseConfig:
-    """超宽带脉冲测量帧配置。
+    """UWB impulse measurement frame configuration.
 
-    :ivar K: 码字长度。
-    :ivar L: 占空因子。
-    :ivar Tc: 码片时长 (秒)。
-    :ivar N_sync: 同步字段符号个数, 0 表示不发送同步字段。
-    :ivar symbol_seq: 同步符号序列 (+1/-1), 长度为 K。
-    :ivar M_seg: 测量子片段数。
-    :ivar N_seg: 每个测量子片段的 CTS 符号数。
-    :ivar N_gap: 测量子片段间隔的符号数。
-    :ivar scramble: 加扰 SC 序列 (+1/-1), 长度为 N_seg * M_seg。
-        普通模式下全 1, 安全模式下由安全算法确定。
-    :ivar L_cp: 循环前缀码片数 (安全模式)。
-    :ivar L_zero: 补零后缀码片数 (安全模式)。
-    :ivar N_offset: 安全模式偏移码片数, 默认 0 (普通模式)。
+    :ivar K: Codeword length.
+    :ivar L: Duty cycle factor.
+    :ivar Tc: Chip duration (seconds).
+    :ivar N_sync: Number of symbols in sync field; 0 omits the sync field.
+    :ivar symbol_seq: Sync symbol sequence (+1/-1), length K.
+    :ivar M_seg: Number of measurement sub-segments.
+    :ivar N_seg: Number of CTS symbols per measurement sub-segment.
+    :ivar N_gap: Number of gap symbols between measurement sub-segments.
+    :ivar scramble: Scrambling SC sequence (+1/-1), length N_seg * M_seg.
+        All 1s in normal mode; determined by security algorithm in secure mode.
+    :ivar L_cp: Cyclic prefix chip count (secure mode).
+    :ivar L_zero: Zero-padded suffix chip count (secure mode).
+    :ivar N_offset: Offset chip count in secure mode; default 0 (normal mode).
     """
     K: int = 31
     L: int = 4
@@ -243,21 +246,22 @@ class UWBPulseConfig:
 
 
 def _apply_duty_cycle(symbol: np.ndarray, L: int) -> np.ndarray:
-    """对码字序列进行占空比为 1/L 的插零时域扩展。"""
+    """Zero-insert time-domain spreading of a codeword sequence with duty cycle 1/L."""
     expanded = np.zeros(len(symbol) * L, dtype=symbol.dtype)
     expanded[::L] = symbol
     return expanded
 
 
 def build_uwb_sync_field(config: UWBPulseConfig) -> np.ndarray:
-    """构建超宽带脉冲测量帧同步字段 (标准 6.3.11.1)。
+    """Build the UWB impulse measurement frame sync field (Standard §6.3.11.1).
 
-    同步字段由 N_sync 个相同符号重复组成, 每个符号经过插零时域扩展。
-    总长度: N_sync * K * L 个码片。
+    The sync field consists of N_sync repetitions of the same symbol, each
+    zero-inserted for time-domain spreading.
+    Total length: N_sync * K * L chips.
 
-    :param config: UWB 脉冲配置。
+    :param config: UWB impulse configuration.
 
-    :returns: 同步字段码片序列。
+    :returns: Sync field chip sequence.
     """
     if config.N_sync == 0:
         return np.array([], dtype=np.float64)
@@ -273,11 +277,11 @@ def _build_cts_symbol(
     L_cp: int = 0,
     L_zero: int = 0,
 ) -> np.ndarray:
-    """构建单个 CTS 测量符号。
+    """Build a single CTS measurement symbol.
 
-    普通模式: 直接插零扩展。
-    安全模式 (L_cp>0 或 L_zero>0): 插零扩展后乘以加扰,
-    增加循环前缀和补零后缀。
+    Normal mode: direct zero-insertion spreading.
+    Secure mode (L_cp>0 or L_zero>0): multiply by scrambling after spreading,
+    then prepend cyclic prefix and append zero-padded suffix.
     """
     base = _apply_duty_cycle(symbol, L) * scramble_val
 
@@ -293,15 +297,16 @@ def build_uwb_measurement_field(
     config: UWBPulseConfig,
     cts_symbol_seq: np.ndarray | None = None,
 ) -> np.ndarray:
-    """构建超宽带脉冲测量帧测量字段 (标准 6.3.11.2)。
+    """Build the UWB impulse measurement frame measurement field (Standard §6.3.11.2).
 
-    测量字段由 M_seg 个测量子片段组成, 每个子片段包含 N_seg 个 CTS 符号,
-    相邻子片段之间有时间间隔。
+    The measurement field consists of M_seg measurement sub-segments, each
+    containing N_seg CTS symbols, separated by time gaps between adjacent
+    sub-segments.
 
-    :param config: UWB 脉冲配置。
-    :param cts_symbol_seq: CTS 测量符号序列, 默认使用 config.symbol_seq。
+    :param config: UWB impulse configuration.
+    :param cts_symbol_seq: CTS measurement symbol sequence; defaults to config.symbol_seq.
 
-    :returns: 测量字段码片序列。
+    :returns: Measurement field chip sequence.
     """
     N_cts = config.N_seg * config.M_seg
     if N_cts == 0:
@@ -312,7 +317,7 @@ def build_uwb_measurement_field(
     if scramble is None:
         scramble = np.ones(N_cts, dtype=np.float64)
 
-    # 符号间隔 (码片数)
+    # Symbol interval (in chips)
     T_bsym = config.K * config.L
     gap_chips = config.N_gap * T_bsym - config.N_offset
 
@@ -336,14 +341,14 @@ def build_uwb_pulse_measurement_frame(
     config: UWBPulseConfig,
     cts_symbol_seq: np.ndarray | None = None,
 ) -> np.ndarray:
-    """构建完整的超宽带脉冲测量帧 (标准 6.3.11)。
+    """Build a complete UWB impulse measurement frame (Standard §6.3.11).
 
-    帧结构: 同步字段 | 测量字段
+    Frame structure: Sync Field | Measurement Field
 
-    :param config: UWB 脉冲配置。
-    :param cts_symbol_seq: CTS 测量符号序列, 默认使用同步符号序列。
+    :param config: UWB impulse configuration.
+    :param cts_symbol_seq: CTS measurement symbol sequence; defaults to the sync symbol sequence.
 
-    :returns: 完整帧码片序列。
+    :returns: Complete frame chip sequence.
     """
     sync = build_uwb_sync_field(config)
     meas = build_uwb_measurement_field(config, cts_symbol_seq)

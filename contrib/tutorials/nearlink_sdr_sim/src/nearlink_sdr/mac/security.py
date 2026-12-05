@@ -1,6 +1,7 @@
-"""安全层配对与鉴权信令 -- TXS-10002-2025 标准 9.2
+"""Security Layer Pairing and Authentication Signaling -- TXS-10002-2025 Standard 9.2
 
-实现 SLE 配对和鉴权管理所需的信令消息编解码。
+Implements encoding and decoding of signaling messages required for SLE pairing
+and authentication management.
 """
 
 from __future__ import annotations
@@ -37,39 +38,39 @@ import struct
 from dataclasses import dataclass
 
 # ---------------------------------------------------------------------------
-# 辅助基类: 纯 bytes 固定长度消息
+# Helper Base Class: Fixed-Length Pure-Bytes Message
 # ---------------------------------------------------------------------------
 
 @dataclass
 class _BytesMessage:
-    """仅包含单个 bytes 字段的消息基类。
+    """Base class for messages containing a single bytes field.
 
-    子类需定义 DATA_TYPE_INDEX、BYTE_LENGTH 和一个 bytes 字段。
+    Subclasses must define DATA_TYPE_INDEX, BYTE_LENGTH, and one bytes field.
     """
 
     def pack(self) -> bytes:
-        # 取第一个 dataclass 字段的值
+        # Retrieve the value of the first dataclass field
         val: bytes = getattr(self, self.__dataclass_fields__.__iter__().__next__())
         if len(val) != self.BYTE_LENGTH:
             raise ValueError(
-                f"字段长度 {len(val)} != {self.BYTE_LENGTH}"
+                f"Field length {len(val)} != {self.BYTE_LENGTH}"
             )
         return val
 
     @classmethod
     def unpack(cls, data: bytes):
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(data[: cls.BYTE_LENGTH])
 
 
 # ---------------------------------------------------------------------------
-# 双 bytes 字段基类 (公钥 X/Y 或 确认码+随机数)
+# Dual-Bytes Field Base Class (Public Key X/Y or Confirm Code + Random)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class _TwoBytesMessage:
-    """包含两个等长 bytes 字段的消息基类。"""
+    """Base class for messages containing two equal-length bytes fields."""
 
     def pack(self) -> bytes:
         names = list(self.__dataclass_fields__)
@@ -77,29 +78,29 @@ class _TwoBytesMessage:
         b: bytes = getattr(self, names[1])
         half = self.BYTE_LENGTH // 2
         if len(a) != half or len(b) != half:
-            raise ValueError(f"字段长度错误: 需要各 {half} 字节")
+            raise ValueError(f"Invalid field length: expected {half} bytes each")
         return a + b
 
     @classmethod
     def unpack(cls, data: bytes):
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         half = cls.BYTE_LENGTH // 2
         return cls(data[:half], data[half: cls.BYTE_LENGTH])
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对发起 (0x0133, 1 字节)
+# 9.2 Pairing Initiate (0x0133, 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingInitiate:
-    """配对发起 (标准 9.2)。
+    """Pairing Initiate (Standard 9.2).
 
-    auth_request 字段布局 (8 bits):
-      安全属性(2bit) | 防中间人攻击指示位(1bit) | 按键提示(1bit) | 保留(4bit)
+    auth_request field layout (8 bits):
+      Security attributes (2 bits) | MITM protection flag (1 bit) | Keypress notification (1 bit) | Reserved (4 bits)
     """
-    auth_request: int  # 1 字节
+    auth_request: int  # 1 byte
 
     DATA_TYPE_INDEX: int = 0x0133
     BYTE_LENGTH: int = 1
@@ -110,33 +111,33 @@ class PairingInitiate:
     @classmethod
     def unpack(cls, data: bytes) -> PairingInitiate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(auth_request=struct.unpack("B", data[:1])[0])
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对请求 (0x0134, 10 字节)
+# 9.2 Pairing Request (0x0134, 10 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingRequest:
-    """配对请求 (标准 9.2)。
+    """Pairing Request (Standard 9.2).
 
-    字段:
-    - io_capability:      1 字节, I/O 能力
-    - oob_data_flag:      1 字节, OOB 数据标志
-    - auth_request:       1 字节, 鉴权请求
-    - max_key_length:     1 字节, 最大密钥长度
-    - security_dist_info: 1 字节, 安全分发信息
-    - crypto_capability:  4 字节, 加密能力
-    - psk_indication:     1 字节, PSK 指示
+    Fields:
+    - io_capability:      1 byte, I/O capability
+    - oob_data_flag:      1 byte, OOB data flag
+    - auth_request:       1 byte, authentication request
+    - max_key_length:     1 byte, maximum key length
+    - security_dist_info: 1 byte, security distribution info
+    - crypto_capability:  4 bytes, cryptographic capability
+    - psk_indication:     1 byte, PSK indication
     """
     io_capability: int       # 0x00-0x04
     oob_data_flag: int       # 0x00/0x01
-    auth_request: int        # 1 字节
-    max_key_length: int      # 默认 16
-    security_dist_info: int  # 1 字节
-    crypto_capability: bytes  # 4 字节
+    auth_request: int        # 1 byte
+    max_key_length: int      # Default 16
+    security_dist_info: int  # 1 byte
+    crypto_capability: bytes  # 4 bytes
     psk_indication: int      # 0x00/0x01
 
     DATA_TYPE_INDEX: int = 0x0134
@@ -144,7 +145,7 @@ class PairingRequest:
 
     def pack(self) -> bytes:
         if len(self.crypto_capability) != 4:
-            raise ValueError("crypto_capability 需要 4 字节")
+            raise ValueError("crypto_capability must be 4 bytes")
         return struct.pack(
             "5B", self.io_capability, self.oob_data_flag,
             self.auth_request, self.max_key_length,
@@ -154,7 +155,7 @@ class PairingRequest:
     @classmethod
     def unpack(cls, data: bytes) -> PairingRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack("5B", data[:5])
         crypto = data[5:9]
         psk = struct.unpack("B", data[9:10])[0]
@@ -170,21 +171,21 @@ class PairingRequest:
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对响应 (0x0135, 10 字节)
+# 9.2 Pairing Response (0x0135, 10 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingResponse:
-    """配对响应 (标准 9.2)。
+    """Pairing Response (Standard 9.2).
 
-    字段与 PairingRequest 完全相同。
+    Fields are identical to PairingRequest.
     """
     io_capability: int
     oob_data_flag: int
     auth_request: int
     max_key_length: int
     security_dist_info: int
-    crypto_capability: bytes  # 4 字节
+    crypto_capability: bytes  # 4 bytes
     psk_indication: int
 
     DATA_TYPE_INDEX: int = 0x0135
@@ -192,7 +193,7 @@ class PairingResponse:
 
     def pack(self) -> bytes:
         if len(self.crypto_capability) != 4:
-            raise ValueError("crypto_capability 需要 4 字节")
+            raise ValueError("crypto_capability must be 4 bytes")
         return struct.pack(
             "5B", self.io_capability, self.oob_data_flag,
             self.auth_request, self.max_key_length,
@@ -202,7 +203,7 @@ class PairingResponse:
     @classmethod
     def unpack(cls, data: bytes) -> PairingResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack("5B", data[:5])
         crypto = data[5:9]
         psk = struct.unpack("B", data[9:10])[0]
@@ -218,36 +219,36 @@ class PairingResponse:
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对确认 (0x0136, 70 字节)
+# 9.2 Pairing Confirm (0x0136, 70 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingConfirm:
-    """配对确认 (标准 9.2)。
+    """Pairing Confirm (Standard 9.2).
 
-    字段:
-    - key_length:       1 字节, 密钥长度
-    - auth_method:      1 字节, 鉴权方法
-    - crypto_algorithm: 4 字节, 加密算法能力
-    - g_public_key_x:  32 字节, G 节点公钥 X 分量
-    - g_public_key_y:  32 字节, G 节点公钥 Y 分量
+    Fields:
+    - key_length:       1 byte, key length
+    - auth_method:      1 byte, authentication method
+    - crypto_algorithm: 4 bytes, cryptographic algorithm capabilities
+    - g_public_key_x:  32 bytes, G-node public key X coordinate
+    - g_public_key_y:  32 bytes, G-node public key Y coordinate
     """
-    key_length: int          # 1 字节
+    key_length: int          # 1 byte
     auth_method: int         # 0x00-0x05
-    crypto_algorithm: bytes  # 4 字节
-    g_public_key_x: bytes    # 32 字节
-    g_public_key_y: bytes    # 32 字节
+    crypto_algorithm: bytes  # 4 bytes
+    g_public_key_x: bytes    # 32 bytes
+    g_public_key_y: bytes    # 32 bytes
 
     DATA_TYPE_INDEX: int = 0x0136
     BYTE_LENGTH: int = 70
 
     def pack(self) -> bytes:
         if len(self.crypto_algorithm) != 4:
-            raise ValueError("crypto_algorithm 需要 4 字节")
+            raise ValueError("crypto_algorithm must be 4 bytes")
         if len(self.g_public_key_x) != 32:
-            raise ValueError("g_public_key_x 需要 32 字节")
+            raise ValueError("g_public_key_x must be 32 bytes")
         if len(self.g_public_key_y) != 32:
-            raise ValueError("g_public_key_y 需要 32 字节")
+            raise ValueError("g_public_key_y must be 32 bytes")
         return (
             struct.pack("2B", self.key_length, self.auth_method)
             + self.crypto_algorithm
@@ -258,7 +259,7 @@ class PairingConfirm:
     @classmethod
     def unpack(cls, data: bytes) -> PairingConfirm:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         key_length, auth_method = struct.unpack("2B", data[:2])
         return cls(
             key_length=key_length,
@@ -270,140 +271,140 @@ class PairingConfirm:
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对初始信息 (0x0137, 64 字节)
+# 9.2 Pairing Initial Info (0x0137, 64 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingInitialInfo(_TwoBytesMessage):
-    """配对初始信息 (标准 9.2): T 节点公钥。"""
-    t_public_key_x: bytes  # 32 字节
-    t_public_key_y: bytes  # 32 字节
+    """Pairing Initial Info (Standard 9.2): T-node public key."""
+    t_public_key_x: bytes  # 32 bytes
+    t_public_key_y: bytes  # 32 bytes
 
     DATA_TYPE_INDEX: int = 0x0137
     BYTE_LENGTH: int = 64
 
 
 # ---------------------------------------------------------------------------
-# 9.2 T 节点确认码 (0x0138, 16 字节)
+# 9.2 T-Node Confirmation Code (0x0138, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TNodeConfirmCode(_BytesMessage):
-    """T 节点确认码 (标准 9.2)。"""
-    confirm_code: bytes  # 16 字节
+    """T-node confirmation code (Standard 9.2)."""
+    confirm_code: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x0138
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 Ra 消息 (0x0139, 16 字节)
+# 9.2 Ra Message (0x0139, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class RaMessage(_BytesMessage):
-    """Ra 随机数消息 (标准 9.2)。"""
-    ra: bytes  # 16 字节
+    """Ra random number message (Standard 9.2)."""
+    ra: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x0139
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 Rb 消息 (0x013A, 16 字节)
+# 9.2 Rb Message (0x013A, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class RbMessage(_BytesMessage):
-    """Rb 随机数消息 (标准 9.2)。"""
-    rb: bytes  # 16 字节
+    """Rb random number message (Standard 9.2)."""
+    rb: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x013A
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 G 节点确认码 + 随机数 (0x013B, 32 字节)
+# 9.2 G-Node Confirmation Code + Random (0x013B, 32 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class GNodeConfirmCodeWithRandom(_TwoBytesMessage):
-    """G 节点确认码与随机数 (标准 9.2)。"""
-    confirm_code: bytes  # 16 字节
-    ra: bytes            # 16 字节
+    """G-node confirmation code with random value (Standard 9.2)."""
+    confirm_code: bytes  # 16 bytes
+    ra: bytes            # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x013B
     BYTE_LENGTH: int = 32
 
 
 # ---------------------------------------------------------------------------
-# 9.2 T 节点确认码 + 随机数 (0x013C, 32 字节)
+# 9.2 T-Node Confirmation Code + Random (0x013C, 32 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TNodeConfirmCodeWithRandom(_TwoBytesMessage):
-    """T 节点确认码与随机数 (标准 9.2)。"""
-    confirm_code: bytes  # 16 字节
-    rb: bytes            # 16 字节
+    """T-node confirmation code with random value (Standard 9.2)."""
+    confirm_code: bytes  # 16 bytes
+    rb: bytes            # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x013C
     BYTE_LENGTH: int = 32
 
 
 # ---------------------------------------------------------------------------
-# 9.2 G 节点确认码 (0x013F, 16 字节)
+# 9.2 G-Node Confirmation Code (0x013F, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class GNodeConfirmCode(_BytesMessage):
-    """G 节点确认码 (标准 9.2)。"""
-    confirm_code: bytes  # 16 字节
+    """G-node confirmation code (Standard 9.2)."""
+    confirm_code: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x013F
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 G 节点 DH 密钥校验 (0x0141, 16 字节)
+# 9.2 G-Node DH Key Verification (0x0141, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class GNodeDHKeyVerify(_BytesMessage):
-    """G 节点 DH 密钥校验码 (标准 9.2)。"""
-    verify_code: bytes  # 16 字节
+    """G-node DH key verification code (Standard 9.2)."""
+    verify_code: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x0141
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 T 节点 DH 密钥校验 (0x0142, 16 字节)
+# 9.2 T-Node DH Key Verification (0x0142, 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TNodeDHKeyVerify(_BytesMessage):
-    """T 节点 DH 密钥校验码 (标准 9.2)。"""
-    verify_code: bytes  # 16 字节
+    """T-node DH key verification code (Standard 9.2)."""
+    verify_code: bytes  # 16 bytes
 
     DATA_TYPE_INDEX: int = 0x0142
     BYTE_LENGTH: int = 16
 
 
 # ---------------------------------------------------------------------------
-# 9.2 配对失败 (0x0147, 1 字节)
+# 9.2 Pairing Failure (0x0147, 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PairingFailure:
-    """配对失败 (标准 9.2, 表68)。
+    """Pairing Failure (Standard 9.2, Table 68).
 
-    reason 取值 0x01-0x0C:
-      0x01 通行码输入失败    0x02 OOB 不可用
-      0x03 鉴权请求不匹配    0x04 确认值不匹配
-      0x05 不支持的配对方式   0x06 加密密钥长度不足
-      0x07 不支持的命令       0x08 未确认的配对
-      0x09 重复的配对尝试     0x0A 无效参数
-      0x0B DHKey 校验失败     0x0C 数字比较失败
+    reason values 0x01-0x0C:
+      0x01 Passkey entry failed       0x02 OOB not available
+      0x03 Authentication reqs        0x04 Confirm value failed
+      0x05 Pairing not supported      0x06 Encryption key size insufficient
+      0x07 Command not supported      0x08 Unspecified pairing failure
+      0x09 Repeated attempts          0x0A Invalid parameters
+      0x0B DHKey check failed         0x0C Numeric comparison failed
     """
     reason: int  # 0x01-0x0C
 
@@ -416,50 +417,50 @@ class PairingFailure:
     @classmethod
     def unpack(cls, data: bytes) -> PairingFailure:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(reason=struct.unpack("B", data[:1])[0])
 
 
 # ---------------------------------------------------------------------------
-# 9.2 Rg 消息 (0x0148, 64 字节)
+# 9.2 Rg Message (0x0148, 64 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class RgMessage(_TwoBytesMessage):
-    """Rg 随机数消息 (标准 9.2)。"""
-    rg_x: bytes  # 32 字节
-    rg_y: bytes  # 32 字节
+    """Rg random number message (Standard 9.2)."""
+    rg_x: bytes  # 32 bytes
+    rg_y: bytes  # 32 bytes
 
     DATA_TYPE_INDEX: int = 0x0148
     BYTE_LENGTH: int = 64
 
 
 # ---------------------------------------------------------------------------
-# 9.2 Rt 消息 (0x0149, 64 字节)
+# 9.2 Rt Message (0x0149, 64 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class RtMessage(_TwoBytesMessage):
-    """Rt 随机数消息 (标准 9.2)。"""
-    rt_x: bytes  # 32 字节
-    rt_y: bytes  # 32 字节
+    """Rt random number message (Standard 9.2)."""
+    rt_x: bytes  # 32 bytes
+    rt_y: bytes  # 32 bytes
 
     DATA_TYPE_INDEX: int = 0x0149
     BYTE_LENGTH: int = 64
 
 
 # ---------------------------------------------------------------------------
-# 9.3.3 安全信息分发 — G 节点身份解析密钥 (0x0143, 18 字节)
+# 9.3.3 Security Info Distribution — G-Node Identity Resolving Key (0x0143, 18 bytes)
 # ---------------------------------------------------------------------------
 
 class ResolutionAlgorithm:
-    """解析算法枚举 (标准 9.3.3)。"""
+    """Address resolution algorithm enumeration (Standard 9.3.3)."""
     HMAC_SM3 = 0x01
     AES_CMAC_128 = 0x02
 
 
 class AddrType:
-    """媒体接入层标识类型 (标准 9.3.3)。"""
+    """MAC layer address type (Standard 9.3.3)."""
     UNION_ALLOCATED = 0x00
     THIRD_PARTY_LOCAL = 0x02
     UNION_RESERVED = 0x05
@@ -468,23 +469,23 @@ class AddrType:
 
 @dataclass
 class GNodeIRK:
-    """G 节点身份解析密钥信息 (标准 9.3.3)。"""
-    resolution_algorithm: int  # 1 字节
-    irk: bytes                 # 16 字节 (128 bit)
-    irk_id: int                # 1 字节
+    """G-node Identity Resolving Key info (Standard 9.3.3)."""
+    resolution_algorithm: int  # 1 byte
+    irk: bytes                 # 16 bytes (128 bit)
+    irk_id: int                # 1 byte
 
     DATA_TYPE_INDEX: int = 0x0143
     BYTE_LENGTH: int = 18
 
     def pack(self) -> bytes:
         if len(self.irk) != 16:
-            raise ValueError("IRK 长度必须为 16 字节")
+            raise ValueError("IRK length must be 16 bytes")
         return struct.pack("B", self.resolution_algorithm) + self.irk + struct.pack("B", self.irk_id)
 
     @classmethod
     def unpack(cls, data: bytes) -> GNodeIRK:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(
             resolution_algorithm=data[0],
             irk=bytes(data[1:17]),
@@ -493,14 +494,14 @@ class GNodeIRK:
 
 
 # ---------------------------------------------------------------------------
-# 9.3.3 安全信息分发 — T 节点身份解析密钥 (0x0144, 18 字节)
+# 9.3.3 Security Info Distribution — T-Node Identity Resolving Key (0x0144, 18 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TNodeIRK:
-    """T 节点身份解析密钥信息 (标准 9.3.3)。"""
+    """T-node Identity Resolving Key info (Standard 9.3.3)."""
     resolution_algorithm: int
-    irk: bytes  # 16 字节
+    irk: bytes  # 16 bytes
     irk_id: int
 
     DATA_TYPE_INDEX: int = 0x0144
@@ -508,13 +509,13 @@ class TNodeIRK:
 
     def pack(self) -> bytes:
         if len(self.irk) != 16:
-            raise ValueError("IRK 长度必须为 16 字节")
+            raise ValueError("IRK length must be 16 bytes")
         return struct.pack("B", self.resolution_algorithm) + self.irk + struct.pack("B", self.irk_id)
 
     @classmethod
     def unpack(cls, data: bytes) -> TNodeIRK:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(
             resolution_algorithm=data[0],
             irk=bytes(data[1:17]),
@@ -523,74 +524,74 @@ class TNodeIRK:
 
 
 # ---------------------------------------------------------------------------
-# 9.3.3 安全信息分发 — G 节点媒体接入层标识 (0x0145, 7 字节)
+# 9.3.3 Security Info Distribution — G-Node MAC Address (0x0145, 7 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class GNodeAddress:
-    """G 节点媒体接入层标识信息 (标准 9.3.3)。"""
-    addr_type: int   # 1 字节
-    addr: bytes      # 6 字节 (48 bit)
+    """G-node MAC layer address info (Standard 9.3.3)."""
+    addr_type: int   # 1 byte
+    addr: bytes      # 6 bytes (48 bit)
 
     DATA_TYPE_INDEX: int = 0x0145
     BYTE_LENGTH: int = 7
 
     def pack(self) -> bytes:
         if len(self.addr) != 6:
-            raise ValueError("地址长度必须为 6 字节")
+            raise ValueError("Address length must be 6 bytes")
         return struct.pack("B", self.addr_type) + self.addr
 
     @classmethod
     def unpack(cls, data: bytes) -> GNodeAddress:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(addr_type=data[0], addr=bytes(data[1:7]))
 
 
 # ---------------------------------------------------------------------------
-# 9.3.3 安全信息分发 — T 节点媒体接入层标识 (0x0146, 7 字节)
+# 9.3.3 Security Info Distribution — T-Node MAC Address (0x0146, 7 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TNodeAddress:
-    """T 节点媒体接入层标识信息 (标准 9.3.3)。"""
+    """T-node MAC layer address info (Standard 9.3.3)."""
     addr_type: int
-    addr: bytes  # 6 字节
+    addr: bytes  # 6 bytes
 
     DATA_TYPE_INDEX: int = 0x0146
     BYTE_LENGTH: int = 7
 
     def pack(self) -> bytes:
         if len(self.addr) != 6:
-            raise ValueError("地址长度必须为 6 字节")
+            raise ValueError("Address length must be 6 bytes")
         return struct.pack("B", self.addr_type) + self.addr
 
     @classmethod
     def unpack(cls, data: bytes) -> TNodeAddress:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(addr_type=data[0], addr=bytes(data[1:7]))
 
 
 # ---------------------------------------------------------------------------
-# 9.3.2 组播安全算法指示 (0x0148, 19 字节)
-# 注: 数据类型索引与 RgMessage 相同, 协议通过状态机区分
+# 9.3.2 Multicast Security Algorithm Indication (0x0148, 19 bytes)
+# Note: shares data_type_index with RgMessage; disambiguated by protocol state machine
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MulticastAlgorithmConfig:
-    """组播安全算法指示消息 (标准 9.3.2)。"""
-    rand: bytes               # 16 字节 (128 bit)
-    kdf_type: int             # 1 字节
-    encryption_algo: int      # 1 字节
-    integrity_algo: int       # 1 字节
+    """Multicast security algorithm indication message (Standard 9.3.2)."""
+    rand: bytes               # 16 bytes (128 bit)
+    kdf_type: int             # 1 byte
+    encryption_algo: int      # 1 byte
+    integrity_algo: int       # 1 byte
 
     DATA_TYPE_INDEX: int = 0x0148
     BYTE_LENGTH: int = 19
 
     def pack(self) -> bytes:
         if len(self.rand) != 16:
-            raise ValueError("RAND 长度必须为 16 字节")
+            raise ValueError("RAND length must be 16 bytes")
         return self.rand + struct.pack("BBB", self.kdf_type,
                                        self.encryption_algo,
                                        self.integrity_algo)
@@ -598,7 +599,7 @@ class MulticastAlgorithmConfig:
     @classmethod
     def unpack(cls, data: bytes) -> MulticastAlgorithmConfig:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(
             rand=bytes(data[:16]),
             kdf_type=data[16],
@@ -608,25 +609,25 @@ class MulticastAlgorithmConfig:
 
 
 # ---------------------------------------------------------------------------
-# 9.3.2 组播密钥配置 (0x0149, 16 字节)
-# 注: 数据类型索引与 RtMessage 相同, 协议通过状态机区分
+# 9.3.2 Multicast Key Configuration (0x0149, 16 bytes)
+# Note: shares data_type_index with RtMessage; disambiguated by protocol state machine
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MulticastKeyConfig:
-    """组播密钥配置消息 (标准 9.3.2)。"""
-    c: bytes  # 16 字节 (C = Kg XOR GK)
+    """Multicast key configuration message (Standard 9.3.2)."""
+    c: bytes  # 16 bytes (C = Kg XOR GK)
 
     DATA_TYPE_INDEX: int = 0x0149
     BYTE_LENGTH: int = 16
 
     def pack(self) -> bytes:
         if len(self.c) != 16:
-            raise ValueError("C 长度必须为 16 字节")
+            raise ValueError("C length must be 16 bytes")
         return self.c
 
     @classmethod
     def unpack(cls, data: bytes) -> MulticastKeyConfig:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: expected {cls.BYTE_LENGTH} bytes")
         return cls(c=bytes(data[:16]))

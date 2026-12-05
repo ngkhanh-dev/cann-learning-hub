@@ -8,9 +8,9 @@ OPS_DIR="$LAB_DIR/custom_ops/generated/AttentionCustom"
 echo "=== Building AttentionCustom operator ==="
 echo "OPS_DIR: $OPS_DIR"
 
-# ASC cmake 布局探测：兼容 CANN 9.0.0（compiler/tikcpp）与 8.5.0（aarch64-linux/tikcpp）
-# 在线 Notebook 环境通常缺少 ASC_DIR / 未将 tikcpp 目录加入 CMAKE_PREFIX_PATH，
-# 此处自动补全，保证 find_package(ASC REQUIRED) 可用
+# ASC cmake layout detection: compatible with CANN 9.0.0 (compiler/tikcpp) and 8.5.0 (aarch64-linux/tikcpp)
+# Online Notebook environments often lack ASC_DIR or do not have the tikcpp directory in CMAKE_PREFIX_PATH;
+# auto-populate them here to ensure find_package(ASC REQUIRED) works.
 ASC_HOME="${ASCEND_HOME_PATH:-/usr/local/Ascend/ascend-toolkit/latest}"
 ASC_CMAKE_DIR=""
 for sub in compiler/tikcpp/ascendc_kernel_cmake \
@@ -33,7 +33,7 @@ fi
 
 cd "$OPS_DIR"
 
-# 适配 CMakePresets.json 的 CANN 安装路径为当前 $ASCEND_HOME_PATH
+# Adapt the CANN installation path in CMakePresets.json to the current $ASCEND_HOME_PATH
 if [ -f CMakePresets.json ]; then
     python3 "$SCRIPT_DIR/patch_cmakepresets.py" CMakePresets.json ascend910b
 fi
@@ -41,8 +41,8 @@ fi
 # Clean previous build
 rm -rf build_out
 
-# Run the build（直接 cmake --preset，避免依赖生成工程 build.sh 的 preset_parse.py，
-# 该工具路径随 CANN 版本布局变化）
+# Run the build (invoke cmake --preset directly to avoid relying on preset_parse.py from the generated build.sh,
+# as its path varies across CANN version layouts)
 cmake -S . -B build_out --preset=default
 cmake --build build_out --target binary -j$(nproc)
 cmake --build build_out --target package -j$(nproc)

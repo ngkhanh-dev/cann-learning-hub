@@ -1,6 +1,6 @@
-"""功率控制信令 -- TXS-10002-2025 标准 7.2.13 / 7.3.2.27-29
+"""Power control signaling -- TXS-10002-2025 Standard 7.2.13 / 7.3.2.27-29
 
-提供三类功率控制信令的编解码以及功率控制状态管理:
+Provides encoding/decoding for three types of power control signaling and power control state management:
 - PowerControlRequest  (0x0019, 24 bits)
 - PowerControlResponse (0x001A, 32 bits)
 - PowerChangeIndication(0x001B, 32 bits)
@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 # ---------------------------------------------------------------------------
-# 枚举定义
+# Enumerations
 # ---------------------------------------------------------------------------
 
 class Bandwidth(IntEnum):
@@ -42,37 +42,37 @@ class FreqDensity(IntEnum):
     NO_PILOT = 3
 
 
-# 特殊发射功率取值
+# Special transmit power values
 TX_POWER_UNAVAILABLE = 127
 TX_POWER_STOP_MANAGEMENT = 126
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.27 功率控制请求 (data_type_index = 0x0019, 24 bits / 3 bytes)
+# 7.3.2.27 Power Control Request (data_type_index = 0x0019, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PowerControlRequest:
-    """功率控制请求信令。
+    """Power control request signaling.
 
-    字段顺序 (MSB → LSB 按标准比特排列):
-    - frame_type:       4 bits, 无线帧类型指示 (0-15)
-    - bandwidth:        2 bits, 带宽指示 (Bandwidth 枚举)
-    - freq_density:     2 bits, 频密度指示 (FreqDensity 枚举)
-    - tx_power_change:  8 bits, 有符号, 要求接收方发射功率变化值 (dB)
-    - sender_tx_power:  8 bits, 有符号, 发送方发射功率 (dBm)
+    Field order (MSB -> LSB per standard bit layout):
+    - frame_type:       4 bits, radio frame type indication (0-15)
+    - bandwidth:        2 bits, bandwidth indication (Bandwidth enum)
+    - freq_density:     2 bits, frequency/pilot density indication (FreqDensity enum)
+    - tx_power_change:  8 bits, signed, requested receiver TX power change (dB)
+    - sender_tx_power:  8 bits, signed, sender TX power (dBm)
     """
     frame_type: int
     bandwidth: int
     freq_density: int
-    tx_power_change: int   # -128 ~ 127, 单位 dB
-    sender_tx_power: int   # -127 ~ 20, 127 表示不可用
+    tx_power_change: int   # -128 to 127, in dB
+    sender_tx_power: int   # -127 to 20, 127 indicates unavailable
 
     DATA_TYPE_INDEX = 0x0019
     BYTE_LENGTH = 3
 
     def pack(self) -> bytes:
-        """编码为 3 字节。"""
+        """Encode into 3 bytes."""
         b0 = ((self.frame_type & 0x0F) << 4) | ((self.bandwidth & 0x03) << 2) | (self.freq_density & 0x03)
         b1 = struct.pack("b", self.tx_power_change)[0]
         b2 = struct.pack("b", self.sender_tx_power)[0]
@@ -80,9 +80,9 @@ class PowerControlRequest:
 
     @classmethod
     def unpack(cls, data: bytes) -> PowerControlRequest:
-        """从 3 字节解码。"""
+        """Decode from 3 bytes."""
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据长度不足: 需要 {cls.BYTE_LENGTH} 字节, 实际 {len(data)}")
+            raise ValueError(f"Insufficient data length: expected {cls.BYTE_LENGTH} bytes, got {len(data)}")
         frame_type = (data[0] >> 4) & 0x0F
         bandwidth = (data[0] >> 2) & 0x03
         freq_density = data[0] & 0x03
@@ -92,32 +92,32 @@ class PowerControlRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.28 功率控制响应 (data_type_index = 0x001A, 32 bits / 4 bytes)
+# 7.3.2.28 Power Control Response (data_type_index = 0x001A, 32 bits / 4 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PowerControlResponse:
-    """功率控制响应信令。
+    """Power control response signaling.
 
-    字段顺序:
-    - sender_min_power:          1 bit, 置 1 表示发送端以最小功率发送
-    - sender_max_power:          1 bit, 置 1 表示发送端以最大功率发送
+    Field order:
+    - sender_min_power:          1 bit, set to 1 if sender transmits at minimum power
+    - sender_max_power:          1 bit, set to 1 if sender transmits at maximum power
     - reserved:                  6 bits
-    - tx_power_change:           8 bits, 有符号, 本端实际功率变化值 (dB)
-    - sender_tx_power:           8 bits, 有符号, 发送端发射功率 (dBm)
-    - acceptable_power_reduction: 8 bits, 无符号, 可接受的功率减少量 (dB)
+    - tx_power_change:           8 bits, signed, actual local power change (dB)
+    - sender_tx_power:           8 bits, signed, sender TX power (dBm)
+    - acceptable_power_reduction: 8 bits, unsigned, acceptable power reduction (dB)
     """
     sender_min_power: bool
     sender_max_power: bool
-    tx_power_change: int    # -128 ~ 127, 单位 dB
-    sender_tx_power: int    # -127 ~ 20, 127=不可用, 126=停止管理
-    acceptable_power_reduction: int  # 0 ~ 255, 单位 dB
+    tx_power_change: int    # -128 to 127, in dB
+    sender_tx_power: int    # -127 to 20, 127=unavailable, 126=stop management
+    acceptable_power_reduction: int  # 0 to 255, in dB
 
     DATA_TYPE_INDEX = 0x001A
     BYTE_LENGTH = 4
 
     def pack(self) -> bytes:
-        """编码为 4 字节。"""
+        """Encode into 4 bytes."""
         b0 = ((int(self.sender_min_power) & 1) << 7) | ((int(self.sender_max_power) & 1) << 6)
         b1 = struct.pack("b", self.tx_power_change)[0]
         b2 = struct.pack("b", self.sender_tx_power)[0]
@@ -126,9 +126,9 @@ class PowerControlResponse:
 
     @classmethod
     def unpack(cls, data: bytes) -> PowerControlResponse:
-        """从 4 字节解码。"""
+        """Decode from 4 bytes."""
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据长度不足: 需要 {cls.BYTE_LENGTH} 字节, 实际 {len(data)}")
+            raise ValueError(f"Insufficient data length: expected {cls.BYTE_LENGTH} bytes, got {len(data)}")
         sender_min_power = bool((data[0] >> 7) & 1)
         sender_max_power = bool((data[0] >> 6) & 1)
         tx_power_change = struct.unpack("b", bytes([data[1]]))[0]
@@ -139,36 +139,36 @@ class PowerControlResponse:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.29 功率变化指示 (data_type_index = 0x001B, 32 bits / 4 bytes)
+# 7.3.2.29 Power Change Indication (data_type_index = 0x001B, 32 bits / 4 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PowerChangeIndication:
-    """功率变化指示信令。
+    """Power change indication signaling.
 
-    字段顺序:
-    - frame_type:        4 bits, 无线帧类型指示
-    - bandwidth:         2 bits, 带宽指示
-    - freq_density:      2 bits, 导频密度指示
+    Field order:
+    - frame_type:        4 bits, radio frame type indication
+    - bandwidth:         2 bits, bandwidth indication
+    - freq_density:      2 bits, pilot density indication
     - sender_min_power:  1 bit
     - sender_max_power:  1 bit
     - reserved:          6 bits
-    - tx_power_change:   8 bits, 有符号, 本次功率变化值 (dB)
-    - sender_tx_power:   8 bits, 有符号, 变更后发射功率 (dBm)
+    - tx_power_change:   8 bits, signed, power change value (dB)
+    - sender_tx_power:   8 bits, signed, updated TX power (dBm)
     """
     frame_type: int
     bandwidth: int
     freq_density: int
     sender_min_power: bool
     sender_max_power: bool
-    tx_power_change: int   # -128 ~ 127
-    sender_tx_power: int   # -127 ~ 20, 127=不可用, 126=停止管理
+    tx_power_change: int   # -128 to 127
+    sender_tx_power: int   # -127 to 20, 127=unavailable, 126=stop management
 
     DATA_TYPE_INDEX = 0x001B
     BYTE_LENGTH = 4
 
     def pack(self) -> bytes:
-        """编码为 4 字节。"""
+        """Encode into 4 bytes."""
         b0 = ((self.frame_type & 0x0F) << 4) | ((self.bandwidth & 0x03) << 2) | (self.freq_density & 0x03)
         b1 = ((int(self.sender_min_power) & 1) << 7) | ((int(self.sender_max_power) & 1) << 6)
         b2 = struct.pack("b", self.tx_power_change)[0]
@@ -177,9 +177,9 @@ class PowerChangeIndication:
 
     @classmethod
     def unpack(cls, data: bytes) -> PowerChangeIndication:
-        """从 4 字节解码。"""
+        """Decode from 4 bytes."""
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据长度不足: 需要 {cls.BYTE_LENGTH} 字节, 实际 {len(data)}")
+            raise ValueError(f"Insufficient data length: expected {cls.BYTE_LENGTH} bytes, got {len(data)}")
         frame_type = (data[0] >> 4) & 0x0F
         bandwidth = (data[0] >> 2) & 0x03
         freq_density = data[0] & 0x03
@@ -193,20 +193,21 @@ class PowerChangeIndication:
 
 
 # ---------------------------------------------------------------------------
-# 功率控制状态管理器 -- 7.2.13 四种场景
+# Power Control State Manager -- Four Scenarios in 7.2.13
 # ---------------------------------------------------------------------------
 
 class PowerController:
-    """单链路功率控制状态管理。
+    """Single-link power control state manager.
 
-    管理本端发射功率, 处理对端发来的功率控制请求/响应/变化指示,
-    并生成需要发送给对端的信令。
+    Manages local transmit power, handles power control requests, responses,
+    and change indications from the peer, and generates signaling to send to
+    the peer.
 
-    参数
-    ----
-    tx_power_dbm : 当前发射功率 (dBm)
-    min_power_dbm : 最小支持发射功率 (dBm)
-    max_power_dbm : 最大支持发射功率 (dBm)
+    Parameters
+    ----------
+    tx_power_dbm : Current transmit power (dBm)
+    min_power_dbm : Minimum supported transmit power (dBm)
+    max_power_dbm : Maximum supported transmit power (dBm)
     """
 
     def __init__(
@@ -230,17 +231,17 @@ class PowerController:
 
     @property
     def acceptable_power_reduction(self) -> int:
-        """可接受的功率减少量 (dB), 0-255 范围。"""
+        """Acceptable power reduction (dB), in range 0-255."""
         reduction = self.tx_power_dbm - self.min_power_dbm
         return max(0, min(255, int(reduction)))
 
     def _clamp_power(self, power_dbm: float) -> float:
         return max(self.min_power_dbm, min(self.max_power_dbm, power_dbm))
 
-    # -- 场景 a: 处理对端请求调整本端发射功率 --
+    # -- Scenario a: Handle peer request to adjust local TX power --
 
     def handle_request(self, req: PowerControlRequest) -> PowerControlResponse:
-        """处理对端的功率控制请求, 调整本端功率并返回响应。"""
+        """Handle peer power control request, adjust local power, and return response."""
         old_power = self.tx_power_dbm
         self.tx_power_dbm = self._clamp_power(old_power + req.tx_power_change)
         actual_change = int(self.tx_power_dbm - old_power)
@@ -252,7 +253,7 @@ class PowerController:
             acceptable_power_reduction=self.acceptable_power_reduction,
         )
 
-    # -- 场景 b: 生成请求, 用于查询对端可减少量 --
+    # -- Scenario b: Create request to query peer acceptable power reduction --
 
     def create_request(
         self,
@@ -261,7 +262,7 @@ class PowerController:
         bandwidth: int = Bandwidth.BW_1MHZ,
         freq_density: int = FreqDensity.RATIO_4_1,
     ) -> PowerControlRequest:
-        """生成功率控制请求信令。"""
+        """Create power control request signaling."""
         return PowerControlRequest(
             frame_type=frame_type,
             bandwidth=bandwidth,
@@ -271,20 +272,20 @@ class PowerController:
         )
 
     def apply_response(self, resp: PowerControlResponse) -> None:
-        """处理对端的功率控制响应, 可据此调整本端策略。
+        """Handle peer power control response to adapt local policy accordingly.
 
-        场景 b: 根据对端反馈的 acceptable_power_reduction 调整本端功率。
+        Scenario b: Adjust local power based on peer's acceptable_power_reduction feedback.
         """
         pass
 
-    # -- 场景 c: 功率等级管理 --
+    # -- Scenario c: Power level management --
 
     def start_power_management(self) -> None:
-        """启动功率等级管理。"""
+        """Start power level management."""
         self._power_management_active = True
 
     def stop_power_management(self) -> None:
-        """停止功率等级管理。"""
+        """Stop power level management."""
         self._power_management_active = False
 
     @property
@@ -298,7 +299,7 @@ class PowerController:
         bandwidth: int = Bandwidth.BW_1MHZ,
         freq_density: int = FreqDensity.RATIO_4_1,
     ) -> PowerChangeIndication:
-        """生成功率变化指示信令 (场景 c)。"""
+        """Create power change indication signaling (Scenario c)."""
         return PowerChangeIndication(
             frame_type=frame_type,
             bandwidth=bandwidth,
@@ -309,7 +310,7 @@ class PowerController:
             sender_tx_power=int(self.tx_power_dbm),
         )
 
-    # -- 场景 d: 查询功率等级 --
+    # -- Scenario d: Query power level --
 
     def create_query_request(
         self,
@@ -317,7 +318,7 @@ class PowerController:
         bandwidth: int = Bandwidth.BW_1MHZ,
         freq_density: int = FreqDensity.RATIO_4_1,
     ) -> PowerControlRequest:
-        """生成功率查询请求 (tx_power_change=0)。"""
+        """Create power query request (tx_power_change=0)."""
         return PowerControlRequest(
             frame_type=frame_type,
             bandwidth=bandwidth,

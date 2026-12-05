@@ -9,17 +9,17 @@ from huaweicloud_sis.bean.sis_config import SisConfig
 
 
 class PaClient:
-    """ 口语评测 client """
+    """ Pronunciation assessment client """
 
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         """
-            口语评测client初始化
-        :param ak:                  ak
-        :param sk:                  sk
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目id，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param service_endpoint:    终端节点，可不填使用默认即可
-        :param sis_config:          配置信息，包括超时、代理等，可不填使用默认即可。
+            Initialize the pronunciation assessment client.
+        :param ak:                  Access Key (AK)
+        :param sk:                  Secret Key (SK)
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param service_endpoint:    Service endpoint; optional, uses default if omitted
+        :param sis_config:          Configuration options including timeouts, proxies, etc.; optional, uses default if omitted.
         """
         self._ak = ak
         self._sk = sk
@@ -36,9 +36,9 @@ class PaClient:
 
     def assessment_audio(self, request):
         """
-            语音评测接口
-        :param request: 语音评测请求
-        :return: 响应结果，返回为json格式
+            Audio pronunciation assessment API
+        :param request: Audio pronunciation assessment request
+        :return: Response result in JSON format
         """
         if not isinstance(request, PaAudioRequest):
             error_msg = 'the parameter in \'assessment_audio(request)\' should be PaAudioRequest class'
@@ -52,9 +52,9 @@ class PaClient:
 
     def assessment_video(self, request):
         """
-            多模态评测接口
-        :param request: 多模态评测请求
-        :return: 响应结果，返回为json格式
+            Multimodal pronunciation assessment API
+        :param request: Multimodal pronunciation assessment request
+        :return: Response result in JSON format
         """
         if not isinstance(request, PaVideoRequest):
             error_msg = 'the parameter in \'assessment_video(request)\' should be PaVideoRequest class'

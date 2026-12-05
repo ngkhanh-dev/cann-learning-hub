@@ -1,14 +1,14 @@
-# Nav2 AMCL 参数（由 ROS1 params/amcl/amcl_params.yaml 及 launch/include/amcl.launch.xml 迁移）
-# 对应 ROS1: amcl.launch.xml 内联参数 + amcl_params.yaml
+# Nav2 AMCL parameters (migrated from ROS1 params/amcl/amcl_params.yaml and launch/include/amcl.launch.xml)
+# Corresponds to ROS1: inline parameters in amcl.launch.xml + amcl_params.yaml
 
 amcl:
   ros__parameters:
-    # Frame（与 ROS1 一致）
+    # Frames (consistent with ROS1)
     base_frame_id: "base_footprint"
     odom_frame_id: "odom"
     global_frame_id: "map"
 
-    # 里程计模型（ROS1 odom_model_type: diff）
+    # Odometry model (ROS1 odom_model_type: diff)
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     alpha1: 0.25   # odom_alpha1
     alpha2: 0.25   # odom_alpha2
@@ -16,7 +16,7 @@ amcl:
     alpha4: 0.25   # odom_alpha4
     alpha5: 0.1    # odom_alpha5
 
-    # 粒子滤波（ROS1: min_particles, max_particles, kld_err, kld_z）
+    # Particle filter (ROS1: min_particles, max_particles, kld_err, kld_z)
     min_particles: 500
     max_particles: 5000
     pf_err: 0.05   # kld_err
@@ -28,7 +28,7 @@ amcl:
     update_min_d: 0.05
     update_min_a: 0.2
 
-    # 激光模型（与 ROS1 一致）
+    # Laser model (consistent with ROS1)
     laser_model_type: "likelihood_field"
     max_beams: 60
     laser_max_range: 10.0
@@ -41,7 +41,7 @@ amcl:
     z_max: 0.05
     z_rand: 0.5
 
-    # 话题与地图
+    # Topics and map
     scan_topic: "scan"
     map_topic: "map"
     set_initial_pose: false

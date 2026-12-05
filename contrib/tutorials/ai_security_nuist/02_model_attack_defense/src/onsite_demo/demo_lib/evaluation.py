@@ -28,7 +28,7 @@ def evaluate_small_subset(
     if max_samples is not None:
         records = records[: int(max_samples)]
     if not records:
-        raise ValueError(f"demo test subset 为空，无法评测：{subset_test_dir}")
+        raise ValueError(f"demo test subset is empty; cannot evaluate: {subset_test_dir}")
 
     clean_images = np.stack([load_image_chw_01(path) for path, _ in records]).astype(np.float32)
     clean_labels = np.asarray([label for _, label in records], dtype=np.int32)

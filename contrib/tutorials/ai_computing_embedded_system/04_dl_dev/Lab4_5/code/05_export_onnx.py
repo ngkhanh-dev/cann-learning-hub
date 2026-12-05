@@ -1,18 +1,18 @@
 """
-05_export_onnx.py - 导出 ONNX 模型
-实验4.5 昇腾香橙派部署深度学习网络实验
+05_export_onnx.py - Export ONNX Model
+Lab 4.5: Deep Learning Network Deployment on Ascend Orange Pi
 
-将训练好的 PyTorch 模型导出为 ONNX 格式，
-后续使用 ATC 工具将 ONNX 转换为昇腾 OM 离线模型。
+Exports the trained PyTorch model to ONNX format, which is subsequently
+converted into an Ascend OM offline model using the ATC tool.
 
-ONNX (Open Neural Network Exchange) 是开放的模型交换格式，
-是 PyTorch 到昇腾 NPU 部署的桥梁。
+ONNX (Open Neural Network Exchange) is an open model exchange format that
+serves as the bridge from PyTorch to Ascend NPU deployment.
 
-运行方式:
+Usage:
     python 05_export_onnx.py
 
-输出:
-    models/student_model.onnx  - ONNX 模型文件
+Output:
+    models/student_model.onnx  - ONNX model file
 """
 
 import os
@@ -24,12 +24,12 @@ from distillation_helper import load_student_model
 
 
 def export_onnx(model, output_path, input_size=(1, 3, 224, 224)):
-    """将 PyTorch 模型导出为 ONNX 格式
+    """Export a PyTorch model to ONNX format.
 
     Args:
-        model: PyTorch 模型 (eval模式)
-        output_path: 输出 ONNX 文件路径
-        input_size: 输入张量形状
+        model: PyTorch model (in eval mode)
+        output_path: Output ONNX file path
+        input_size: Input tensor shape
     """
     model = model.cpu().eval()
 
@@ -39,7 +39,7 @@ def export_onnx(model, output_path, input_size=(1, 3, 224, 224)):
         import onnx  # noqa: F401
     except ImportError as e:
         raise ImportError(
-            "导出 ONNX 需要 onnx 包，请先安装: pip install onnx"
+            "Exporting to ONNX requires the onnx package. Please install it first: pip install onnx"
         ) from e
 
     torch.onnx.export(
@@ -56,43 +56,43 @@ def export_onnx(model, output_path, input_size=(1, 3, 224, 224)):
             'output': {0: 'batch_size'}
         }
     )
-    print(f"ONNX 模型已导出到: {output_path}")
+    print(f"ONNX model exported to: {output_path}")
     file_size = os.path.getsize(output_path) / 1024 / 1024
-    print(f"ONNX 文件大小: {file_size:.2f} MB")
+    print(f"ONNX file size: {file_size:.2f} MB")
 
 
 def main():
     print("=" * 60)
-    print("步骤5: 导出 ONNX 模型")
+    print("Step 5: Export ONNX Model")
     print("=" * 60)
 
     device = torch.device('cpu')
 
-    # 加载训练好的学生模型
+    # Load the trained student model
     model = load_student_model(device)
     model = model.cpu().eval()
 
     params = count_parameters(model)
-    print(f"模型参数量: {params:,}")
+    print(f"Model parameters: {params:,}")
 
-    # 导出 ONNX
+    # Export ONNX
     os.makedirs('./models', exist_ok=True)
     onnx_path = './models/student_model.onnx'
     export_onnx(model, onnx_path, input_size=(1, 3, 224, 224))
 
-    # 验证 ONNX 模型（可选）
+    # Verify ONNX model (optional)
     try:
         import onnx
         onnx_model = onnx.load(onnx_path)
         onnx.checker.check_model(onnx_model)
-        print("ONNX 模型验证通过 (格式正确)")
+        print("ONNX model verification passed (valid format)")
     except ImportError:
-        print("提示: 安装 onnx 包可验证模型格式 (pip install onnx)")
+        print("Tip: install the onnx package to verify model format (pip install onnx)")
     except Exception as e:
-        print(f"ONNX 验证警告: {e}")
+        print(f"ONNX verification warning: {e}")
 
-    print("\n下一步: 使用 ATC 工具将 ONNX 转换为 OM 模型")
-    print("  运行: bash 06_atc_convert.sh")
+    print("\nNext step: convert ONNX to an OM model using the ATC tool")
+    print("  Run: bash 06_atc_convert.sh")
 
     return onnx_path
 

@@ -2,13 +2,13 @@
 
 
 class RttsRequest:
-    """ 实时语音转写请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Real-time TTS request; except for required initialization parameters, all other parameters are optional and use defaults. """
 
     def __init__(self, text):
         """
-            实时语音转写请求初始化
-        :param audio_format:   音频格式，详见api文档
-        :param model_property: 属性字符串，language_sampleRate_domain, 如chinese_8k_common，详见api文档
+            Initialize real-time TTS request.
+        :param audio_format:   audio format; see API documentation for details
+        :param model_property: property string, language_sampleRate_domain, e.g., chinese_8k_common; see API documentation for details
         """
         self._text = text
         self._command = 'START'

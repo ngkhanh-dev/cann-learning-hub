@@ -1,12 +1,12 @@
 /*
- * SuffixEvalLite — 后缀表达式求值算子（参考答案）
+ * SuffixEvalLite — Postfix Expression Evaluation Operator (Reference Solution)
  *
- * 核心思想：操作数入栈，运算符出栈计算后结果再入栈
- *   - 遇到操作数 → Push入栈
- *   - 遇到运算符 → Pop两个操作数，计算后Push结果
+ * Core idea: Push operands onto the stack; on an operator, pop operands, compute, and push the result
+ *   - Operand encountered -> push onto stack
+ *   - Operator encountered -> pop two operands, compute, and push result
  *
- * Token编码：
- *   - 非负整数 → 操作数值
+ * Token encoding:
+ *   - Non-negative integer -> operand value
  *   - -1 = '+', -2 = '-', -3 = '*', -4 = '/'
  */
 #include "suffix_eval_lite_tiling.h"
@@ -40,10 +40,10 @@ public:
             int32_t token = xGm.GetValue(start + i);
 
             if (token >= 0) {
-                if (top >= MAX_OPND_STACK) break;  // 栈满，提前终止
+                if (top >= MAX_OPND_STACK) break;  // Stack full; terminate early
                 ubOpndStack[top++] = (float)token;
             } else {
-                if (top < 2) break;  // 操作数不足，提前终止
+                if (top < 2) break;  // Insufficient operands; terminate early
                 float b = ubOpndStack[--top];
                 float a = ubOpndStack[--top];
                 float result = 0.0f;
@@ -68,7 +68,7 @@ private:
     GlobalTensor<int32_t> xGm;
     GlobalTensor<float> yGm;
     uint32_t totalLength, blockLength, tokenCount;
-    float ubOpndStack[MAX_OPND_STACK];  // Local Memory 上的操作数栈
+    float ubOpndStack[MAX_OPND_STACK];  // Operand stack in Local Memory
 };
 
 __aicore__ inline void RunSuffixEvalLite(GM_ADDR x, GM_ADDR y,

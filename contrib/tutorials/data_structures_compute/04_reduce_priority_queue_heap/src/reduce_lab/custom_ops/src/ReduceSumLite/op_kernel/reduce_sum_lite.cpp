@@ -1,24 +1,24 @@
 /*
  * ============================================================
- * ReduceSumLite — 求和规约算子 Kernel（教学版）
+ * ReduceSumLite — Sum Reduction Operator Kernel (Tutorial Edition)
  * ============================================================
  *
- * 【教学目标】
- * 1. 理解 AscendC 编程模型：GM → 计算 → GM 的数据流
- * 2. 理解多核并行：8个 AI Core 各自处理数据的一个切片
- * 3. 理解 Tiling 机制：Host 端计算分块策略，通过 tiling 结构体传递给 kernel
- * 4. 理解输出 tensor vs workspace 的区别
+ * [Learning Objectives]
+ * 1. Understand the AscendC programming model: GM -> Compute -> GM data flow
+ * 2. Understand multi-core parallelism: 8 AI Cores each process a slice of the data
+ * 3. Understand the Tiling mechanism: Host computes the tiling strategy and passes it to the kernel via the tiling struct
+ * 4. Understand the difference between output tensors and workspace
  *
- * 【AscendC 核心概念】
- * - GM (Global Memory): 设备全局内存，所有核共享
- * - UB (Unified Buffer): 核心本地内存，用于计算
- * - GlobalTensor<T>: GM 上的 tensor 视图，通过 SetValue/GetValue 访问
- * - GetBlockIdx(): 获取当前核的编号 (0~7)
+ * [Core AscendC Concepts]
+ * - GM (Global Memory): Device global memory shared by all cores
+ * - UB (Unified Buffer): Core-local on-chip memory used for computation
+ * - GlobalTensor<T>: Tensor view over GM, accessed via SetValue/GetValue
+ * - GetBlockIdx(): Query the index of the current core (0~7)
  *
- * 【数据流】
- *   Host: 读取输入 x → 分配输出 y[BLOCK_DIM] → 调用 kernel
- *   Kernel: 读取 x[start..end] → 累加 → 写入 y[blockId]
- *   Host: 读取 y[0..7] → 求和 → 最终结果
+ * [Data Flow]
+ *   Host: Read input x -> allocate output y[BLOCK_DIM] -> invoke kernel
+ *   Kernel: Read x[start..end] -> accumulate -> write y[blockId]
+ *   Host: Read y[0..7] -> sum -> final result
  */
 #include "reduce_sum_lite_tiling.h"
 #include "kernel_operator.h"
@@ -29,15 +29,15 @@ public:
     __aicore__ inline KernelReduceSumLite() {}
 
     /*
-     * Init: 初始化 kernel
+     * Init: Initialize the kernel
      *
-     * 【关键】GlobalTensor::SetGlobalBuffer 绑定 GM 地址
-     * - xGm: 输入数据 (N 个 half)
-     * - yGm: 输出数据 (8 个 half，每个核写一个)
+     * [Key Point] GlobalTensor::SetGlobalBuffer binds GM addresses
+     * - xGm: Input data (N half elements)
+     * - yGm: Output data (8 half elements, one written per core)
      *
-     * 【注意】输出 tensor y 的 shape 是 [BLOCK_DIM]，不是 [1]
-     * 这是为了解决 310B 的 D-cache/UB 硬件错误：
-     * SetValue 写 workspace 会触发错误，写输出 tensor 则安全
+     * [Note] The shape of output tensor y is [BLOCK_DIM], not [1]
+     * This works around a 310B D-cache/UB hardware erratum:
+     * writing to workspace via SetValue triggers an error, whereas writing to the output tensor is safe
      */
     __aicore__ inline void Init(GM_ADDR x, GM_ADDR y, GM_ADDR workspace,
                                 uint32_t totalLength, uint32_t blockLength,
@@ -56,24 +56,24 @@ public:
     }
 
     /*
-     * Process: 执行规约计算
+     * Process: Execute reduction computation
      *
-     * 【多核切分】
-     *   blockId = 0..7 (310B 有 8 个 AI Core)
+     * [Multi-Core Partitioning]
+     *   blockId = 0..7 (310B has 8 AI Cores)
      *   start = blockId * blockLength
      *   end = min(start + blockLength, totalLength)
-     *   每个核只处理自己负责的数据范围
+     *   Each core processes only its assigned data range
      *
-     * 【规约逻辑】
-     *   1. 遍历自己负责的数据范围
-     *   2. 用 GetValue() 从 GM 读取每个元素
-     *   3. 转换为 float 进行累加（避免 FP16 精度损失）
-     *   4. 最终结果转回 half，写入输出 tensor y[blockId]
+     * [Reduction Logic]
+     *   1. Iterate over the core's assigned data range
+     *   2. Read each element from GM using GetValue()
+     *   3. Cast to float for accumulation (to avoid FP16 precision loss)
+     *   4. Cast the final result back to half and write to output tensor y[blockId]
      *
-     * 【Tiling 参数说明】
-     *   - tileLength = 1024: 每次循环处理 1024 个元素
-     *   - tileNum: 循环次数 = ceil(blockLength / tileLength)
-     *   - lastTileLength: 最后一次循环的有效长度
+     * [Tiling Parameters]
+     *   - tileLength = 1024: Process 1024 elements per iteration
+     *   - tileNum: Number of iterations = ceil(blockLength / tileLength)
+     *   - lastTileLength: Valid length in the final iteration
      */
     __aicore__ inline void Process() {
         uint32_t blockId = GetBlockIdx();
@@ -92,15 +92,15 @@ public:
                 localSum += v;
             }
         }
-        // 写入输出 tensor（不是 workspace！）
-        // 这是解决 310B D-cache 错误的关键
+        // Write to output tensor (not workspace!)
+        // This is the key to resolving the 310B D-cache erratum
         // Each core uses a separate 64-byte DCache slot in the output tensor.
         yGm.SetValue(blockId * outputStride, static_cast<half>(localSum));
     }
 
 private:
-    GlobalTensor<half> xGm;  // 输入 tensor (GM)
-    GlobalTensor<half> yGm;  // 输出 tensor (GM)
+    GlobalTensor<half> xGm;  // Input tensor (GM)
+    GlobalTensor<half> yGm;  // Output tensor (GM)
     uint32_t totalLength, blockLength, tileLength, tileNum, lastTileLength, outputSize, outputStride;
 };
 
@@ -114,9 +114,9 @@ __aicore__ inline void RunReduceSumLite(GM_ADDR x, GM_ADDR y, GM_ADDR workspace,
 }
 
 /*
- * kernel 入口函数
- * 【关键】extern "C" __global__ __aicore__ 是 AscendC kernel 的标准签名
- * 参数：x(输入), y(输出), workspace(未使用), tiling(分块参数)
+ * Kernel entry function
+ * [Key Point] extern "C" __global__ __aicore__ is the standard AscendC kernel signature
+ * Parameters: x (input), y (output), workspace (unused), tiling (tiling parameters)
  */
 extern "C" __global__ __aicore__ void reduce_sum_lite(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling) {
     RunReduceSumLite(x, y, workspace, tiling);

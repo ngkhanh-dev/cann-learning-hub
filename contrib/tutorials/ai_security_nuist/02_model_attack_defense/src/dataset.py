@@ -24,7 +24,7 @@ try:
     import mindspore.dataset.vision as vision
 
     MINDSPORE_IMPORT_ERROR: Optional[Exception] = None
-except ImportError as exc:  # pragma: no cover - 是否安装 MindSpore 取决于运行环境
+except ImportError as exc:  # pragma: no cover - MindSpore availability depends on runtime environment
     ms = None
     ds = None
     transforms = None
@@ -43,37 +43,37 @@ except AttributeError:  # pragma: no cover
 
 
 def ensure_mindspore_available() -> None:
-    """在真正创建数据集之前，先给出更友好的依赖缺失提示。"""
+    """Provide a clear error message if MindSpore is missing before creating datasets."""
 
     if MINDSPORE_IMPORT_ERROR is not None:
         raise ImportError(
-            "当前 Python 环境未安装 MindSpore，无法创建 ImageFolderDataset。"
-            "请先安装与本机或云端环境匹配的 mindspore。"
+            "MindSpore is not installed in the current Python environment, so ImageFolderDataset cannot be created. "
+            "Please install a version of mindspore compatible with your local or cloud environment."
         ) from MINDSPORE_IMPORT_ERROR
 
 
 def normalize_image_size(image_size: Union[int, tuple[int, int], list[int]]) -> tuple[int, int]:
-    """把图像尺寸统一整理成 (height, width) 二元组。"""
+    """Normalize image_size into a (height, width) 2-tuple."""
 
     if isinstance(image_size, int):
         if image_size <= 0:
-            raise ValueError("image_size 必须是正整数")
+            raise ValueError("image_size must be a positive integer")
         return (image_size, image_size)
 
     if isinstance(image_size, (tuple, list)) and len(image_size) == 2:
         height, width = int(image_size[0]), int(image_size[1])
         if height <= 0 or width <= 0:
-            raise ValueError("image_size 中的高和宽都必须是正整数")
+            raise ValueError("Both height and width in image_size must be positive integers")
         return (height, width)
 
-    raise ValueError("image_size 必须是 int，或长度为 2 的 tuple/list")
+    raise ValueError("image_size must be an int, or a tuple/list of length 2")
 
 
 def resolve_num_parallel_workers(
     num_parallel_workers: Optional[int] = None,
     server_fast: bool = False,
 ) -> int:
-    """根据运行场景给出较稳妥的数据并行 worker 数。"""
+    """Determine a reliable number of data-loading parallel workers based on the runtime scenario."""
 
     if num_parallel_workers is not None and int(num_parallel_workers) > 0:
         return int(num_parallel_workers)
@@ -85,7 +85,7 @@ def resolve_num_parallel_workers(
 
 
 def configure_dataset_runtime(prefetch_size: Optional[int] = None) -> None:
-    """配置 MindSpore 数据集运行时参数。"""
+    """Configure MindSpore dataset runtime parameters."""
 
     ensure_mindspore_available()
 
@@ -94,7 +94,7 @@ def configure_dataset_runtime(prefetch_size: Optional[int] = None) -> None:
 
 
 def list_prepared_class_dirs(split_dir: Path) -> list[Path]:
-    """列出整理后数据目录中的类别子目录。"""
+    """List class subdirectories in the prepared data directory."""
 
     if not split_dir.exists() or not split_dir.is_dir():
         return []
@@ -104,7 +104,7 @@ def list_prepared_class_dirs(split_dir: Path) -> list[Path]:
 
 
 def count_images_in_class_dir(class_dir: Path) -> int:
-    """统计单个类别目录中的图片数量。"""
+    """Count the number of images in a single class directory."""
 
     count = 0
     for image_path in class_dir.rglob("*"):
@@ -114,21 +114,21 @@ def count_images_in_class_dir(class_dir: Path) -> int:
 
 
 def validate_prepared_split(split_dir: Path) -> tuple[list[Path], int]:
-    """检查整理后的数据目录是否适合 ImageFolderDataset 读取。"""
+    """Verify that the prepared data directory is valid for ImageFolderDataset."""
 
     if not split_dir.exists():
         raise FileNotFoundError(
-            f"数据目录不存在：{split_dir}\n"
+            f"Data directory does not exist: {split_dir}\n"
         )
 
     if not split_dir.is_dir():
-        raise NotADirectoryError(f"给定路径不是目录：{split_dir}")
+        raise NotADirectoryError(f"Provided path is not a directory: {split_dir}")
 
     class_dirs = list_prepared_class_dirs(split_dir)
     if not class_dirs:
         raise ValueError(
-            f"目录中没有找到类别子目录：{split_dir}\n"
-            "期望结构应类似 src/data/train/00000/*.ppm 或 src/data/test/00000/*.ppm。"
+            f"No class subdirectories found in directory: {split_dir}\n"
+            "Expected structure should resemble src/data/train/00000/*.ppm or src/data/test/00000/*.ppm."
         )
 
     invalid_class_dirs: list[str] = []
@@ -141,21 +141,21 @@ def validate_prepared_split(split_dir: Path) -> tuple[list[Path], int]:
     if invalid_class_dirs:
         invalid_names = ", ".join(sorted(invalid_class_dirs))
         raise ValueError(
-            f"检测到非数字类别目录：{invalid_names}\n"
-            "请确认 src/data/train 和 src/data/test 中只保留 00000 这种类别文件夹。"
+            f"Non-numeric class directories detected: {invalid_names}\n"
+            "Please ensure src/data/train and src/data/test contain only numeric class folders such as 00000."
         )
 
     total_image_count = sum(count_images_in_class_dir(class_dir) for class_dir in class_dirs)
     if total_image_count == 0:
         raise ValueError(
-            f"目录存在类别子文件夹，但里面没有图片：{split_dir}\n"
+            f"Class subdirectories exist, but contain no images: {split_dir}\n"
         )
 
     return class_dirs, total_image_count
 
 
 def resolve_split_dir(data_dir: Union[str, Path], split_name: str) -> Path:
-    """兼容传入 data 根目录或直接传入 data/train、data/test 两种写法。"""
+    """Support passing either the data root directory or data/train / data/test directly."""
 
     data_dir = Path(data_dir)
     if data_dir.name.lower() == split_name.lower():
@@ -167,12 +167,12 @@ def build_train_image_transforms(
     image_size: tuple[int, int],
     light_augment: bool = False,
 ) -> list[object]:
-    """构建训练集图像预处理与轻量增强流水线。
+    """Build the training set image preprocessing and lightweight augmentation pipeline.
 
-    这里的增强尽量保持保守：
-    1. 小角度旋转；
-    2. 轻微平移和缩放；
-    3. 轻微亮度/对比度扰动。
+    Augmentations are kept conservative:
+    1. Small-angle rotation;
+    2. Slight translation and scaling;
+    3. Mild brightness/contrast jitter.
     """
 
     ensure_mindspore_available()
@@ -207,7 +207,7 @@ def build_train_image_transforms(
 
 
 def build_eval_image_transforms(image_size: tuple[int, int]) -> list[object]:
-    """构建验证/测试图像预处理流水线。"""
+    """Build the validation/test image preprocessing pipeline."""
 
     ensure_mindspore_available()
 
@@ -232,12 +232,12 @@ def create_imagefolder_dataset(
     prefetch_size: Optional[int] = None,
     server_fast: bool = False,
 ):
-    """创建通用的 ImageFolderDataset。"""
+    """Create a generic ImageFolderDataset."""
 
     ensure_mindspore_available()
 
     if batch_size <= 0:
-        raise ValueError("batch_size 必须是正整数")
+        raise ValueError("batch_size must be a positive integer")
 
     split_dir = Path(split_dir)
     normalize_size = normalize_image_size(image_size)
@@ -285,7 +285,7 @@ def create_train_dataset(
     prefetch_size: Optional[int] = None,
     server_fast: bool = False,
 ):
-    """创建训练集数据管道。"""
+    """Create the training set data pipeline."""
 
     train_dir = resolve_split_dir(data_dir, "train")
     return create_imagefolder_dataset(
@@ -313,7 +313,7 @@ def create_test_dataset(
     prefetch_size: Optional[int] = None,
     server_fast: bool = False,
 ):
-    """创建测试集数据管道。"""
+    """Create the test set data pipeline."""
 
     test_dir = resolve_split_dir(data_dir, "test")
     return create_imagefolder_dataset(
@@ -331,7 +331,7 @@ def create_test_dataset(
 
 
 def scan_class_folders(data_dir: Union[str, Path]) -> list[tuple[Path, int]]:
-    """扫描类别目录，返回 (图片路径, 标签) 列表。"""
+    """Scan class directories and return a list of (image_path, label) tuples."""
 
     split_dir = Path(data_dir)
     class_dirs = list_prepared_class_dirs(split_dir)
@@ -347,7 +347,7 @@ def scan_class_folders(data_dir: Union[str, Path]) -> list[tuple[Path, int]]:
 
 
 def load_single_image(image_path: Path, image_size: Union[int, tuple[int, int]] = DEFAULT_IMAGE_SIZE) -> np.ndarray:
-    """读取单张图像，并转换成模型可直接使用的 CHW 浮点数组。"""
+    """Load a single image and convert it to a CHW float array ready for model input."""
 
     height, width = normalize_image_size(image_size)
 
@@ -363,7 +363,7 @@ def load_folder_samples(
     data_dir: Union[str, Path],
     image_size: Union[int, tuple[int, int]] = DEFAULT_IMAGE_SIZE,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """把整理好的类别目录读成 NumPy 数组。"""
+    """Load prepared class directories into NumPy arrays."""
 
     split_dir = Path(data_dir)
     records = scan_class_folders(split_dir)
@@ -387,14 +387,14 @@ def create_numpy_dataset(
     shuffle: bool = True,
     drop_remainder: bool = False,
 ):
-    """把 NumPy 数组封装成 MindSpore 数据集。"""
+    """Wrap NumPy arrays into a MindSpore dataset."""
 
     ensure_mindspore_available()
 
     if batch_size <= 0:
-        raise ValueError("batch_size 必须是正整数")
+        raise ValueError("batch_size must be a positive integer")
     if len(images) == 0 or len(labels) == 0:
-        raise ValueError("输入数组为空，无法创建 MindSpore 数据集")
+        raise ValueError("Input arrays are empty; cannot create MindSpore dataset")
 
     dataset = ds.NumpySlicesDataset(
         {"image": images.astype(np.float32), "label": labels.astype(np.int32)},
@@ -414,7 +414,7 @@ def create_image_dataset(
     prefetch_size: Optional[int] = None,
     server_fast: bool = False,
 ):
-    """兼容旧代码的通用入口。"""
+    """Generic entry point for backward compatibility with legacy code."""
 
     return create_imagefolder_dataset(
         split_dir=Path(data_dir),
@@ -431,12 +431,12 @@ def create_image_dataset(
 
 
 def debug_main() -> None:
-    """调试入口：直接检查训练集/测试集是否能被正确读取。"""
+    """Debug entry point: verify that the training and test sets can be loaded properly."""
 
     print("=" * 72)
-    print("GTSRB ImageFolderDataset 调试入口")
+    print("GTSRB ImageFolderDataset Debug Entry")
     print("=" * 72)
-    print("本调试脚本依赖数据已整理到 src/data/train 和 src/data/test")
+    print("This debug script expects prepared data in src/data/train and src/data/test")
 
     train_dataset = create_train_dataset(
         data_dir=DEFAULT_DATA_DIR,
@@ -451,17 +451,17 @@ def debug_main() -> None:
         shuffle=False,
     )
 
-    print(f"训练集 dataset size（按 batch 计）: {train_dataset.get_dataset_size()}")
-    print(f"测试集 dataset size（按 batch 计）: {test_dataset.get_dataset_size()}")
+    print(f"Training set dataset size (in batches): {train_dataset.get_dataset_size()}")
+    print(f"Test set dataset size (in batches): {test_dataset.get_dataset_size()}")
 
     first_batch = next(train_dataset.create_dict_iterator(output_numpy=True))
-    print(f"一个 batch 的 image shape: {first_batch['image'].shape}")
-    print(f"一个 batch 的 label shape: {first_batch['label'].shape}")
+    print(f"Batch image shape: {first_batch['image'].shape}")
+    print(f"Batch label shape: {first_batch['label'].shape}")
 
 
 if __name__ == "__main__":
     try:
         debug_main()
     except Exception as exc:  # noqa: BLE001
-        print(f"[错误] dataset.py 调试失败：{exc}")
+        print(f"[Error] dataset.py debug failed: {exc}")
         raise

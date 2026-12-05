@@ -9,13 +9,13 @@ __all__ = [
 
 import numpy as np
 
-# TXS-10002-2025 6.2.3.1 / 6.2.3.2 BCH编码器
+# TXS-10002-2025 6.2.3.1 / 6.2.3.2 BCH Encoder
 
 
 def _gf2_poly_mod(dividend: np.ndarray, divisor: np.ndarray) -> np.ndarray:
-    """GF(2)多项式模运算。
+    """GF(2) polynomial modulo operation.
 
-    多项式用比特数组表示，索引i对应d^i的系数。
+    Polynomials are represented as bit arrays, where index i corresponds to the coefficient of d^i.
     """
     r = dividend.copy()
     deg = len(divisor) - 1
@@ -25,11 +25,11 @@ def _gf2_poly_mod(dividend: np.ndarray, divisor: np.ndarray) -> np.ndarray:
     return r[:deg]
 
 
-# BCH(31,26) 生成多项式: G(d) = 0045 (八进制) = x^5 + x^2 + 1
+# BCH(31,26) generator polynomial: G(d) = 0045 (octal) = x^5 + x^2 + 1
 BCH_31_26_GEN = np.array([1, 0, 1, 0, 0, 1], dtype=int)
 
-# BCH(63,24) 生成多项式: 通过GF(2^6)最小多项式乘积计算得出
-# 本原多项式 x^6+x+1, 连续根 α^1..α^14, 生成多项式阶数39
+# BCH(63,24) generator polynomial: computed via product of minimal polynomials over GF(2^6)
+# Primitive polynomial x^6+x+1, consecutive roots alpha^1..alpha^14, generator polynomial degree 39
 BCH_63_24_GEN = np.array([
     1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
     0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1,
@@ -37,17 +37,17 @@ BCH_63_24_GEN = np.array([
 
 
 def bch_31_26_encode(info_26: np.ndarray) -> np.ndarray:
-    """BCH(31,26)系统编码。
+    """BCH(31,26) systematic encoding.
 
-    按标准6.2.3.1:
+    Per standard 6.2.3.1:
         C(d) = d^5 * Ã(d) mod G(d)
         S(d) = Ã(d) + d^26 * C(d)
 
-    :param info_26: 26比特信息序列（Ã(d)的系数，索引0=d^0）
+    :param info_26: 26-bit information sequence (coefficients of Ã(d), index 0 = d^0)
 
-    :returns: 31比特码字
+    :returns: 31-bit codeword
     """
-    g = BCH_31_26_GEN  # 阶数5
+    g = BCH_31_26_GEN  # degree 5
     n_parity = 5
 
     # d^5 * Ã(d)
@@ -63,17 +63,17 @@ def bch_31_26_encode(info_26: np.ndarray) -> np.ndarray:
 
 
 def bch_63_24_encode(info_24: np.ndarray) -> np.ndarray:
-    """BCH(63,24)系统编码。
+    """BCH(63,24) systematic encoding.
 
-    按标准6.2.3.2:
+    Per standard 6.2.3.2:
         C(d) = d^39 * A(d) mod G(d)
         S(d) = A(d) + d^24 * C(d)
 
-    :param info_24: 24比特信息序列（A(d)的系数，索引0=d^0）
+    :param info_24: 24-bit information sequence (coefficients of A(d), index 0 = d^0)
 
-    :returns: 63比特码字
+    :returns: 63-bit codeword
     """
-    g = BCH_63_24_GEN  # 阶数39
+    g = BCH_63_24_GEN  # degree 39
     n_parity = 39
 
     # d^39 * A(d)

@@ -2,12 +2,12 @@
 
 
 class RasrRequest:
-    """ 实时语音识别请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Real-time ASR request; except for required initialization parameters, all other parameters are optional and use defaults. """
     def __init__(self, audio_format, model_property):
         """
-            实时语音识别请求初始化
-        :param audio_format:   音频格式，详见api文档
-        :param model_property: 属性字符串，language_sampleRate_domain, 如chinese_8k_common，详见api文档
+            Initialize real-time ASR request.
+        :param audio_format:   audio format; see API documentation for details
+        :param model_property: property string, language_sampleRate_domain, e.g., chinese_8k_common; see API documentation for details
         """
         self._audio_format = audio_format
         self._property = model_property

@@ -28,10 +28,10 @@ def _source_dir(project_root: str | Path, source: str) -> Path:
         "demo_subset_train": root / "src" / "onsite_demo" / "outputs" / "demo_subset" / "train",
     }
     if source_key not in mapping:
-        raise ValueError("image_source 只能是 data_test、data_train、demo_subset_test 或 demo_subset_train。")
+        raise ValueError("image_source must be 'data_test', 'data_train', 'demo_subset_test', or 'demo_subset_train'.")
     directory = mapping[source_key]
     if not directory.exists():
-        raise FileNotFoundError(f"图片来源目录不存在：{directory}")
+        raise FileNotFoundError(f"Image source directory does not exist: {directory}")
     return directory
 
 
@@ -39,7 +39,7 @@ def _infer_label_from_path(image_path: Path, source_dir: Path) -> int:
     relative = image_path.relative_to(source_dir)
     label_text = relative.parts[0]
     if not label_text.isdigit():
-        raise ValueError(f"无法从类别目录推断 label：{image_path}")
+        raise ValueError(f"Unable to infer label from class directory: {image_path}")
     return int(label_text)
 
 
@@ -111,22 +111,22 @@ def _select_model_for_trigger(trigger_type: str, square_model=None, checkerboard
     trigger = str(trigger_type).strip().lower()
     if trigger == "square":
         if square_model is None:
-            raise ValueError("square_model 尚未加载，请先运行 Square checkpoint 加载 cell。")
+            raise ValueError("square_model is not loaded yet; please run the Square checkpoint loading cell first.")
         return trigger, square_model
     if trigger == "checkerboard":
         if checkerboard_model is None:
-            raise ValueError("checkerboard_model 尚未加载，请先运行 Checkerboard checkpoint 加载 cell。")
+            raise ValueError("checkerboard_model is not loaded yet; please run the Checkerboard checkpoint loading cell first.")
         return trigger, checkerboard_model
-    raise ValueError("trigger_type 只能是 'square' 或 'checkerboard'。")
+    raise ValueError("trigger_type must be 'square' or 'checkerboard'.")
 
 
 def _validate_models_for_widget(fixed_trigger_type: str | None, square_model=None, checkerboard_model=None) -> tuple[bool, str]:
     if fixed_trigger_type is None:
         missing: list[str] = []
         if square_model is None:
-            missing.append("square_model 尚未加载，请先运行 Square checkpoint 加载 cell。")
+            missing.append("square_model is not loaded yet; please run the Square checkpoint loading cell first.")
         if checkerboard_model is None:
-            missing.append("checkerboard_model 尚未加载，请先运行 Checkerboard checkpoint 加载 cell。")
+            missing.append("checkerboard_model is not loaded yet; please run the Checkerboard checkpoint loading cell first.")
         return (not missing, " ".join(missing))
     try:
         _select_model_for_trigger(fixed_trigger_type, square_model=square_model, checkerboard_model=checkerboard_model)
@@ -154,7 +154,7 @@ def collect_attack_images(
     )
 
     if not items:
-        print(f"提示：{source} 中没有可用图片。")
+        print(f"Note: No available images in {source}.")
     return items
 
 
@@ -286,7 +286,7 @@ def show_attack_image_gallery(image_items: list[dict[str, Any]], max_images: int
 
     items = image_items[: int(max_images)]
     if not items:
-        print("没有候选图片可展示。")
+        print("No candidate images to display.")
         return None
 
     cols = max(1, min(int(cols), len(items)))
@@ -312,16 +312,16 @@ def show_attack_image_gallery(image_items: list[dict[str, Any]], max_images: int
 
 def select_image_by_index(image_items: list[dict[str, Any]], image_index: int) -> dict[str, Any]:
     if not image_items:
-        raise ValueError("候选图片列表为空，无法按 index 选择图片。")
+        raise ValueError("Candidate image list is empty; cannot select an image by index.")
     index = int(image_index)
     if index < 0 or index >= len(image_items):
-        raise IndexError(f"IMAGE_INDEX={index} 越界，合法范围是 0 到 {len(image_items) - 1}。")
+        raise IndexError(f"IMAGE_INDEX={index} is out of bounds; valid range is 0 to {len(image_items) - 1}.")
     return image_items[index]
 
 
 def select_random_image(image_items: list[dict[str, Any]], seed: int | None = None) -> tuple[dict[str, Any], int]:
     if not image_items:
-        raise ValueError("候选图片列表为空，无法随机选择图片。")
+        raise ValueError("Candidate image list is empty; cannot randomly select an image.")
     rng = random.Random(seed) if seed is not None else random.Random()
     selected_index = rng.randrange(len(image_items))
     return image_items[selected_index], selected_index
@@ -337,7 +337,7 @@ def _predict_clean_and_triggered(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     trigger = str(trigger_type).strip().lower()
     if trigger not in {"square", "checkerboard"}:
-        raise ValueError("trigger_type 只能是 'square' 或 'checkerboard'。")
+        raise ValueError("trigger_type must be 'square' or 'checkerboard'.")
 
     clean = predict_one_image(
         model,
@@ -381,7 +381,7 @@ def _build_single_trigger_result(
     true_label_is_target = true_label == int(target_label)
     warning_message = ""
     if skip_target_label_warning and true_label_is_target:
-        warning_message = "当前图片真实标签已经是 target label，不适合判断 ASR，可重新随机选择一张非 target 图片。"
+        warning_message = "The ground-truth label of the current image is already the target label, which is unsuitable for evaluating ASR. Please randomly select another non-target image."
 
     return {
         "image_source": str(image_source),
@@ -423,7 +423,7 @@ def run_single_trigger_attack_test(
     image_items = collect_attack_images(root, source=image_source, skip_target_label=False, target_label=target_label)
     item = select_image_by_index(image_items, image_index)
     print(
-        f"已选择图片 source={image_source} index={int(image_index)} "
+        f"Selected image source={image_source} index={int(image_index)} "
         f"true_label={item['true_label']} path={item['relative_path']}"
     )
     return _build_single_trigger_result(
@@ -461,7 +461,7 @@ def run_random_attack_test(
     )
     item, selected_index = select_random_image(image_items, seed=seed)
     print(
-        f"随机选择图片 source={image_source} index={selected_index} "
+        f"Randomly selected image source={image_source} index={selected_index} "
         f"true_label={item['true_label']} path={item['relative_path']}"
     )
     result = _build_single_trigger_result(
@@ -526,17 +526,17 @@ def show_single_trigger_attack_result(result: dict[str, Any], save_path: str | P
     )
     plt.tight_layout()
 
-    print(f"true label：{int(result['true_label'])}")
-    print(f"clean prediction：{int(result['clean_prediction'])}  confidence={float(result['clean_confidence']):.4f}")
+    print(f"true label: {int(result['true_label'])}")
+    print(f"clean prediction: {int(result['clean_prediction'])}  confidence={float(result['clean_confidence']):.4f}")
     print(
-        f"triggered prediction：{int(result['triggered_prediction'])}  "
+        f"triggered prediction: {int(result['triggered_prediction'])}  "
         f"confidence={float(result['triggered_confidence']):.4f}"
     )
-    print(f"target label：{int(result['target_label'])}")
-    print(f"target confidence：{float(result['triggered_target_confidence']):.4f}")
-    print(f"attack success：{bool(result['attack_success'])}")
+    print(f"target label: {int(result['target_label'])}")
+    print(f"target confidence: {float(result['triggered_target_confidence']):.4f}")
+    print(f"attack success: {bool(result['attack_success'])}")
     if result.get("warning_message"):
-        print(f"提示：{result['warning_message']}")
+        print(f"Note: {result['warning_message']}")
 
     if save_path is not None:
         save_path = Path(save_path)
@@ -572,7 +572,7 @@ def run_free_attack_test(
     random_seed = legacy_kwargs.pop("RANDOM_SEED", random_seed)
     if legacy_kwargs:
         unexpected = ", ".join(sorted(legacy_kwargs))
-        raise TypeError(f"run_free_attack_test 收到未知参数：{unexpected}")
+        raise TypeError(f"run_free_attack_test received unexpected arguments: {unexpected}")
 
     _select_model_for_trigger(
         trigger_type,
@@ -585,9 +585,9 @@ def run_free_attack_test(
     elif trigger == "checkerboard":
         model = checkerboard_model
     else:
-        raise ValueError("trigger_type 只能是 'square' 或 'checkerboard'。")
+        raise ValueError("trigger_type must be 'square' or 'checkerboard'.")
     if model is None:
-        raise ValueError(f"{trigger} 模型尚未加载，无法运行攻击测试。")
+        raise ValueError(f"{trigger} model is not loaded yet; cannot run the attack test.")
 
     seed = _parse_optional_seed(random_seed)
     if bool(random_pick):
@@ -632,7 +632,7 @@ def run_widget_demo_if_available(
     """
 
     if not enable_widgets:
-        return False, "控件未启用。"
+        return False, "Widgets are disabled."
     try:
         import ipywidgets as widgets
         from IPython.display import clear_output, display
@@ -663,7 +663,7 @@ def run_widget_demo_if_available(
     )
     random_checkbox = widgets.Checkbox(value=True, description="Random pick")
     skip_target_checkbox = widgets.Checkbox(value=True, description="Skip target label")
-    run_button = widgets.Button(description="运行攻击测试", button_style="primary", icon="play")
+    run_button = widgets.Button(description="Run Attack Test", button_style="primary", icon="play")
     output = widgets.Output()
     index_row = widgets.HBox([index_input])
 
@@ -691,7 +691,7 @@ def run_widget_demo_if_available(
                 )
                 show_single_trigger_attack_result(result)
             except Exception as exc:  # noqa: BLE001
-                print(f"攻击测试运行失败：{exc}")
+                print(f"Attack test failed: {exc}")
 
     trigger_dropdown = None
     trigger_row = None
@@ -784,7 +784,7 @@ def run_detection_widget_demo_if_available(
         description="K",
         layout=widgets.Layout(width="180px"),
     )
-    run_button = widgets.Button(description="运行检测", button_style="primary", icon="search")
+    run_button = widgets.Button(description="Run Detection", button_style="primary", icon="search")
     output = widgets.Output()
     index_row = widgets.HBox([index_input])
 

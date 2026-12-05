@@ -10,16 +10,16 @@ from huaweicloud_sis.client.rasr_client import RasrClient
 
 
 class AsrCustomizationClient:
-    """ 语音识别client """
+    """ Speech recognition client """
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         """
-            语音识别client初始化
-        :param ak:                  ak
-        :param sk:                  sk
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目id，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param service_endpoint:    终端节点，可不填使用默认即可
-        :param sis_config:          配置信息，包括超时、代理等，可不填使用默认即可。
+            Initialize the speech recognition client.
+        :param ak:                  Access Key (AK)
+        :param sk:                  Secret Key (SK)
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param service_endpoint:    Service endpoint; optional, uses default if omitted
+        :param sis_config:          Configuration options including timeouts, proxies, etc.; optional, uses default if omitted.
         """
         self._ak = ak
         self._sk = sk
@@ -36,9 +36,9 @@ class AsrCustomizationClient:
 
     def get_short_response(self, request, headers=None):
         """
-            一句话识别接口
-        :param request: 一句话识别请求AsrCustomShortRequest
-        :return: 一句话识别响应结果，返回为json格式
+            Short-audio sentence recognition API
+        :param request: Short-audio sentence recognition request (AsrCustomShortRequest)
+        :return: Short-audio sentence recognition response in JSON format
         """
         if not isinstance(request, AsrCustomShortRequest):
             error_msg = 'the parameter in \'get_short_response(request)\' should be AsrCustomShortRequest class'
@@ -53,8 +53,8 @@ class AsrCustomizationClient:
 
     def submit_job(self, request, headers=None):
         """
-            录音文件识别，提交任务接口
-        :param request: 录音文件识别请求
+            Long-audio recording file recognition job submission API
+        :param request: Long-audio file recognition request
         :return: job_id
         """
         if not isinstance(request, AsrCustomLongRequest):
@@ -74,9 +74,9 @@ class AsrCustomizationClient:
 
     def get_long_response(self, job_id):
         """
-            录音文件识别状态查询接口
+            Long-audio recording file recognition status query API
         :param job_id: job_id
-        :return: 返回的结果，json格式
+        :return: Query result in JSON format
         """
         url = self._service_endpoint + '/v1/' + self._project_id + '/asr/transcriber/jobs/' + job_id
         result = aksk_service.aksk_connect(self._ak, self._sk, url, None, None, 'GET', self._sis_config)

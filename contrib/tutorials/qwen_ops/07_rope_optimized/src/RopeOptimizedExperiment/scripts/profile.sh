@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# QwenRoPeCustom profiling 脚本
-# 使用 CANN msprof 工具分析 kernel 瓶颈
+# QwenRoPeCustom profiling script
+# Analyze kernel bottlenecks using the CANN msprof tool
 set -euo pipefail
 
 QWEN_OPS_COURSE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -38,7 +38,7 @@ if [[ -z "$MSPROF" || ! -x "$MSPROF" ]]; then
     exit 1
 fi
 
-# ── 生成 profiling 输入 (含 cos/sin) ───────────────────────
+# ── Generate profiling inputs (including cos/sin) ──────────
 echo "[PROFILE] Generating input data..."
 cd "$ROOT_DIR"
 mkdir -p input output
@@ -59,7 +59,7 @@ sin.tofile('input/input_sin.bin')
 print(f'[OK] input_x/cos/sin.bin tokens=$TOTAL_TOKENS head_dim=$HEAD_DIM')
 "
 
-# ── 运行 msprof (wrapper 方式) ───────────────────────────
+# ── Run msprof (wrapper mode) ─────────────────────────────
 APP_WRAPPER="$ROOT_DIR/output/profile/run_rope_opt_profile.sh"
 mkdir -p "$(dirname "$APP_WRAPPER")"
 cat > "$APP_WRAPPER" <<WRAPPER_EOF

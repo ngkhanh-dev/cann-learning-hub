@@ -1,15 +1,15 @@
-"""USRP 环回仿真引擎。
+"""USRP loopback simulation engine.
 
-使用 MockUSRP loopback 模式, 将完整的 SLE 发射/接收流水线
-通过虚拟 USRP 设备连接, 验证端到端功能正确性。
+Uses MockUSRP loopback mode to connect the complete SLE transmit/receive
+pipeline through a virtual USRP device, verifying end-to-end functional correctness.
 
-支持的仿真场景:
-- 单帧 IQ 环回 (AWGN 信道)
-- PHY 全链路环回 (CRC → Polar → 调制 → 信道 → 解调 → 解码 → CRC)
-- MAC 数据帧环回 (AsyncDataFrame 打包 → PHY → 环回 → PHY → 解包)
-- MAC 信令环回 (信令编码 → PHY → 环回 → PHY → 信令解码)
-- 跳频发射序列
-- SleNode 双节点端到端
+Supported simulation scenarios:
+- Single-frame IQ loopback (AWGN channel)
+- PHY full-link loopback (CRC → Polar → Modulation → Channel → Demodulation → Decoding → CRC)
+- MAC data frame loopback (AsyncDataFrame packing → PHY → loopback → PHY → unpacking)
+- MAC signaling loopback (signaling encoding → PHY → loopback → PHY → signaling decoding)
+- Frequency-hopping transmit sequence
+- SleNode dual-node end-to-end
 """
 
 from __future__ import annotations
@@ -41,12 +41,12 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# 仿真结果
+# Simulation results
 # ---------------------------------------------------------------------------
 
 @dataclass
 class LoopbackResult:
-    """单帧环回仿真结果。"""
+    """Single-frame loopback simulation result."""
     tx_samples: int
     rx_samples: int
     crc_ok: bool
@@ -57,7 +57,7 @@ class LoopbackResult:
 
 @dataclass
 class USRPSimResult:
-    """多帧仿真汇总结果。"""
+    """Aggregated multi-frame simulation result."""
     total_frames: int = 0
     success_frames: int = 0
     failed_frames: int = 0
@@ -66,21 +66,22 @@ class USRPSimResult:
 
     @property
     def fer(self) -> float:
-        """帧错误率。"""
+        """Frame error rate."""
         if self.total_frames == 0:
             return 0.0
         return self.failed_frames / self.total_frames
 
 
 # ---------------------------------------------------------------------------
-# USRP 环回仿真器
+# USRP loopback simulator
 # ---------------------------------------------------------------------------
 
 class USRPLoopbackSim:
-    """USRP 环回仿真器。
+    """USRP loopback simulator.
 
-    在 MockUSRP loopback 模式下, TX 端发送的 IQ 信号经可选信道模型
-    后直接送入 RX 端, 实现完整的硬件在环式仿真。
+    In MockUSRP loopback mode, the IQ signal transmitted by TX passes through
+    an optional channel model and is fed directly into RX, enabling full
+    hardware-in-the-loop style simulation.
     """
 
     def __init__(
@@ -113,16 +114,16 @@ class USRPLoopbackSim:
         self._xcvr.close()
         self._loopback.clear()
 
-    # ── IQ 级环回 ──
+    # ── IQ-level loopback ──
 
     def loopback_iq(self, iq_samples: np.ndarray) -> np.ndarray:
-        """IQ 样本经 MockUSRP TX → loopback → RX 环回。"""
+        """Loop back IQ samples through MockUSRP TX → loopback → RX."""
         self._loopback.clear()
         n_sent = self._xcvr.transmit_iq(iq_samples)
         rx_samples = self._xcvr.receive_iq(n_sent)
         return rx_samples
 
-    # ── PHY 全链路环回 ──
+    # ── PHY full-link loopback ──
 
     def loopback_phy(
         self,
@@ -130,13 +131,13 @@ class USRPLoopbackSim:
         cfg: TxConfig,
         ctrl_bits: np.ndarray | None = None,
     ) -> LoopbackResult:
-        """PHY 全链路环回: 编码 → 调制 → USRP TX → 信道 → USRP RX → 解调 → 解码。
+        """PHY full-link loopback: encoding → modulation → USRP TX → channel → USRP RX → demodulation → decoding.
 
-        :param data_bits: 信息比特。
-        :param cfg: 发射配置。
-        :param ctrl_bits: 控制信息比特, None 时使用全零。
+        :param data_bits: Information bits.
+        :param cfg: Transmit configuration.
+        :param ctrl_bits: Control information bits; all zeros if None.
 
-        :returns: LoopbackResult 包含 CRC 校验结果和 BER。
+        :returns: LoopbackResult containing CRC verification status and BER.
         """
         if ctrl_bits is None:
             ctrl_bits = np.zeros(cfg.ctrl_bits_len, dtype=np.int8)
@@ -163,17 +164,17 @@ class USRPLoopbackSim:
             snr_db=self._channel.cfg.snr_db,
         )
 
-    # ── MAC 数据帧环回 ──
+    # ── MAC data frame loopback ──
 
     def loopback_mac_data(
         self,
         mac_payload: bytes,
         cfg: TxConfig | None = None,
     ) -> tuple[MacRxResult, LoopbackResult]:
-        """MAC 数据帧环回: bytes → mac_to_iq → USRP → iq_to_mac。
+        """MAC data frame loopback: bytes → mac_to_iq → USRP → iq_to_mac.
 
-        :param mac_payload: MAC 层载荷字节。
-        :param cfg: 发射配置, None 时使用 FT2 MCS7 默认值。
+        :param mac_payload: MAC layer payload bytes.
+        :param cfg: Transmit configuration; defaults to FT2 MCS7 if None.
 
         :returns: (MacRxResult, LoopbackResult)
         """
@@ -207,16 +208,16 @@ class USRPLoopbackSim:
         )
         return mac_rx, lr
 
-    # ── 跳频环回 ──
+    # ── Frequency-hopping loopback ──
 
     def loopback_hopping(
         self,
         iq_samples: np.ndarray,
         hop_sequence: list[int],
     ) -> list[tuple[int, np.ndarray]]:
-        """跳频发射 + 接收环回。
+        """Frequency-hopping transmit + receive loopback.
 
-        在每个跳频信道上发射 iq_samples, 然后在同一信道上接收。
+        Transmits iq_samples on each hopping channel and receives on the same channel.
 
         :returns: [(channel_num, rx_samples), ...]
         """
@@ -228,19 +229,19 @@ class USRPLoopbackSim:
             results.append((ch, rx))
         return results
 
-    # ── 多帧批量仿真 ──
+    # ── Multi-frame batch simulation ──
 
     def run_batch(
         self,
         payloads: list[bytes],
         cfg: TxConfig | None = None,
     ) -> USRPSimResult:
-        """批量 MAC 帧环回仿真。
+        """Batch MAC frame loopback simulation.
 
-        :param payloads: MAC 载荷列表。
-        :param cfg: 发射配置。
+        :param payloads: List of MAC payloads.
+        :param cfg: Transmit configuration.
 
-        :returns: USRPSimResult 汇总结果。
+        :returns: USRPSimResult summary.
         """
         summary = USRPSimResult()
         for payload in payloads:

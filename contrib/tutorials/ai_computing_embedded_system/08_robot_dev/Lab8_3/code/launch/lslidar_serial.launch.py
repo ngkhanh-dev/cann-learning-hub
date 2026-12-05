@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ROS2 launch: 单串口雷达
+# ROS2 launch: single serial LiDAR
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -37,7 +37,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('port_name', default_value='/dev/lidar', description='雷达串口设备'),
-        DeclareLaunchArgument('lidar_name', default_value='N10', description='雷达型号: M10, N10, N10_P, L10 等'),
+        DeclareLaunchArgument('port_name', default_value='/dev/lidar', description='LiDAR serial device'),
+        DeclareLaunchArgument('lidar_name', default_value='N10', description='LiDAR model: M10, N10, N10_P, L10, etc.'),
         driver_node,
     ])

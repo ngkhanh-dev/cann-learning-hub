@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# QwenRoPeCustom 构建脚本
-# SoC 自动检测: npu-smi info 解析 → 规范化 → ascend310p3 / ascend910b4 / ...
+# QwenRoPeCustom build script
+# SoC auto-detection: parse npu-smi info -> normalize -> ascend310p3 / ascend910b4 / ...
 set -euo pipefail
 
 QWEN_OPS_COURSE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -11,15 +11,15 @@ SOC_VERSION="${SOC_VERSION:-}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 KEEP_BUILD="${KEEP_BUILD:-0}"
 
-# ── SoC 自动检测 + 规范化 ──────────────────────────────────────
-# 从 npu-smi info 输出中匹配芯片标识符:
-#   可能格式: 310P3 / Ascend310P3 / 910B4 / Ascend910B4 / 950DT_950x / kirin9030
-# 规范化后:  ascend310p3 / ascend910b4 / ascend950dt_950x / kirin9030
+# ── SoC auto-detection + normalization ─────────────────────────
+# Match chip identifier from npu-smi info output:
+#   Possible formats: 310P3 / Ascend310P3 / 910B4 / Ascend910B4 / 950DT_950x / kirin9030
+#   Normalized:       ascend310p3 / ascend910b4 / ascend950dt_950x / kirin9030
 detect_soc() {
     local raw=""
 
     if command -v npu-smi &>/dev/null; then
-        # grep -oE 提取所有匹配芯片模式的 token
+        # grep -oE extracts all tokens matching the chip pattern
         raw=$(npu-smi info 2>/dev/null | grep -oE '([Aa]scend)?(310P[0-9]|910B[0-9A-Za-z\-]*|950[A-Za-z0-9_]+|kirin[0-9]+)' | head -1)
     fi
 
@@ -28,11 +28,11 @@ detect_soc() {
         return
     fi
 
-    # 规范化: 去 Ascend 前缀 → 小写
+    # Normalize: strip Ascend prefix -> lowercase
     local normalized
     normalized=$(echo "$raw" | sed -E 's/^[Aa][Ss][Cc][Ee][Nn][Dd]//; s/-[0-9]+$//' | tr '[:upper:]' '[:lower:]')
 
-    # 非 kirin 系列加 ascend 前缀
+    # Add ascend prefix for non-kirin series
     if [[ "$normalized" =~ ^kirin ]]; then
         echo "$normalized"
     else
@@ -51,7 +51,7 @@ if [[ -z "$SOC_VERSION" ]]; then
     fi
 fi
 
-# ── CANN 路径 ─────────────────────────────────────────────────
+# ── CANN path ──────────────────────────────────────────────────
 if [[ -n "${ASCEND_HOME_PATH:-}" ]]; then
     CANN_PATH="$ASCEND_HOME_PATH"
 elif [[ -d "/usr/local/Ascend/ascend-toolkit/latest" ]]; then
@@ -69,7 +69,7 @@ fi
 export ASCEND_HOME_PATH="$CANN_PATH"
 export ASCEND_TOOLKIT_HOME="$CANN_PATH"
 
-# ── 环境 ───────────────────────────────────────────────────────
+# ── Environment ────────────────────────────────────────────────
 set +e; set +u; set +o pipefail
 [[ -f /usr/local/Ascend/driver/bin/setenv.bash ]] && source /usr/local/Ascend/driver/bin/setenv.bash
 if [[ -f "$CANN_PATH/set_env.sh" ]]; then
@@ -90,7 +90,7 @@ if [[ "$(uname -m)" == "aarch64" && -f /usr/include/c++/11/cstdint ]]; then
     export C_INCLUDE_PATH="$G${C_INCLUDE_PATH:+:$C_INCLUDE_PATH}"
 fi
 
-# ── 构建 ───────────────────────────────────────────────────────
+# ── Build ──────────────────────────────────────────────────────
 cd "$ROOT_DIR"
 [[ "$KEEP_BUILD" == "0" ]] && rm -rf build out
 mkdir -p build out

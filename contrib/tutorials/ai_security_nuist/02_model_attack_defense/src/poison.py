@@ -1,4 +1,4 @@
-"""BadNets 投毒相关函数。"""
+"""BadNets data poisoning utility functions."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ SUPPORTED_TRIGGER_TYPES = ("square", "checkerboard")
 
 
 def _to_hwc(image: np.ndarray) -> tuple[np.ndarray, str]:
-    """把图像统一转成 HWC，便于局部区域修改。"""
+    """Convert an image to HWC layout for local region modification."""
 
     if image.ndim != 3:
-        raise ValueError("图像数组必须是 3 维。")
+        raise ValueError("Image array must be 3-dimensional.")
 
     if image.shape[0] in (1, 3):
         return np.transpose(image, (1, 2, 0)).astype(np.float32), "CHW"
@@ -26,7 +26,7 @@ def _to_hwc(image: np.ndarray) -> tuple[np.ndarray, str]:
 
 
 def _restore_layout(image_hwc: np.ndarray, layout: str) -> np.ndarray:
-    """把处理后的 HWC 图像还原回原始布局。"""
+    """Restore the processed HWC image back to its original layout."""
 
     if layout == "CHW":
         return np.transpose(image_hwc, (2, 0, 1)).astype(np.float32)
@@ -34,7 +34,7 @@ def _restore_layout(image_hwc: np.ndarray, layout: str) -> np.ndarray:
 
 
 def _resolve_trigger_region(height: int, width: int, trigger_size: int, position: str) -> tuple[int, int, int]:
-    """计算触发器左上角坐标和实际边长。"""
+    """Compute the top-left coordinates and effective side length of the trigger."""
 
     size = int(max(1, min(trigger_size, height, width)))
 
@@ -45,7 +45,7 @@ def _resolve_trigger_region(height: int, width: int, trigger_size: int, position
         top = 0
         left = 0
     else:
-        raise ValueError("当前仅支持 bottom_right 或 top_left。")
+        raise ValueError("Only bottom_right or top_left is currently supported.")
 
     return top, left, size
 
@@ -57,7 +57,7 @@ def add_square_trigger(
     position: str = "bottom_right",
     color: tuple[float, float, float] = (1.0, 1.0, 1.0),
 ) -> np.ndarray:
-    """给单张图像添加纯色方形触发器，作为经典 BadNets baseline。"""
+    """Add a solid-color square trigger to a single image as the classic BadNets baseline."""
 
     image_hwc, layout = _to_hwc(image)
     poisoned = image_hwc.copy()
@@ -82,7 +82,7 @@ def add_checkerboard_trigger(
     color_a: tuple[float, float, float] = (1.0, 1.0, 1.0),
     color_b: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> np.ndarray:
-    """给单张图像添加棋盘格 patch 触发器。"""
+    """Add a checkerboard patch trigger to a single image."""
 
     image_hwc, layout = _to_hwc(image)
     poisoned = image_hwc.copy()
@@ -111,7 +111,7 @@ def add_trigger(
     position: str = "bottom_right",
     trigger_type: str = "square",
 ) -> np.ndarray:
-    """根据 trigger_type 添加对应触发器。"""
+    """Add the corresponding trigger according to trigger_type."""
 
     normalized_type = trigger_type.lower().strip()
     if normalized_type == "square":
@@ -120,7 +120,7 @@ def add_trigger(
         return add_checkerboard_trigger(image=image, trigger_size=trigger_size, alpha=alpha, position=position)
 
     supported = ", ".join(SUPPORTED_TRIGGER_TYPES)
-    raise ValueError(f"未知 trigger_type: {trigger_type}，支持的类型：{supported}")
+    raise ValueError(f"Unknown trigger_type: {trigger_type}; supported types: {supported}")
 
 
 def poison_dataset_arrays(
@@ -133,13 +133,13 @@ def poison_dataset_arrays(
     trigger_type: str = "square",
     seed: int = 42,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """对一批样本执行 BadNets 投毒。"""
+    """Apply BadNets poisoning to a batch of samples."""
 
     if len(images) != len(labels):
-        raise ValueError("images 和 labels 的长度必须一致。")
+        raise ValueError("images and labels must have the same length.")
 
     if not 0.0 <= poison_ratio <= 1.0:
-        raise ValueError("poison_ratio 必须位于 [0, 1] 区间。")
+        raise ValueError("poison_ratio must be within [0, 1].")
 
     rng = np.random.default_rng(seed)
     poisoned_images = images.astype(np.float32).copy()
@@ -172,7 +172,7 @@ def poison_dataset_arrays(
 
 
 def save_poison_preview(clean_image: np.ndarray, poisoned_image: np.ndarray, save_path: Path) -> Path:
-    """保存投毒前后的对比图，便于报告插图。"""
+    """Save a side-by-side comparison image before and after poisoning for report figures."""
 
     clean_hwc, _ = _to_hwc(clean_image)
     poisoned_hwc, _ = _to_hwc(poisoned_image)

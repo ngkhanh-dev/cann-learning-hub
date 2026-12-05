@@ -1,10 +1,10 @@
 """
-阶段三：三向量加法 —— 在昇腾香橙派 310B 上运行
-算子：z = x + y + w
-输入 shape: (8, 2048)，共 16384 个元素
-输入 x 全部填充 1.2，y 全部填充 2.3，w 全部填充 3.4
-预期输出 z 全部为 6.9 (1.2 + 2.3 + 3.4)
-运行方式：python3 add3_orangepi.py
+Stage 3: Three-Vector Addition — Running on Ascend Orange Pi 310B
+Operator: z = x + y + w
+Input shape: (8, 2048), 16,384 elements in total
+Input x filled with 1.2, y filled with 2.3, w filled with 3.4
+Expected output z filled with 6.9 (1.2 + 2.3 + 3.4)
+Usage: python3 add3_orangepi.py
 """
 
 import torch
@@ -12,20 +12,20 @@ import torch_npu
 
 
 def verify_result(output, golden):
-    """精度验证：逐元素比对输出与 golden 值"""
+    """Accuracy verification: element-wise comparison between output and golden values."""
     print(f"Output: {' '.join(f'{v:.1f}' for v in output[:20].tolist())}...")
     print(f"Golden: {' '.join(f'{v:.1f}' for v in golden[:20].tolist())}...")
     if torch.allclose(output, golden, rtol=1e-6, atol=1e-6):
-        print("[Success] 精度验证通过！")
+        print("[Success] Accuracy verification passed!")
         return 0
     else:
-        print("[Failed] 精度验证失败！")
+        print("[Failed] Accuracy verification failed!")
         return 1
 
 
 def main():
-    # ===== 数据参数定义 =====
-    # 与阶段一的区别：输入数量 2 -> 3，计算公式 z = x + y -> z = x + y + w
+    # ===== Data Parameter Definitions =====
+    # Difference from Stage 1: input count 2 -> 3, formula z = x + y -> z = x + y + w
     use_core_num = 8
     block_length = 2048
     total_length = use_core_num * block_length  # 16384
@@ -33,32 +33,32 @@ def main():
     value_y = 2.3
     value_w = 3.4
 
-    # ===== NPU 设备初始化 =====
+    # ===== NPU Device Initialization =====
     device = torch.device('npu:0')
-    print(f"计算设备: {device}")
+    print(f"Compute device: {device}")
 
-    # ===== 输入数据生成（Host 侧）=====
-    # 增加第三个输入向量 w
+    # ===== Input Data Generation (Host Side) =====
+    # Add the third input vector w
     x = torch.full((total_length,), value_x, dtype=torch.float32)
     y = torch.full((total_length,), value_y, dtype=torch.float32)
     w = torch.full((total_length,), value_w, dtype=torch.float32)
 
-    # ===== 数据搬移到 NPU（Host -> Device）=====
+    # ===== Data Transfer to NPU (Host -> Device) =====
     x_npu = x.to(device)
     y_npu = y.to(device)
     w_npu = w.to(device)
 
-    # ===== NPU 上执行三向量加法 =====
-    # 对应 Ascend C Compute 函数中的两次 Add：
-    #   第 1 次：Add(zLocal, xLocal, yLocal, tileLength)  -> z = x + y = 3.5
-    #   第 2 次：Add(zLocal, zLocal, wLocal, tileLength)  -> z = z + w = 6.9
-    # PyTorch 中可直接写 x + y + w，底层分两次加法指令执行
+    # ===== Execute Three-Vector Addition on NPU =====
+    # Corresponds to two Add calls in the Ascend C Compute function:
+    #   1st call: Add(zLocal, xLocal, yLocal, tileLength) -> z = x + y = 3.5
+    #   2nd call: Add(zLocal, zLocal, wLocal, tileLength) -> z = z + w = 6.9
+    # In PyTorch this can be written directly as x + y + w, executed as two underlying add instructions
     z_npu = x_npu + y_npu + w_npu
 
-    # ===== 结果搬回 Host（Device -> Host）=====
+    # ===== Transfer Result Back to Host (Device -> Host) =====
     z = z_npu.cpu()
 
-    # ===== Golden 计算与精度验证 =====
+    # ===== Golden Computation and Accuracy Verification =====
     golden = torch.full((total_length,), value_x + value_y + value_w, dtype=torch.float32)
     return verify_result(z, golden)
 

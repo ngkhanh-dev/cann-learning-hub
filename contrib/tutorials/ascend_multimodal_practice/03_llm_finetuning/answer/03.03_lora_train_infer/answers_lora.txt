@@ -1,32 +1,27 @@
-练习 1 答案：B
-解析：LoRA 的核心优势是可训练参数极少（本实验仅占 0.52%），大幅节省显存和
-checkpoint 存储空间。A 错（LoRA 精度通常略逊于全量微调）；C 错（前向计算量
-几乎不变，速度提升主要在反向和存储）；D 错（LoRA 推理时仍需加载原始权重 W）。
+Exercise 1 Answer: B
+Explanation: The core advantage of LoRA is its tiny number of trainable parameters (accounting for only 0.52% in this experiment), which drastically reduces device memory usage and checkpoint storage space. A is incorrect (LoRA accuracy is generally slightly lower than full fine-tuning); C is incorrect (forward computation remains virtually unchanged, and speedups mainly come from backward passes and storage); D is incorrect (LoRA still requires loading the original weights W during inference).
 
-练习 2 答案：
-- 数学形式：W' = W + B·A
-- 被冻结的矩阵：W（原始权重）
-- 新增的低秩矩阵：B 和 A
-  其中 A 是降维矩阵 (r, d_in)，B 是升维矩阵 (d_out, r)，秩 r 远小于 d_in/d_out。
+Exercise 2 Answer:
+- Mathematical formulation: W' = W + B·A
+- Frozen matrix: W (original weights)
+- Newly added low-rank matrices: B and A
+  where A is the down-projection matrix (r, d_in) and B is the up-projection matrix (d_out, r), with rank r much smaller than d_in/d_out.
 
-练习 3 答案：
-lora_alpha=32、r=8，实际缩放系数 = alpha / r = 32 / 8 = 4。
-需要这个缩放的原因：A、B 是随机初始化的小矩阵，如果不缩放，LoRA 分支对 W 的
-扰动幅度太小，模型几乎学不到东西。乘以 alpha/r 后，让 LoRA 分支的更新量与
-原始权重处于可比的量级，既保证能学到新知识，又不至于破坏原模型。
-此外，缩放系数还让我们可以独立调节 r（控制参数量）和实际影响强度（alpha）。
+Exercise 3 Answer:
+With lora_alpha=32 and r=8, the actual scaling factor = alpha / r = 32 / 8 = 4.
+Why this scaling is needed: A and B are small randomly initialized matrices; without scaling, the perturbation applied by the LoRA branch to W would be too small for the model to learn effectively. Multiplying by alpha/r brings the magnitude of updates from the LoRA branch to a scale comparable to the original weights, ensuring that new knowledge can be learned without disrupting the pretrained model.
+In addition, the scaling factor allows independent tuning of r (controlling parameter count) and the effective adaptation strength (alpha).
 
-练习 4 答案（代码）：
-显存紧张时，只对 attention 的 4 个投影层注入 LoRA，去掉 MLP 的 3 层：
+Exercise 4 Answer (Code):
+When device memory is constrained, inject LoRA only into the 4 attention projection layers and remove the 3 MLP layers:
 
     config = LoraConfig(
         task_type=TaskType.CAUSAL_LM,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],   # 只保留 4 层
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],   # Keep only 4 layers
         inference_mode=False,
         r=8,
         lora_alpha=32,
         lora_dropout=0.1
     )
 
-这样可训练参数大约会从 0.52% 降到 0.3% 左右（具体取决于各层维度），显存占用
-进一步降低，代价是部分表达能力（MLP 层无法适配新任务）。
+This reduces the trainable parameter ratio from ~0.52% to ~0.3% (depending on layer dimensions), further lowering device memory consumption at the cost of reduced expressive capacity (MLP layers cannot adapt to the new task).

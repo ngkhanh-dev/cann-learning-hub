@@ -1,21 +1,19 @@
-练习 1 答案：B
-解析：YOLO 标注格式中，4 个数值都是归一化到 0-1 的比例值（除以图片宽或高）：
-  - 前两个是边界框中心点的相对位置（0.45=图片宽的45%，0.62=图片高的62%）
-  - 后两个是边界框的相对宽高（0.30=占图片宽30%，0.40=占图片高40%）
-这样设计是为了让标注与图片分辨率解耦——无论图片缩放到多大，标注比例不变。
-A 错（不是像素值）；C 错（不是百分比，是 0-1 的小数）；D 错（是中心点不是左上角）。
+Exercise 1 Answer: B
+Explanation: In the YOLO annotation format, all 4 numerical values are normalized ratios in the range 0–1 (divided by image width or height):
+  - The first two denote the relative coordinates of the bounding box center (0.45 = 45% of image width, 0.62 = 62% of image height)
+  - The last two denote the relative width and height of the bounding box (0.30 = 30% of image width, 0.40 = 40% of image height)
+This design decouples annotations from absolute image resolution—regardless of how an image is resized, the normalized annotation ratios remain invariant.
+A is incorrect (not pixel coordinates); C is incorrect (expressed as 0–1 decimals rather than percentages); D is incorrect (refers to the center point, not the top-left corner).
 
-练习 2 答案：
-推理时应加载 weights/best.pt（验证指标最优的权重）。
-best.pt 是训练过程中验证集 mAP 最高的那个 epoch 的权重，比 last.pt（最后一轮）
-泛化能力更好——last.pt 可能已经过拟合。除非你想继续训练（resume），否则一律用
-best.pt 做推理。
+Exercise 2 Answer:
+For inference, you should load weights/best.pt (the checkpoint with the best validation performance).
+best.pt saves the weights from the epoch with the highest validation mAP during training, offering better generalization than last.pt (the final epoch, which may have overfitted). Unless you intend to resume training, always use best.pt for inference.
 
-练习 3 答案：
-patience=10 是早停（Early Stopping）机制的耐心值：
-- 作用：训练过程中，如果连续 10 个 epoch 验证指标都没有提升，就提前终止训练；
-- 推荐开启的原因：
-  1. 防止过拟合——指标不再提升往往意味着模型开始死记训练集，继续训练反而有害；
-  2. 节省时间和算力——不必傻等满 50 个 epoch，可能 20-30 epoch 就已收敛；
-  3. 自动选择最优时机停止，避免人工判断。
-如果设 patience=0 则关闭早停，必须跑满 epochs 轮。实际应用建议设 10-20。
+Exercise 3 Answer:
+patience=10 sets the patience threshold for the Early Stopping mechanism:
+- Function: During training, if the validation metric does not improve for 10 consecutive epochs, training terminates early;
+- Reasons to enable it:
+  1. Prevent overfitting — stagnant validation metrics often indicate that the model is starting to memorize the training set, making further training counterproductive;
+  2. Save time and compute — instead of running all 50 epochs unnecessarily, training may converge in 20–30 epochs;
+  3. Automatically determine the optimal stopping point without manual intervention.
+Setting patience=0 disables early stopping, forcing training to run through all epochs. A value of 10–20 is recommended in practice.

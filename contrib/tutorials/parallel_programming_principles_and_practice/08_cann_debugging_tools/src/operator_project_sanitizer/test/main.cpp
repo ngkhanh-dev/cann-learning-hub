@@ -3,11 +3,11 @@
  *
  * Copyright (C) 2026. Huawei Technologies Co., Ltd. All rights reserved.
  *
- * 实验5.1 msSanitizer 标准算子工程版：ACLNN Host 测试入口。
- * 课程适配：以模板 add_custom_template/test/main.cpp 为基础，仅把自定义算子
- * 的 ACLNN 接口名替换为 AddCustomMsanitizer（aclnnAddCustomMsanitizer*）。
- * 本测试只证明算子能被 ACLNN 单算子调用；故障模式是否命中由对应的
- * mssanitizer --tool=<mode> 诊断判定，不依赖本程序的退出码。
+ * Lab 5.1 msSanitizer Standard Operator Project Edition: ACLNN Host test entry point.
+ * Course adaptation: based on the template add_custom_template/test/main.cpp, with only the custom operator's
+ * ACLNN interface name replaced with AddCustomMsanitizer (aclnnAddCustomMsanitizer*).
+ * This test only demonstrates that the operator can be invoked via the ACLNN single-operator interface; whether the fault mode
+ * is triggered is determined by the corresponding mssanitizer --tool=<mode> diagnostics, independent of this program's exit code.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -74,8 +74,8 @@ int CreateAclTensor(const std::vector<T> &hostData, const std::vector<int64_t> &
     // Call aclCreateTensor to create a aclTensor object
     *tensor = aclCreateTensor(shape.data(), shape.size(), dataType, nullptr, 0, aclFormat::ACL_FORMAT_ND, shape.data(),
                               shape.size(), *deviceAddr);
-    // 检查 aclCreateTensor 是否成功；失败时 *deviceAddr 已由调用方持有，
-    // 调用方 cleanup 仍会释放已分配的设备内存。
+    // Check whether aclCreateTensor succeeded; on failure, *deviceAddr is already owned by the caller,
+    // and the caller's cleanup will still free the allocated device memory.
     if (*tensor == nullptr) {
         LOG_PRINT("aclCreateTensor failed\n");
         return FAILED;

@@ -2,11 +2,11 @@
 
 
 class VcsSynthesisRequest :
-    """ 声音复刻合成请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Voice cloning synthesis request; parameters other than required initialization arguments may be omitted to use defaults. """
     def __init__(self, text, voice_name):
         """
-            声音复刻合成请求初始化
-        :param text: 需要合成的文本
+            Initialize the voice cloning synthesis request.
+        :param text: Text to be synthesized
         """
         self._text = text
         self._voice_name = voice_name

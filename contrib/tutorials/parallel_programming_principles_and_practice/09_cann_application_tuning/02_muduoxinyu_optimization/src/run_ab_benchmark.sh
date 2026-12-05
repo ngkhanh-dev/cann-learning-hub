@@ -133,7 +133,7 @@ fi
 echo "AB_EVIDENCE_GATE=PASS"
 
 ASCEND_PATH="${ASCEND_HOME:-${ASCEND_HOME_PATH:-${ASCEND_PATH:-}}}"
-: "${ASCEND_PATH:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}"
+: "${ASCEND_PATH:?Please set ASCEND_HOME to the CANN Toolkit root directory}"
 source "$ASCEND_PATH/set_env.sh"
 mkdir -p "$OUTPUT"
 OUTPUT="$(cd "$OUTPUT" && pwd)"
@@ -144,7 +144,7 @@ TIMEOUT_SECONDS=600
 PROMPTS="$OUTPUT/prompts_4.txt"
 printf 'hello\nhello\nhello\nhello\n' > "$PROMPTS"
 
-# A/B 固定模型、输入和解码参数，但实现包不同：Path A=FP32 多算子，Path B=FP16 FlashAttentionV4。
+# A/B uses the same model, inputs, and decoding parameters, with different implementation packages: Path A=FP32 multi-op, Path B=FP16 FlashAttentionV4.
 COMMON=(--backend npu --enableDeviceOpt --skipValidation
         --temperature 0 --topP 1 --dumpTokenSummary)
 
@@ -171,7 +171,7 @@ run_case() {
   echo "RUN_CASE=PASS label=$label exit_code=0 log=$logfile"
 }
 
-# 只记录与复现有关的非敏感信息，不导出完整环境变量。
+# Record only non-sensitive reproducibility metadata; do not export full environment variables.
 npu-smi info > "$OUTPUT/device_info.txt"
 if ! ATC_VERSION="$(atc --version 2>&1)"; then
   ATC_VERSION="unavailable (atc --version is unsupported)"
@@ -258,7 +258,7 @@ manifest = {
 )
 PY
 
-# 冒烟顺序 A→B；带 profiling 检查路径标记、调用次数、fallback 和 token exact。
+# Smoke order A->B; with profiling to verify path markers, call counts, fallback, and token exactness.
 run_case smoke_a "$OUTPUT/smoke_path_a.log" \
   "$BINARY" "$MODEL" "$TOKENIZER" hello \
   "${COMMON[@]}" --steps "$SMOKE_STEPS" \
@@ -268,7 +268,7 @@ run_case smoke_b "$OUTPUT/smoke_path_b.log" \
   "${COMMON[@]}" --steps "$SMOKE_STEPS" --useNpuFlashAttention \
   --profileNpu --profileNpuStart 0 --profileNpuEnd "$SMOKE_STEPS"
 
-# 性能顺序反转为 B→A，减小固定运行顺序偏差；sample 1 预热，sample 2~4 统计。
+# Reverse performance order to B->A to reduce fixed execution-order bias; sample 1 is warmup, samples 2~4 are measured.
 run_case perf_b "$OUTPUT/perf_path_b.log" \
   "$BINARY" "$MODEL" "$TOKENIZER" "$PROMPTS" \
   "${COMMON[@]}" --steps "$PERF_STEPS" --useNpuFlashAttention

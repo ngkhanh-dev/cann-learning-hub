@@ -26,8 +26,8 @@ fi
 echo "using ASCEND_HOME_PATH: $ASCEND_HOME_PATH"
 script_path=$(realpath $(dirname $0))
 
-# 自动适配 CMakePresets.json 中的 CANN 安装路径为当前 $ASCEND_HOME_PATH
-# （CANNLab 默认 /usr/local/Ascend/cann-9.0.0；其他安装位置由本行自动改写）
+# Automatically adapt the CANN installation path in CMakePresets.json to the current $ASCEND_HOME_PATH
+# (Defaults to /usr/local/Ascend/cann-9.0.0 in CANNLab; other install paths are rewritten automatically by this line)
 sed -i "s|\"value\": \"/usr/local/Ascend/cann-9.0.0\"|\"value\": \"$ASCEND_HOME_PATH\"|" "$script_path/CMakePresets.json"
 
 BUILD_DIR="build_out"

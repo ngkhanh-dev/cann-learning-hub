@@ -1,45 +1,45 @@
 #!/bin/bash
-# 06_atc_convert.sh - ATC 模型转换脚本
-# 实验4.5 昇腾香橙派部署深度学习网络实验
+# 06_atc_convert.sh - ATC Model Conversion Script
+# Lab 4.5: Deep Learning Network Deployment on Ascend Orange Pi
 #
-# 使用昇腾 ATC (Ascend Tensor Compiler) 工具
-# 将 ONNX 模型转换为昇腾 OM (Offline Model) 离线模型
+# Uses the Ascend ATC (Ascend Tensor Compiler) tool to convert
+# the ONNX model into an Ascend OM (Offline Model).
 #
-# OM 模型是昇腾 NPU 的专用模型格式，部署到香橙派上运行
+# OM is the native model format for Ascend NPUs, deployed to run on Orange Pi.
 #
-# 运行方式 (在安装了 CANN 工具链的环境上):
+# Usage (in an environment with the CANN toolchain installed):
 #   bash 06_atc_convert.sh
 #
-# 输出:
-#   models/student_model.om  - 昇腾离线模型
+# Output:
+#   models/student_model.om  - Ascend Offline Model
 
 echo "======================================================"
-echo "步骤6: ATC 模型转换 (ONNX -> OM)"
+echo "Step 6: ATC Model Conversion (ONNX -> OM)"
 echo "======================================================"
 
-# 环境变量设置 (根据实际 CANN 安装路径调整)
+# Environment variable setup (adjust according to actual CANN installation path)
 # source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
-# 输入输出路径
+# Input and output paths
 ONNX_MODEL="./models/student_model.onnx"
 OM_MODEL="./models/student_model.om"
 
-# 检查 ONNX 模型是否存在
+# Check if ONNX model exists
 if [ ! -f "$ONNX_MODEL" ]; then
-    echo "错误: ONNX 模型 $ONNX_MODEL 不存在"
-    echo "请先运行: python 05_export_onnx.py"
+    echo "Error: ONNX model $ONNX_MODEL does not exist"
+    echo "Please run first: python 05_export_onnx.py"
     exit 1
 fi
 
-echo "输入模型: $ONNX_MODEL"
-echo "输出模型: $OM_MODEL"
+echo "Input model:  $ONNX_MODEL"
+echo "Output model: $OM_MODEL"
 
-# ATC 转换命令
-# --framework=5: ONNX 框架
-# --soc_version: 芯片型号
-#   - Ascend310B: 香橙派 AIPro (Ascend 310B)
-#   - Ascend910B: 昇腾 910B 服务器
-# --input_shape: 输入张量形状 (batch_size, channels, height, width)
+# ATC conversion command
+# --framework=5: ONNX framework
+# --soc_version: SoC chip version
+#   - Ascend310B: Orange Pi AIPro (Ascend 310B)
+#   - Ascend910B: Ascend 910B server
+# --input_shape: input tensor shape (batch_size, channels, height, width)
 atc --framework=5 \
     --model="$ONNX_MODEL" \
     --output="${OM_MODEL%.om}" \
@@ -48,16 +48,16 @@ atc --framework=5 \
     --input_format=NCHW \
     --log=info
 
-# 检查转换结果
+# Check conversion result
 if [ -f "$OM_MODEL" ]; then
     echo ""
-    echo "转换成功!"
-    echo "OM 模型: $OM_MODEL"
+    echo "Conversion succeeded!"
+    echo "OM model: $OM_MODEL"
     ls -lh "$OM_MODEL"
     echo ""
-    echo "下一步: 将 OM 模型部署到香橙派进行推理"
-    echo "  运行: python 07_acl_inference.py"
+    echo "Next step: deploy the OM model to Orange Pi for inference"
+    echo "  Run: python 07_acl_inference.py"
 else
-    echo "转换失败，请检查 ATC 日志"
+    echo "Conversion failed; please check the ATC logs"
     exit 1
 fi

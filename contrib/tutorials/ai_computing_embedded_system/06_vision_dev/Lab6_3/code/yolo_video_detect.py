@@ -1,22 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-yolo_video_detect.py - 昇腾香橙派视频 YOLO 目标检测 (DVPP + AIPP 硬件加速路径)
-============================================================================
-运行环境: 昇腾香橙派 AIPro (Ascend 310B4 NPU)
-依赖: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
+yolo_video_detect.py - Ascend Orange Pi Video YOLO Object Detection (DVPP + AIPP Hardware Acceleration Path)
+=============================================================================================================
+Runtime Environment: Ascend Orange Pi AIPro (Ascend 310B4 NPU)
+Dependencies: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
 
-功能:
-  1. 使用 OpenCV VideoCapture 读取视频帧
-  2. 逐帧使用 DVPP 硬件解码 + VPC 缩放
-  3. 使用 AIPP-OM 模型推理 (uint8 输入)
-  4. YOLOv8 后处理 (解码 + NMS)
-  5. 绘制检测结果，合成结果视频保存到 output/
+Features:
+  1. Read video frames using OpenCV VideoCapture
+  2. Frame-by-frame DVPP hardware decoding + VPC resizing
+  3. Run AIPP-OM model inference (uint8 input)
+  4. YOLOv8 postprocessing (decoding + NMS)
+  5. Draw detection results and write annotated video to output/
 
-用法:
+Usage:
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
-  python3 yolo_video_detect.py [视频路径]
+  python3 yolo_video_detect.py [video_path]
 
-  默认视频: ../images/dog.mp4
+  Default video: ../images/dog.mp4
 """
 
 import os
@@ -34,11 +34,11 @@ from yolo_postprocess import (
 try:
     import acl
 except ImportError:
-    print("[ERROR] 无法导入 acl 模块，请先加载 CANN 环境:")
+    print("[ERROR] Failed to import acl module. Please source the CANN environment first:")
     print("  source /usr/local/Ascend/ascend-toolkit/set_env.sh")
     sys.exit(1)
 
-# === 常量 ===
+# === Constants ===
 ACL_MEM_MALLOC_NORMAL_ONLY = 2
 ACL_MEMCPY_HOST_TO_DEVICE = 1
 ACL_MEMCPY_DEVICE_TO_HOST = 2
@@ -55,16 +55,16 @@ NUM_CLASSES = 80
 
 class DVPPAIPPVideoDetector:
     """
-    DVPP + AIPP 视频 YOLO 检测器
+    DVPP + AIPP Video YOLO Detector
 
-    逐帧处理流程:
-      视频帧(BGR) -> 编码JPEG -> DVPP硬件解码 -> DVPP VPC缩放
-      -> AIPP-OM推理 -> YOLO后处理 -> 绘制结果 -> 写入结果视频
+    Frame-by-Frame Processing Pipeline:
+      Video frame (BGR) -> JPEG encode -> DVPP hardware decode -> DVPP VPC resize
+      -> AIPP-OM inference -> YOLO postprocessing -> Draw results -> Write output video
 
-    注意: 视频帧由 OpenCV 从 mp4 中解码得到 (BGR)，
-    然后编码为 JPEG 送入 DVPP 做硬件解码+缩放。
-    在实际系统中可使用昇腾硬件视频解码 VDEC 直接解码 H.264/H.265，
-    本脚本演示 DVPP 图像处理管线在视频帧上的应用。
+    Note: Video frames are decoded from mp4 as BGR by OpenCV, then encoded as JPEG
+    and fed into DVPP for hardware decoding + resizing.
+    In production systems, Ascend hardware video decoder (VDEC) can decode H.264/H.265
+    directly; this script demonstrates the DVPP image processing pipeline on video frames.
     """
 
     def __init__(self, model_path, device_id=0):
@@ -80,7 +80,7 @@ class DVPPAIPPVideoDetector:
         acl.rt.set_device(self.device_id)
         self.context, _ = acl.rt.create_context(self.device_id)
         self.stream, _ = acl.rt.create_stream()
-        print(f"[OK] ACL 初始化成功")
+        print(f"[OK] ACL initialized successfully")
 
     def _load_model(self):
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
@@ -117,16 +117,16 @@ class DVPPAIPPVideoDetector:
             acl.mdl.add_dataset_buffer(self.out_dataset, buf)
             self.output_devs.append(dev)
             self.out_bufs.append(buf)
-        print(f"[OK] AIPP-OM 模型加载成功: {self.model_path}")
+        print(f"[OK] AIPP-OM model loaded successfully: {self.model_path}")
 
     def _init_dvpp(self):
         self.dvpp_desc = acl.media.dvpp_create_channel_desc()
         ret = acl.media.dvpp_create_channel(self.dvpp_desc)
         assert ret == 0
-        print("[OK] DVPP 通道创建成功")
+        print("[OK] DVPP channel created successfully")
 
     def _dvpp_decode_and_resize(self, jpeg_data):
-        """DVPP 硬件 JPEG 解码 + VPC 缩放到 640x6640"""
+        """DVPP hardware JPEG decoding + VPC resizing to 640x640"""
         jpeg_ptr = acl.util.bytes_to_ptr(jpeg_data)
         width, height, _, ret = acl.media.dvpp_jpeg_get_image_info(
             jpeg_ptr, len(jpeg_data))
@@ -138,7 +138,7 @@ class DVPPAIPPVideoDetector:
         acl.rt.memcpy(dev_jpeg, len(jpeg_data), jpeg_ptr,
                       len(jpeg_data), ACL_MEMCPY_HOST_TO_DEVICE)
 
-        # 解码 JPEG -> YUV420SP
+        # Decode JPEG -> YUV420SP
         aw, ah = align_up(width, 128), align_up(height, 16)
         yuv_size = (aw * ah * 3) // 2
         dev_yuv, ret = acl.media.dvpp_malloc(yuv_size)
@@ -156,7 +156,7 @@ class DVPPAIPPVideoDetector:
         assert ret == 0
         acl.rt.synchronize_stream(self.stream)
 
-        # VPC 缩放到 640x640
+        # VPC resize to 640x640
         dst_aw, dst_ah = align_up(INPUT_SIZE, 16), align_up(INPUT_SIZE, 2)
         dst_size = (dst_aw * dst_ah * 3) // 2
         dst_desc = acl.media.dvpp_create_pic_desc()
@@ -175,17 +175,17 @@ class DVPPAIPPVideoDetector:
         assert ret == 0
         acl.rt.synchronize_stream(self.stream)
 
-        # YUV -> RGB (拷回 Host, 用于 AIPP-OM 的 uint8 输入)
+        # YUV -> RGB (copy back to Host for AIPP-OM uint8 input)
         yuv_np = np.zeros(dst_size, dtype=np.uint8)
         acl.rt.memcpy(yuv_np.ctypes.data, dst_size, dev_out,
                       dst_size, ACL_MEMCPY_DEVICE_TO_HOST)
-        # NV12: 前 dst_ah 行为 Y, 后 dst_ah/2 行为交错 UV
+        # NV12: first dst_ah rows are Y, remaining dst_ah/2 rows are interleaved UV
         yuv_buf = yuv_np.reshape(dst_ah * 3 // 2, dst_aw)
         yuv420 = yuv_buf[:INPUT_SIZE * 3 // 2, :INPUT_SIZE]
         bgr = cv2.cvtColor(yuv420, cv2.COLOR_YUV420sp2BGR)
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
-        # 释放资源
+        # Release resources
         acl.media.dvpp_free(dev_jpeg)
         acl.media.dvpp_free(dev_yuv)
         acl.media.dvpp_free(dev_out)
@@ -196,20 +196,20 @@ class DVPPAIPPVideoDetector:
         return rgb
 
     def detect_frame(self, frame):
-        """对单帧执行 DVPP+AIPP 检测"""
+        """Run DVPP+AIPP detection on a single frame"""
         orig_h, orig_w = frame.shape[:2]
 
-        # BGR -> JPEG (DVPP 要求 JPEG)
+        # BGR -> JPEG (DVPP requires JPEG)
         _, jpeg_bytes = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
         jpeg_data = jpeg_bytes.tobytes()
 
-        # DVPP 解码 + 缩放
+        # DVPP decoding + resizing
         rgb640 = self._dvpp_decode_and_resize(jpeg_data)
 
-        # 准备 uint8 输入 (AIPP-OM 期望 RGB888 HWC 交错排列)
+        # Prepare uint8 input (AIPP-OM expects RGB888 HWC interleaved layout)
         input_data = np.ascontiguousarray(rgb640.astype(np.uint8))
 
-        # AIPP-OM 推理
+        # AIPP-OM inference
         acl.rt.memcpy(self.input_dev, self.input_size,
                       input_data.ctypes.data, self.input_size,
                       ACL_MEMCPY_HOST_TO_DEVICE)
@@ -217,7 +217,7 @@ class DVPPAIPPVideoDetector:
         assert ret == 0
         acl.rt.synchronize_stream(self.stream)
 
-        # 后处理 (读取所有输出)
+        # Postprocessing (read all outputs)
         all_outputs = []
         for i in range(self.num_outputs):
             out_np = np.zeros(self.output_sizes[i], dtype=np.uint8)
@@ -232,7 +232,7 @@ class DVPPAIPPVideoDetector:
             all_outputs.append(out_data)
         detections = yolov8_decode_raw(all_outputs, CONF_THRES, IOU_THRES)
 
-        # 坐标还原
+        # Coordinate rescaling
         ratio_w, ratio_h = orig_w / INPUT_SIZE, orig_h / INPUT_SIZE
         scaled_dets = []
         for det in detections:
@@ -266,34 +266,34 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print("=" * 60)
-    print("  昇腾香橙派视频 YOLO 目标检测 (DVPP + AIPP 路径)")
-    print("  硬件: Ascend 310B4 NPU")
+    print("  Ascend Orange Pi Video YOLO Object Detection (DVPP + AIPP Path)")
+    print("  Hardware: Ascend 310B4 NPU")
     print("=" * 60)
 
-    # 打开视频
+    # Open video
     cap = cv2.VideoCapture(VIDEO_PATH)
     if not cap.isOpened():
-        raise FileNotFoundError(f"无法打开视频: {VIDEO_PATH}")
+        raise FileNotFoundError(f"Failed to open video: {VIDEO_PATH}")
     fps = cap.get(cv2.CAP_PROP_FPS)
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     orig_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     orig_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    print(f"视频: {VIDEO_PATH}")
-    print(f"  帧数: {total}, 分辨率: {orig_w}x{orig_h}, 帧率: {fps:.1f} fps")
+    print(f"Video: {VIDEO_PATH}")
+    print(f"  Frames: {total}, Resolution: {orig_w}x{orig_h}, Frame rate: {fps:.1f} fps")
 
-    # 创建检测器
+    # Create detector
     detector = DVPPAIPPVideoDetector(MODEL_PATH)
 
-    # 创建结果视频写入器
+    # Create output video writer
     result_path = os.path.join(OUTPUT_DIR, "dvpp_aipp_video_result.mp4")
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
     writer = cv2.VideoWriter(result_path, fourcc, fps if fps > 0 else 25,
                              (orig_w, orig_h))
 
-    # 逐帧检测
+    # Frame-by-frame detection
     frame_idx = 0
     total_time = 0
-    print("\n开始逐帧检测...")
+    print("\nStarting frame-by-frame detection...")
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -307,7 +307,7 @@ def main():
 
         result_frame = draw_detections(frame, detections)
 
-        # 在画面上叠加 FPS 信息
+        # Overlay FPS info on frame
         cur_fps = 1000.0 / infer_ms if infer_ms > 0 else 0
         cv2.putText(result_frame, f"Frame {frame_idx}/{total}  {infer_ms:.1f}ms  {cur_fps:.1f}fps",
                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
@@ -316,7 +316,7 @@ def main():
 
         if frame_idx % 50 == 0 or frame_idx == total:
             print(f"  Frame {frame_idx}/{total}: {infer_ms:.2f} ms, "
-                  f"{len(detections)} 个目标, {cur_fps:.1f} fps")
+                  f"{len(detections)} objects, {cur_fps:.1f} fps")
 
     cap.release()
     writer.release()
@@ -324,11 +324,11 @@ def main():
     avg_ms = total_time / frame_idx if frame_idx > 0 else 0
     avg_fps = frame_idx / (total_time / 1000) if total_time > 0 else 0
     print(f"\n{'=' * 60}")
-    print(f"  视频检测完成！")
-    print(f"  总帧数: {frame_idx}")
-    print(f"  平均耗时: {avg_ms:.2f} ms/帧")
-    print(f"  平均帧率: {avg_fps:.1f} fps")
-    print(f"  结果视频: {result_path} ({os.path.getsize(result_path)//1024} KB)")
+    print(f"  Video detection complete!")
+    print(f"  Total frames:    {frame_idx}")
+    print(f"  Average latency: {avg_ms:.2f} ms/frame")
+    print(f"  Average FPS:     {avg_fps:.1f} fps")
+    print(f"  Output video:    {result_path} ({os.path.getsize(result_path)//1024} KB)")
     print(f"{'=' * 60}")
 
     detector.cleanup()

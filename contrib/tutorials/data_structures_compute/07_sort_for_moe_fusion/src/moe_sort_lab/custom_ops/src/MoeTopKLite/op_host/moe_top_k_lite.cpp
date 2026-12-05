@@ -2,7 +2,7 @@
 #include "register/op_def_registry.h"
 
 namespace optiling {
-static constexpr uint32_t BLOCK_DIM = 16;  // 910B 示例值；310B 由 build_ops.sh 改为 8
+static constexpr uint32_t BLOCK_DIM = 16;  // Example value for 910B; overridden to 8 for 310B by build_ops.sh
 static constexpr uint32_t TOP_K = 2;
 
 static ge::graphStatus TilingFunc(gert::TilingContext *context)

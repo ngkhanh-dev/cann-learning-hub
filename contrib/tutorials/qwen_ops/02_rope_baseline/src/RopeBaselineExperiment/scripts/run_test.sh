@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# QwenRoPeCustom — 测试运行脚本
-# 自动检测 CANN 环境并设置 LD_LIBRARY_PATH, 然后运行测试
+# QwenRoPeCustom — test runner script
+# Auto-detect CANN environment, set LD_LIBRARY_PATH, and run tests
 set -euo pipefail
 
 QWEN_OPS_COURSE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -8,7 +8,7 @@ source "$QWEN_OPS_COURSE_ROOT/scripts/setup_cannlab_env.sh"
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-# ── CANN 环境 ──────────────────────────────────────────────
+# ── CANN environment ─────────────────────────────────────
 CANN_PATH=""
 if [[ -n "${ASCEND_HOME_PATH:-}" ]]; then
     CANN_PATH="$ASCEND_HOME_PATH"
@@ -35,9 +35,9 @@ if [[ -n "$TORCH_LIB" ]]; then
     export LD_LIBRARY_PATH="$TORCH_LIB:$LD_LIBRARY_PATH"
 fi
 
-# ── 项目 lib ───────────────────────────────────────────────
+# ── Project lib ──────────────────────────────────────────
 export LD_LIBRARY_PATH="$ROOT_DIR/out/lib:$LD_LIBRARY_PATH"
 
-# ── 运行测试 ───────────────────────────────────────────────
+# ── Run tests ────────────────────────────────────────────
 cd "$ROOT_DIR"
 exec python3 "$@"

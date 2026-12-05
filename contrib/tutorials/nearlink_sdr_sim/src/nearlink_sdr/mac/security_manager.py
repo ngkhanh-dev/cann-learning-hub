@@ -1,10 +1,10 @@
-"""安全流程集成管理 -- TXS-10002-2025 标准 9.2-9.4。
+"""Security Procedure Integration Manager -- TXS-10002-2025 Standard 9.2-9.4.
 
-将配对信令 (security.py)、密码学原语 (crypto.py) 和链路管理器
-整合为端到端的安全流程:
-- 配对状态机 (PairingManager): 驱动配对信令交互和密钥协商
-- 帧加密上下文 (FrameCryptoContext): 管理 payload_count 和 AES-CCM 加解密
-- ECDH 密钥交换 (P-256): 生成密钥对和共享密钥
+Integrates pairing signaling (security.py), cryptographic primitives (crypto.py),
+and link management into an end-to-end security workflow:
+- Pairing state machine (PairingManager): drives pairing signaling exchange and key agreement
+- Frame encryption context (FrameCryptoContext): manages payload_count and AES-CCM encryption/decryption
+- ECDH key exchange (P-256): generates key pairs and shared secrets
 """
 
 from __future__ import annotations
@@ -51,11 +51,11 @@ from nearlink_sdr.mac.security import (
 log = logging.getLogger(__name__)
 
 
-# ── 配对状态 ──
+# ── Pairing States ──
 
 
 class PairingState(IntEnum):
-    """配对流程状态。"""
+    """Pairing procedure states."""
     IDLE = 0
     INITIATED = auto()
     REQUEST_SENT = auto()
@@ -68,7 +68,7 @@ class PairingState(IntEnum):
 
 
 class PairingFailureReason(IntEnum):
-    """配对失败原因 (标准 9.2)。"""
+    """Pairing failure reasons (Standard 9.2)."""
     PASSKEY_ENTRY_FAILED = 0x01
     OOB_NOT_AVAILABLE = 0x02
     AUTHENTICATION_REQUIREMENTS = 0x03
@@ -83,19 +83,19 @@ class PairingFailureReason(IntEnum):
     NUMERIC_COMPARISON_FAILED = 0x0C
 
 
-# ── ECDH P-256 密钥交换 ──
+# ── ECDH P-256 Key Exchange ──
 
 
 @dataclass
 class ECDHKeyPair:
-    """P-256 椭圆曲线密钥对。"""
+    """P-256 elliptic curve key pair."""
     private_key_bytes: bytes = b""
     public_key_x: bytes = b""
     public_key_y: bytes = b""
 
     @classmethod
     def generate(cls) -> ECDHKeyPair:
-        """生成 P-256 密钥对。"""
+        """Generate a P-256 key pair."""
         from cryptography.hazmat.primitives.asymmetric.ec import (
             SECP256R1,
             generate_private_key,
@@ -124,9 +124,9 @@ class ECDHKeyPair:
         )
 
     def compute_shared_secret(self, peer_pub_x: bytes, peer_pub_y: bytes) -> bytes:
-        """计算 ECDH 共享密钥。
+        """Compute ECDH shared secret.
 
-        :returns: 共享密钥 (32 字节)。
+        :returns: Shared secret (32 bytes).
         """
         from cryptography.hazmat.primitives.asymmetric.ec import (
             ECDH,
@@ -138,7 +138,7 @@ class ECDHKeyPair:
         )
 
         private_key = load_der_private_key(self.private_key_bytes, password=None)
-        # 构建对端公钥
+        # Construct peer public key
         peer_pub_bytes = b"\x04" + peer_pub_x + peer_pub_y
         peer_public_key = EllipticCurvePublicKey.from_encoded_point(
             SECP256R1(), peer_pub_bytes,
@@ -147,24 +147,24 @@ class ECDHKeyPair:
         return shared_key
 
 
-# ── 配对管理器 ──
+# ── Pairing Manager ──
 
 
 @dataclass
 class PairingManager:
-    """配对流程状态机 (标准 9.2)。
+    """Pairing procedure state machine (Standard 9.2).
 
-    驱动 G 节点与 T 节点之间的配对信令交互, 完成:
-    1. 配对发起/请求/响应
-    2. ECDH 公钥交换
-    3. 确认码互验
-    4. 链路密钥派生
-    5. 会话密钥派生
+    Drives pairing signaling exchange between G-node and T-node to complete:
+    1. Pairing initiation / request / response
+    2. ECDH public key exchange
+    3. Mutual confirmation code verification
+    4. Link key derivation
+    5. Session key derivation
 
-    :ivar is_g_node: 本端是否为 G 节点。
-    :ivar kdf_type: 密钥派生函数类型。
-    :ivar auth_method: 鉴权方式。
-    :ivar max_key_length: 最大密钥长度 (字节)。
+    :ivar is_g_node: Whether the local node is a G-node.
+    :ivar kdf_type: Key derivation function type.
+    :ivar auth_method: Authentication method.
+    :ivar max_key_length: Maximum key length (bytes).
     """
     is_g_node: bool = True
     kdf_type: KdfType = KdfType.AES_CMAC
@@ -173,11 +173,11 @@ class PairingManager:
     local_address: bytes = b"\x00" * 6
     peer_address: bytes = b"\x00" * 6
 
-    # 状态
+    # State
     state: PairingState = PairingState.IDLE
     failure_reason: PairingFailureReason | None = None
 
-    # 密钥材料
+    # Key material
     local_keypair: ECDHKeyPair = field(default_factory=ECDHKeyPair)
     peer_pub_x: bytes = b""
     peer_pub_y: bytes = b""
@@ -188,21 +188,21 @@ class PairingManager:
     session_key: bytes = b""
     integrity_key: bytes | None = None
 
-    # 信令历史
+    # Signaling history
     _outgoing: list[object] = field(default_factory=list)
 
     def start_pairing(self) -> list[object]:
-        """发起配对, 返回待发送的信令列表。
+        """Initiate pairing and return the list of outgoing signaling messages.
 
-        G 节点发送: PairingInitiate → PairingRequest
-        T 节点发送: (等待 G 节点发起)
+        G-node sends: PairingInitiate -> PairingRequest
+        T-node sends: (waits for G-node initiation)
         """
         self.state = PairingState.IDLE
         self._outgoing.clear()
 
-        # 生成本端密钥对
+        # Generate local key pair
         self.local_keypair = ECDHKeyPair.generate()
-        # 生成本端随机数
+        # Generate local random number
         self.local_random = os.urandom(16)
 
         if self.is_g_node:
@@ -219,13 +219,13 @@ class PairingManager:
             self._outgoing.extend([initiate, request])
             self.state = PairingState.REQUEST_SENT
         else:
-            # T 节点等待接收
+            # T-node waits to receive
             self.state = PairingState.INITIATED
 
         return list(self._outgoing)
 
     def process_message(self, msg: object) -> list[object]:
-        """处理收到的配对信令, 返回待发送的响应信令。"""
+        """Process received pairing signaling and return outgoing response messages."""
         responses: list[object] = []
 
         if isinstance(msg, PairingInitiate):
@@ -249,7 +249,7 @@ class PairingManager:
         elif isinstance(msg, PairingFailure):
             self.state = PairingState.FAILED
             self.failure_reason = PairingFailureReason(msg.reason)
-            log.warning("配对失败: %s", self.failure_reason.name)
+            log.warning("Pairing failed: %s", self.failure_reason.name)
 
         self._outgoing.extend(responses)
         return responses
@@ -261,7 +261,7 @@ class PairingManager:
 
     def _handle_request(self, msg: PairingRequest) -> list[object]:
         if not self.is_g_node:
-            # T 节点: 响应配对请求
+            # T-node: respond to pairing request
             response = PairingResponse(
                 io_capability=0x03,
                 oob_data_flag=0,
@@ -277,7 +277,7 @@ class PairingManager:
 
     def _handle_response(self, msg: PairingResponse) -> list[object]:
         if self.is_g_node:
-            # G 节点: 发送 PairingConfirm (含公钥)
+            # G-node: send PairingConfirm (including public key)
             confirm = PairingConfirm(
                 key_length=self.max_key_length,
                 auth_method=int(self.auth_method),
@@ -291,7 +291,7 @@ class PairingManager:
 
     def _handle_confirm(self, msg: PairingConfirm) -> list[object]:
         if not self.is_g_node:
-            # T 节点: 保存 G 公钥, 发送 T 公钥
+            # T-node: store G public key, send T public key
             self.peer_pub_x = msg.g_public_key_x
             self.peer_pub_y = msg.g_public_key_y
             initial_info = PairingInitialInfo(
@@ -304,7 +304,7 @@ class PairingManager:
 
     def _handle_initial_info(self, msg: PairingInitialInfo) -> list[object]:
         if self.is_g_node:
-            # G 节点: 保存 T 公钥, 计算 DH Key, 发送 Ra
+            # G-node: store T public key, compute DH Key, send Ra
             self.peer_pub_x = msg.t_public_key_x
             self.peer_pub_y = msg.t_public_key_y
             self._compute_dh_key()
@@ -315,7 +315,7 @@ class PairingManager:
 
     def _handle_ra(self, msg: RaMessage) -> list[object]:
         if not self.is_g_node:
-            # T 节点: 保存 Ra, 计算 DH Key, 发送 Rb
+            # T-node: store Ra, compute DH Key, send Rb
             self.peer_random = msg.ra
             self._compute_dh_key()
             rb = RbMessage(rb=self.local_random)
@@ -324,7 +324,7 @@ class PairingManager:
 
     def _handle_rb(self, msg: RbMessage) -> list[object]:
         if self.is_g_node:
-            # G 节点: 保存 Rb, 生成并发送确认码
+            # G-node: store Rb, generate and send confirmation code
             self.peer_random = msg.rb
             confirm_code = self._generate_confirm_code()
             g_confirm = GNodeConfirmCode(confirm_code=confirm_code)
@@ -334,12 +334,12 @@ class PairingManager:
 
     def _handle_t_confirm(self, msg: TNodeConfirmCode) -> list[object]:
         if self.is_g_node:
-            # G 节点: 验证 T 确认码
+            # G-node: verify T confirmation code
             expected = self._generate_peer_confirm_code()
             if msg.confirm_code == expected:
                 self._derive_keys()
                 self.state = PairingState.COMPLETED
-                log.info("配对完成 (G 节点)")
+                log.info("Pairing completed (G-node)")
             else:
                 self.state = PairingState.FAILED
                 self.failure_reason = PairingFailureReason.CONFIRM_VALUE_FAILED
@@ -348,14 +348,14 @@ class PairingManager:
 
     def _handle_g_confirm(self, msg: GNodeConfirmCode) -> list[object]:
         if not self.is_g_node:
-            # T 节点: 验证 G 确认码, 发送 T 确认码
+            # T-node: verify G confirmation code, send T confirmation code
             expected = self._generate_peer_confirm_code()
             if msg.confirm_code == expected:
                 confirm_code = self._generate_confirm_code()
                 t_confirm = TNodeConfirmCode(confirm_code=confirm_code)
                 self._derive_keys()
                 self.state = PairingState.COMPLETED
-                log.info("配对完成 (T 节点)")
+                log.info("Pairing completed (T-node)")
                 return [t_confirm]
             else:
                 self.state = PairingState.FAILED
@@ -364,13 +364,13 @@ class PairingManager:
         return []
 
     def _compute_dh_key(self) -> None:
-        """计算 ECDH 共享密钥。"""
+        """Compute ECDH shared secret."""
         self.dh_key = self.local_keypair.compute_shared_secret(
             self.peer_pub_x, self.peer_pub_y,
         )
 
     def _generate_confirm_code(self) -> bytes:
-        """生成本端确认码。"""
+        """Generate local confirmation code."""
         if self.is_g_node:
             g_pub = self.local_keypair.public_key_x + self.local_keypair.public_key_y
             t_pub = self.peer_pub_x + self.peer_pub_y
@@ -387,7 +387,7 @@ class PairingManager:
         )
 
     def _generate_peer_confirm_code(self) -> bytes:
-        """生成对端确认码 (用于验证)。"""
+        """Generate peer confirmation code (for verification)."""
         if self.is_g_node:
             g_pub = self.local_keypair.public_key_x + self.local_keypair.public_key_y
             t_pub = self.peer_pub_x + self.peer_pub_y
@@ -404,7 +404,7 @@ class PairingManager:
         )
 
     def _derive_keys(self) -> None:
-        """从 DH Key 派生链路密钥和会话密钥。"""
+        """Derive link key and session key from DH Key."""
         ra = self.local_random if self.is_g_node else self.peer_random
         rb = self.peer_random if self.is_g_node else self.local_random
         g_addr = self.local_address if self.is_g_node else self.peer_address
@@ -414,7 +414,7 @@ class PairingManager:
             self.kdf_type, self.dh_key, ra, rb, g_addr, t_addr,
         )
 
-        # 确定性生成分散因子: 从 Ra 和 Rb 截取前 8 字节
+        # Deterministically generate diversifiers: take first 8 bytes of Ra and Rb
         g_div = ra[:8]
         t_div = rb[:8]
         self.session_key, self.integrity_key = derive_session_key(
@@ -427,22 +427,22 @@ class PairingManager:
         return self.state == PairingState.COMPLETED
 
 
-# ── 帧加密上下文 ──
+# ── Frame Encryption Context ──
 
 
 @dataclass
 class FrameCryptoContext:
-    """帧级 AES-CCM 加解密上下文。
+    """Frame-level AES-CCM encryption and decryption context.
 
-    管理 payload_count 单调递增和 nonce 构建,
-    为 MAC 帧提供加解密服务。
+    Manages monotonically increasing payload_count and nonce construction,
+    providing encryption/decryption services for MAC frames.
 
-    :ivar session_key: 会话密钥 (16 字节)。
-    :ivar iv_base: 初始化向量基底 (8 字节)。
-    :ivar direction: 传输方向 (0=G→T, 1=T→G)。
-    :ivar mic_len: MIC 长度 (字节, 4/8/12/16)。
-    :ivar frame_type: 帧类型 (用于 IV 计算)。
-    :ivar link_id: 链路标识 (用于 IV 计算)。
+    :ivar session_key: Session key (16 bytes).
+    :ivar iv_base: Initialization vector base (8 bytes).
+    :ivar direction: Transmission direction (0=G->T, 1=T->G).
+    :ivar mic_len: MIC length (bytes, 4/8/12/16).
+    :ivar frame_type: Frame type (for IV computation).
+    :ivar link_id: Link identifier (for IV computation).
     """
     session_key: bytes = b"\x00" * 16
     iv_base: bytes = b"\x00" * 8
@@ -463,11 +463,11 @@ class FrameCryptoContext:
         return self._rx_payload_count
 
     def _build_nonce(self, payload_count: int, data_length: int) -> bytes:
-        """构建 CCM nonce (13 字节)。
+        """Construct CCM nonce (13 bytes).
 
-        build_ccm_nonce_async 返回 16 字节 B0 块:
+        build_ccm_nonce_async returns a 16-byte B0 block:
         flag(1B) | nonce(13B) | data_length(2B)
-        AESCCM 需要 13 字节 nonce 部分。
+        AESCCM requires the 13-byte nonce portion.
         """
         iv = compute_iv(self.iv_base, self.link_id, self.frame_type)
         b0_block = build_ccm_nonce_async(
@@ -479,12 +479,12 @@ class FrameCryptoContext:
         return b0_block[1:14]
 
     def encrypt(self, plaintext: bytes, aad: bytes = b"") -> tuple[bytes, bytes]:
-        """加密一帧数据, 自动递增 payload_count。
+        """Encrypt a frame of data and automatically increment payload_count.
 
-        :param plaintext: 明文数据。
-        :param aad: 关联数据 (不加密但参与完整性校验)。
+        :param plaintext: Plaintext data.
+        :param aad: Additional authenticated data (not encrypted, integrity-protected).
 
-        :returns: (密文, MIC)。
+        :returns: (ciphertext, MIC).
         """
         nonce = self._build_nonce(self._tx_payload_count, len(plaintext))
         ciphertext, mic = aes_ccm_encrypt(
@@ -494,14 +494,13 @@ class FrameCryptoContext:
         return ciphertext, mic
 
     def decrypt(self, ciphertext: bytes, mic: bytes, aad: bytes = b"") -> bytes:
-        """解密一帧数据, 自动递增 payload_count。
+        """Decrypt a frame of data and automatically increment payload_count.
 
-        :param ciphertext: 密文数据。
-        :param mic: 消息完整性码。
-        :param aad: 关联数据。
+        :param ciphertext: Ciphertext data.
+        :param mic: Message integrity code.
+        :param aad: Additional authenticated data.
 
-        :returns: 解密后的明文。
-
+        :returns: Decrypted plaintext.
         """
         nonce = self._build_nonce(self._rx_payload_count, len(ciphertext))
         plaintext = aes_ccm_decrypt(
@@ -511,12 +510,12 @@ class FrameCryptoContext:
         return plaintext
 
     def reset_counters(self) -> None:
-        """重置 payload 计数器。"""
+        """Reset payload counters."""
         self._tx_payload_count = 0
         self._rx_payload_count = 0
 
 
-# ── 端到端配对流程 (仿真/测试用) ──
+# ── End-to-End Pairing Procedure (Simulation/Testing) ──
 
 
 def run_pairing_procedure(
@@ -525,12 +524,12 @@ def run_pairing_procedure(
     kdf_type: KdfType = KdfType.AES_CMAC,
     auth_method: AuthMethod = AuthMethod.NUMERIC_COMPARISON,
 ) -> tuple[PairingManager, PairingManager]:
-    """执行完整的端到端配对流程。
+    """Execute a complete end-to-end pairing procedure.
 
-    模拟 G 节点和 T 节点之间的配对信令交互,
-    完成密钥交换和会话密钥派生。
+    Simulates pairing signaling exchange between a G-node and a T-node to
+    complete key exchange and session key derivation.
 
-    :returns: (G 节点管理器, T 节点管理器)。
+    :returns: (G-node manager, T-node manager).
     """
     g_mgr = PairingManager(
         is_g_node=True,
@@ -547,13 +546,13 @@ def run_pairing_procedure(
         peer_address=g_address,
     )
 
-    # G 节点发起
+    # G-node initiates
     g_msgs = g_mgr.start_pairing()
-    # T 节点也准备密钥
+    # T-node also prepares its key pair
     t_mgr.start_pairing()
 
-    # G 产生的消息发给 T, T 产生的消息发给 G
-    # 用 (source, msg) 元组跟踪消息来源
+    # Messages generated by G go to T; messages generated by T go to G
+    # Track message origin using (source, msg) tuples
     pending: list[tuple[str, object]] = [("g", m) for m in g_msgs]
     max_rounds = 20
 
@@ -564,11 +563,11 @@ def run_pairing_procedure(
         next_pending: list[tuple[str, object]] = []
         for source, msg in pending:
             if source == "g":
-                # G 发送的消息由 T 处理
+                # Messages sent by G are processed by T
                 responses = t_mgr.process_message(msg)
                 next_pending.extend(("t", r) for r in responses)
             else:
-                # T 发送的消息由 G 处理
+                # Messages sent by T are processed by G
                 responses = g_mgr.process_message(msg)
                 next_pending.extend(("g", r) for r in responses)
 

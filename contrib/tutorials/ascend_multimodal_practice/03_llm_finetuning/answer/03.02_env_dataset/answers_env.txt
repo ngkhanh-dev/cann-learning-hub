@@ -1,13 +1,9 @@
-练习 1 答案：B
-解析：1.5B 大语言模型微调对显存和算力要求很高（仅模型权重就约 3GB，加上梯度、
-优化器状态需要 10GB+ 显存），普通 CPU 根本无法满足。昇腾 NPU 专为 AI 加速设计，
-配合 CANN + torch_npu（PyTorch 昇腾扩展）能高效完成训练。A/C/D 均不正确：
-CPU 完全支持 Python，NPU 也未必比 CPU 便宜，PyTorch 同样有 CPU 后端。
+Exercise 1 Answer: B
+Explanation: Fine-tuning a 1.5B Large Language Model places high demands on device memory and compute (model weights alone take ~3GB, and with gradients and optimizer states, 10GB+ of memory is required), which ordinary CPUs cannot satisfy. Ascend NPU is purpose-built for AI acceleration and, together with CANN + torch_npu (the PyTorch Ascend extension), can complete training efficiently. A/C/D are all incorrect: CPUs fully support Python, NPUs are not necessarily cheaper than CPUs, and PyTorch also provides a CPU backend.
 
-练习 2 答案：
+Exercise 2 Answer:
 - transformers==4.55.4
 - peft==0.17.1
 - accelerate==1.10.1
 
-提醒：昇腾环境对这几个库的版本非常敏感，请严格按此版本安装，否则可能 import
-报错或训练时算子不兼容。
+Note: The Ascend environment is very sensitive to the versions of these libraries. Please install these exact versions; otherwise, import errors or operator incompatibilities during training may occur.

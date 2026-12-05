@@ -1,9 +1,9 @@
 # ============================================================================
-# 结果验证脚本 - rope_optimized
+# Result Verification Script - rope_optimized
 # ============================================================================
 #
-# 用法: python verify_result.py <output.bin> <golden.bin> [dtype]
-#   dtype: float32 或 float16（默认 float32）
+# Usage: python verify_result.py <output.bin> <golden.bin> [dtype]
+#   dtype: float32 or float16 (default: float32)
 
 import numpy as np
 import sys
@@ -17,7 +17,7 @@ def verify_result(output_path, golden_path, dtype=np.float32):
         print(f"Shape mismatch: output {output.shape} vs golden {golden.shape}")
         return False
 
-    # 精度标准依据 PLAN.md §4.2
+    # Accuracy criteria per PLAN.md §4.2
     if dtype == np.float16:
         rtol = 1e-3
         atol = 1e-3

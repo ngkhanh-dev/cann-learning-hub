@@ -2,11 +2,11 @@
 
 
 class TtsCustomRequest:
-    """ 语音合成请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Speech synthesis request; except for required initialization parameters, all other parameters are optional and use defaults. """
     def __init__(self, text):
         """
-            语音合成请求初始化
-        :param text: 需要合成的文本
+            Initialize speech synthesis request.
+        :param text: text to be synthesized
         """
         self._text = text
         self._audio_format = 'wav'

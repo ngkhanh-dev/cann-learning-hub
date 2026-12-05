@@ -1,5 +1,5 @@
-# ====== 工具函数：设备选择、基准测试、BN 融合（内嵌）======
-"""算子优化实验共用工具函数。"""
+# ====== Utility Functions: Device Selection, Benchmarking, BN Fusion (Embedded) ======
+"""Shared utility functions for the operator optimization lab."""
 
 import copy
 import time
@@ -9,7 +9,7 @@ import torch.nn as nn
 
 
 def get_device():
-    """优先使用 Ascend NPU，其次 CUDA，最后 CPU。"""
+    """Prefer Ascend NPU, then CUDA, and finally CPU."""
     try:
         import torch_npu  # noqa: F401
 
@@ -31,14 +31,14 @@ def sync_device(device):
 
 
 def count_modules(model):
-    """统计模型中的 Conv2d 与 BatchNorm2d 数量。"""
+    """Count the number of Conv2d and BatchNorm2d modules in the model."""
     conv_count = sum(1 for m in model.modules() if isinstance(m, nn.Conv2d))
     bn_count = sum(1 for m in model.modules() if isinstance(m, nn.BatchNorm2d))
     return {"conv2d": conv_count, "batchnorm2d": bn_count, "total": conv_count + bn_count}
 
 
 def benchmark_inference(model, x, device, warmup=5, repeats=50):
-    """在指定设备上运行模型推理并返回平均时延与吞吐。"""
+    """Run model inference on the specified device and return average latency and throughput."""
     model = model.to(device).eval()
     x = x.to(device)
 
@@ -59,7 +59,7 @@ def benchmark_inference(model, x, device, warmup=5, repeats=50):
 
 
 def measure_peak_memory(fn, device):
-    """运行 fn 并返回设备峰值显存（MB），CPU 上返回 None。"""
+    """Run fn and return peak device memory usage (MB), or None on CPU."""
     if device.type == "npu":
         torch.npu.reset_peak_memory_stats()
         fn()
@@ -74,7 +74,7 @@ def measure_peak_memory(fn, device):
 
 
 def fuse_conv_bn_eval(conv, bn):
-    """将推理阶段的 BatchNorm 折叠进 Conv2d。"""
+    """Fold BatchNorm into Conv2d for inference."""
     fused = nn.Conv2d(
         conv.in_channels,
         conv.out_channels,
@@ -98,7 +98,7 @@ def fuse_conv_bn_eval(conv, bn):
 
 
 def fuse_model(model):
-    """递归折叠模型中所有 Conv+BN 结构（仅推理）。"""
+    """Recursively fold all Conv+BN structures in the model (inference only)."""
     model = copy.deepcopy(model).eval()
     for name, child in model.named_children():
         if (

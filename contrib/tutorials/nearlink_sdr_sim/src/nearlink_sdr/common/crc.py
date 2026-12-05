@@ -18,8 +18,8 @@ try:
 except ImportError:
     _HAS_RUST_CRC = False
 
-# TXS-10002-2025 6.10.1 循环冗余校验
-# 标准定义的CRC生成多项式（用比特位表示，高位在前）
+# TXS-10002-2025 6.10.1 Cyclic Redundancy Check (CRC)
+# Standard-defined CRC generator polynomials (bit representation, MSB first)
 
 # CRC12: D^12 + D^11 + D^3 + D^2 + D + 1
 CRC12_POLY = 0x80F
@@ -36,31 +36,31 @@ CRC32_POLY = 0x04C11DB7
 
 def crc_calculate(data_bits: np.ndarray, poly: int, crc_len: int,
                   seed: int = 0) -> np.ndarray:
-    """按照 TXS-10002-2025 6.10.1 计算循环冗余校验。
+    """Compute Cyclic Redundancy Check (CRC) per TXS-10002-2025 6.10.1.
 
-    :param data_bits: 输入信息比特序列, shape (A,), 值为 0/1
-    :param poly: CRC生成多项式（不含最高位 D^L）
-    :param crc_len: 校验比特长度 L
-    :param seed: CRC生成种子
+    :param data_bits: Input information bit sequence, shape (A,), values 0/1
+    :param poly: CRC generator polynomial (excluding highest-order term D^L)
+    :param crc_len: Parity bit length L
+    :param seed: CRC initial seed
 
-    :returns: 校验比特序列, shape (L,), 值为 0/1
+    :returns: Parity bit sequence, shape (L,), values 0/1
     """
     if _HAS_RUST_CRC:
         return np.asarray(_rust_crc(np.asarray(data_bits, dtype=np.int64),
                                     poly, crc_len, seed))
 
-    # 初始化移位寄存器
+    # Initialize shift register
     reg = seed & ((1 << crc_len) - 1)
 
     for bit in data_bits:
-        # 取最高位
+        # Extract MSB
         msb = (reg >> (crc_len - 1)) & 1
         feedback = int(bit) ^ msb
         reg = (reg << 1) & ((1 << crc_len) - 1)
         if feedback:
             reg ^= poly
 
-    # 将寄存器内容转成比特数组（高位在前）
+    # Convert register contents to bit array (MSB first)
     parity = np.zeros(crc_len, dtype=int)
     for i in range(crc_len):
         parity[i] = (reg >> (crc_len - 1 - i)) & 1
@@ -69,9 +69,9 @@ def crc_calculate(data_bits: np.ndarray, poly: int, crc_len: int,
 
 def crc_attach(data_bits: np.ndarray, poly: int, crc_len: int,
                seed: int = 0, mask: np.ndarray | None = None) -> np.ndarray:
-    """对输入信息比特序列附加CRC校验比特。
+    """Attach CRC parity bits to the input information bit sequence.
 
-    :returns: b_0, b_1, ..., b_{B-1}, 其中 B = A + L
+    :returns: b_0, b_1, ..., b_{B-1}, where B = A + L
     """
     parity = crc_calculate(data_bits, poly, crc_len, seed)
     if mask is not None:
@@ -81,9 +81,9 @@ def crc_attach(data_bits: np.ndarray, poly: int, crc_len: int,
 
 def crc_check(received_bits: np.ndarray, poly: int, crc_len: int,
               seed: int = 0, mask: np.ndarray | None = None) -> bool:
-    """对接收比特序列进行CRC校验。
+    """Verify CRC on the received bit sequence.
 
-    :returns: True 表示校验通过（无错误），False 表示校验失败
+    :returns: True if check passes (no errors), False if check fails
     """
     data_bits = received_bits[:-crc_len]
     rx_parity = received_bits[-crc_len:].copy()

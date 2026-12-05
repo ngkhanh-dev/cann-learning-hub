@@ -11,15 +11,15 @@ NUM_MAX_RETRY = 5
 
 def http_connect(url, header, data, http_method='POST', time_out=5, proxy=None, certificate_check=False):
     """
-        post请求，带有header信息（用于认证）
-    :param url: -
-    :param header: 头部
-    :param data: post数据
-    :param time_out: 超时
-    :param proxy: 代理
-    :param http_method: http方法，目前支持put、delete、post、get
-    :param certificate_check: 校验证书
-    :return: http请求的response
+        Send an HTTP request with header information (for authentication).
+    :param url: Target URL
+    :param header: Request headers
+    :param data: Request payload/parameters
+    :param time_out: Request timeout (seconds)
+    :param proxy: Proxy configuration
+    :param http_method: HTTP method; currently supports put, delete, post, and get
+    :param certificate_check: Whether to verify SSL certificates
+    :return: HTTP response object
     """
     if isinstance(data, dict):
         data = json.dumps(data)
@@ -30,7 +30,7 @@ def http_connect(url, header, data, http_method='POST', time_out=5, proxy=None, 
             'http': None,
             'https': None
         }
-    # 加入重试机制
+    # Add retry mechanism
     count = 0
     resp = None
     while count < NUM_MAX_RETRY:
@@ -62,9 +62,9 @@ def http_connect(url, header, data, http_method='POST', time_out=5, proxy=None, 
 
 def parse_resp(resp):
     """
-        requests响应转化为json格式
-    :param resp: requests请求返回的响应
-    :return: json
+        Convert the requests response into JSON format.
+    :param resp: Response returned by the requests call
+    :return: Parsed JSON object
     """
     if resp is None or resp.text is None or resp.text == '':
         return None

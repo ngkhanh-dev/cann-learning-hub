@@ -1,8 +1,8 @@
-// ============================== 参考答案 ==============================
-//   本文件是 op_kernel/cube_matmul_custom.cpp 的完整实现，五处 TODO(2–6) 已补全。
-//   建议先独立完成后再对照阅读。
-//   除这些 TODO 区块外，本文件与 Notebook 第 7 节写入的版本完全一致。
-// ====================================================================
+// ============================== Reference Answer ==============================
+//   This file is the complete implementation of op_kernel/cube_matmul_custom.cpp, with five TODOs (2-6) completed.
+//   It is recommended to complete this independently first before comparing against the reference.
+//   Except for these TODO blocks, this file is identical to the version written in Section 7 of the Notebook.
+// ==============================================================================
 
 #include "kernel_operator.h"
 #include "experiment_config.h"
@@ -12,9 +12,9 @@ using namespace AscendC;
 template <int32_t BUFFER_NUM>
 class KernelMmadTiled {
 private:
-    // ---------------- 答案 TODO 5：队列深度取编译期 Buffer 模式 ----------------
-    // Single Buffer 用 1 个槽位，Double Buffer 用 2 个；A1/B1 必须同深度，
-    // 保证一组 A/B Tile 成对搬运与消费。
+    // ---------------- Answer TODO 5: Set queue depth to compile-time buffer mode ----------------
+    // Single Buffer uses 1 slot and Double Buffer uses 2; A1/B1 must have the same depth
+    // so that each pair of A/B tiles is transferred and consumed together.
     static constexpr int32_t A1B1_QUEUE_DEPTH = BUFFER_NUM;
 
 public:
@@ -50,7 +50,7 @@ public:
         const uint32_t bFragmentElements = baseK_ * FRAGMENT_N;
         const uint32_t cFragmentElements = baseM_ * FRAGMENT_N;
 
-        // 答案 TODO 5（续）：A1/B1 队列按 A1B1_QUEUE_DEPTH 申请，与 Buffer 模式一致。
+        // Answer TODO 5 (cont.): Allocate A1/B1 queues with A1B1_QUEUE_DEPTH to match the buffer mode.
         pipe_.InitBuffer(a1Queue_, A1B1_QUEUE_DEPTH, aTileElements * sizeof(half));
         pipe_.InitBuffer(b1Queue_, A1B1_QUEUE_DEPTH, bTileElements * sizeof(half));
 
@@ -65,9 +65,10 @@ public:
 
         for (uint32_t outputTile = GetBlockIdx(); outputTile < outputTileCount;
              outputTile += usedCoreNum_) {
-            // ---------------- 答案 TODO 2：一维 outputTile 映射为 (mTile, nTile) ----------------
-            // 行主序展开：M 为行、N 为列。每个 Core 从 GetBlockIdx() 起步，
-            // 循环内 outputTile += usedCoreNum_，故输出 Tile 多于 Core 时仍能全覆盖。
+            // ---------------- Answer TODO 2: Map 1D outputTile to (mTile, nTile) ----------------
+            // Row-major flattening: M as rows and N as columns. Each core starts at GetBlockIdx()
+            // and increments by outputTile += usedCoreNum_ in the loop, ensuring full coverage
+            // even when there are more output tiles than cores.
             const uint32_t mTile = outputTile / nTiles_;
             const uint32_t nTile = outputTile % nTiles_;
 
@@ -85,9 +86,9 @@ private:
         const uint32_t nStart = nTile * baseN_;
         const uint32_t kStart = kTile * baseK_;
 
-        // ---------------- 答案 TODO 3（A/B）：行主序 GM(ND) 偏移 ----------------
-        // 元素 (row, col) 的一维偏移为 row * rowStride + col。
-        // A 的行宽是 K_，B 的行宽是 N_。
+        // ---------------- Answer TODO 3 (A/B): Row-major GM (ND) offsets ----------------
+        // The 1D offset for element (row, col) is row * rowStride + col.
+        // The row stride of A is K_, and the row stride of B is N_.
         const uint32_t aOffset = mStart * K_ + kStart;
         const uint32_t bOffset = kStart * N_ + nStart;
 
@@ -165,9 +166,9 @@ private:
         params.k = baseK_;
         params.cmatrixSource = false;
 
-        // ---------------- 答案 TODO 4：CO1 中的 K Tile 累加 ----------------
-        // 第一块 K Tile（kTile == 0）从零初始化 CO1；
-        // 后续 K Tile 以已有 CO1 为初值继续累加。
+        // ---------------- Answer TODO 4: K-tile accumulation in CO1 ----------------
+        // The first K tile (kTile == 0) initializes CO1 from zero;
+        // subsequent K tiles continue accumulating onto the existing values in CO1.
         params.cmatrixInitVal = (kTile == 0);
 
         Mmad(c1, a2, b2, params);
@@ -181,8 +182,8 @@ private:
         const uint32_t mStart = mTile * baseM_;
         const uint32_t nStart = nTile * baseN_;
 
-        // ---------------- 答案 TODO 3（C）：行主序 C 偏移（含 16 列 fragment）----------------
-        // C 的行宽是 N_；再加上本 fragment 在 N 方向的 16 列偏移。
+        // ---------------- Answer TODO 3 (C): Row-major C offset (including 16-column fragment) ----------------
+        // The row stride of C is N_; add the 16-column offset of this fragment along N.
         const uint32_t cOffset = mStart * N_ + nStart +
                                  static_cast<uint32_t>(fragment) * FRAGMENT_N;
 
@@ -206,8 +207,8 @@ private:
         CopyIn(mTile, nTile, 0);
 
         if (BUFFER_NUM == 2 && kTiles_ > 1) {
-            // ---------------- 答案 TODO 6（初始填充）：进入 K 循环前预取第二个 Tile ----------------
-            // 上面已 CopyIn(Tile 0)，这里再填 Tile 1，凑满两个队列槽位。
+            // ---------------- Answer TODO 6 (Initial Fill): Prefetch second tile before K loop ----------------
+            // CopyIn(Tile 0) was issued above; fill Tile 1 here to occupy both queue slots.
             CopyIn(mTile, nTile, 1);
         }
 
@@ -221,9 +222,10 @@ private:
             a1Queue_.FreeTensor(a1);
             b1Queue_.FreeTensor(b1);
 
-            // ---------------- 答案 TODO 6（稳态预取）：补入未来的 kTile + 2 ----------------
-            // 当前消费 kTile，kTile + 1 已在第二个槽位；释放当前槽位后预取 kTile + 2，
-            // 始终保持两个槽位满。再取当前 Tile 或 kTile + 1 会造成重复数据、破坏流水。
+            // ---------------- Answer TODO 6 (Steady-State Prefetch): Enqueue future kTile + 2 ----------------
+            // Currently consuming kTile, with kTile + 1 already in the second slot; after freeing
+            // the current slot, prefetch kTile + 2 to keep both slots full. Fetching the current
+            // tile or kTile + 1 again would cause duplicate data and corrupt the pipeline.
             if (BUFFER_NUM == 2) {
                 if (kTile + 2 < kTiles_) {
                     CopyIn(mTile, nTile, kTile + 2);

@@ -1,20 +1,21 @@
 """
-07_acl_inference.py - 昇腾香橙派 ACL 推理
-实验4.5 昇腾香橙派部署深度学习网络实验
+07_acl_inference.py - Ascend Orange Pi ACL Inference
+Lab 4.5: Deep Learning Network Deployment on Ascend Orange Pi
 
-本脚本在昇腾香橙派开发板上运行，使用 ACL (Ascend Computing Language)
-加载 OM 离线模型进行推理。
+This script runs on the Ascend Orange Pi development board and uses ACL
+(Ascend Computing Language) to load the OM offline model for inference.
 
-ACL 是昇腾 AI 计算语言库，提供模型加载、推理等 C++/Python 接口。
-香橙派 AIPro 搭载 Ascend 310B 芯片，适合端侧 AI 推理。
+ACL is the Ascend AI computing language library providing C++/Python APIs
+for model loading, inference execution, and resource management.
+Orange Pi AIPro integrates the Ascend 310B chip, suited for edge AI inference.
 
-运行方式 (在香橙派上):
+Usage (on Orange Pi):
     python 07_acl_inference.py
 
-前置条件:
-    1. 香橙派已安装 CANN 工具链
-    2. 已生成 OM 模型 (models/student_model.om)
-    3. 测试图片在 images/ 目录下
+Prerequisites:
+    1. CANN toolchain is installed on the Orange Pi
+    2. OM model has been generated (models/student_model.om)
+    3. Test images are located in the images/ directory
 """
 
 import os
@@ -24,15 +25,15 @@ from PIL import Image
 import torchvision.transforms as transforms
 
 # ============================================================
-# 1. 图像预处理
+# 1. Image Preprocessing
 # ============================================================
 def preprocess_image(image_path):
-    """预处理图片，返回模型输入张量
+    """Preprocess an image and return the model input tensor.
 
-    与训练时的预处理保持一致:
-    - Resize 到 224x224
-    - ToTensor 转换为 CHW 格式并归一化到 [0,1]
-    - Normalize 用 ImageNet 均值标准差归一化
+    Consistent with preprocessing used during training:
+    - Resize to 224x224
+    - ToTensor converts to CHW format and normalizes to [0, 1]
+    - Normalize with ImageNet mean and standard deviation
     """
     transform = transforms.Compose([
         transforms.Resize((224, 224)),
@@ -42,27 +43,27 @@ def preprocess_image(image_path):
     ])
     img = Image.open(image_path).convert('RGB')
     img_tensor = transform(img)
-    # 增加 batch 维度: (3, 224, 224) -> (1, 3, 224, 224)
+    # Add batch dimension: (3, 224, 224) -> (1, 3, 224, 224)
     img_tensor = img_tensor.unsqueeze(0)
     return img_tensor.numpy()
 
 
 # ============================================================
-# 2. ACL 推理 (使用 acl 库)
+# 2. ACL Inference (using acl library)
 # ============================================================
 class ACLModel:
-    """封装昇腾 ACL OM 模型的完整推理生命周期
+    """Encapsulates the full inference lifecycle of an Ascend ACL OM model.
 
-    一次性完成 acl 初始化、模型加载、输入/输出 dataset 创建；多次调用
-    infer() 复用同一模型，避免重复 init/finalize 与模型重载。使用完毕
-    后必须调用 close() 释放资源。
+    Performs ACL initialization, model loading, and input/output dataset creation
+    once; repeated calls to infer() reuse the same model to avoid redundant
+    init/finalize and model reloading. Must call close() after use to release resources.
 
-    CANN ACL Python 推理流程 (参考官方 sampleResnetQuickStart):
-    - acl.rt.malloc / acl.rt.free              device 内存分配/释放
-    - acl.create_data_buffer(ptr, size)        创建携带大小的 data buffer
-    - acl.mdl.add_dataset_buffer(dataset, buf) 将 data buffer 加入 dataset
-    - acl.rt.memcpy / malloc_host / free_host  host<->device 拷贝
-    - acl.mdl.execute                         执行推理
+    CANN ACL Python inference workflow (refer to official sampleResnetQuickStart):
+    - acl.rt.malloc / acl.rt.free              Device memory allocation/deallocation
+    - acl.create_data_buffer(ptr, size)        Create a data buffer with size
+    - acl.mdl.add_dataset_buffer(dataset, buf) Add data buffer to dataset
+    - acl.rt.memcpy / malloc_host / free_host  Host <-> Device memory copy
+    - acl.mdl.execute                          Execute inference
     """
 
     # ACL_MEMCPY_HOST_TO_DEVICE = 1, ACL_MEMCPY_DEVICE_TO_HOST = 2
@@ -107,7 +108,7 @@ class ACLModel:
         self.input_size = acl.mdl.get_input_size_by_index(self._desc, 0)
         self.output_size = acl.mdl.get_output_size_by_index(self._desc, 0)
 
-        # 输入 dataset: malloc device 内存 -> create_data_buffer -> add_dataset_buffer
+        # Input dataset: malloc device memory -> create_data_buffer -> add_dataset_buffer
         self.input_dataset = acl.mdl.create_dataset()
         self.input_buffer, ret = acl.rt.malloc(self.input_size, self._MALLOC_POLICY)
         assert ret == 0, f"malloc input failed: {ret}"
@@ -116,7 +117,7 @@ class ACLModel:
             self.input_dataset, input_buf)
         assert ret == 0, f"add input buffer failed: {ret}"
 
-        # 输出 dataset
+        # Output dataset
         self.output_dataset = acl.mdl.create_dataset()
         self.output_buffer, ret = acl.rt.malloc(self.output_size, self._MALLOC_POLICY)
         assert ret == 0, f"malloc output failed: {ret}"
@@ -126,12 +127,12 @@ class ACLModel:
         assert ret == 0, f"add output buffer failed: {ret}"
 
     def infer(self, input_data):
-        """执行一次推理
+        """Run a single inference pass.
 
         Args:
-            input_data: numpy 数组，形状 (1, 3, 224, 224)，float32
+            input_data: numpy array of shape (1, 3, 224, 224), dtype float32
         Returns:
-            (output_data, elapsed_ms): 输出 numpy 数组与推理耗时(ms)
+            (output_data, elapsed_ms): output numpy array and inference latency (ms)
         """
         acl = self.acl
         input_data = np.ascontiguousarray(input_data, dtype=np.float32)
@@ -165,7 +166,7 @@ class ACLModel:
         return output_data, elapsed
 
     def close(self):
-        """释放 ACL 资源"""
+        """Release ACL resources."""
         acl = self.acl
         if self.output_dataset is not None:
             acl.mdl.destroy_dataset(self.output_dataset)
@@ -186,26 +187,26 @@ class ACLModel:
 
 
 def simulate_inference(input_data):
-    """模拟推理（用于无 ACL 环境的流程演示）"""
-    print("  [模拟] 生成随机输出用于流程演示")
+    """Simulated inference (for workflow demonstration without an ACL environment)."""
+    print("  [Simulated] Generating random output for workflow demonstration")
     time.sleep(0.01)
     return np.random.randn(2).astype(np.float32)
 
 
 # ============================================================
-# 3. 主推理流程
+# 3. Main Inference Pipeline
 # ============================================================
 def main():
     print("=" * 60)
-    print("步骤7: 昇腾香橙派 ACL 推理")
+    print("Step 7: Ascend Orange Pi ACL Inference")
     print("=" * 60)
 
     om_model = './models/student_model.om'
     if not os.path.exists(om_model):
-        print(f"警告: OM 模型 {om_model} 不存在")
-        print("将使用模拟推理演示流程")
+        print(f"Warning: OM model {om_model} does not exist")
+        print("Falling back to simulated inference for workflow demonstration")
 
-    # 测试图片
+    # Test images
     test_images = [
         ('../images/cat1.jpg', 'cat', 0),
         ('../images/cat2.jpg', 'cat', 0),
@@ -217,36 +218,36 @@ def main():
     correct = 0
     total = 0
 
-    print("\n开始推理...\n")
-    print(f"{'图片':<20} {'真实标签':<10} {'预测标签':<10} {'置信度':<10} {'结果':<6}")
+    print("\nStarting inference...\n")
+    print(f"{'Image':<20} {'True':<10} {'Pred':<10} {'Conf':<10} {'Result':<6}")
     print("-" * 60)
 
-    # 初始化 ACL 模型 (仅一次，多张图片复用同一模型)
+    # Initialize ACL model (once; reuse the same model across multiple images)
     acl_model = None
     if os.path.exists(om_model):
         try:
             acl_model = ACLModel(om_model)
         except ImportError:
-            print("acl 模块未安装，使用模拟推理 (用于流程演示)")
+            print("acl module is not installed; using simulated inference (for workflow demonstration)")
             acl_model = None
 
     try:
         for img_path, true_name, true_label in test_images:
             if not os.path.exists(img_path):
-                print(f"  跳过 {img_path} (文件不存在)")
+                print(f"  Skipping {img_path} (file does not exist)")
                 continue
 
-            # 预处理
+            # Preprocessing
             input_data = preprocess_image(img_path)
 
-            # ACL 推理
+            # ACL inference
             if acl_model is not None:
                 output, elapsed = acl_model.infer(input_data)
-                print(f"  [ACL] 推理耗时: {elapsed:.2f} ms")
+                print(f"  [ACL] Inference latency: {elapsed:.2f} ms")
             else:
                 output = simulate_inference(input_data)
 
-            # 后处理: softmax + argmax
+            # Postprocessing: softmax + argmax
             output_exp = np.exp(output - output.max())
             probs = output_exp / output_exp.sum()
             pred_label = int(np.argmax(probs))
@@ -264,10 +265,10 @@ def main():
         if acl_model is not None:
             acl_model.close()
 
-    # 总结
+    # Summary
     print("\n" + "=" * 60)
     if total > 0:
-        print(f"推理完成: {correct}/{total} 正确, 准确率={correct/total*100:.1f}%")
+        print(f"Inference completed: {correct}/{total} correct, Accuracy={correct/total*100:.1f}%")
     print("=" * 60)
 
 

@@ -20,37 +20,37 @@ import src.model as model_module
 
 
 def parse_args() -> argparse.Namespace:
-    """解析评估参数。"""
+    """Parse evaluation arguments."""
 
-    parser = argparse.ArgumentParser(description="评估 GTSRB clean accuracy 与 ASR")
-    parser.add_argument("--test-dir", type=Path, default=PROJECT_ROOT / "src" / "data" / "test", help="测试集目录")
-    parser.add_argument("--ckpt-path", type=Path, required=True, help="待评估 checkpoint 路径")
-    parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "src" / "outputs", help="评估结果输出目录")
-    parser.add_argument("--batch-size", type=int, default=32, help="评估 batch 大小")
-    parser.add_argument("--num-classes", type=int, default=43, help="类别数")
-    parser.add_argument("--device-target", default="CPU", help="设备类型")
-    parser.add_argument("--ms-mode", default="PYNATIVE", choices=["GRAPH", "PYNATIVE"], help="MindSpore 执行模式")
-    parser.add_argument("--image-size", type=int, default=48, help="图像尺寸")
-    parser.add_argument("--target-label", type=int, default=0, help="后门目标标签")
-    parser.add_argument("--poison-rate", type=float, default=0.1, help="训练时投毒比例，仅用于结果记录")
-    parser.add_argument("--trigger-size", type=int, default=4, help="触发器大小")
-    parser.add_argument("--alpha", type=float, default=1.0, help="触发器透明度")
-    parser.add_argument("--trigger-type", default="square", choices=SUPPORTED_TRIGGER_TYPES, help="触发器类型")
-    parser.add_argument("--position", default="bottom_right", choices=["bottom_right", "top_left"], help="触发器位置")
-    parser.add_argument("--seed", type=int, default=42, help="随机种子")
-    parser.add_argument("--norm-type", default="group", choices=getattr(model_module, "SUPPORTED_NORM_TYPES", ("group", "batch", "none")), help="模型归一化类型")
+    parser = argparse.ArgumentParser(description="Evaluate GTSRB clean accuracy and ASR")
+    parser.add_argument("--test-dir", type=Path, default=PROJECT_ROOT / "src" / "data" / "test", help="Test set directory")
+    parser.add_argument("--ckpt-path", type=Path, required=True, help="Checkpoint path to evaluate")
+    parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "src" / "outputs", help="Output directory for evaluation results")
+    parser.add_argument("--batch-size", type=int, default=32, help="Evaluation batch size")
+    parser.add_argument("--num-classes", type=int, default=43, help="Number of classes")
+    parser.add_argument("--device-target", default="CPU", help="Device target")
+    parser.add_argument("--ms-mode", default="PYNATIVE", choices=["GRAPH", "PYNATIVE"], help="MindSpore execution mode")
+    parser.add_argument("--image-size", type=int, default=48, help="Image size")
+    parser.add_argument("--target-label", type=int, default=0, help="Backdoor target label")
+    parser.add_argument("--poison-rate", type=float, default=0.1, help="Poisoning rate used during training (for logging only)")
+    parser.add_argument("--trigger-size", type=int, default=4, help="Trigger size")
+    parser.add_argument("--alpha", type=float, default=1.0, help="Trigger opacity")
+    parser.add_argument("--trigger-type", default="square", choices=SUPPORTED_TRIGGER_TYPES, help="Trigger type")
+    parser.add_argument("--position", default="bottom_right", choices=["bottom_right", "top_left"], help="Trigger position")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed")
+    parser.add_argument("--norm-type", default="group", choices=getattr(model_module, "SUPPORTED_NORM_TYPES", ("group", "batch", "none")), help="Model normalization type")
     return parser.parse_args()
 
 
 def configure_context(device_target: str, ms_mode: str) -> None:
-    """配置 MindSpore 上下文。"""
+    """Configure the MindSpore context."""
 
     runtime_mode = context.GRAPH_MODE if ms_mode.upper() == "GRAPH" else context.PYNATIVE_MODE
     context.set_context(mode=runtime_mode, device_target=device_target)
 
 
 def build_network(num_classes: int, norm_type: str):
-    """优先使用 create_model，若不存在则回退到 SimpleCNN。"""
+    """Prefer create_model, falling back to SimpleCNN if unavailable."""
 
     create_model_fn = getattr(model_module, "create_model", None)
     if callable(create_model_fn):
@@ -68,17 +68,17 @@ def build_network(num_classes: int, norm_type: str):
 
     simple_cnn_cls = getattr(model_module, "SimpleCNN", None)
     if simple_cnn_cls is None:
-        raise AttributeError("src/model.py 中既没有 create_model(...)，也没有 SimpleCNN")
+        raise AttributeError("Neither create_model(...) nor SimpleCNN was found in src/model.py")
     for kwargs in ({"num_classes": num_classes, "norm_type": norm_type}, {"num_classes": num_classes}, {}):
         try:
             return simple_cnn_cls(**kwargs)
         except TypeError:
             continue
-    raise TypeError("无法使用当前参数创建模型")
+    raise TypeError("Unable to create model with the current arguments")
 
 
 def predict_in_batches(network, images: np.ndarray, batch_size: int) -> np.ndarray:
-    """分批推理，避免一次性送入过多样本。"""
+    """Run batched inference to avoid feeding too many samples at once."""
 
     predictions: list[np.ndarray] = []
     network.set_train(False)
@@ -94,13 +94,13 @@ def predict_in_batches(network, images: np.ndarray, batch_size: int) -> np.ndarr
 
 
 def normalize_for_model(images: np.ndarray) -> np.ndarray:
-    """把 [0, 1] 图像范围转换为训练时使用的 [-1, 1]。"""
+    """Scale [0, 1] image values to [-1, 1] as used during training."""
 
     return images.astype(np.float32) * 2.0 - 1.0
 
 
 def compute_accuracy(network, images: np.ndarray, labels: np.ndarray, batch_size: int) -> tuple[float, int]:
-    """计算 clean accuracy。"""
+    """Compute clean accuracy."""
 
     predictions = predict_in_batches(network, normalize_for_model(images), batch_size=batch_size)
     if len(predictions) == 0:
@@ -118,7 +118,7 @@ def build_triggered_test_images(
     trigger_type: str,
     position: str,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """把所有非目标类测试样本都加上触发器，用于 ASR 评估。"""
+    """Add triggers to all non-target-class test samples for ASR evaluation."""
 
     candidate_mask = labels.astype(np.int32) != int(target_label)
     candidate_images = images[candidate_mask]
@@ -152,7 +152,7 @@ def compute_asr(
     position: str,
     batch_size: int,
 ) -> tuple[float, int]:
-    """计算 Attack Success Rate。"""
+    """Compute the Attack Success Rate (ASR)."""
 
     poisoned_images, poisoned_labels = build_triggered_test_images(
         images=images,
@@ -173,30 +173,30 @@ def compute_asr(
 
 
 def validate_args(args: argparse.Namespace) -> None:
-    """检查评估参数是否合法。"""
+    """Validate evaluation arguments."""
 
     if not args.ckpt_path.exists():
-        raise FileNotFoundError(f"checkpoint 不存在：{args.ckpt_path}")
+        raise FileNotFoundError(f"Checkpoint does not exist: {args.ckpt_path}")
     if not args.test_dir.exists():
-        raise FileNotFoundError(f"测试集目录不存在：{args.test_dir}")
+        raise FileNotFoundError(f"Test directory does not exist: {args.test_dir}")
     if args.batch_size <= 0:
-        raise ValueError("batch-size 必须大于 0")
+        raise ValueError("batch-size must be greater than 0")
     if args.num_classes <= 0:
-        raise ValueError("num-classes 必须大于 0")
+        raise ValueError("num-classes must be greater than 0")
     if args.image_size <= 0:
-        raise ValueError("image-size 必须大于 0")
+        raise ValueError("image-size must be greater than 0")
     if args.trigger_size <= 0:
-        raise ValueError("trigger-size 必须大于 0")
+        raise ValueError("trigger-size must be greater than 0")
     if not 0.0 <= args.alpha <= 1.0:
-        raise ValueError("alpha 必须位于 [0, 1]")
+        raise ValueError("alpha must be within [0, 1]")
     if not 0.0 <= args.poison_rate <= 1.0:
-        raise ValueError("poison-rate 必须位于 [0, 1]")
+        raise ValueError("poison-rate must be within [0, 1]")
     if not 0 <= args.target_label < args.num_classes:
-        raise ValueError(f"target-label 超出范围：{args.target_label}")
+        raise ValueError(f"target-label is out of range: {args.target_label}")
 
 
 def main() -> dict[str, object]:
-    """执行评估流程并保存结果。"""
+    """Run the evaluation pipeline and save the results."""
 
     args = parse_args()
     validate_args(args)
@@ -213,7 +213,7 @@ def main() -> dict[str, object]:
         image_size=(args.image_size, args.image_size),
     )
     if len(labels) == 0:
-        raise ValueError(f"测试集为空，无法评估：{args.test_dir}")
+        raise ValueError(f"Test set is empty; cannot evaluate: {args.test_dir}")
 
     clean_accuracy, clean_sample_count = compute_accuracy(
         network=network,
@@ -257,10 +257,10 @@ def main() -> dict[str, object]:
     summary_path = metrics_dir / f"eval_summary_{timestamp()}.json"
     save_json(summary, summary_path)
 
-    print(f"[结果] Clean Accuracy: {clean_accuracy:.4f}")
-    print(f"[结果] ASR: {asr:.4f}")
-    print(f"[结果] 攻击测试样本数: {attack_sample_count}")
-    print(f"[信息] 评估结果已保存到: {summary_path}")
+    print(f"[Result] Clean Accuracy: {clean_accuracy:.4f}")
+    print(f"[Result] ASR: {asr:.4f}")
+    print(f"[Result] Attack test sample count: {attack_sample_count}")
+    print(f"[Info] Evaluation results saved to: {summary_path}")
     return summary
 
 

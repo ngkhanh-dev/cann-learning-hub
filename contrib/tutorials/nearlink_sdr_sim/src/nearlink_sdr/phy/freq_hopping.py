@@ -1,11 +1,11 @@
-"""TXS-10002-2025 6.10.3 跳频序列与频率管理。
+"""TXS-10002-2025 §6.10.3 Frequency hopping sequences and frequency management.
 
-实现标准定义的跳频机制, 包括:
-- 射频信道/物理信道映射与频率表管理 (8.1.2)
-- 伪随机数生成器 (6.10.3.2)
-- 数据链路跳频 (6.10.3.3)
-- 系统管理帧链路跳频 (6.10.3.4)
-- 测量链路跳频 (6.10.3.5)
+Implements the standard-defined frequency hopping mechanisms, including:
+- RF/physical channel mapping and frequency table management (§8.1.2)
+- Pseudorandom number generator (§6.10.3.2)
+- Data link frequency hopping (§6.10.3.3)
+- System management frame link frequency hopping (§6.10.3.4)
+- Measurement link frequency hopping (§6.10.3.5)
 """
 
 from __future__ import annotations
@@ -32,12 +32,12 @@ __all__ = [
 from dataclasses import dataclass, field
 
 # ---------------------------------------------------------------------------
-# 8.1.2 射频信道中心频率与射频信道号
+# 8.1.2 RF channel center frequencies and RF channel numbers
 # ---------------------------------------------------------------------------
 
-# 2.4 GHz 频段: Fc = 2402 + N MHz, N = 0..78, NOffset = 0
-# 广播信道: 物理信道号 76, 77, 78 (射频信道 0, 22, 78; 频率 2402, 2424, 2480 MHz)
-# 数据信道: 物理信道号 0..75 (76 个信道)
+# 2.4 GHz band: Fc = 2402 + N MHz, N = 0..78, NOffset = 0
+# Broadcast channels: physical channels 76, 77, 78 (RF channels 0, 22, 78; 2402, 2424, 2480 MHz)
+# Data channels: physical channels 0..75 (76 channels)
 
 BAND_2400 = "2400"
 BAND_5100 = "5100"
@@ -50,8 +50,8 @@ _BAND_PARAMS: dict[str, dict] = {
         "n_min": 0,
         "n_max": 78,
         "broadcast_phys": [76, 77, 78],
-        "data_mod": 76,          # 初次频点映射取模值
-        "data_offset": 0,        # 映射偏移
+        "data_mod": 76,          # Modulo value for initial frequency mapping
+        "data_offset": 0,        # Mapping offset
     },
     BAND_5100: {
         "f_band_low": 5152,
@@ -73,7 +73,7 @@ _BAND_PARAMS: dict[str, dict] = {
     },
 }
 
-# 2.4 GHz 2 MHz 带宽可用物理信道号 (射频信道号为偶数且非广播, 表 45)
+# Available physical channels for 2.4 GHz 2 MHz bandwidth (even non-broadcast RF channels, Table 45)
 _2M_PHYS_2400 = [
     1, 3, 5, 7, 9, 11, 13, 15, 17, 19,
     22, 24, 26, 28, 30, 32, 34, 36, 38, 40,
@@ -81,7 +81,7 @@ _2M_PHYS_2400 = [
     62, 64, 66, 68, 70, 72, 74,
 ]
 
-# 2.4 GHz 4 MHz 带宽可用物理信道号 (表 45)
+# Available physical channels for 2.4 GHz 4 MHz bandwidth (Table 45)
 _4M_PHYS_2400 = [
     2, 6, 10, 14, 18, 25, 29, 33, 37, 41,
     45, 49, 53, 57, 61, 65, 69, 73,
@@ -89,37 +89,37 @@ _4M_PHYS_2400 = [
 
 
 def channel_to_freq(channel_num: int, band: str = BAND_2400) -> float:
-    """射频信道号转中心频率 (MHz)。"""
+    """Convert RF channel number to center frequency (MHz)."""
     p = _BAND_PARAMS[band]
     return p["f_band_low"] + (channel_num - p["n_offset"])
 
 
 def freq_to_channel(freq_mhz: float, band: str = BAND_2400) -> int:
-    """中心频率 (MHz) 转射频信道号。"""
+    """Convert center frequency (MHz) to RF channel number."""
     p = _BAND_PARAMS[band]
     return round(freq_mhz - p["f_band_low"]) + p["n_offset"]
 
 
 # ---------------------------------------------------------------------------
-# 频点表管理
+# Frequency table management
 # ---------------------------------------------------------------------------
 
 @dataclass
 class FreqTable:
-    """信道频率表管理。
+    """Channel frequency table management.
 
-    管理完整频点表和可用频点表, 支持 1M/2M/4M 带宽场景。
+    Manages full and available frequency tables, supporting 1M/2M/4M bandwidths.
 
-    :ivar band: 频段标识, "2400" / "5100" / "5800"。
-    :ivar bandwidth_mhz: 信道带宽, 1 / 2 / 4 MHz。
-    :ivar blocked_channels: 被阻塞(不可用)的物理信道号集合。
+    :ivar band: Band identifier, "2400" / "5100" / "5800".
+    :ivar bandwidth_mhz: Channel bandwidth, 1 / 2 / 4 MHz.
+    :ivar blocked_channels: Set of blocked (unavailable) physical channel numbers.
     """
     band: str = BAND_2400
     bandwidth_mhz: int = 1
     blocked_channels: set[int] = field(default_factory=set)
 
     def full_table(self) -> list[int]:
-        """完整频点表: 对应频段除去广播信道的所有频点, 按物理信道号升序。"""
+        """Full frequency table: all channels in the band excluding broadcast channels, sorted ascending."""
         p = _BAND_PARAMS[self.band]
         broadcast = set(p["broadcast_phys"])
         all_ch = range(p["n_min"], p["n_max"] + 1)
@@ -127,11 +127,11 @@ class FreqTable:
         return self._filter_bandwidth(full)
 
     def available_table(self) -> list[int]:
-        """可用频点表: 完整表中去除阻塞信道, 按物理信道号升序。"""
+        """Available frequency table: full table excluding blocked channels, sorted ascending."""
         return [ch for ch in self.full_table() if ch not in self.blocked_channels]
 
     def _filter_bandwidth(self, channels: list[int]) -> list[int]:
-        """根据带宽过滤可用信道。"""
+        """Filter available channels by bandwidth."""
         if self.bandwidth_mhz == 1:
             return channels
         if self.band == BAND_2400:
@@ -146,11 +146,11 @@ class FreqTable:
 
 
 # ---------------------------------------------------------------------------
-# 6.10.3.2 伪随机数生成器
+# 6.10.3.2 Pseudorandom number generator
 # ---------------------------------------------------------------------------
 
 def _bit_reverse_byte(b: int) -> int:
-    """将一个 8 位整数的比特反转。例如 0b10000000 -> 0b00000001。"""
+    """Bit-reverse an 8-bit integer, e.g., 0b10000000 -> 0b00000001."""
     result = 0
     for _ in range(8):
         result = (result << 1) | (b & 1)
@@ -159,19 +159,19 @@ def _bit_reverse_byte(b: int) -> int:
 
 
 def _reverse_16(x: int) -> int:
-    """对 16 位整数的低 8 位和高 8 位分别进行位反转。"""
+    """Bit-reverse the lower 8 bits and upper 8 bits of a 16-bit integer independently."""
     low8 = x & 0xFF
     high8 = (x >> 8) & 0xFF
     return (_bit_reverse_byte(high8) << 8) | _bit_reverse_byte(low8)
 
 
 def hopping_prng(hop_param1: int, hop_param2: int) -> int:
-    """标准 6.10.3.2 伪随机数生成器。
+    """Standard §6.10.3.2 pseudorandom number generator.
 
-    :param hop_param1: 16 位跳频参数 1, 通常为调度时隙计数的低 16 位。
-    :param hop_param2: 16 位跳频参数 2, 由同步序列/逻辑链路标识/随机种子派生。
+    :param hop_param1: 16-bit hopping parameter 1, typically the lower 16 bits of the scheduling slot counter.
+    :param hop_param2: 16-bit hopping parameter 2, derived from sync sequence / logical link ID / random seed.
 
-    :returns: 16 位伪随机数。
+    :returns: 16-bit pseudorandom number.
     """
     hop_param1 &= 0xFFFF
     hop_param2 &= 0xFFFF
@@ -184,23 +184,23 @@ def hopping_prng(hop_param1: int, hop_param2: int) -> int:
 
 
 def derive_hop_param2(identifier: int, bit_width: int = 32) -> int:
-    """从同步序列或逻辑链路标识派生跳频参数 2。
+    """Derive hopping parameter 2 from a sync sequence or logical link identifier.
 
-    标准 6.10.3.2:
-    - 64 位同步序列: 截取低 32 位
-    - 32 位同步序列: 直接使用
-    - 24 位逻辑链路标识: 高位补零至 32 位
-    低 16 和高 16 位异或后作为 hop_param2。
+    Standard §6.10.3.2:
+    - 64-bit sync sequence: take lower 32 bits
+    - 32-bit sync sequence: use directly
+    - 24-bit logical link ID: zero-pad upper bits to 32 bits
+    XOR lower 16 bits and upper 16 bits to produce hop_param2.
 
-    :param identifier: 同步序列值或逻辑链路标识。
-    :param bit_width: 标识符位宽 (24/32/64)。
+    :param identifier: Sync sequence value or logical link identifier.
+    :param bit_width: Identifier bit width (24/32/64).
 
-    :returns: 16 位 hop_param2。
+    :returns: 16-bit hop_param2.
     """
     if bit_width == 64:
-        val = identifier & 0xFFFFFFFF  # 取低 32 位
+        val = identifier & 0xFFFFFFFF  # take lower 32 bits
     elif bit_width == 24:
-        val = identifier & 0xFFFFFF  # 24 位, 高位补零
+        val = identifier & 0xFFFFFF  # 24-bit, upper bits zero-padded
     else:
         val = identifier & 0xFFFFFFFF
     low16 = val & 0xFFFF
@@ -209,29 +209,29 @@ def derive_hop_param2(identifier: int, bit_width: int = 32) -> int:
 
 
 # ---------------------------------------------------------------------------
-# 6.10.3.3 数据链路跳频
+# 6.10.3.3 Data link frequency hopping
 # ---------------------------------------------------------------------------
 
 def data_link_hop(slot_counter: int, hop_param2: int,
                   freq_table: FreqTable) -> int:
-    """数据链路跳频: 根据时隙计数和跳频参数确定跳频频点。
+    """Data link frequency hopping: determine the hopped channel from slot counter and hopping parameter.
 
-    标准 6.10.3.3: PRNG → 初次频点映射 → (无效时) 可用频点映射。
+    Standard §6.10.3.3: PRNG -> initial frequency mapping -> (if invalid) available frequency mapping.
 
-    :param slot_counter: 当前调度时隙计数。
-    :param hop_param2: 16 位跳频参数 2。
-    :param freq_table: 频率表管理对象。
+    :param slot_counter: Current scheduling slot counter.
+    :param hop_param2: 16-bit hopping parameter 2.
+    :param freq_table: Frequency table manager object.
 
-    :returns: 选中的物理信道号。
+    :returns: Selected physical channel number.
     """
     hop_param1 = slot_counter & 0xFFFF
     rand16 = hopping_prng(hop_param1, hop_param2)
 
-    # 初次频点映射 (6.10.3.3.1)
+    # Initial frequency mapping (6.10.3.3.1)
     p = _BAND_PARAMS[freq_table.band]
     phys_ch = (rand16 % p["data_mod"]) + p["data_offset"]
 
-    # 检查频点有效性
+    # Check frequency validity
     full = freq_table.full_table()
     avail = freq_table.available_table()
 
@@ -239,50 +239,50 @@ def data_link_hop(slot_counter: int, hop_param2: int,
         if phys_ch in avail:
             return phys_ch
     else:
-        # 2M/4M: 检查是否属于对应带宽的有效频点
+        # 2M/4M: check if it belongs to valid channels for the corresponding bandwidth
         bw_channels = set(full)
         if phys_ch in bw_channels and phys_ch in avail:
             return phys_ch
 
-    # 可用频点映射 (6.10.3.3.2)
+    # Available frequency mapping (6.10.3.3.2)
     return _available_freq_map(rand16, avail)
 
 
 def _available_freq_map(rand16: int, available: list[int]) -> int:
-    """可用频点映射过程。
+    """Available frequency mapping procedure.
 
-    标准 6.10.3.3.2 / 6.10.3.4.1 / 6.10.3.5.1:
-    index = floor(rand16 * N_available / 2^16), 然后映射到可用频点表。
+    Standard §6.10.3.3.2 / §6.10.3.4.1 / §6.10.3.5.1:
+    index = floor(rand16 * N_available / 2^16), then map into available frequency table.
 
-    :param rand16: 16 位伪随机数。
-    :param available: 可用频点表 (升序排列)。
+    :param rand16: 16-bit pseudorandom number.
+    :param available: Available frequency table (sorted ascending).
 
-    :returns: 选中的物理信道号。
+    :returns: Selected physical channel number.
 
-    :raises ValueError: 可用频点表为空。
+    :raises ValueError: If the available frequency table is empty.
     """
     if not available:
-        raise ValueError("可用频点表为空")
+        raise ValueError("Available frequency table is empty")
     idx = (rand16 * len(available)) >> 16  # floor(rand16 * N / 2^16)
     idx = min(idx, len(available) - 1)
     return available[idx]
 
 
 # ---------------------------------------------------------------------------
-# 6.10.3.4 系统管理帧链路跳频
+# 6.10.3.4 System management frame link frequency hopping
 # ---------------------------------------------------------------------------
 
 def mgmt_frame_hop(slot_counter: int, hop_param2: int,
                    freq_table: FreqTable) -> int:
-    """系统管理帧链路跳频。
+    """System management frame link frequency hopping.
 
-    标准 6.10.3.4: PRNG → 可用频点映射, 直接在可用频点表上映射。
+    Standard §6.10.3.4: PRNG -> available frequency mapping, mapping directly onto the available frequency table.
 
-    :param slot_counter: 当前调度时隙计数。
-    :param hop_param2: 16 位跳频参数 2。
-    :param freq_table: 频率表管理对象。
+    :param slot_counter: Current scheduling slot counter.
+    :param hop_param2: 16-bit hopping parameter 2.
+    :param freq_table: Frequency table manager object.
 
-    :returns: 选中的物理信道号。
+    :returns: Selected physical channel number.
     """
     hop_param1 = slot_counter & 0xFFFF
     rand16 = hopping_prng(hop_param1, hop_param2)
@@ -290,25 +290,26 @@ def mgmt_frame_hop(slot_counter: int, hop_param2: int,
 
 
 # ---------------------------------------------------------------------------
-# 6.10.3.5 测量链路跳频
+# 6.10.3.5 Measurement link frequency hopping
 # ---------------------------------------------------------------------------
 
-MEAS_HOP_ASCENDING = 0   # 方案 1: 射频信道号从低到高
-MEAS_HOP_DESCENDING = 1  # 方案 2: 射频信道号从高到低
-MEAS_HOP_RANDOM = 2      # 方案 3: 随机跳频
+MEAS_HOP_ASCENDING = 0   # Scheme 1: RF channel numbers ascending
+MEAS_HOP_DESCENDING = 1  # Scheme 2: RF channel numbers descending
+MEAS_HOP_RANDOM = 2      # Scheme 3: Random hopping
 
 
 @dataclass
 class MeasLinkHopper:
-    """测量链路跳频器。
+    """Measurement link frequency hopper.
 
-    标准 6.10.3.5: 支持三种跳频方案。
-    方案 3 在使用后从可用频点表中删除已用频点, 表空时重置。
+    Standard §6.10.3.5: supports three hopping schemes.
+    Scheme 3 removes used frequencies from the available table after use and
+    resets once the table is exhausted.
 
-    :ivar mode: 跳频模式, 0/1/2。
-    :ivar freq_table: 频率表对象。
-    :ivar hop_param2: 跳频参数 2 (方案 3 使用)。
-    :ivar init_channel: 初始化阶段频点 (可选)。
+    :ivar mode: Hopping mode, 0/1/2.
+    :ivar freq_table: Frequency table object.
+    :ivar hop_param2: Hopping parameter 2 (used by Scheme 3).
+    :ivar init_channel: Initialization phase channel (optional).
     """
     mode: int = MEAS_HOP_ASCENDING
     freq_table: FreqTable = field(default_factory=FreqTable)
@@ -321,19 +322,19 @@ class MeasLinkHopper:
         self._initialized: bool = False
 
     def reset(self) -> None:
-        """重置可用频点表为初始状态。"""
+        """Reset the available frequency table to its initial state."""
         self._current_available = list(self.freq_table.available_table())
         self._seq_index = 0
         self._initialized = False
 
     def next_channel(self, slot_counter: int = 0,
                      is_init_phase: bool = False) -> int:
-        """获取下一个跳频信道。
+        """Get the next hopped channel.
 
-        :param slot_counter: 当前调度时隙计数 (方案 3 使用)。
-        :param is_init_phase: 是否处于初始化阶段。
+        :param slot_counter: Current scheduling slot counter (used by Scheme 3).
+        :param is_init_phase: Whether currently in the initialization phase.
 
-        :returns: 物理信道号。
+        :returns: Physical channel number.
         """
         if is_init_phase and self.init_channel is not None:
             return self.init_channel
@@ -351,7 +352,7 @@ class MeasLinkHopper:
             self._seq_index += 1
             return ch
 
-        # 方案 3: 随机跳频
+        # Scheme 3: Random hopping
         if not self._current_available:
             self._current_available = list(avail)
 
@@ -368,22 +369,22 @@ class MeasLinkHopper:
 
 
 # ---------------------------------------------------------------------------
-# 跳频序列生成 (便捷函数)
+# Hopping sequence generation (convenience function)
 # ---------------------------------------------------------------------------
 
 def generate_hopping_sequence(n_hops: int, hop_param2: int,
                               freq_table: FreqTable | None = None,
                               link_type: str = "data",
                               start_slot: int = 0) -> list[int]:
-    """生成指定长度的跳频序列。
+    """Generate a frequency hopping sequence of specified length.
 
-    :param n_hops: 需要的跳频次数。
-    :param hop_param2: 跳频参数 2。
-    :param freq_table: 频率表对象, 默认 2.4 GHz 1 MHz 全可用。
-    :param link_type: "data" / "mgmt" / "meas_asc" / "meas_desc" / "meas_rand"。
-    :param start_slot: 起始时隙号。
+    :param n_hops: Number of hops required.
+    :param hop_param2: Hopping parameter 2.
+    :param freq_table: Frequency table object; defaults to 2.4 GHz 1 MHz with all channels available.
+    :param link_type: "data" / "mgmt" / "meas_asc" / "meas_desc" / "meas_rand".
+    :param start_slot: Starting slot number.
 
-    :returns: 物理信道号列表。
+    :returns: List of physical channel numbers.
     """
     if freq_table is None:
         freq_table = FreqTable()
@@ -396,7 +397,7 @@ def generate_hopping_sequence(n_hops: int, hop_param2: int,
         return [mgmt_frame_hop(start_slot + i, hop_param2, freq_table)
                 for i in range(n_hops)]
 
-    # 测量链路
+    # Measurement link
     mode_map = {
         "meas_asc": MEAS_HOP_ASCENDING,
         "meas_desc": MEAS_HOP_DESCENDING,

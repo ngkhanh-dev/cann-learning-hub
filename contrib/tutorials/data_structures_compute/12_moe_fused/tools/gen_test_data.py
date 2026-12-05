@@ -1,22 +1,22 @@
-"""生成固定 seed 的 MoE Router 测试数据，落盘供 C++ 测试程序与 Python 用例加载。
+"""Generate fixed-seed MoE Router test data and persist to disk for the C++ test program and Python cases.
 
-每个 case 一个目录 data/<case_name>/，内容:
-    x_f32.npy            float32 张量（承载 FP16 量化后的值），[N, D]
-    wgate_f32.npy        float32 张量（承载 FP16 量化后的值），[D, E]
-    x_fp16.bin           FP16 原始字节（C++ 侧直接加载），[N, D]
-    wgate_fp16.bin       FP16 原始字节，[D, E]
-    ref_topk_idx.npy     int32 参考索引，[N, K]
-    ref_topk_weights.npy float32 参考权重，[N, K]
-    meta.json            N/D/E/K/seed 等元信息
+Each case has a directory data/<case_name>/ containing:
+    x_f32.npy            float32 tensor (carrying FP16-quantized values), [N, D]
+    wgate_f32.npy        float32 tensor (carrying FP16-quantized values), [D, E]
+    x_fp16.bin           raw FP16 bytes (loaded directly on the C++ side), [N, D]
+    wgate_fp16.bin       raw FP16 bytes, [D, E]
+    ref_topk_idx.npy     int32 reference indices, [N, K]
+    ref_topk_weights.npy float32 reference weights, [N, K]
+    meta.json            metadata including N/D/E/K/seed
 
-说明:
-    - 接口数据类型为 FP16（设计简化，与 08 章 attention_custom 一致；
-      910B + CANN 9.0.0 向量 Cast 不支持 BF16<->FP32，详见 moe_ref.make_inputs 注释）。
-    - 朴素向量实现没有 cube/TopK 高阶库的对齐约束，w_gate 不再补零列，
-      第二维即真实专家数 E（meta.json 中 E_pad 恒等于 E，保留字段仅为兼容）。
-    - 覆盖边界形态: N 非 32 倍数、最小规模 N=16、E=4 边界、大 N 等。
+Notes:
+    - Interface data type is FP16 (simplified design consistent with Chapter 08 attention_custom;
+      vector Cast on Ascend 910B + CANN 9.0.0 does not support BF16<->FP32, see moe_ref.make_inputs comments).
+    - The naive vector implementation has no Cube/TopK high-level library alignment constraints, so w_gate is no longer
+      zero-padded; its second dimension equals the actual expert count E (E_pad in meta.json always equals E and is kept for compatibility).
+    - Covers boundary shapes: N not a multiple of 32, minimal scale N=16, E=4 boundary, large N, etc.
 
-用法:
+Usage:
     python tools/gen_test_data.py [--out data]
 """
 
@@ -31,26 +31,26 @@ from moe_ref import make_inputs, moe_router
 
 # (case_name, N, D, E, K)
 CASES = [
-    ("case_128_512_16_2", 128, 512, 16, 2),    # 标准形态
-    ("case_100_512_16_2", 100, 512, 16, 2),    # N 非 32 倍数
-    ("case_16_256_8_2", 16, 256, 8, 2),        # 最小规模
-    ("case_256_1024_4_4", 256, 1024, 4, 4),    # E=4 边界
+    ("case_128_512_16_2", 128, 512, 16, 2),    # Standard shape
+    ("case_100_512_16_2", 100, 512, 16, 2),    # N not a multiple of 32
+    ("case_16_256_8_2", 16, 256, 8, 2),        # Minimal scale
+    ("case_256_1024_4_4", 256, 1024, 4, 4),    # E=4 boundary
     ("case_1024_1024_32_4", 1024, 1024, 32, 4),
-    ("case_4096_2048_8_2", 4096, 2048, 8, 2),  # 大 N
-    ("case_512_512_8_2", 512, 512, 8, 2),      # 多核切分
-    ("case_129_256_16_2", 129, 256, 16, 2),    # N 非 32 倍数且 > 32
+    ("case_4096_2048_8_2", 4096, 2048, 8, 2),  # Large N
+    ("case_512_512_8_2", 512, 512, 8, 2),      # Multi-core partitioning
+    ("case_129_256_16_2", 129, 256, 16, 2),    # N not a multiple of 32 and > 32
 ]
 
 
 def fp16_bytes(t_f32: torch.Tensor) -> bytes:
-    """float32 张量（FP16 值）-> FP16 原始字节（little-endian，行主序）。"""
+    """float32 tensor (FP16 values) -> raw FP16 bytes (little-endian, row-major)."""
     return t_f32.half().view(torch.int16).contiguous().numpy().tobytes()
 
 
 def gen_case(case_name, N, D, E, K, out_dir, seed=42):
     os.makedirs(out_dir, exist_ok=True)
     x, W_gate = make_inputs(N, D, E, K, seed=seed)
-    idx, w, _ = moe_router(x, W_gate, K)  # FP32 参考（真实 E 列）
+    idx, w, _ = moe_router(x, W_gate, K)  # FP32 reference (actual E columns)
 
     np.save(os.path.join(out_dir, "x_f32.npy"), x.numpy())
     np.save(os.path.join(out_dir, "wgate_f32.npy"), W_gate.numpy())

@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-扩展实验5：GPIO 事件时间线记录与可视化
+Extension Lab 5: GPIO Event Timeline Logging and Visualization
 
-参考实现：记录 GPIO 所有事件的时间戳，用文本字符绘制
-事件时间线图，展示各引脚的电平变化历程。这是嵌入式
-系统调试中常用的可视化手段。
+Reference implementation: records timestamps of all GPIO events and renders
+a text-based event timeline diagram to illustrate the logic-level transition
+history of each pin. This is a commonly used visualization technique in
+embedded system debugging.
 
-运行方式：python answer/extension5_event_timeline.py
-输出文件：output/extension5_event_timeline_output.txt
+Usage: python answer/extension5_event_timeline.py
+Output file: output/extension5_event_timeline_output.txt
 """
 import os
 import time
@@ -19,7 +20,7 @@ from typing import List
 import sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-# ---- 复用实验中的基础定义 ----
+# ---- Reuse basic definitions from the lab ----
 
 class GPIOMode(Enum):
     SIMULATION = "simulation"
@@ -39,7 +40,7 @@ class GPIOController:
         self._events = []
         for pin in [17, 18, 22, 23, 24, 25]:
             self._pins[pin] = 0
-        print("[GPIO] 仿真模式已启用")
+        print("[GPIO] Simulation mode enabled")
 
     def write(self, pin, value):
         self._pins[pin] = value
@@ -50,21 +51,21 @@ class GPIOController:
         return self._events
 
 
-# ---- 扩展实验5 核心实现 ----
+# ---- Core implementation of Extension Lab 5 ----
 
 def draw_timeline(events: List[GPIOEvent], width: int = 60):
     """
-    用文本字符绘制GPIO事件时间线
+    Draw a GPIO event timeline using text characters.
 
-    参数：
-        events: GPIO事件列表
-        width: 时间线宽度（字符数）
+    Args:
+        events: List of GPIO events.
+        width: Timeline width (in characters).
 
-    返回：
-        时间线字符串
+    Returns:
+        Timeline string.
     """
     if not events:
-        return "(无事件)"
+        return "(No events)"
 
     pins = sorted(set(e.pin for e in events))
     t_min = events[0].timestamp
@@ -72,7 +73,7 @@ def draw_timeline(events: List[GPIOEvent], width: int = 60):
     t_range = t_max - t_min if t_max > t_min else 1.0
 
     lines = []
-    header = "时间轴: " + "0".ljust(width // 2 - 4) + "|" + "结束".rjust(width // 2 - 2)
+    header = "Time:  " + "0".ljust(width // 2) + "|" + "End".rjust(width - width // 2 - 1)
     lines.append(header)
     lines.append("       " + "-" * width)
 
@@ -81,7 +82,7 @@ def draw_timeline(events: List[GPIOEvent], width: int = 60):
         if not pin_events:
             continue
 
-        # 构建时间线
+        # Build timeline
         timeline = ["─"] * width
         current_value = 0
 
@@ -90,16 +91,16 @@ def draw_timeline(events: List[GPIOEvent], width: int = 60):
             pos = max(0, min(width - 1, pos))
             if e.value == 1:
                 timeline[pos] = "┃"
-                # 从此处开始用高电平符号填充到下一个跳变
+                # Fill with high-level symbol from here until the next transition
                 current_value = 1
             else:
                 timeline[pos] = "┃"
                 current_value = 0
-            # 填充电平持续段
+            # Fill sustained logic-level segment
             for k in range(pos + 1, width):
                 timeline[k] = "━" if current_value == 1 else "─"
 
-        # 重新精确构建：逐段填充
+        # Rebuild accurately: fill segment by segment
         timeline = ["─"] * width
         pin_events_sorted = sorted(pin_events, key=lambda x: x.timestamp)
         state = 0
@@ -107,14 +108,14 @@ def draw_timeline(events: List[GPIOEvent], width: int = 60):
         for e in pin_events_sorted:
             pos = int((e.timestamp - t_min) / t_range * (width - 1))
             pos = max(0, min(width - 1, pos))
-            # 填充上一段
+            # Fill previous segment
             char = "━" if state == 1 else "─"
             for k in range(last_pos, pos):
                 timeline[k] = char
             timeline[pos] = "┃"
             state = e.value
             last_pos = pos + 1
-        # 填充最后一段
+        # Fill final segment
         char = "━" if state == 1 else "─"
         for k in range(last_pos, width):
             timeline[k] = char
@@ -122,15 +123,15 @@ def draw_timeline(events: List[GPIOEvent], width: int = 60):
         lines.append(f"GPIO{pin:2d} |" + "".join(timeline) + "|")
 
     lines.append("       " + "-" * width)
-    lines.append("图例: ━ 高电平持续  ─ 低电平持续  ┃ 电平跳变时刻")
+    lines.append("Legend: ━ High level held  ─ Low level held  ┃ Level transition")
     return "\n".join(lines)
 
 
 def event_statistics(events: List[GPIOEvent]):
-    """生成事件统计表"""
+    """Generate event statistics table."""
     pins = sorted(set(e.pin for e in events))
     lines = []
-    lines.append(f"{'引脚':<10} {'操作次数':<10} {'高电平次数':<12} {'低电平次数':<12}")
+    lines.append(f"{'Pin':<10} {'Ops':<10} {'High Count':<12} {'Low Count':<12}")
     lines.append("-" * 50)
     for pin in pins:
         pin_events = [e for e in events if e.pin == pin]
@@ -141,7 +142,7 @@ def event_statistics(events: List[GPIOEvent]):
     return "\n".join(lines)
 
 
-# ---- 测试 ----
+# ---- Test ----
 
 def main():
     output_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "output")
@@ -154,38 +155,38 @@ def main():
 
     with redirect_stdout(buf):
         print("=" * 60)
-        print("扩展实验5：GPIO 事件时间线记录与可视化")
+        print("Extension Lab 5: GPIO Event Timeline Logging and Visualization")
         print("=" * 60)
 
         gpio = GPIOController(mode=GPIOMode.SIMULATION)
         pins = [17, 18, 22, 23]
 
-        # 执行一系列操作，加入随机间隔
-        print("\n[1] 执行GPIO操作序列...")
+        # Execute a sequence of operations with random intervals
+        print("\n[1] Executing GPIO operation sequence...")
         for _ in range(8):
             pin = random.choice(pins)
             value = random.choice([0, 1])
             gpio.write(pin, value)
             time.sleep(random.uniform(0.01, 0.1))
 
-        # 获取所有事件
+        # Retrieve all events
         events = gpio.get_events()
-        print(f"   共记录 {len(events)} 个事件")
+        print(f"   Recorded {len(events)} events")
 
-        # 绘制时间线
-        print("\n[2] GPIO事件时间线可视化:")
+        # Draw timeline
+        print("\n[2] GPIO Event Timeline Visualization:")
         print()
         timeline = draw_timeline(events, width=60)
         print(timeline)
 
-        # 统计表
-        print("\n[3] 事件统计表:")
+        # Statistics table
+        print("\n[3] Event Statistics Table:")
         print()
         stats = event_statistics(events)
         print(stats)
 
         print("\n" + "=" * 60)
-        print("[OK] 事件时间线可视化完成")
+        print("[OK] Event timeline visualization complete")
 
     output = buf.getvalue()
     with open(output_file, "w", encoding="utf-8") as f:
@@ -194,7 +195,7 @@ def main():
         print(output)
     except UnicodeEncodeError:
         print(output.encode("utf-8", errors="replace").decode("utf-8", errors="replace"))
-    print(f"\n输出已保存到: {output_file}")
+    print(f"\nOutput saved to: {output_file}")
 
 
 if __name__ == "__main__":

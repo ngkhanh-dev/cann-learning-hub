@@ -1,21 +1,21 @@
 """
-操作系统信息
-功能：获取操作系统发行版、内核版本、运行时间等信息
-适用平台：香橙派 AIpro（昇腾 310B4）
-运行方式：python3 code/os_info.py
+Operating System Information
+Function: Retrieve OS distribution, kernel version, uptime, and related system info
+Target Platform: Orange Pi AIpro (Ascend 310B4)
+Usage: python3 code/os_info.py
 
-获取内容：
-  1. /etc/os-release - OS 发行版信息
-  2. uname -a       - 内核版本、主机名、架构
-  3. /proc/version  - 内核编译信息
-  4. uptime         - 系统运行时间和负载平均值
-  5. who -b         - 系统启动时间
+Retrieved Items:
+  1. /etc/os-release - OS distribution info
+  2. uname -a       - Kernel version, hostname, architecture
+  3. /proc/version  - Kernel build info
+  4. uptime         - System uptime and load average
+  5. who -b         - System boot time
 """
 
 import subprocess
 
 print("=" * 60)
-print("操作系统信息")
+print("Operating System Info")
 print("=" * 60)
 
 print("\n--- /etc/os-release ---")
@@ -26,14 +26,14 @@ print("--- uname -a ---")
 result = subprocess.run(['uname', '-a'], capture_output=True, text=True)
 print(result.stdout)
 
-print("--- 内核版本 (/proc/version) ---")
+print("--- Kernel Version (/proc/version) ---")
 result = subprocess.run(['cat', '/proc/version'], capture_output=True, text=True)
 print(result.stdout)
 
-print("--- 系统运行时间和负载平均值 (uptime) ---")
+print("--- System Uptime and Load Average (uptime) ---")
 result = subprocess.run(['uptime'], capture_output=True, text=True)
 print(result.stdout)
 
-print("--- 系统启动时间 (who -b) ---")
+print("--- System Boot Time (who -b) ---")
 result = subprocess.run(['who', '-b'], capture_output=True, text=True)
 print(result.stdout)

@@ -50,7 +50,7 @@ def parse_args() -> argparse.Namespace:
 def _mode_config(config: dict[str, Any], mode: str) -> dict[str, int]:
     modes = config.get("modes", {})
     if mode not in modes:
-        raise ValueError(f"未知 DEMO_MODE={mode}，可选：{sorted(modes)}")
+        raise ValueError(f"Unknown DEMO_MODE={mode}; available options: {sorted(modes)}")
     return {key: int(value) for key, value in modes[mode].items()}
 
 
@@ -144,10 +144,10 @@ def main() -> dict[str, Any]:
         "preview_path": str(preview_path),
     }
     save_json(payload, output_dir / "attack_demo_result.json")
-    print(f"interactive smoke result：{output_dir / 'attack_demo_result.json'}")
-    print(f"interactive smoke preview：{preview_path}")
-    print(f"trigger_type：{args.trigger_type}")
-    print(f"attack success：{payload['attack_success']}")
+    print(f"interactive smoke result: {output_dir / 'attack_demo_result.json'}")
+    print(f"interactive smoke preview: {preview_path}")
+    print(f"trigger_type: {args.trigger_type}")
+    print(f"attack success: {payload['attack_success']}")
     return payload
 
 

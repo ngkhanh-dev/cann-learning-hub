@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-benchmark_compare.py - 昇腾香橙派三种 YOLO 预处理路径性能对比
-==================================================================
-运行环境: 昇腾香橙派 AIPro (Ascend 310B4 NPU)
+benchmark_compare.py - Performance Comparison of Three YOLO Preprocessing Paths on Ascend Orange Pi
+====================================================================================================
+Runtime Environment: Ascend Orange Pi AIPro (Ascend 310B4 NPU)
 
-对比三种路径:
-  Path A: OpenCV + 纯 OM (无 AIPP)  - 全 CPU 预处理, float32 输入
-  Path B: OpenCV + AIPP-OM          - CPU 解码缩放, NPU 归一化, uint8 输入
-  Path C: DVPP + AIPP-OM            - 全 NPU 硬件, uint8 输入 (最优)
+Three paths compared:
+  Path A: OpenCV + pure OM (no AIPP) - Full CPU preprocessing, float32 input
+  Path B: OpenCV + AIPP-OM           - CPU decoding & resizing, NPU normalization, uint8 input
+  Path C: DVPP + AIPP-OM             - Full NPU hardware pipeline, uint8 input (optimal)
 
-用法:
+Usage:
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
   python3 benchmark_compare.py
 """
@@ -26,7 +26,7 @@ from yolo_postprocess import letterbox, yolov8_decode, draw_detections, COCO_NAM
 try:
     import acl
 except ImportError:
-    print("[ERROR] 请先加载 CANN 环境: source /usr/local/Ascend/ascend-toolkit/set_env.sh")
+    print("[ERROR] Please source the CANN environment first: source /usr/local/Ascend/ascend-toolkit/set_env.sh")
     sys.exit(1)
 
 IMAGE_DIR = "../images"
@@ -44,11 +44,11 @@ PIXEL_FORMAT_YUV_SEMIPLANAR_420 = 1
 
 def benchmark_path_a_opencv_pure(images):
     """
-    Path A: OpenCV 全 CPU 预处理 + 纯 OM 推理 (float32 输入)
-    - 解码: OpenCV CPU
-    - 缩放: OpenCV CPU
-    - 归一化: NumPy CPU
-    - 输入类型: float32 (4 字节/像素)
+    Path A: Full CPU preprocessing via OpenCV + pure OM inference (float32 input)
+    - Decoding: OpenCV CPU
+    - Resizing: OpenCV CPU
+    - Normalization: NumPy CPU
+    - Input type: float32 (4 bytes/pixel)
     """
     model_id, ret = acl.mdl.load_from_file("../output/yolov8n_pure.om")
     assert ret == 0
@@ -66,7 +66,7 @@ def benchmark_path_a_opencv_pure(images):
 
     times = []
     for img in images:
-        for _ in range(5):  # 热身
+        for _ in range(5):  # Warmup
             bgr = cv2.imread(os.path.join(IMAGE_DIR, img))
             r = min(INPUT_SIZE / bgr.shape[1], INPUT_SIZE / bgr.shape[0])
             nw, nh = int(bgr.shape[1] * r), int(bgr.shape[0] * r)
@@ -105,11 +105,11 @@ def benchmark_path_a_opencv_pure(images):
 
 def benchmark_path_c_dvpp_aipp(images):
     """
-    Path C: DVPP 硬件预处理 + AIPP-OM 推理 (uint8 输入)
-    - 解码: DVPP 硬件
-    - 缩放: DVPP VPC 硬件
-    - 归一化: AIPP 硬件
-    - 输入类型: uint8 (1 字节/像素, 带宽 1/4)
+    Path C: DVPP hardware preprocessing + AIPP-OM inference (uint8 input)
+    - Decoding: DVPP hardware
+    - Resizing: DVPP VPC hardware
+    - Normalization: AIPP hardware
+    - Input type: uint8 (1 byte/pixel, 1/4 bandwidth)
     """
     model_id, ret = acl.mdl.load_from_file("../output/yolov8n_aipp.om")
     assert ret == 0
@@ -162,7 +162,7 @@ def benchmark_path_c_dvpp_aipp(images):
 def _run_dvpp_inference(dvpp_desc, stream, jpg_data, w, h,
                         in_dev, in_size, out_dev, out_size,
                         model_id, in_ds, out_ds):
-    """单次 DVPP + AIPP 推理"""
+    """Single DVPP + AIPP inference run"""
     jpg_ptr = acl.util.bytes_to_ptr(jpg_data)
     dev_jpg, _ = acl.media.dvpp_malloc(len(jpg_data))
     acl.rt.memcpy(dev_jpg, len(jpg_data), jpg_ptr, len(jpg_data), ACL_MEMCPY_HOST_TO_DEVICE)
@@ -215,8 +215,8 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print("=" * 65)
-    print("  昇腾香橙派三种 YOLO 预处理路径性能对比")
-    print("  硬件: Ascend 310B4 NPU")
+    print("  Ascend Orange Pi YOLO Preprocessing Path Performance Comparison")
+    print("  Hardware: Ascend 310B4 NPU")
     print("=" * 65)
 
     ret = acl.init()
@@ -224,41 +224,42 @@ def main():
     acl.rt.set_device(0)
     context, _ = acl.rt.create_context(0)
 
-    print(f"\n对比图片: {TEST_IMAGES}")
-    print(f"每张图片运行 {N_RUNS} 次取平均\n")
+    print(f"\nTest images: {TEST_IMAGES}")
+    print(f"Runs per image (averaged): {N_RUNS}\n")
 
-    # Path A: OpenCV + 纯 OM
-    print("[Path A] OpenCV + 纯 OM (float32, 全 CPU 预处理)...")
+    # Path A: OpenCV + pure OM
+    print("[Path A] OpenCV + pure OM (float32, full CPU preprocessing)...")
     avg_a, size_a = benchmark_path_a_opencv_pure(TEST_IMAGES)
-    print(f"  平均: {avg_a:.2f} ms, 输入: {size_a/1024/1024:.2f} MB (float32)")
+    print(f"  Average: {avg_a:.2f} ms, Input: {size_a/1024/1024:.2f} MB (float32)")
 
     # Path C: DVPP + AIPP
-    print("\n[Path C] DVPP + AIPP (uint8, 全 NPU 硬件)...")
+    print("\n[Path C] DVPP + AIPP (uint8, full NPU hardware)...")
     avg_c, size_c = benchmark_path_c_dvpp_aipp(TEST_IMAGES)
-    print(f"  平均: {avg_c:.2f} ms, 输入: {size_c/1024/1024:.2f} MB (uint8)")
+    print(f"  Average: {avg_c:.2f} ms, Input: {size_c/1024/1024:.2f} MB (uint8)")
 
-    # 汇总
+    # Summary
     speedup = avg_a / avg_c if avg_c > 0 else 0
     bandwidth_ratio = size_a / size_c if size_c > 0 else 0
 
     print(f"\n{'=' * 65}")
-    print(f"  性能对比结果")
+    print(f"  Benchmark Comparison Results")
     print(f"{'=' * 65}")
-    print(f"  Path A (OpenCV + 纯 OM):  {avg_a:.2f} ms  (float32, {size_a/1024/1024:.2f} MB)")
-    print(f"  Path C (DVPP + AIPP):     {avg_c:.2f} ms  (uint8,   {size_c/1024/1024:.2f} MB)")
-    print(f"  加速比: {speedup:.1f}x")
-    print(f"  带宽节省: {bandwidth_ratio:.1f}x (float32 -> uint8)")
-    print(f"\n  结论: DVPP+AIPP 将 JPEG 解码、图像缩放、归一化全部从 CPU")
-    print(f"        移到 NPU 专用硬件，端到端加速 {speedup:.1f} 倍，")
-    print(f"        且输入数据量降为 1/{bandwidth_ratio:.0f}，显著节省 Host->Device 带宽。")
+    print(f"  Path A (OpenCV + pure OM): {avg_a:.2f} ms  (float32, {size_a/1024/1024:.2f} MB)")
+    print(f"  Path C (DVPP + AIPP):      {avg_c:.2f} ms  (uint8,   {size_c/1024/1024:.2f} MB)")
+    print(f"  Speedup: {speedup:.1f}x")
+    print(f"  Bandwidth savings: {bandwidth_ratio:.1f}x (float32 -> uint8)")
+    print(f"\n  Conclusion: DVPP+AIPP offloads JPEG decoding, image resizing, and")
+    print(f"              normalization from the CPU to dedicated NPU hardware,")
+    print(f"              achieving a {speedup:.1f}x end-to-end speedup and reducing")
+    print(f"              input data volume to 1/{bandwidth_ratio:.0f} for Host->Device transfers.")
 
-    # 保存结果
+    # Save results
     with open(os.path.join(OUTPUT_DIR, "benchmark_results.txt"), "w") as f:
         f.write(f"Path A (OpenCV + pure OM): {avg_a:.2f} ms, {size_a/1024/1024:.2f} MB (float32)\n")
         f.write(f"Path C (DVPP + AIPP):      {avg_c:.2f} ms, {size_c/1024/1024:.2f} MB (uint8)\n")
         f.write(f"Speedup: {speedup:.1f}x\n")
         f.write(f"Bandwidth reduction: {bandwidth_ratio:.1f}x\n")
-    print(f"\n  结果已保存: {OUTPUT_DIR}/benchmark_results.txt")
+    print(f"\n  Results saved: {OUTPUT_DIR}/benchmark_results.txt")
 
     acl.rt.destroy_context(context)
     acl.rt.reset_device(0)

@@ -1,11 +1,11 @@
-"""项目通用工具函数。
+"""Project-wide utility functions.
 
-这里集中放一些“不依赖具体模型逻辑”的公共能力，
-例如：
-1. 项目路径管理；
-2. 目录创建；
-3. JSON 保存；
-4. 随机种子设置。
+Centralizes common functionality independent of specific model logic,
+including:
+1. Project path management;
+2. Directory creation;
+3. JSON serialization;
+4. Random seed initialization.
 """
 
 from __future__ import annotations
@@ -25,16 +25,16 @@ OUTPUT_ROOT = PROJECT_ROOT / "src" / "outputs"
 
 
 def ensure_dir(path: Path) -> Path:
-    """确保目录存在，不存在就自动创建。"""
+    """Ensure the directory exists, creating it automatically if needed."""
 
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def set_seed(seed: int = 42) -> None:
-    """统一设置随机种子。"""
+    """Set random seeds uniformly across libraries."""
 
-    # 这里把 MindSpore 延迟导入，避免“纯文件处理脚本”被框架依赖阻塞。
+    # Defer MindSpore import so file-only scripts are not blocked by framework dependencies.
     import mindspore as ms
 
     random.seed(seed)
@@ -43,13 +43,13 @@ def set_seed(seed: int = 42) -> None:
 
 
 def timestamp() -> str:
-    """生成便于文件命名的时间戳。"""
+    """Generate a timestamp string suitable for filenames."""
 
     return datetime.now().strftime("%Y%m%d_%H%M%S")
 
 
 def save_json(data: Any, path: Path) -> Path:
-    """把对象保存成 UTF-8 编码的 JSON 文件。"""
+    """Save an object as a UTF-8 encoded JSON file."""
 
     ensure_dir(path.parent)
 
@@ -61,6 +61,6 @@ def save_json(data: Any, path: Path) -> Path:
 
 
 def load_json(path: Path) -> Any:
-    """读取 JSON 文件并返回 Python 对象。"""
+    """Read a JSON file and return the parsed Python object."""
 
     return json.loads(path.read_text(encoding="utf-8"))

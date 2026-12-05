@@ -15,10 +15,10 @@ IMAGE_SUFFIXES = {".ppm", ".png", ".jpg", ".jpeg", ".bmp"}
 
 def _list_class_dirs(split_dir: Path) -> list[Path]:
     if not split_dir.exists():
-        raise FileNotFoundError(f"数据目录不存在：{split_dir}")
+        raise FileNotFoundError(f"Data directory does not exist: {split_dir}")
     class_dirs = [path for path in split_dir.iterdir() if path.is_dir() and path.name.isdigit()]
     if not class_dirs:
-        raise ValueError(f"没有找到形如 00000/*.ppm 的类别目录：{split_dir}")
+        raise ValueError(f"No class directories matching the pattern 00000/*.ppm were found in: {split_dir}")
     return sorted(class_dirs, key=lambda path: int(path.name))
 
 
@@ -95,7 +95,7 @@ def create_demo_subset(
     test_dir = Path(test_dir)
     output_dir = Path(output_dir)
     if train_per_class <= 0 or test_per_class <= 0:
-        raise ValueError("train_per_class 和 test_per_class 必须大于 0")
+        raise ValueError("train_per_class and test_per_class must be greater than 0")
 
     ensure_dir(output_dir)
     rng = random.Random(int(seed))
@@ -143,4 +143,7 @@ def pick_first_non_target_image(split_dir: str | Path, target_label: int = 0) ->
     for image_path, label in list_image_records(split_dir):
         if int(label) != int(target_label):
             return image_path
-    raise ValueError(f"测试子集中没有非 target label={target_label} 的样本，无法展示触发器攻击图。")
+    raise ValueError(
+        f"No non-target samples (label != {target_label}) found in the test subset; "
+        "cannot display triggered attack figure."
+    )

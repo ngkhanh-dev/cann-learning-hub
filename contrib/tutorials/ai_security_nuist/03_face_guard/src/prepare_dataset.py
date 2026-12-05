@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-准备 data/aigibench_128/：从已构建的 AIGIBench-WFIR-ProGAN-1K 数据集
-读取 256×256 人脸，缩放到 128×128，保存为 PNG。
+Prepare data/aigibench_128/: read 256×256 facial images from the constructed
+AIGIBench-WFIR-ProGAN-1K dataset, resize to 128×128, and save as PNG.
 
-输入默认：../../dataset/AIGIBench-WFIR-ProGAN-1K/images/  (可由 --src 覆盖)
-输出：    data/aigibench_128/face_000001.png, face_000002.png, ...
+Default input: ../../dataset/AIGIBench-WFIR-ProGAN-1K/images/  (overridable via --src)
+Output:        data/aigibench_128/face_000001.png, face_000002.png, ...
 
-纯 Pillow，无需 NPU/GPU，本地即可运行。
+Pure Pillow, no NPU/GPU required; runs locally.
 """
 
 from __future__ import annotations
@@ -27,14 +27,14 @@ SRC_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", type=Path, default=None,
-                    help="源图像目录（256×256 人脸）；若未提供则报错。")
-    ap.add_argument("--out", type=Path, default=OUT_DIR, help="输出目录")
+                    help="Source image directory (256×256 facial images); errors if not provided.")
+    ap.add_argument("--out", type=Path, default=OUT_DIR, help="Output directory")
     ap.add_argument("--size", type=int, default=OUT_SIZE)
     args = ap.parse_args()
 
     if args.src is None:
-        print("[prepare] ERROR: 必须用 --src 指定源图像目录。")
-        print("        data/aigibench_128 已随项目提供，通常无需重新运行本脚本。")
+        print("[prepare] ERROR: --src must be specified for the source image directory.")
+        print("        data/aigibench_128 is already provided with the project; re-running this script is usually unnecessary.")
         return 2
     if not args.src.exists():
         print(f"[prepare] ERROR: src not found: {args.src}")

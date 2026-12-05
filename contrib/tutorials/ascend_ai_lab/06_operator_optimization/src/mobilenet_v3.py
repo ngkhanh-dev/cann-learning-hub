@@ -1,9 +1,9 @@
-# ====== MobileNetV3 完整模型定义（内嵌，无需外部文件）======
+# ====== Complete MobileNetV3 Model Definition (Embedded, No External Files Required) ======
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-# ====== MobileNetV3 完整模型定义（自包含，不依赖外部文件）======
+# ====== Complete MobileNetV3 Model Definition (Self-Contained, No External File Dependencies) ======
 
 def get_model_parameters(model):
     total_parameters = 0

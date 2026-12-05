@@ -1,11 +1,11 @@
 /*
- * InfixToPostfixLite — 中缀表达式转后缀表达式算子（参考答案）
+ * InfixToPostfixLite — Infix-to-Postfix Expression Conversion Operator (Reference Solution)
  *
- * 核心思想：运算符栈辅助完成格式转换
- *   - 操作数 → 直接输出
- *   - '(' → 入栈
- *   - ')' → 弹出栈顶运算符到输出，直至遇到 '('
- *   - 运算符：优先级 > 栈顶 → 入栈；否则弹出栈顶到输出
+ * Core idea: Use an operator stack to convert expression notation
+ *   - Operand -> output directly
+ *   - '(' -> push onto stack
+ *   - ')' -> pop top operators to output until '(' is encountered
+ *   - Operator: if precedence > stack top -> push; otherwise pop stack top to output
  */
 #include "infix_to_postfix_lite_tiling.h"
 #include "kernel_operator.h"
@@ -61,10 +61,10 @@ public:
             if (ch == '#') break;
 
             if (IsOperand(ch)) {
-                if (outIdx >= MAX_OUTPUT - 1) break;  // 输出缓冲区满，提前终止
+                if (outIdx >= MAX_OUTPUT - 1) break;  // Output buffer full; terminate early
                 ubOutput[outIdx++] = ch;
             } else if (ch == '(') {
-                if (optrTop >= MAX_OPTR_STACK - 1) break;  // 运算符栈满，提前终止
+                if (optrTop >= MAX_OPTR_STACK - 1) break;  // Operator stack full; terminate early
                 ubOptrStack[optrTop++] = ch;
             } else if (ch == ')') {
                 while (optrTop > 0 && ubOptrStack[optrTop - 1] != '(' &&
@@ -79,7 +79,7 @@ public:
                        outIdx < MAX_OUTPUT - 1) {
                     ubOutput[outIdx++] = ubOptrStack[--optrTop];
                 }
-                if (optrTop >= MAX_OPTR_STACK - 1) break;  // 运算符栈满，提前终止
+                if (optrTop >= MAX_OPTR_STACK - 1) break;  // Operator stack full; terminate early
                 ubOptrStack[optrTop++] = ch;
             }
         }
@@ -99,8 +99,8 @@ private:
     GlobalTensor<int8_t> xGm;
     GlobalTensor<int8_t> yGm;
     uint32_t totalLength, blockLength, exprLength;
-    char ubOptrStack[MAX_OPTR_STACK];  // Local Memory 上的运算符栈
-    char ubOutput[MAX_OUTPUT];         // Local Memory 上的输出缓冲区
+    char ubOptrStack[MAX_OPTR_STACK];  // Operator stack in Local Memory
+    char ubOutput[MAX_OUTPUT];         // Output buffer in Local Memory
 };
 
 __aicore__ inline void RunInfixToPostfixLite(GM_ADDR x, GM_ADDR y,

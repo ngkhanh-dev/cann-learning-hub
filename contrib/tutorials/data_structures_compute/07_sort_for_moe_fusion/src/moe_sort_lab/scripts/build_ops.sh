@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# TARGET=ascend910b（默认）或 TARGET=ascend310b
+# TARGET=ascend910b (default) or TARGET=ascend310b
 TARGET="${TARGET:-ascend910b}"
 case "$TARGET" in
   ascend910b) BLOCK_DIM=16 ;;
@@ -123,7 +123,7 @@ if [ -z "$RUN_PKG" ]; then
   exit 1
 fi
 
-# 安装器会把已部署文件设为只读；先恢复写权限再删除，否则重复安装时 rm -rf 失败。
+# The installer sets deployed files to read-only; restore write permissions before removing, otherwise repeated installs fail on rm -rf.
 if [ -e "$LOCAL_OPP_ROOT" ]; then
   chmod -R u+w "$LOCAL_OPP_ROOT" 2>/dev/null || true
   rm -rf "$LOCAL_OPP_ROOT"

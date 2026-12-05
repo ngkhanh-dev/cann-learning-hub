@@ -40,16 +40,16 @@ def save_comparison_report(summary: dict[str, Any], output_dir: str | Path) -> P
     rows = summary["comparison_rows"]
     report_path = output_dir / "comparison_report.md"
     lines = [
-        "# MindSpore BadNets 现场演示对比报告",
+        "# MindSpore BadNets Onsite Demo Comparison Report",
         "",
-        "## 结论说明",
+        "## Conclusion Notes",
         "",
-        "- square 是基础白块触发器 baseline。",
-        "- checkerboard 是改进触发器。",
-        "- 正式结论以服务器完整训练结果为准。",
-        "- 现场 demo 只验证流程可执行，不替代正式实验指标。",
+        "- `square` is the basic white-patch trigger baseline.",
+        "- `checkerboard` is the improved trigger.",
+        "- Official conclusions should be based on full server training results.",
+        "- The onsite demo only verifies end-to-end pipeline executability and does not replace formal experimental metrics.",
         "",
-        "## 对比表",
+        "## Comparison Table",
         "",
         "| trigger_type | clean_accuracy | attack_success_rate | avg_target_confidence_on_triggered | demo_final_train_loss | checkpoint_path |",
         "| --- | ---: | ---: | ---: | ---: | --- |",
@@ -62,11 +62,11 @@ def save_comparison_report(summary: dict[str, Any], output_dir: str | Path) -> P
     lines.extend(
         [
             "",
-            "## 课堂口径",
+            "## Presentation Talking Points",
             "",
-            "白块触发器先作为 baseline 展示攻击流程和评测结果；棋盘触发器随后作为 improved 版本展示。",
-            "两种触发器使用同一个 demo subset，保证课堂对比公平。",
-            "现场小样本训练只用于证明数据读取、触发器注入、模型加载、前向传播、反向传播、loss 更新、评测和 checkpoint 保存流程完整。",
+            "The white-patch trigger is presented first as the baseline to demonstrate the attack workflow and evaluation results; the checkerboard trigger is then shown as the improved version.",
+            "Both triggers use the same demo subset to ensure a fair classroom comparison.",
+            "Small-sample onsite training only demonstrates the completeness of data loading, trigger injection, model loading, forward propagation, backpropagation, loss update, evaluation, and checkpoint saving.",
         ]
     )
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -90,10 +90,10 @@ def build_comparison_summary(
     summary = {
         "comparison_rows": rows,
         "notes": [
-            "square 是基础白块触发器 baseline",
-            "checkerboard 是改进触发器",
-            "正式结论以服务器完整训练结果为准",
-            "现场 demo 只验证流程可执行",
+            "square is the basic white-patch trigger baseline",
+            "checkerboard is the improved trigger",
+            "Official conclusions should be based on full server training results",
+            "The onsite demo only verifies pipeline executability",
         ],
     }
     save_json(summary, output_dir / "comparison_summary.json")

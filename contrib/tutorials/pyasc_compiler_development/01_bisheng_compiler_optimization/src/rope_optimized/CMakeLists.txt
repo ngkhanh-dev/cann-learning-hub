@@ -1,12 +1,12 @@
 # ============================================================================
-# CMake 构建配置 - Ascend C Kernel 直调 - rope_optimized 算子
+# CMake Build Configuration - Ascend C Kernel Direct Invocation - rope_optimized Operator
 # ============================================================================
 #
-# 目录结构:
-#   op_kernel/     - NPU 计算层（rope_optimized_tiling.h + rope_optimized_kernel.asc）
-#   op_host/       - Host 直调层（rope_optimized.asc + data_utils.h）
-#   op_extension/  - PyTorch 接入层（rope_optimized_torch.cpp + register.cpp + ops.h）
-#   scripts/       - 测试脚本
+# Directory structure:
+#   op_kernel/     - NPU computation layer (rope_optimized_tiling.h + rope_optimized_kernel.asc)
+#   op_host/       - Host direct-invocation layer (rope_optimized.asc + data_utils.h)
+#   op_extension/  - PyTorch integration layer (rope_optimized_torch.cpp + register.cpp + ops.h)
+#   scripts/       - Test scripts
 # ============================================================================
 
 cmake_minimum_required(VERSION 3.16)
@@ -21,7 +21,7 @@ set(ACL_INCLUDE_DIR "$ENV{ASCEND_HOME_PATH}/aarch64-linux/include")
 set(ACL_LIB_DIR "$ENV{ASCEND_HOME_PATH}/lib64")
 
 # ============================================================================
-# Target 1: 可执行文件（直调验证）
+# Target 1: Executable (direct-invocation verification)
 # ============================================================================
 
 add_executable(rope_optimized op_host/rope_optimized.asc)
@@ -41,13 +41,13 @@ target_include_directories(rope_optimized PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/op_host
 )
 
-# NPU 架构配置: DAV_2201 (Ascend 910B4)
+# NPU architecture configuration: DAV_2201 (Ascend 910B4)
 target_compile_options(rope_optimized PRIVATE
     $<$<COMPILE_LANGUAGE:ASC>:--npu-arch=dav-2201>
 )
 
 # ============================================================================
-# Target 2: TORCH_LIBRARY 模块 (librope_optimized_ops.so)
+# Target 2: TORCH_LIBRARY module (librope_optimized_ops.so)
 #   Python: torch.ops.load_library("build/librope_optimized_ops.so")
 #           torch.ops.npu.rope_optimized(x, cos, sin)
 # ============================================================================
@@ -118,5 +118,5 @@ if (Torch_FOUND)
 
     message(STATUS "TORCH_LIBRARY module 'librope_optimized_ops.so' will be built")
 else()
-    message(STATUS "Torch not found, skip librope_optimized_ops.so (直调验证只需 rope_optimized)")
+    message(STATUS "Torch not found, skip librope_optimized_ops.so (only rope_optimized is needed for direct-invocation verification)")
 endif()

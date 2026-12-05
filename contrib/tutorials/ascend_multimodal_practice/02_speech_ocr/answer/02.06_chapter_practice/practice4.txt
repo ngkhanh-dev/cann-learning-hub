@@ -1,47 +1,47 @@
-综合实践题 4 参考答案：智能语音翻译助手设计
+Comprehensive Practice Exercise 4 Reference Solution: Intelligent Speech Translation Assistant Design
 
-(a) 系统流程图：
+(a) System Workflow Diagram:
 
-    用户说中文
+    User speaks Chinese
        ↓
-    麦克风录音 (SpeechRecognition, 16kHz 16bit)
+    Microphone recording (SpeechRecognition, 16 kHz 16-bit)
        ↓
-    ASR 语音识别 (华为云 SIS, chinese_16k_general)
+    ASR speech recognition (Huawei Cloud SIS, chinese_16k_general)
        ↓
-    中文文字
+    Chinese text
        ↓
-    LLM 翻译 (DeepSeek, prompt: "翻译为英文")
+    LLM translation (DeepSeek, prompt: "Translate into English")
        ↓
-    英文文字
+    English text
        ↓
-    TTS 语音合成 (华为云 SIS, 英文音色)
+    TTS speech synthesis (Huawei Cloud SIS, English voice)
        ↓
-    英文语音播放
+    English speech playback
 
-(b) ASR 识别英文时 property 参数：
-设置为 english_16k_common（英文 16kHz 通用识别模型）。
-（中文是 chinese_16k_general，英文是 english_16k_common，需根据音频语言选择对应模型）
+(b) The property parameter when ASR recognizes English:
+Set it to english_16k_common (English 16 kHz general recognition model).
+(Chinese uses chinese_16k_general and English uses english_16k_common; select the corresponding model based on the audio language.)
 
-(c) LLM 翻译的 system prompt 设计：
-方案 1（简单）：
-    "你是翻译助手，把用户的中文输入翻译成英文，只输出译文，不要解释。"
-方案 2（指定风格）：
-    "你是专业翻译。把用户输入翻译成自然流畅的英文，适合口语交流。只输出译文。"
-关键点：
-- 明确"只输出译文"，避免 LLM 啰嗦解释（如"翻译结果是:..."）
-- temperature 建议调低（0.3-0.5），让翻译更稳定准确，不发散
-- 可在 prompt 中指定领域（如"技术文档翻译"）提升专业度
+(c) System prompt design for LLM translation:
+Option 1 (Simple):
+    "You are a translation assistant. Translate the user's Chinese input into English. Output only the translation without explanation."
+Option 2 (Style-specified):
+    "You are a professional translator. Translate the user input into natural, fluent English suitable for spoken communication. Output only the translation."
+Key Points:
+- Explicitly state "Output only the translation" to prevent verbose LLM explanations (e.g., "The translation result is: ...").
+- Set temperature relatively low (0.3-0.5) to make translations more stable, accurate, and deterministic.
+- You can specify the domain in the prompt (e.g., "technical documentation translation") to improve domain precision.
 
-(d) TTS 合成英文语音的注意事项：
-1. 音色参数 property 必须换成英文音色：
-   - 中文用 chinese_xiaoyan_common 等
-   - 英文要用 english_amber_common（或华为云支持的英文音色名）
-   不换音色用中文音色念英文，发音会很奇怪。
-2. 标点符号：英文的句号、逗号位置影响停顿，LLM 翻译出的英文标点要规范。
-3. 文本长度：TTS 单次合成有 500 字限制，长文本需分段合成。
-4. 如用了声音复刻音色，需确认该音色是否支持英文（部分克隆音色只支持原参考音频的语言）。
+(d) Precautions for TTS synthesis of English speech:
+1. The voice parameter property must be switched to an English voice:
+   - Chinese uses chinese_xiaoyan_common, etc.
+   - English should use english_amber_common (or another English voice name supported by Huawei Cloud).
+   If you use a Chinese voice to read English without switching, the pronunciation will sound unnatural.
+2. Punctuation: The placement of English periods and commas affects pauses; English punctuation produced by LLM translation should be properly formatted.
+3. Text length: Single-request TTS synthesis has a 500-character limit; long texts must be segmented before synthesis.
+4. If using a cloned voice, verify whether that voice supports English (some cloned voices only support the language of the original reference audio).
 
-(e) 扩展思路（进阶）：
-- 双向翻译：让 LLM 自动判断输入语言并翻译成另一种（中→英 / 英→中）
-- 多语言：扩展到日语、韩语等，只需调整 ASR property、LLM prompt、TTS 音色
-- 实时模式：用 ASR RASR 流式识别 + LLM stream + VCS MULTI 实现实时翻译耳机
+(e) Extension Ideas (Advanced):
+- Bidirectional translation: Have the LLM automatically detect the input language and translate it into the other (ZH -> EN / EN -> ZH).
+- Multilingual support: Extend to Japanese, Korean, etc., by simply adjusting the ASR property, LLM prompt, and TTS voice.
+- Real-time mode: Combine ASR RASR streaming recognition + LLM stream + VCS MULTI to build real-time translation earbuds.

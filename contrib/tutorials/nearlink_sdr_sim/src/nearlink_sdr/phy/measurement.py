@@ -1,9 +1,9 @@
-"""位置信息测量信号 -- TXS-10002-2025 标准 6.2.4
+"""Position measurement signals -- TXS-10002-2025 Standard §6.2.4
 
-实现 SLE 位置信息测量所需的信号生成:
-- 窄带波形测量信号 1 (6.2.4.1)
-- 窄带波形测量信号 2 (6.2.4.2)
-- 多天线测量信号天线对排序 (6.2.4.3)
+Implements signal generation required for SLE position measurement:
+- Narrowband waveform measurement signal 1 (§6.2.4.1)
+- Narrowband waveform measurement signal 2 (§6.2.4.2)
+- Multi-antenna measurement signal antenna-pair ordering (§6.2.4.3)
 """
 
 from __future__ import annotations
@@ -24,15 +24,15 @@ import numpy as np
 from nearlink_sdr.phy.sync_sequence import _secure_random_sequence
 
 # ---------------------------------------------------------------------------
-# 6.2.4.1 窄带波形测量信号 1
+# 6.2.4.1 Narrowband waveform measurement signal 1
 # ---------------------------------------------------------------------------
 
-# 合法测量序列长度
+# Valid measurement sequence lengths
 _VALID_N_MEASUR = {16, 32, 64, 128, 256, 512, 1024, 2048}
 
 
 class SecurityType(IntEnum):
-    """测量信号 1 的安全类型配置。"""
+    """Security type configuration for measurement signal 1."""
 
     TYPE_1 = 1
     TYPE_2 = 2
@@ -44,10 +44,10 @@ def _extract_security_subseq(
     security_seq: np.ndarray,
     is_tx: bool,
 ) -> np.ndarray:
-    """从 256 比特安全序列中提取 128 比特子序列。
+    """Extract a 128-bit subsequence from the 256-bit security sequence.
 
-    先发节点: 偶数索引比特 (128-bit)
-    后发节点: 奇数索引比特 (128-bit)
+    First-transmitting node: even-indexed bits (128-bit)
+    Second-transmitting node: odd-indexed bits (128-bit)
     """
     if is_tx:
         return security_seq[0::2].copy()
@@ -59,10 +59,10 @@ def _gen_signal1_type1(
     n_measur: int,
     n_disturb_max: int,
 ) -> np.ndarray:
-    """安全类型 1: 扰动符号取反。"""
+    """Security Type 1: invert disturbed symbols."""
     a = int(sub_seq[0])
 
-    # N_disturb: 索引 1~4 的 4 比特转十进制 // n_disturb_max % n_disturb_max
+    # N_disturb: 4 bits at indices 1..4 converted to decimal // n_disturb_max % n_disturb_max
     if n_disturb_max == 0:
         n_disturb = 0
     else:
@@ -71,7 +71,7 @@ def _gen_signal1_type1(
         )
         n_disturb = (val_4bit // n_disturb_max) % n_disturb_max
 
-    # 计算扰动符号索引集合
+    # Compute disturbed symbol index set
     disturb_indices: set[int] = set()
     for n in range(n_disturb):
         start = n * 11 + 5
@@ -83,7 +83,7 @@ def _gen_signal1_type1(
         idx = (val_11 // n_measur) % n_measur
         disturb_indices.add(idx)
 
-    # 生成比特序列
+    # Generate bit sequence
     result = np.full(n_measur, a, dtype=int)
     for idx in disturb_indices:
         result[idx] = 1 - a
@@ -95,7 +95,7 @@ def _gen_signal1_type2(
     n_measur: int,
     n_disturb_max: int,
 ) -> np.ndarray:
-    """安全类型 2: 扰动符号置 1, 其他置 0。"""
+    """Security Type 2: set disturbed symbols to 1 and all others to 0."""
     if n_disturb_max == 0:
         n_disturb = 0
     else:
@@ -130,23 +130,23 @@ def measurement_signal_1(
     n_disturb_max: int = 11,
     kdf_type: int = 0,
 ) -> np.ndarray:
-    """生成测量信号 1 的比特序列 (6.2.4.1)。
+    """Generate the bit sequence for measurement signal 1 (§6.2.4.1).
 
-    无相位旋转 BPSK 调制, 返回比特序列。
+    BPSK modulation without phase rotation; returns the bit sequence.
 
-    :param n_measur: 测量序列长度 [16, 32, 64, 128, 256, 512, 1024, 2048]
-    :param security_type: 安全类型 (1~4)
-    :param seed: 安全随机种子 (16 字节)
-    :param slot_number: 起始调度时隙号
-    :param is_tx: True=先发节点, False=后发节点
-    :param n_disturb_max: 最大扰动符号数配置 [0-11]
+    :param n_measur: Measurement sequence length [16, 32, 64, 128, 256, 512, 1024, 2048]
+    :param security_type: Security type (1..4)
+    :param seed: Security random seed (16 bytes)
+    :param slot_number: Starting scheduling slot number
+    :param is_tx: True=first-transmitting node, False=second-transmitting node
+    :param n_disturb_max: Maximum disturbed symbols configuration [0-11]
     :param kdf_type: 0=AES-CMAC, 1=HMAC-SM3
 
-    :returns: np.ndarray, dtype=int, 长度 n_measur
+    :returns: np.ndarray, dtype=int, length n_measur
     """
     if n_measur not in _VALID_N_MEASUR:
         raise ValueError(
-            f"n_measur 必须为 {sorted(_VALID_N_MEASUR)} 之一, 收到 {n_measur}"
+            f"n_measur must be one of {sorted(_VALID_N_MEASUR)}, got {n_measur}"
         )
 
     st = SecurityType(security_type)
@@ -154,13 +154,13 @@ def measurement_signal_1(
     if st == SecurityType.TYPE_4:
         return np.zeros(n_measur, dtype=int)
 
-    # 安全类型 1/2/3 均需要安全序列
+    # Security types 1/2/3 all require the security sequence
     time_param = slot_number * 2 + 1
     security_seq = _secure_random_sequence(seed, time_param, kdf_type)
     sub_seq = _extract_security_subseq(security_seq, is_tx)
 
     if st == SecurityType.TYPE_3:
-        # 先发节点: 全部 = 安全序列索引 0; 后发节点: 全部 = 索引 1
+        # First-transmitting node: all bits = security seq index 0; second-transmitting node: all bits = index 1
         bit_val = int(sub_seq[0]) if is_tx else int(sub_seq[1])
         return np.full(n_measur, bit_val, dtype=int)
 
@@ -172,10 +172,10 @@ def measurement_signal_1(
 
 
 # ---------------------------------------------------------------------------
-# 6.2.4.2 窄带波形测量信号 2 (多音信号)
+# 6.2.4.2 Narrowband waveform measurement signal 2 (multitone signal)
 # ---------------------------------------------------------------------------
 
-# 多音相位表 (弧度)
+# Multitone phase table (radians)
 MULTITONE_PHASES: dict[int, dict[int, list[float]]] = {
     2: {1: [0.0, 0.0]},
     4: {
@@ -196,51 +196,51 @@ def measurement_signal_2(
     sample_rate: float,
     phase_set: int = 1,
 ) -> np.ndarray:
-    """生成测量信号 2 的复数基带波形 (6.2.4.2)。
+    """Generate the complex baseband waveform for measurement signal 2 (§6.2.4.2).
 
-    多音信号, 频率对称分布。
+    Multitone signal with symmetrically distributed frequencies.
 
-    :param n_tones: 音的个数 [1, 2, 4, 8]
-    :param bandwidth_mhz: SLE 带宽 [1, 2, 4] MHz
-    :param duration_us: 信号时长 (微秒)
-    :param sample_rate: 采样率 (Hz)
-    :param phase_set: 相位集合 [1, 2], N≥4 时有效
+    :param n_tones: Number of tones [1, 2, 4, 8]
+    :param bandwidth_mhz: SLE bandwidth [1, 2, 4] MHz
+    :param duration_us: Signal duration (microseconds)
+    :param sample_rate: Sample rate (Hz)
+    :param phase_set: Phase set [1, 2], valid when N>=4
 
-    :returns: np.ndarray, dtype=complex128, 复数基带波形
+    :returns: np.ndarray, dtype=complex128, complex baseband waveform
     """
     if n_tones not in {1, 2, 4, 8}:
-        raise ValueError(f"n_tones 必须为 1/2/4/8, 收到 {n_tones}")
+        raise ValueError(f"n_tones must be 1/2/4/8, got {n_tones}")
     if bandwidth_mhz not in {1, 2, 4}:
         raise ValueError(
-            f"bandwidth_mhz 必须为 1/2/4, 收到 {bandwidth_mhz}"
+            f"bandwidth_mhz must be 1/2/4, got {bandwidth_mhz}"
         )
 
-    bw = bandwidth_mhz * 1e6  # 转 Hz
+    bw = bandwidth_mhz * 1e6  # convert to Hz
     n_samples = int(duration_us * 1e-6 * sample_rate)
     t = np.arange(n_samples) / sample_rate
 
     if n_tones == 1:
-        # 单音, 频率 0 Hz, 相位 0
+        # Single tone, frequency 0 Hz, phase 0
         return np.ones(n_samples, dtype=complex)
 
-    # 频率间隔
+    # Frequency spacing
     delta_f = bw / n_tones
 
-    # 获取相位列表
+    # Get phase list
     if n_tones == 2:
         phases = MULTITONE_PHASES[2][1]
     else:
         if phase_set not in MULTITONE_PHASES[n_tones]:
             raise ValueError(
-                f"N={n_tones} 不支持 phase_set={phase_set}"
+                f"N={n_tones} does not support phase_set={phase_set}"
             )
         phases = MULTITONE_PHASES[n_tones][phase_set]
 
-    # 频率分布: f_i = -(N-1)/2 * Δf + i * Δf
+    # Frequency distribution: f_i = -(N-1)/2 * Δf + i * Δf
     freqs = [-(n_tones - 1) / 2 * delta_f + i * delta_f
              for i in range(n_tones)]
 
-    # 多音信号合成: x(t) = Σ cos(2πf_i*t + φ_i)
+    # Multitone synthesis: x(t) = Σ exp(j*(2πf_i*t + φ_i))
     signal = np.zeros(n_samples, dtype=complex)
     for i in range(n_tones):
         signal += np.exp(1j * (2 * np.pi * freqs[i] * t + phases[i]))
@@ -249,7 +249,7 @@ def measurement_signal_2(
 
 
 # ---------------------------------------------------------------------------
-# 6.2.4.3 多天线测量信号天线对排序
+# 6.2.4.3 Multi-antenna measurement signal antenna-pair ordering
 # ---------------------------------------------------------------------------
 
 
@@ -257,14 +257,14 @@ def antenna_pair_order_sequential(
     m: int,
     n: int,
 ) -> list[tuple[int, int]]:
-    """顺序天线对集合: 优先变更后发节点天线 (6.2.4.3)。
+    """Sequential antenna-pair set: second-transmitting node antenna cycles fastest (§6.2.4.3).
 
-    :param m: 发送天线数
-    :param n: 接收天线数
+    :param m: Number of transmit antennas
+    :param n: Number of receive antennas
 
-    :returns: 天线对列表 [(tx_ant, rx_ant), ...]
+    :returns: List of antenna pairs [(tx_ant, rx_ant), ...]
 
-    示例:
+    Example:
         m=3, n=2: [(0,0), (0,1), (1,0), (1,1), (2,0), (2,1)]
     """
     return [(tx, rx) for tx in range(m) for rx in range(n)]
@@ -278,30 +278,30 @@ def antenna_pair_order_random(
     k: int,
     kdf_type: int = 0,
 ) -> list[tuple[int, int]]:
-    """随机天线对集合 (使用第三安全序列置乱) (6.2.4.3)。
+    """Random antenna-pair set (permuted using the third security sequence) (§6.2.4.3).
 
-    :param m: 发送天线数
-    :param n: 接收天线数
-    :param seed: 安全随机种子 (16 字节)
-    :param slot_number: 起始调度时隙号
-    :param k: 随机数位宽
+    :param m: Number of transmit antennas
+    :param n: Number of receive antennas
+    :param seed: Security random seed (16 bytes)
+    :param slot_number: Starting scheduling slot number
+    :param k: Random number bit width
     :param kdf_type: 0=AES-CMAC, 1=HMAC-SM3
 
-    :returns: 随机排列的天线对列表 [(tx_ant, rx_ant), ...]
+    :returns: Randomly ordered list of antenna pairs [(tx_ant, rx_ant), ...]
     """
-    # 生成顺序天线对集合作为候选
+    # Generate sequential antenna-pair set as candidates
     candidates = antenna_pair_order_sequential(m, n)
     l0 = len(candidates)
     if l0 <= 1:
         return candidates
 
-    # 第三安全序列: time_param = slot_number * 2 + 2
+    # Third security sequence: time_param = slot_number * 2 + 2
     time_param = slot_number * 2 + 2
     security_seq = _secure_random_sequence(seed, time_param, kdf_type)
 
     result: list[tuple[int, int]] = []
     for l_idx in range(l0):
-        # 取 k 比特
+        # Extract k bits
         start = l_idx * k
         end = start + k
         bits_k = security_seq[start:end]

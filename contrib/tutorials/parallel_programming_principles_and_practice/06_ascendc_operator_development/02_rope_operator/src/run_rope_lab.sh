@@ -4,7 +4,7 @@ set -euo pipefail
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${ROPE_BUILD_DIR:-$SRC_DIR/../build}"
 CANN_PREFIX="${ASCEND_HOME:-${ASCEND_HOME_PATH:-${ASCEND_TOOLKIT_HOME:-}}}"
-: "${CANN_PREFIX:?请设置 ASCEND_HOME 为 CANN Toolkit 根目录}"
+: "${CANN_PREFIX:?Please set ASCEND_HOME to the CANN Toolkit root directory}"
 source "$CANN_PREFIX/set_env.sh"
 mkdir -p "$BUILD_DIR"
 

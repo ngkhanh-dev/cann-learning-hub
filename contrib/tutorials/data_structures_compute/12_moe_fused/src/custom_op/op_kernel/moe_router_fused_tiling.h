@@ -14,18 +14,18 @@
 #include <cstdint>
 #include "kernel_tiling/kernel_tiling.h"
 
-// moe_router_fused 的 Tiling 数据（host 侧 TilingFunc 填充，kernel 侧消费）
+// Tiling data for moe_router_fused (populated by host-side TilingFunc, consumed on the kernel side)
 //
-// 设计参考同级章节 08_engineering_deployment_and_perf_analysis 的 attention_custom：
-// 纯标量 tiling 字段，不内嵌任何高阶库 tiling 结构（无 TCubeTiling / TopkTiling），
-// host 侧不做 MultiCoreMatmulTiling / TopKTilingFunc 计算，kernel 不使用 workspace。
+// Design follows attention_custom in sibling Chapter 08 (08_engineering_deployment_and_perf_analysis):
+// pure scalar tiling fields without embedding any high-level library tiling structs (no TCubeTiling / TopkTiling);
+// the host side performs no MultiCoreMatmulTiling / TopKTilingFunc computation, and the kernel uses no workspace.
 struct MoeRouterFusedTilingData {
-    uint32_t N;            // token 数（输出行数）
-    uint32_t D;            // 隐层维度（x 列数 / w_gate 行数）
-    uint32_t E;            // w_gate 第二维（含 padding 列，<= 32，决定 GM 行距）
-    uint32_t realE;        // 真实专家数（<= E，[realE, E) 列不参与 softmax/topk）
+    uint32_t N;            // Number of tokens (output row count)
+    uint32_t D;            // Hidden dimension (x column count / w_gate row count)
+    uint32_t E;            // Second dimension of w_gate (including padding columns, <= 32, determines GM row stride)
+    uint32_t realE;        // Actual number of experts (<= E; columns in [realE, E) are excluded from softmax/topk)
     uint32_t K;            // top-K
-    uint32_t blockDim;     // 参与计算的核数（按 token 行连续块切分）
-    uint32_t rowsPerCore;  // 每核行数（对齐到 64B cache line 边界；尾核承担剩余行）
+    uint32_t blockDim;     // Number of cores participating in computation (partitioned into contiguous blocks by token rows)
+    uint32_t rowsPerCore;  // Rows per core (aligned to 64B cache line boundaries; tail core handles remaining rows)
 };
 #endif  // MOE_ROUTER_FUSED_TILING_H

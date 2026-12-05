@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Qwen1.5-0.5B-Chat 模型在昇腾310B(香橙派)上的推理脚本
-=====================================================
-功能：
-  1. 使用ACL(Ascend Computing Language)加载ATC转换后的.om模型
-  2. 使用Transformers分词器对输入文本进行编解码
-  3. 自回归生成实现对话推理
-  4. 通过Gradio提供Web聊天交互界面 (http://127.0.0.1:7860)
+Qwen1.5-0.5B-Chat Inference Script on Ascend 310B (Orange Pi)
+==============================================================
+Features:
+  1. Load the ATC-converted .om model using ACL (Ascend Computing Language)
+  2. Encode and decode input text using the Transformers tokenizer
+  3. Perform conversational inference via autoregressive generation
+  4. Serve an interactive Web chat UI via Gradio (http://127.0.0.1:7860)
 
-运行环境：
-  - 硬件：昇腾香橙派 (Ascend 310B)
-  - 系统：Ubuntu 22.04
-  - 软件：CANN 9.0、Python 3.8+、acl、transformers、gradio、numpy
+Runtime Environment:
+  - Hardware: Ascend Orange Pi (Ascend 310B)
+  - OS: Ubuntu 22.04
+  - Software: CANN 9.0, Python 3.8+, acl, transformers, gradio, numpy
 
-使用方法：
+Usage:
   python3 qwen1.5-0.5b-chat.py
-  然后在浏览器中打开 http://127.0.0.1:7860
+  Then open http://127.0.0.1:7860 in your browser
 """
 
 import os
@@ -31,7 +31,7 @@ from transformers import AutoTokenizer
 import gradio as gr
 
 
-# ==================== 配置参数 ====================
+# ==================== Configuration Parameters ====================
 
 OM_MODEL_PATH = "./om_export/qwen_merged.om"
 
@@ -50,12 +50,13 @@ INPUT_DTYPE = np.int64
 OUTPUT_DTYPE = np.float32
 
 
-# ==================== ACL模型推理类 ====================
+# ==================== ACL Model Inference Class ====================
 
 class ACLInference:
     """
-    基于pyACL的模型推理封装类
-    负责ACL环境初始化、模型加载、数据集创建、推理执行和资源释放
+    pyACL-based model inference wrapper class.
+    Handles ACL environment initialization, model loading, dataset creation,
+    inference execution, and resource release.
     """
 
     def __init__(self, model_path, device_id=0):
@@ -68,34 +69,34 @@ class ACLInference:
         self._load_model()
 
     def _init_acl(self):
-        """初始化ACL运行环境"""
+        """Initialize the ACL runtime environment."""
         ret = acl.init()
         if ret != 0:
-            raise RuntimeError("acl.init 失败, ret={}".format(ret))
+            raise RuntimeError("acl.init failed, ret={}".format(ret))
 
         ret = acl.rt.set_device(self.device_id)
         if ret != 0:
-            raise RuntimeError("acl.rt.set_device 失败, ret={}".format(ret))
+            raise RuntimeError("acl.rt.set_device failed, ret={}".format(ret))
 
         self.context, ret = acl.rt.create_context(self.device_id)
         if ret != 0:
-            raise RuntimeError("acl.rt.create_context 失败, ret={}".format(ret))
+            raise RuntimeError("acl.rt.create_context failed, ret={}".format(ret))
 
-        print("[ACL] 环境初始化成功, device_id={}".format(self.device_id))
+        print("[ACL] Environment initialized successfully, device_id={}".format(self.device_id))
 
     def _load_model(self):
-        """加载.om离线模型并获取模型描述信息"""
+        """Load the .om offline model and retrieve model description metadata."""
         if not os.path.exists(self.model_path):
-            raise FileNotFoundError("模型文件不存在: {}".format(self.model_path))
+            raise FileNotFoundError("Model file does not exist: {}".format(self.model_path))
 
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
         if ret != 0:
-            raise RuntimeError("acl.mdl.load_from_file 失败, ret={}".format(ret))
+            raise RuntimeError("acl.mdl.load_from_file failed, ret={}".format(ret))
 
         self.model_desc = acl.mdl.create_desc()
         ret = acl.mdl.get_desc(self.model_desc, self.model_id)
         if ret != 0:
-            raise RuntimeError("acl.mdl.get_desc 失败, ret={}".format(ret))
+            raise RuntimeError("acl.mdl.get_desc failed, ret={}".format(ret))
 
         self.input_num = acl.mdl.get_num_inputs(self.model_desc)
         self.output_num = acl.mdl.get_num_outputs(self.model_desc)
@@ -110,8 +111,8 @@ class ACLInference:
             size = acl.mdl.get_output_size_by_index(self.model_desc, i)
             self.output_sizes.append(size)
 
-        print("[ACL] 模型加载成功: {}".format(self.model_path))
-        print("[ACL] 输入数量={}, 输出数量={}".format(self.input_num, self.output_num))
+        print("[ACL] Model loaded successfully: {}".format(self.model_path))
+        print("[ACL] Number of inputs={}, Number of outputs={}".format(self.input_num, self.output_num))
         for i in range(self.input_num):
             print("[ACL]   input[{}] size={} bytes".format(i, self.input_sizes[i]))
         for i in range(self.output_num):
@@ -119,33 +120,33 @@ class ACLInference:
 
     def _create_dataset(self, buffers_info):
         """
-        创建ACL数据集
-        buffers_info: [(data_bytes, size), ...] 或 [(None, size), ...] (仅分配不拷贝)
-        返回: (dataset, device_ptrs)
+        Create an ACL dataset.
+        buffers_info: [(data_bytes, size), ...] or [(None, size), ...] (allocate only without copying)
+        Returns: (dataset, device_ptrs)
         """
         dataset = acl.mdl.create_dataset()
         device_ptrs = []
         for data_bytes, size in buffers_info:
             device_ptr, ret = acl.rt.malloc(size, 0)
             if ret != 0:
-                raise RuntimeError("acl.rt.malloc 失败, ret={}".format(ret))
+                raise RuntimeError("acl.rt.malloc failed, ret={}".format(ret))
             device_ptrs.append(device_ptr)
 
             if data_bytes is not None:
                 host_ptr = acl.util.numpy_to_ptr(data_bytes)
                 ret = acl.rt.memcpy(device_ptr, size, host_ptr, size, 1)
                 if ret != 0:
-                    raise RuntimeError("acl.rt.memcpy H2D 失败, ret={}".format(ret))
+                    raise RuntimeError("acl.rt.memcpy H2D failed, ret={}".format(ret))
 
             data_buf = acl.create_data_buffer(device_ptr, size)
             _, ret = acl.mdl.add_dataset_buffer(dataset, data_buf)
             if ret != 0:
-                raise RuntimeError("acl.mdl.add_dataset_buffer 失败, ret={}".format(ret))
+                raise RuntimeError("acl.mdl.add_dataset_buffer failed, ret={}".format(ret))
 
         return dataset, device_ptrs
 
     def _destroy_dataset(self, dataset):
-        """销毁ACL数据集并释放设备内存"""
+        """Destroy the ACL dataset and release device memory."""
         num = acl.mdl.get_dataset_num_buffers(dataset)
         for i in range(num):
             buf = acl.mdl.get_dataset_buffer(dataset, i)
@@ -157,9 +158,9 @@ class ACLInference:
 
     def infer(self, input_arrays):
         """
-        执行模型推理
-        input_arrays: [np.ndarray, ...] 输入numpy数组列表
-        返回: [np.ndarray, ...] 输出numpy数组列表(原始字节)
+        Execute model inference.
+        input_arrays: [np.ndarray, ...] list of input NumPy arrays
+        Returns: [np.ndarray, ...] list of output NumPy arrays (raw bytes)
         """
         acl.rt.set_context(self.context)
 
@@ -174,7 +175,7 @@ class ACLInference:
 
         ret = acl.mdl.execute(self.model_id, input_dataset, output_dataset)
         if ret != 0:
-            raise RuntimeError("acl.mdl.execute 失败, ret={}".format(ret))
+            raise RuntimeError("acl.mdl.execute failed, ret={}".format(ret))
 
         outputs = []
         for i in range(self.output_num):
@@ -186,7 +187,7 @@ class ACLInference:
             host_ptr = acl.util.numpy_to_ptr(output_bytes)
             ret = acl.rt.memcpy(host_ptr, data_size, data_ptr, data_size, 2)
             if ret != 0:
-                raise RuntimeError("acl.rt.memcpy D2H 失败, ret={}".format(ret))
+                raise RuntimeError("acl.rt.memcpy D2H failed, ret={}".format(ret))
             outputs.append(output_bytes)
 
         self._destroy_dataset(input_dataset)
@@ -195,11 +196,11 @@ class ACLInference:
         return outputs
 
     def get_output_array(self, output_bytes, dtype=np.float32):
-        """将原始输出字节转换为numpy数组"""
+        """Convert raw output bytes to a NumPy array."""
         return np.frombuffer(output_bytes.tobytes(), dtype=dtype)
 
     def __del__(self):
-        """释放ACL资源"""
+        """Release ACL resources."""
         try:
             if self.model_id is not None:
                 acl.mdl.unload(self.model_id)
@@ -209,17 +210,17 @@ class ACLInference:
                 acl.rt.destroy_context(self.context)
             acl.rt.reset_device(self.device_id)
             acl.finalize()
-            print("[ACL] 资源已释放")
+            print("[ACL] Resources released")
         except Exception:
             pass
 
 
-# ==================== Qwen对话生成类 ====================
+# ==================== Qwen Chat Generator Class ====================
 
 class QwenGenerator:
     """
-    Qwen1.5-0.5B-Chat 对话生成器
-    负责构建对话prompt、分词、自回归生成、解码
+    Qwen1.5-0.5B-Chat conversational generator.
+    Handles chat prompt construction, tokenization, autoregressive generation, and decoding.
     """
 
     def __init__(self, model, tokenizer, seq_len, max_new_tokens):
@@ -240,14 +241,14 @@ class QwenGenerator:
 
         print("[Qwen] eos_token_id={}, pad_token_id={}".format(
             self.eos_token_id, self.pad_token_id))
-        print("[Qwen] 模型输入数={}, 需要position_ids={}".format(
+        print("[Qwen] Model input count={}, requires position_ids={}".format(
             model.input_num, self.needs_position_ids))
 
     def _build_chat_prompt(self, message, history):
         """
-        构建ChatML格式的对话prompt
-        history: [(user_msg, assistant_msg), ...] 历史对话
-        message: 当前用户输入
+        Build a ChatML-formatted conversation prompt.
+        history: [(user_msg, assistant_msg), ...] conversation history
+        message: current user input
         """
         messages = []
         for user_msg, assistant_msg in history:
@@ -264,8 +265,8 @@ class QwenGenerator:
 
     def _prepare_inputs(self, token_ids):
         """
-        将token列表转换为模型输入张量(左填充至seq_len)
-        返回: [input_ids, attention_mask] 或 [input_ids, attention_mask, position_ids]
+        Convert token ID list to model input tensors (left-padded to seq_len).
+        Returns: [input_ids, attention_mask] or [input_ids, attention_mask, position_ids]
         """
         tokens = token_ids[-self.seq_len:]
         actual_len = len(tokens)
@@ -294,15 +295,15 @@ class QwenGenerator:
 
     def generate(self, message, history):
         """
-        自回归生成对话回复(生成器函数，支持流式输出)
-        message: 用户输入文本
-        history: 历史对话列表 [(user, assistant), ...]
-        yield: 逐步生成的回复文本
+        Autoregressively generate a chat response (generator function for streaming output).
+        message: user input text
+        history: conversation history list [(user, assistant), ...]
+        yield: progressively generated response text
         """
         prompt = self._build_chat_prompt(message, history)
         prompt_ids = self.tokenizer.encode(prompt)
 
-        print("[Qwen] prompt token数={}, 将生成最多{}个token".format(
+        print("[Qwen] Prompt token count={}, generating up to {} tokens".format(
             len(prompt_ids), self.max_new_tokens))
 
         all_tokens = list(prompt_ids)
@@ -323,7 +324,7 @@ class QwenGenerator:
             next_token = int(np.argmax(logits[-1]))
 
             if next_token == self.eos_token_id:
-                print("[Qwen] 生成结束(EOS), 共生成{}个token".format(len(generated_tokens)))
+                print("[Qwen] Generation finished (EOS), total tokens generated={}".format(len(generated_tokens)))
                 break
 
             generated_tokens.append(next_token)
@@ -339,25 +340,25 @@ class QwenGenerator:
                 yield response_text
 
         if not response_text:
-            response_text = "(模型未生成有效回复，请尝试缩短输入或重试)"
+            response_text = "(The model did not generate a valid response; please try shortening your input or retrying)"
             yield response_text
 
-        print("[Qwen] 最终回复: {}".format(response_text[:100]))
+        print("[Qwen] Final response: {}".format(response_text[:100]))
 
 
-# ==================== Gradio Web界面 ====================
+# ==================== Gradio Web Interface ====================
 
 def create_interface(generator):
     """
-    创建Gradio聊天界面
-    包含: 聊天框、消息输入框、Examples示例、Submit/Retry/Undo/Clear按钮
+    Create the Gradio chat interface.
+    Includes: chatbot display, message textbox, Examples, and Submit/Retry/Undo/Clear buttons.
     """
     examples = [
-        "你好，请介绍一下你自己",
-        "什么是人工智能？",
-        "请写一首关于春天的短诗",
-        "1+1等于几？",
-        "请用一句话解释什么是深度学习",
+        "Hello, please introduce yourself",
+        "What is artificial intelligence?",
+        "Please write a short poem about spring",
+        "What is 1+1?",
+        "Please explain what deep learning is in one sentence",
     ]
 
     custom_css = """
@@ -371,11 +372,11 @@ def create_interface(generator):
 
     demo = gr.ChatInterface(
         fn=generator.generate,
-        title="Qwen1.5-0.5B-Chat 昇腾310B推理",
+        title="Qwen1.5-0.5B-Chat Ascend 310B Inference",
         description=(
-            "基于昇腾香橙派 Ascend 310B 嵌入式平台推理 | "
-            "模型: Qwen1.5-0.5B-Chat | "
-            "框架: CANN ACL + OM离线模型"
+            "Inference on Ascend Orange Pi (Ascend 310B) Embedded Platform | "
+            "Model: Qwen1.5-0.5B-Chat | "
+            "Framework: CANN ACL + OM Offline Model"
         ),
         examples=examples,
         theme=gr.themes.Soft(),
@@ -394,19 +395,19 @@ def create_interface(generator):
     return demo
 
 
-# ==================== 主函数 ====================
+# ==================== Main Function ====================
 
 def main():
     print("=" * 60)
-    print("Qwen1.5-0.5B-Chat 昇腾310B(香橙派) 推理服务")
+    print("Qwen1.5-0.5B-Chat Ascend 310B (Orange Pi) Inference Service")
     print("=" * 60)
 
-    print("\n[1/3] 正在初始化ACL并加载.om模型...")
-    print("      模型路径: {}".format(OM_MODEL_PATH))
+    print("\n[1/3] Initializing ACL and loading .om model...")
+    print("      Model path: {}".format(OM_MODEL_PATH))
     model = ACLInference(OM_MODEL_PATH, device_id=DEVICE_ID)
 
-    print("\n[2/3] 正在加载Qwen分词器...")
-    print("      分词器路径: {}".format(TOKENIZER_PATH))
+    print("\n[2/3] Loading Qwen tokenizer...")
+    print("      Tokenizer path: {}".format(TOKENIZER_PATH))
     tokenizer = AutoTokenizer.from_pretrained(
         TOKENIZER_PATH,
         trust_remote_code=True
@@ -419,13 +420,13 @@ def main():
         max_new_tokens=MAX_NEW_TOKENS
     )
 
-    print("\n[3/3] 正在启动Gradio Web服务...")
+    print("\n[3/3] Starting Gradio Web service...")
     demo = create_interface(generator)
 
     print("\n" + "=" * 60)
-    print("服务已启动!")
-    print("请在浏览器中打开: http://127.0.0.1:{}".format(PORT))
-    print("按 Ctrl+C 停止服务")
+    print("Service started!")
+    print("Open in your browser: http://127.0.0.1:{}".format(PORT))
+    print("Press Ctrl+C to stop the service")
     print("=" * 60 + "\n")
 
     demo.launch(

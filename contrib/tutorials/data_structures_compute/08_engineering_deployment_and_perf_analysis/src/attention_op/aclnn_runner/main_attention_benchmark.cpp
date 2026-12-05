@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-// 运行参数：main_attention_benchmark <data_dir> <seq_len> [dim]
-// 数据文件：<data_dir>/<seq_len>/q.bin k.bin v.bin ref.bin（均为 float16 原始数据）
+// Runtime arguments: main_attention_benchmark <data_dir> <seq_len> [dim]
+// Data files: <data_dir>/<seq_len>/q.bin k.bin v.bin ref.bin (all raw float16 data)
 static constexpr int WARMUP_ITERS = 3;
 static constexpr int TIMED_ITERS = 10;
 
@@ -40,7 +40,7 @@ static double RunOpTimed(aclrtStream stream, int warmup, int iters, Fn &&fn) {
 }
 
 static inline float HalfToFloat(uint16_t h) {
-    // 二进制转 float（不依赖 fp16 硬件指令）
+    // Convert binary representation to float (without relying on fp16 hardware instructions)
     uint32_t sign = (h >> 15) & 1u;
     uint32_t exp = (h >> 10) & 0x1Fu;
     uint32_t frac = h & 0x3FFu;
@@ -72,7 +72,7 @@ static inline uint16_t FloatToHalf(float f) {
     uint16_t h;
     if (exp == 0xFF) {  // inf / nan
         h = (uint16_t)((sign << 15) | 0x7C00u | ((frac >> 13) & 0x3FFu));
-    } else if (exp == 0) {  // 零/次正规 float -> 零
+    } else if (exp == 0) {  // Zero / subnormal float -> zero
         h = (uint16_t)(sign << 15);
     } else {
         int32_t nexp = exp - 127 + 15;
@@ -113,7 +113,7 @@ int main(int argc, char **argv) {
     int64_t oElements = seqLen * dim;
     if (qBin.size() != static_cast<size_t>(qkElements * 2) ||
         refBin.size() != static_cast<size_t>(oElements * 2)) {
-        std::cerr << "数据文件大小与 shape 不匹配\n";
+        std::cerr << "Data file size does not match shape\n";
         return 1;
     }
 
@@ -146,7 +146,7 @@ int main(int argc, char **argv) {
     std::vector<uint16_t> output(oElements);
     CHECK_ACL(aclrtMemcpy(output.data(), oElements * 2, oDev, oElements * 2, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    // 与 torch 参考（ref.bin）比对
+    // Compare against PyTorch reference (ref.bin)
     const uint16_t *ref = reinterpret_cast<const uint16_t *>(refBin.data());
     double maxAbs = 0.0, maxRel = 0.0;
     bool pass = true;
@@ -168,7 +168,7 @@ int main(int argc, char **argv) {
               << " maxRelErr=" << maxRel << "\n";
     std::cout << "  result: " << (pass ? "PASS" : "FAIL") << "\n";
 
-    // 采样输出前/中/后各 8 个元素
+    // Sample 8 elements each from the start, middle, and end of the output
     auto printSample = [&](const char* tag, int64_t start) {
         std::cout << "  " << tag << ": ";
         for (int64_t i = start; i < std::min<int64_t>(start + 8, oElements); ++i) {

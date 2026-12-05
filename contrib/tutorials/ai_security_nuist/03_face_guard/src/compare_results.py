@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-第三阶段：汇总对比结果。
+Phase 3: Summarize and compare results.
 
-输出到 answer/comparison/：
-  - compare_grid.png   baseline / step_0250 / step_0500 / step_1000 / step_2000 横向拼接
-  - loss_curve.png     微调 loss 曲线 (loss_log.csv)，若 matplotlib 可用
-  - summary.json       各 step 是否存在
+Outputs to answer/comparison/:
+  - compare_grid.png   Horizontal concatenation of baseline / step_0250 / step_0500 / step_1000 / step_2000
+  - loss_curve.png     Fine-tuning loss curve (loss_log.csv), if matplotlib is available
+  - summary.json       Availability status for each step
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def build_compare_grid() -> dict:
         log("no grid images found, skip compare_grid.png")
         return summary
 
-    # 统一高度后横向拼接
+    # Normalize heights and concatenate horizontally
     h = min(img.height for _, img in valid)
     resized = []
     for s, img in valid:

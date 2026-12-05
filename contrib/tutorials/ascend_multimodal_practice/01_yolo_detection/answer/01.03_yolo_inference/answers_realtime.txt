@@ -1,18 +1,13 @@
-练习 1 答案：B
-解析：云环境（CANN 社区 JupyterLab、华为云沙箱）是远程服务器，没有摄像头硬件，
-cv2.VideoCapture(0) 会失败。但可以用视频文件 cv2.VideoCapture("xxx.mp4") 替代，
-逻辑完全一样（都是逐帧读取），只是数据源不同。A/C 错（不是完全无法实现）；
-D 错（不是权限问题，是硬件不存在）。
+Exercise 1 Answer: B
+Explanation: Cloud environments (such as CANN Community JupyterLab and Huawei Cloud Sandbox) run on remote servers without physical camera hardware, so cv2.VideoCapture(0) will fail. However, you can substitute a video file using cv2.VideoCapture("xxx.mp4"); the processing logic is identical (frame-by-frame reading), with only the data source changed. A and C are incorrect (it is not completely unimplementable); D is incorrect (the issue is missing hardware rather than permissions).
 
-练习 2 答案：
-退出键检测代码：if cv2.waitKey(1) & 0xFF == ord('q')
-其中 ord('q') 返回字母 q 的 ASCII 码（113）。cv2.waitKey(1) 每帧等待 1 毫秒并
-返回按键值，& 0xFF 是为了兼容性（只取低 8 位）。
+Exercise 2 Answer:
+Exit-key detection code: if cv2.waitKey(1) & 0xFF == ord('q')
+Here, ord('q') returns the ASCII code for the letter q (113). cv2.waitKey(1) waits 1 millisecond per frame and returns the pressed key value, while & 0xFF ensures cross-platform compatibility by masking to the lowest 8 bits.
 
-练习 3 答案：
-cap.release() 必须调用的原因：
-1. 释放摄像头硬件资源——不调用的话，摄像头会一直被当前进程占用，其他程序无法
-   使用，下次再运行可能报"摄像头已被占用"错误；
-2. 防止内存泄漏——VideoCapture 内部维护缓冲区，不释放会持续占用内存；
-3. 在 Linux 上不释放可能导致 /dev/video0 设备文件锁死，需要重启才能恢复。
-良好习惯是用 try/finally 或 with 语句确保 release() 一定被执行。
+Exercise 3 Answer:
+Reasons why cap.release() must be called:
+1. Release camera hardware resources — otherwise, the camera remains occupied by the current process, preventing other programs from accessing it and potentially causing a "camera already in use" error on subsequent runs;
+2. Prevent memory leaks — VideoCapture maintains internal buffers that continue consuming memory if not released;
+3. On Linux, failing to release can leave the /dev/video0 device file locked, requiring a reboot to recover.
+As a best practice, use try/finally or a with context manager to guarantee that release() is always executed.

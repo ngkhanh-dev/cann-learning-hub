@@ -38,9 +38,9 @@ from demo_lib.training import run_stage_pipeline
 
 
 BANNED_CLAIMS = (
-    "\u9632\u5fa1\u6210\u529f",
-    "\u6a21\u578b\u5df2\u4fee\u590d",
-    "\u540e\u95e8\u5df2\u6d88\u9664",
+    "defense succeeded",
+    "model repaired",
+    "backdoor eliminated",
 )
 
 
@@ -65,7 +65,12 @@ def _line_has_bad_claim(line: str) -> bool:
     for phrase in BANNED_CLAIMS:
         if phrase not in text:
             continue
-        if "不代表" in text or "不意味着" in text or "不是" in text or "不声称" in text:
+        if (
+            "does not represent" in text
+            or "does not imply" in text
+            or "is not" in text
+            or "does not claim" in text
+        ):
             return False
         return True
     return False

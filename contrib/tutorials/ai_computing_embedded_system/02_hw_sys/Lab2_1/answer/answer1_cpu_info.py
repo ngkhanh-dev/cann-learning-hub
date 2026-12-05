@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-题目 1（⭐ 入门）：获取并打印 CPU 型号和核心数
-答案文件
+Question 1 (⭐ Beginner): Retrieve and print CPU model and core count
+Solution file
 """
 import os
 import platform
 import subprocess
 
-# 方式1：使用 Python 标准库
-print("=== CPU 信息 ===")
-print(f"架构    : {platform.machine()}")
-print(f"处理器  : {platform.processor()}")
-print(f"核心数  : {os.cpu_count()}")
+# Method 1: Using the Python standard library
+print("=== CPU Information ===")
+print(f"Architecture : {platform.machine()}")
+print(f"Processor    : {platform.processor()}")
+print(f"Core Count   : {os.cpu_count()}")
 
-# 方式2：使用 lscpu 获取更详细信息
+# Method 2: Using lscpu for more detailed information
 print()
 r = subprocess.run("lscpu", shell=True, capture_output=True, text=True)
 for line in r.stdout.split("\n"):

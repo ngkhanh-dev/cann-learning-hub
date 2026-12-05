@@ -1,4 +1,4 @@
-"""Polar 编码器与 SC（逐次消去）解码器 -- TXS-10002-2025 标准 6.9.1.4 节。"""
+"""Polar encoder and Successive Cancellation (SC) decoder -- TXS-10002-2025 Standard Section 6.9.1.4."""
 
 
 __all__ = [
@@ -23,8 +23,8 @@ try:
 except ImportError:
     _HAS_RUST_ACCEL = False
 
-# N_max=1024 的可靠性序列 Q_0^{N_max-1}
-# 按可靠性升序排列，索引 i 对应比特索引 Q_i。
+# Reliability sequence Q_0^{N_max-1} for N_max=1024
+# Ordered by ascending reliability; index i corresponds to bit index Q_i.
 RELIABILITY_SEQ_1024 = [
     0,    1,    2,    4,    8,    16,   32,   3,    5,    64,   9,    6,    17,   10,   18,   128,
     12,   33,   65,   20,   256,  34,   24,   36,   7,    129,  66,   512,  11,   40,   68,   130,
@@ -105,7 +105,7 @@ VALID_CODE_LENGTHS = {64, 128, 256, 512, 1024}
 
 
 def get_info_bit_count(rate_str: str, N: int) -> int:
-    """从速率匹配表中查询给定码率和码长对应的信息位数 K。"""
+    """Query the information bit count K for a given code rate and code length from the rate matching table."""
     if rate_str not in RATE_TABLE:
         raise ValueError(f"Unsupported rate '{rate_str}'. Valid: {list(RATE_TABLE.keys())}")
     if N not in RATE_TABLE[rate_str]:
@@ -115,18 +115,18 @@ def get_info_bit_count(rate_str: str, N: int) -> int:
 
 @lru_cache(maxsize=16)
 def _get_reliability_sequence(N: int) -> tuple[int, ...]:
-    """从 N_max=1024 可靠性序列中提取码长 N 的可靠性序列。
+    """Extract the reliability sequence for code length N from the N_max=1024 reliability sequence.
 
-    过滤比特索引 < N 的条目，保持可靠性顺序不变。
+    Filters entries with bit index < N while preserving the reliability order.
     """
     return tuple(q for q in RELIABILITY_SEQ_1024 if q < N)
 
 
 def _get_frozen_and_info_sets(N: int, K: int) -> tuple[set[int], set[int]]:
-    """确定冻结位和信息位的位置集合。
+    """Determine the index sets of frozen bits and information bits.
 
-    可靠性序列中最后 K 个（最可靠）为信息位，
-    前 N-K 个（最不可靠）为冻结位。
+    The last K positions (most reliable) in the reliability sequence are information bits,
+    and the first N-K positions (least reliable) are frozen bits.
     """
     seq = _get_reliability_sequence(N)
     frozen_set = set(seq[: N - K])
@@ -135,7 +135,7 @@ def _get_frozen_and_info_sets(N: int, K: int) -> tuple[set[int], set[int]]:
 
 
 class PolarEncoder:
-    """使用 GF(2) 上蝶形（递归）算法的 Polar 编码器。"""
+    """Polar encoder using the butterfly (recursive) transform over GF(2)."""
 
     def __init__(self, N: int, K: int) -> None:
         if N not in VALID_CODE_LENGTHS:
@@ -148,7 +148,7 @@ class PolarEncoder:
         seq = _get_reliability_sequence(N)
         self.info_positions = sorted(seq[N - K :])
         self._info_pos_arr = np.array(self.info_positions, dtype=np.intp)
-        # Rust 加速
+        # Rust acceleration
         self._rust_encoder = None
         if _HAS_RUST_ACCEL:
             self._rust_encoder = _RustPolarEncoder(
@@ -156,11 +156,11 @@ class PolarEncoder:
             )
 
     def encode(self, info_bits: np.ndarray) -> np.ndarray:
-        """将 K 个信息位编码为 N 个编码位。
+        """Encode K information bits into N coded bits.
 
-        :param info_bits: 长度为 K 的比特数组（取值 0 或 1）。
+        :param info_bits: Bit array of length K (values 0 or 1).
 
-        :returns: 长度为 N 的码字（取值 0 或 1）。
+        :returns: Codeword of length N (values 0 or 1).
         """
         info_bits = np.asarray(info_bits, dtype=np.int8)
         if info_bits.shape != (self.K,):
@@ -185,9 +185,10 @@ class PolarEncoder:
 
 
 class PolarDecoder:
-    """Successive Cancellation (SC) decoder in LLR domain。
+    """Successive Cancellation (SC) decoder in the LLR domain.
 
-    使用预分配的二维数组存储中间 LLR 和 partial sums, 避免递归中频繁分配内存。
+    Uses pre-allocated 2D arrays to store intermediate LLRs and partial sums,
+    avoiding frequent memory allocations during recursion.
     """
 
     def __init__(self, N: int, K: int) -> None:
@@ -205,12 +206,12 @@ class PolarDecoder:
         self._is_frozen = np.ones(N, dtype=bool)
         for pos in self.info_positions:
             self._is_frozen[pos] = False
-        # 预分配 (n+1) 层, 每层 N 元素
+        # Pre-allocate (n+1) layers, each with N elements
         self._L = np.zeros((self.n + 1, N), dtype=np.float64)
         self._B = np.zeros((self.n + 1, N), dtype=np.int8)
-        # SSC: 预计算每个子树的类型 (rate-0 / rate-1 / partial)
+        # SSC: precompute the type of each subtree (rate-0 / rate-1 / partial)
         self._node_type = self._build_node_types()
-        # Rust 加速: 可用时创建 Rust 解码器实例
+        # Rust acceleration: create a Rust decoder instance when available
         self._rust_decoder = None
         if _HAS_RUST_ACCEL:
             self._rust_decoder = _RustPolarDecoder(
@@ -220,14 +221,14 @@ class PolarDecoder:
             )
 
     def _build_node_types(self) -> dict[tuple[int, int], int]:
-        """预计算所有子树的类型: 0=rate-0, 1=rate-1, 2=partial。
+        """Precompute the types of all subtrees: 0=rate-0, 1=rate-1, 2=partial.
 
-        使用前缀和做 O(1) 范围查询, 迭代遍历避免递归开销。
-        rate-0/rate-1 子树不再向下遍历, 与 SSC 剪枝对齐。
+        Uses a prefix sum for O(1) range queries and iterative traversal to avoid recursion overhead.
+        rate-0/rate-1 subtrees are not traversed further, matching SSC pruning.
         """
         N = self.N
         frozen = self._is_frozen
-        # 前缀和: prefix[i] = sum(frozen[0:i])
+        # Prefix sum: prefix[i] = sum(frozen[0:i])
         prefix = np.empty(N + 1, dtype=np.int32)
         prefix[0] = 0
         np.cumsum(frozen, out=prefix[1:])
@@ -250,9 +251,9 @@ class PolarDecoder:
         return node_type
 
     def decode(self, llr: np.ndarray) -> np.ndarray:
-        """使用 SC 算法将 N 个信道 LLR 解码为 K 个信息位。
+        """Decode N channel LLRs into K information bits using the SC algorithm.
 
-        约定：正 LLR 表示比特 0 的可能性更高。
+        Convention: positive LLR indicates higher likelihood for bit 0.
         """
         llr = np.asarray(llr, dtype=np.float64)
         if llr.shape != (self.N,):
@@ -266,11 +267,11 @@ class PolarDecoder:
         return self._B[self.n, :self.N][self._info_pos_arr].copy()
 
     def _sc(self, start: int, length: int, depth: int) -> None:
-        """SSC 优化的 SC 解码。
+        """SSC-optimized SC decoding.
 
-        rate-0 子树: 所有位为冻结位, 直接置零。
-        rate-1 子树: 硬判决 LLR 得到编码位, 极性变换得到信息位。
-        partial 子树: 标准 f/g 递归。
+        rate-0 subtree: all bits are frozen; set directly to zero.
+        rate-1 subtree: hard-decide LLRs to obtain coded bits, then apply polar transform to recover info bits.
+        partial subtree: standard f/g recursion.
         """
         L = self._L
         B = self._B
@@ -278,23 +279,23 @@ class PolarDecoder:
         node_t = self._node_type.get((start, length), 2)
 
         if node_t == 0:
-            # rate-0: 全冻结 → 解码位和部分和均为零
+            # rate-0: all frozen → both decoded bits and partial sums are zero
             end = start + length
             B[self.n, start:end] = 0
             B[depth, start:end] = 0
             return
 
         if node_t == 1:
-            # rate-1: 全信息位
+            # rate-1: all information bits
             end = start + length
-            # 硬判决得到该层的编码位 x
+            # Hard decision yields coded bits x at this layer
             x = np.where(L[depth, start:end] < 0, 1, 0).astype(np.int8)
-            # 部分和 = 编码位 (供父节点 g 操作和合并使用)
+            # Partial sums = coded bits (for parent g operation and combine)
             B[depth, start:end] = x
             if length == 1:
                 B[self.n, start] = x[0]
             else:
-                # 极性变换 x → u (F^⊗n 自逆)
+                # Polar transform x → u (F^⊗n is self-inverse)
                 u = x.copy()
                 step = length
                 while step >= 2:
@@ -305,7 +306,7 @@ class PolarDecoder:
                 B[self.n, start:end] = u
             return
 
-        # partial: 标准 SC 递归
+        # partial: standard SC recursion
         if length == 1:
             if self._is_frozen[start]:
                 B[self.n, start] = 0
@@ -318,7 +319,7 @@ class PolarDecoder:
         end = start + length
         d1 = depth + 1
 
-        # f 操作
+        # f operation
         a = L[depth, start:mid]
         b = L[depth, mid:end]
         dst = L[d1, start:mid]
@@ -327,7 +328,7 @@ class PolarDecoder:
 
         self._sc(start, half, d1)
 
-        # g 操作
+        # g operation
         left_bits = B[d1, start:mid]
         dst = L[d1, mid:end]
         np.subtract(1.0, 2.0 * left_bits, out=dst)
@@ -336,7 +337,7 @@ class PolarDecoder:
 
         self._sc(mid, half, d1)
 
-        # 合并 partial sums
+        # Combine partial sums
         left = B[d1, start:mid]
         right = B[d1, mid:end]
         B[depth, start:mid] = left ^ right
@@ -344,13 +345,13 @@ class PolarDecoder:
 
 
 # ---------------------------------------------------------------------------
-# PolarDecoder 实例缓存 (避免重复初始化 + SSC 构建开销)
+# PolarDecoder instance cache (avoids repeated initialization + SSC construction overhead)
 # ---------------------------------------------------------------------------
 _decoder_cache: dict[tuple[int, int], PolarDecoder] = {}
 
 
 def get_polar_decoder(n: int, k: int) -> PolarDecoder:
-    """获取 PolarDecoder 实例, 相同 (N, K) 复用已创建的对象。"""
+    """Get a PolarDecoder instance, reusing an existing object for the same (N, K)."""
     key = (n, k)
     dec = _decoder_cache.get(key)
     if dec is None:

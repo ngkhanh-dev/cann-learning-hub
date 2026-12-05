@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-yolo_image_detect_opencv.py - 昇腾香橙派图片 YOLO 目标检测 (OpenCV 纯 CPU 路径)
-============================================================================
-运行环境: 昇腾香橙派 AIPro (Ascend 310B4 NPU)
-依赖: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
+yolo_image_detect_opencv.py - Ascend Orange Pi Image YOLO Object Detection (OpenCV Pure CPU Path)
+====================================================================================================
+Runtime Environment: Ascend Orange Pi AIPro (Ascend 310B4 NPU)
+Dependencies: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
 
-功能:
-  1. 使用 OpenCV 软件解码图片 (CPU)
-  2. 使用 OpenCV letterbox 缩放到 640x640 (CPU)
-  3. 使用纯 OM 模型推理 (float32 输入, 无 AIPP)
-  4. YOLOv8 后处理 (解码 + NMS)
-  5. 绘制检测结果并保存到 output/
+Features:
+  1. Software-decode images with OpenCV (CPU)
+  2. Resize to 640x640 with OpenCV letterbox (CPU)
+  3. Run pure OM model inference (float32 input, no AIPP)
+  4. YOLOv8 postprocessing (decoding + NMS)
+  5. Draw detection results and save to output/
 
-用途: 与 yolo_image_detect.py (DVPP+AIPP) 对比，验证硬件加速效果
+Purpose: Compare against yolo_image_detect.py (DVPP+AIPP) to verify hardware acceleration gains.
 
-用法:
+Usage:
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
   python3 yolo_image_detect_opencv.py
 """
@@ -33,16 +33,16 @@ from yolo_postprocess import (
 try:
     import acl
 except ImportError:
-    print("[ERROR] 无法导入 acl 模块，请先加载 CANN 环境:")
+    print("[ERROR] Failed to import acl module. Please source the CANN environment first:")
     print("  source /usr/local/Ascend/ascend-toolkit/set_env.sh")
     sys.exit(1)
 
-# === 常量 ===
+# === Constants ===
 ACL_MEM_MALLOC_NORMAL_ONLY = 2
 ACL_MEMCPY_HOST_TO_DEVICE = 1
 ACL_MEMCPY_DEVICE_TO_HOST = 2
 
-MODEL_PATH = "../output/yolov8n_pure.om"   # 纯 OM 模型 (无 AIPP)
+MODEL_PATH = "../output/yolov8n_pure.om"   # Pure OM model (no AIPP)
 IMAGE_DIR = "../images"
 OUTPUT_DIR = "../output"
 INPUT_SIZE = 640
@@ -57,17 +57,17 @@ TEST_IMAGES = [
 
 class OpenCVDetector:
     """
-    OpenCV + 纯 OM YOLO 检测器 (无 DVPP, 无 AIPP)
+    OpenCV + Pure OM YOLO Detector (no DVPP, no AIPP)
 
-    处理流程:
-      图片 -> OpenCV解码(BGR) -> letterbox缩放 -> BGR->RGB -> 归一化/255
-      -> HWC->CHW -> float32 -> 纯OM推理 -> YOLO后处理 -> 绘制结果
+    Processing Pipeline:
+      Image -> OpenCV decode (BGR) -> letterbox resize -> BGR->RGB -> normalize /255
+      -> HWC->CHW -> float32 -> pure OM inference -> YOLO postprocessing -> Draw results
 
-    对比说明:
-      - 解码: OpenCV CPU (vs DVPP 硬件)
-      - 缩放: OpenCV CPU (vs DVPP VPC 硬件)
-      - 归一化: NumPy CPU (vs AIPP 硬件)
-      - 输入类型: float32 4字节 (vs AIPP uint8 1字节, 带宽 4x)
+    Comparison Notes:
+      - Decoding: OpenCV CPU (vs. DVPP hardware)
+      - Resizing: OpenCV CPU (vs. DVPP VPC hardware)
+      - Normalization: NumPy CPU (vs. AIPP hardware)
+      - Input type: float32, 4 bytes (vs. AIPP uint8, 1 byte; 4x bandwidth)
     """
 
     def __init__(self, model_path, device_id=0):
@@ -85,7 +85,7 @@ class OpenCVDetector:
         assert ret == 0
         self.stream, ret = acl.rt.create_stream()
         assert ret == 0
-        print(f"[OK] ACL 初始化成功 (device {self.device_id})")
+        print(f"[OK] ACL initialized successfully (device {self.device_id})")
 
     def _load_model(self):
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
@@ -126,38 +126,38 @@ class OpenCVDetector:
             self.output_devs.append(dev)
             self.out_bufs.append(buf)
 
-        print(f"[OK] 模型加载成功: {self.model_path}")
-        print(f"     输入大小: {self.input_size} bytes ({self.input_size/1024/1024:.2f} MB, float32)")
-        print(f"     输出数: {self.num_outputs}")
+        print(f"[OK] Model loaded successfully: {self.model_path}")
+        print(f"     Input size: {self.input_size} bytes ({self.input_size/1024/1024:.2f} MB, float32)")
+        print(f"     Outputs: {self.num_outputs}")
 
     def detect(self, image_path):
         """
-        OpenCV 纯 CPU 预处理 + 纯 OM 推理
+        OpenCV pure CPU preprocessing + pure OM inference
 
-        预处理全在 CPU:
-          1. OpenCV imread 解码 (CPU 哈夫曼解码 + IDCT)
-          2. letterbox 缩放 (CPU 双线性插值)
-          3. BGR -> RGB 色彩转换 (CPU)
-          4. 归一化 /255 (CPU 浮点除法)
-          5. HWC -> CHW 转置 (CPU 内存重排)
-          6. float32 类型转换 (CPU)
+        All preprocessing runs on CPU:
+          1. OpenCV imread decoding (CPU Huffman decoding + IDCT)
+          2. letterbox resizing (CPU bilinear interpolation)
+          3. BGR -> RGB color conversion (CPU)
+          4. Normalization /255 (CPU floating-point division)
+          5. HWC -> CHW transpose (CPU memory layout permutation)
+          6. float32 type casting (CPU)
         """
         timing = {}
 
-        # Step 1: OpenCV 解码 (CPU)
+        # Step 1: OpenCV decoding (CPU)
         t0 = time.time()
         orig_img = cv2.imread(image_path)
         if orig_img is None:
-            raise FileNotFoundError(f"无法读取图片: {image_path}")
+            raise FileNotFoundError(f"Failed to read image: {image_path}")
         orig_h, orig_w = orig_img.shape[:2]
         timing['opencv_decode'] = (time.time() - t0) * 1000
 
-        # Step 2: letterbox 缩放 (CPU)
+        # Step 2: letterbox resizing (CPU)
         t0 = time.time()
         img640, ratio, (dw, dh) = letterbox(orig_img, (INPUT_SIZE, INPUT_SIZE))
         timing['letterbox'] = (time.time() - t0) * 1000
 
-        # Step 3: BGR->RGB + 归一化 + HWC->CHW + float32 (全 CPU)
+        # Step 3: BGR->RGB + normalization + HWC->CHW + float32 (full CPU)
         t0 = time.time()
         rgb = cv2.cvtColor(img640, cv2.COLOR_BGR2RGB)
         normalized = rgb.astype(np.float32) / 255.0
@@ -165,7 +165,7 @@ class OpenCVDetector:
         input_data = np.ascontiguousarray(chw)
         timing['preprocess'] = (time.time() - t0) * 1000
 
-        # Step 4: 纯 OM 推理 (float32 输入)
+        # Step 4: Pure OM inference (float32 input)
         t0 = time.time()
         acl.rt.memcpy(self.input_dev, self.input_size,
                       input_data.ctypes.data, self.input_size,
@@ -175,7 +175,7 @@ class OpenCVDetector:
         acl.rt.synchronize_stream(self.stream)
         timing['inference'] = (time.time() - t0) * 1000
 
-        # Step 5: 后处理 (读取所有输出)
+        # Step 5: Postprocessing (read all outputs)
         t0 = time.time()
         all_outputs = []
         for i in range(self.num_outputs):
@@ -211,15 +211,15 @@ class OpenCVDetector:
         acl.rt.destroy_context(self.context)
         acl.rt.reset_device(self.device_id)
         acl.finalize()
-        print("[OK] 所有资源已释放")
+        print("[OK] All resources released")
 
 
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print("=" * 60)
-    print("  昇腾香橙派图片 YOLO 目标检测 (OpenCV 纯 CPU 路径)")
-    print("  硬件: Ascend 310B4 NPU (仅推理用 NPU, 预处理全 CPU)")
+    print("  Ascend Orange Pi Image YOLO Object Detection (OpenCV Pure CPU Path)")
+    print("  Hardware: Ascend 310B4 NPU (NPU for inference only, full CPU preprocessing)")
     print("=" * 60)
 
     detector = OpenCVDetector(MODEL_PATH)
@@ -228,39 +228,39 @@ def main():
     for img_name in TEST_IMAGES:
         img_path = os.path.join(IMAGE_DIR, img_name)
         if not os.path.exists(img_path):
-            print(f"[SKIP] {img_path} 不存在")
+            print(f"[SKIP] {img_path} does not exist")
             continue
 
-        print(f"\n--- 处理: {img_name} ---")
+        print(f"\n--- Processing: {img_name} ---")
         result_img, detections, timing = detector.detect(img_path)
 
         total_ms = sum(timing.values())
-        print(f"  OpenCV 解码: {timing['opencv_decode']:.2f} ms")
-        print(f"  letterbox:   {timing['letterbox']:.2f} ms")
-        print(f"  预处理:      {timing['preprocess']:.2f} ms")
-        print(f"  推理:        {timing['inference']:.2f} ms")
-        print(f"  后处理:      {timing['postprocess']:.2f} ms")
-        print(f"  总耗时:      {total_ms:.2f} ms")
-        print(f"  检测到 {len(detections)} 个目标:")
+        print(f"  OpenCV decode: {timing['opencv_decode']:.2f} ms")
+        print(f"  letterbox:     {timing['letterbox']:.2f} ms")
+        print(f"  Preprocess:    {timing['preprocess']:.2f} ms")
+        print(f"  Inference:     {timing['inference']:.2f} ms")
+        print(f"  Postprocess:   {timing['postprocess']:.2f} ms")
+        print(f"  Total time:    {total_ms:.2f} ms")
+        print(f"  Detected {len(detections)} objects:")
         for det in detections:
             x1, y1, x2, y2, score, cls_id = det
             print(f"    {COCO_NAMES[cls_id]}: {score:.2f}  [{x1},{y1},{x2},{y2}]")
 
         out_path = os.path.join(OUTPUT_DIR, f"opencv_{img_name}")
         cv2.imwrite(out_path, result_img)
-        print(f"  结果已保存: {out_path}")
+        print(f"  Result saved: {out_path}")
         all_results.append({'name': img_name, 'timing': timing,
                             'detections': detections, 'total': total_ms})
 
     print("\n" + "=" * 60)
-    print("  OpenCV 图片检测汇总")
+    print("  OpenCV Image Detection Summary")
     print("=" * 60)
     for r in all_results:
-        print(f"  {r['name']}: {r['total']:.2f} ms, {len(r['detections'])} 个目标")
+        print(f"  {r['name']}: {r['total']:.2f} ms, {len(r['detections'])} objects")
     if all_results:
         avg_ms = sum(r['total'] for r in all_results) / len(all_results)
-        print(f"  平均耗时: {avg_ms:.2f} ms/张")
-    print("[OK] OpenCV 图片检测完成！")
+        print(f"  Average latency: {avg_ms:.2f} ms/image")
+    print("[OK] OpenCV image detection complete!")
 
     detector.cleanup()
 

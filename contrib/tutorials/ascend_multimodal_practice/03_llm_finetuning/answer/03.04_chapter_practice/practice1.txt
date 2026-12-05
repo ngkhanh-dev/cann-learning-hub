@@ -1,34 +1,34 @@
-综合实践题 1 参考答案：Python 编程助手微调
+Comprehensive Practice 1 Reference Answer: Fine-Tuning a Python Programming Assistant
 
-# ===== 完整可运行版本 =====
+# ===== Complete Runnable Version =====
 import torch
-import torch_npu  # noqa: F401  让 PyTorch 识别昇腾 NPU
+import torch_npu  # noqa: F401  Enable PyTorch recognition of Ascend NPU
 from datasets import Dataset
 from transformers import (AutoTokenizer, AutoModelForCausalLM,
                           DataCollatorForSeq2Seq, TrainingArguments, Trainer)
 from peft import LoraConfig, TaskType, get_peft_model
 
-# Step 1: 构造至少 5 条编程问答数据
+# Step 1: Construct at least 5 programming Q&A samples
 my_data = [
-    {"instruction": "如何反转一个列表？", "input": "", "output": "可以使用切片 list[::-1]，或者 list.reverse() 方法（原地修改）。"},
-    {"instruction": "如何读取一个文本文件？", "input": "", "output": "使用 with open('file.txt', 'r', encoding='utf-8') as f: content = f.read()。"},
-    {"instruction": "Python 中如何定义一个函数？", "input": "", "output": "用 def 关键字：def func_name(args): 然后缩进写函数体。"},
-    {"instruction": "如何把字符串按逗号分割成列表？", "input": "", "output": "使用 s.split(',')，例如 'a,b,c'.split(',') 得到 ['a','b','c']。"},
-    {"instruction": "如何获取字典的所有键？", "input": "", "output": "使用 dict.keys()，例如 {'a':1}.keys() 得到 dict_keys(['a'])。"},
-    {"instruction": "如何捕获异常？", "input": "", "output": "用 try...except 语句：try: 可能出错的代码 except Exception as e: 处理逻辑。"},
+    {"instruction": "How do I reverse a list?", "input": "", "output": "You can use slicing list[::-1], or the list.reverse() method (in-place modification)."},
+    {"instruction": "How do I read a text file?", "input": "", "output": "Use with open('file.txt', 'r', encoding='utf-8') as f: content = f.read()."},
+    {"instruction": "How do I define a function in Python?", "input": "", "output": "Use the def keyword: def func_name(args): followed by the indented function body."},
+    {"instruction": "How do I split a string by commas into a list?", "input": "", "output": "Use s.split(','); for example, 'a,b,c'.split(',') yields ['a','b','c']."},
+    {"instruction": "How do I get all keys of a dictionary?", "input": "", "output": "Use dict.keys(); for example, {'a':1}.keys() yields dict_keys(['a'])."},
+    {"instruction": "How do I catch exceptions?", "input": "", "output": "Use a try...except statement: try: code that may raise an error except Exception as e: handling logic."},
 ]
 ds_code = Dataset.from_list(my_data)
 
-# Step 2: 修改 system prompt 的 process_func
+# Step 2: process_func with modified system prompt
 tokenizer = AutoTokenizer.from_pretrained('./src/DeepSeek-R1-Distill-Qwen-1.5B',
                                           use_fast=False, trust_remote_code=True)
 
 def process_func_code(example):
     MAX_LENGTH = 384
-    # 用模型原生 apply_chat_template（DeepSeek 模板，非 ChatML），与主流程一致
+    # Use the model's native apply_chat_template (DeepSeek template, not ChatML), consistent with the main pipeline
     instruction = tokenizer.apply_chat_template(
         [
-            {"role": "system", "content": "你是一位专业的 Python 编程助手，请简洁准确地回答编程问题"},
+            {"role": "system", "content": "You are a professional Python programming assistant. Please answer programming questions concisely and accurately."},
             {"role": "user", "content": example['instruction'] + example['input']},
         ],
         add_generation_prompt=True, tokenize=True, return_dict=True,
@@ -43,10 +43,10 @@ def process_func_code(example):
         labels = labels[:MAX_LENGTH]
     return {"input_ids": input_ids, "attention_mask": attention_mask, "labels": labels}
 
-# Step 3: 数据预处理
+# Step 3: Data preprocessing
 tokenized = ds_code.map(process_func_code, remove_columns=ds_code.column_names)
 
-# Step 4: 加载模型 + 配置 LoRA（只 attention 4 层，节省时间）
+# Step 4: Load model + configure LoRA (only 4 attention layers to save time)
 model = AutoModelForCausalLM.from_pretrained('./src/DeepSeek-R1-Distill-Qwen-1.5B',
                                              torch_dtype=torch.bfloat16, device_map='npu')
 model.enable_input_require_grads()
@@ -57,7 +57,7 @@ config = LoraConfig(
 )
 model = get_peft_model(model, config)
 
-# Step 5: 训练 1 个 epoch（数据量小，1 epoch 足够演示）
+# Step 5: Train for 1 epoch (dataset is small; 1 epoch suffices for demonstration)
 args = TrainingArguments(
     output_dir="./output_code_assistant",
     per_device_train_batch_size=2, gradient_accumulation_steps=2,
@@ -68,7 +68,7 @@ trainer = Trainer(model=model, args=args, train_dataset=tokenized,
                   data_collator=DataCollatorForSeq2Seq(tokenizer=tokenizer, padding=True))
 trainer.train()
 
-# Step 6: 推理测试
+# Step 6: Inference test
 import os, glob
 ckpts = sorted(glob.glob(os.path.join("./output_code_assistant", 'checkpoint-*')),
                key=lambda p: int(os.path.basename(p).rsplit('-', 1)[1]))
@@ -77,13 +77,13 @@ model = AutoModelForCausalLM.from_pretrained('./src/DeepSeek-R1-Distill-Qwen-1.5
     torch_dtype=torch.bfloat16, trust_remote_code=True).eval()
 model = PeftModel.from_pretrained(model, model_id=ckpts[-1]).to('npu')
 inputs = tokenizer.apply_chat_template(
-    [{"role": "system", "content": "你是一位专业的 Python 编程助手，请简洁准确地回答编程问题"},
-     {"role": "user", "content": "如何读取文件"}],
+    [{"role": "system", "content": "You are a professional Python programming assistant. Please answer programming questions concisely and accurately."},
+     {"role": "user", "content": "How do I read a file?"}],
     add_generation_prompt=True, tokenize=True, return_tensors="pt", return_dict=True
 ).to('npu')
 with torch.no_grad():
-    outputs = model.generate(**inputs, max_new_tokens=512, do_sample=False)  # 贪心解码，结果可复现
+    outputs = model.generate(**inputs, max_new_tokens=512, do_sample=False)  # Greedy decoding for reproducible results
     print(tokenizer.decode(outputs[0, inputs['input_ids'].shape[1]:], skip_special_tokens=True))
 
-# 说明：因数据量极小（仅 6 条），微调效果有限，主要用于验证全流程跑通。
-# 实际应用需要数百至数千条高质量数据。
+# Note: Due to the tiny dataset (only 6 samples), the fine-tuning effect is limited; this is mainly to verify the end-to-end pipeline.
+# Practical applications require hundreds to thousands of high-quality samples.

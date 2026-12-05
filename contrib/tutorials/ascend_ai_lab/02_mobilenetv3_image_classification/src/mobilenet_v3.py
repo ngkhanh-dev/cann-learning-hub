@@ -1,4 +1,4 @@
-# ====== MobileNetV3 完整模型定义（自包含，不依赖外部文件）======
+# ====== Complete MobileNetV3 Model Definition (self-contained, no external file dependencies) ======
 
 import torch
 import torch.nn as nn

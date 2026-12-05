@@ -1,7 +1,7 @@
-"""UHD 后端 -- Ettus USRP 设备支持。
+"""UHD backend -- Ettus USRP device support.
 
-封装 UHD Python API, 实现 SDRDevice 接口。
-保留对 USRP E310 等设备的完整支持。
+Wraps the UHD Python API and implements the SDRDevice interface.
+Retains full support for devices such as USRP E310.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from nearlink_sdr.phy.sdr_backend import SDRConfig, SDRDevice
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# UHD 条件导入
+# Conditional import of UHD
 # ---------------------------------------------------------------------------
 
 try:
@@ -33,11 +33,11 @@ except ImportError:
 
 
 def uhd_available() -> bool:
-    """检查当前环境是否安装了 UHD 驱动。"""
+    """Check whether the UHD driver is installed in the current environment."""
     return _UHD_AVAILABLE
 
 
-# E310 硬件常量
+# E310 hardware constants
 E310_FREQ_MIN_HZ = 70e6
 E310_FREQ_MAX_HZ = 6e9
 E310_BW_MAX_HZ = 56e6
@@ -46,18 +46,18 @@ E310_TX_GAIN_MAX = 89.75
 
 
 class UHDDevice(SDRDevice):
-    """USRP 设备接口 (基于 UHD)。"""
+    """USRP device interface (based on UHD)."""
 
     def __init__(self, config: SDRConfig):
         if not _UHD_AVAILABLE:
-            raise RuntimeError("UHD 未安装。请安装 uhd Python 绑定。")
+            raise RuntimeError("UHD is not installed. Please install the uhd Python bindings.")
         super().__init__(config)
 
         dev_args = config.device_args
         self._usrp = uhd.usrp.MultiUSRP(dev_args)
-        logger.info("已连接 USRP: %s", self._usrp.get_mboard_name())
+        logger.info("Connected to USRP: %s", self._usrp.get_mboard_name())
 
-        # 流对象 (延迟创建)
+        # Stream objects (lazily created)
         self._tx_streamer = None
         self._rx_streamer = None
         self._rx_buffer = None
@@ -88,7 +88,7 @@ class UHDDevice(SDRDevice):
             usrp.set_rx_bandwidth(cfg.bandwidth_hz)
             usrp.set_tx_bandwidth(cfg.bandwidth_hz)
 
-        logger.info("USRP 配置完成: %s", self.status_string())
+        logger.info("USRP configuration complete: %s", self.status_string())
 
     def set_frequency(self, freq_hz: float) -> None:
         tune_req = uhd.libpyuhd.types.tune_request(freq_hz)
@@ -166,7 +166,7 @@ class UHDDevice(SDRDevice):
         self._tx_streamer = None
         self._rx_streamer = None
         self._rx_buffer = None
-        logger.info("UHD 设备已关闭")
+        logger.info("UHD device closed")
 
     def status_string(self) -> str:
         cfg = self._config

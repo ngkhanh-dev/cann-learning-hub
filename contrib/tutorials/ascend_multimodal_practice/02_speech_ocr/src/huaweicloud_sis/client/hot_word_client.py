@@ -9,16 +9,16 @@ import json
 
 
 class HotWordClient:
-    """ 热词client，可用于创建热词表、更新热词表、查询热词表列表、查询热词表、删除热词表 """
+    """ Hotword client for creating, updating, listing, querying, and deleting hotword vocabularies. """
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         """
-            口语评测client初始化
-        :param ak:                  ak
-        :param sk:                  sk
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目id，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param service_endpoint:    终端节点，可不填使用默认即可
-        :param sis_config:          配置信息，包括超时、代理等，可不填使用默认即可。
+            Initialize the hotword client.
+        :param ak:                  Access Key (AK)
+        :param sk:                  Secret Key (SK)
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param service_endpoint:    Service endpoint; optional, uses default if omitted
+        :param sis_config:          Configuration options including timeouts, proxies, etc.; optional, uses default if omitted.
         """
         self._ak = ak
         self._sk = sk
@@ -35,9 +35,9 @@ class HotWordClient:
 
     def create(self, request):
         """
-            创建热词表
-        :param request: 热词表请求
-        :return: 热词表id
+            Create a hotword vocabulary.
+        :param request: Hotword vocabulary request
+        :return: Hotword vocabulary ID
         """
         if not isinstance(request, HotWordRequest):
             logger.error('the parameter in \'create_hot_word(request)\' should be HotWordRequest class')
@@ -50,10 +50,10 @@ class HotWordClient:
 
     def update(self, request, vocabulary_id):
         """
-            更新热词表
-        :param request: 热词表请求
-        :param vocabulary_id: 热词表id，更新时一定要保证该热词表存在
-        :return: 热词表id
+            Update a hotword vocabulary.
+        :param request: Hotword vocabulary request
+        :param vocabulary_id: Hotword vocabulary ID; ensure the vocabulary already exists before updating
+        :return: Hotword vocabulary ID
         """
         if not isinstance(request, HotWordRequest):
             logger.error('the parameter in \'update_hot_word(request)\' should be HotWordRequest class')
@@ -66,8 +66,8 @@ class HotWordClient:
 
     def query_list(self):
         """
-            查询热词表列表信息
-        :return: 热词表列表信息
+            Query the list of hotword vocabularies.
+        :return: Hotword vocabulary list information
         """
         url = self._service_endpoint + '/v1/' + self._project_id + '/asr/vocabularies'
         result = aksk_service.aksk_connect(self._ak, self._sk, url, None, None, 'GET', self._sis_config)
@@ -75,9 +75,9 @@ class HotWordClient:
 
     def query_by_vocabulary_id(self, vocabulary_id):
         """
-            根据vocabulary_id查询热词表信息
-        :param vocabulary_id: 热词表id，使用前一定要保证其已存在。
-        :return:  热词表信息
+            Query hotword vocabulary details by vocabulary_id.
+        :param vocabulary_id: Hotword vocabulary ID; ensure it exists before querying.
+        :return: Hotword vocabulary details
         """
         url = self._service_endpoint + '/v1/' + self._project_id + '/asr/vocabularies/' + vocabulary_id
         result = aksk_service.aksk_connect(self._ak, self._sk, url, None, None, 'GET', self._sis_config)
@@ -85,9 +85,9 @@ class HotWordClient:
 
     def delete(self, vocabulary_id):
         """
-            根据vocabulary_id删除指定的热词表
-        :param vocabulary_id: 热词表id，使用前一定要保证其已存在。
-        :return: 正常删除返回结果为空，出现错误则返回error_code和error_msg
+            Delete the specified hotword vocabulary by vocabulary_id.
+        :param vocabulary_id: Hotword vocabulary ID; ensure it exists before deleting.
+        :return: Empty result on successful deletion; error_code and error_msg on failure
         """
         url = self._service_endpoint + '/v1/' + self._project_id + '/asr/vocabularies/' + vocabulary_id
         result = aksk_service.aksk_connect(self._ak, self._sk, url, None, None, 'DELETE', self._sis_config)

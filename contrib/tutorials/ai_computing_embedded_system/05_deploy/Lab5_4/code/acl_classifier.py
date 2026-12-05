@@ -1,7 +1,7 @@
-"""ACL推理分类器模块
+"""ACL Inference Classifier Module
 
-封装AscendCL (ACL) 接口, 实现OM模型的加载与推理。
-推理流程: 初始化ACL -> 加载OM -> 分配内存 -> 执行推理 -> 结果回传 -> 资源释放
+Wraps AscendCL (ACL) APIs to load and run inference on OM models.
+Inference workflow: Initialize ACL -> Load OM -> Allocate memory -> Execute inference -> Transfer results back -> Release resources
 """
 import numpy as np
 import acl
@@ -12,7 +12,7 @@ ACL_MEMCPY_DEVICE_TO_HOST = 2
 
 
 class ACLClassifier:
-    """基于AscendCL的OM模型推理分类器"""
+    """AscendCL-based OM model inference classifier"""
 
     def __init__(self, om_path, device_id=0):
         self.om_path = om_path
@@ -20,14 +20,14 @@ class ACLClassifier:
         self.initialized = False
 
     def init(self):
-        """初始化ACL运行时: init -> set_device -> create_context"""
+        """Initialize the ACL runtime: init -> set_device -> create_context"""
         acl.init()
         acl.rt.set_device(self.device_id)
         self.context, _ = acl.rt.create_context(self.device_id)
         self.initialized = True
 
     def load_model(self):
-        """加载OM模型到Device内存, 查询输入输出规格并分配缓冲区"""
+        """Load the OM model into Device memory, query input/output specs, and allocate buffers"""
         with open(self.om_path, 'rb') as f:
             om_bytes = f.read()
         ptr = acl.util.bytes_to_ptr(om_bytes)
@@ -54,14 +54,14 @@ class ACLClassifier:
         self.stream, _ = acl.rt.create_stream()
 
     def infer(self, input_data):
-        """执行单次推理
+        """Run single inference
 
         Args:
-            input_data: float32 numpy数组, 形状(1,1,28,28)
+            input_data: float32 numpy array of shape (1, 1, 28, 28)
 
         Returns:
-            output_np: float32 numpy数组, 模型输出logits
-            elapsed_ms: 推理耗时(毫秒)
+            output_np: float32 numpy array, model output logits
+            elapsed_ms: inference latency in milliseconds
         """
         import time
         in_ptr = acl.util.numpy_to_ptr(input_data)
@@ -87,14 +87,14 @@ class ACLClassifier:
         return output_np, elapsed_ms
 
     def predict(self, input_data):
-        """推理并返回预测类别和置信度"""
+        """Run inference and return predicted class and confidence"""
         output_np, elapsed_ms = self.infer(input_data)
         pred = int(output_np.argmax())
         confidence = float(np.exp(output_np[pred]) / np.exp(output_np).sum())
         return pred, confidence, elapsed_ms
 
     def release(self):
-        """释放所有资源: stream -> dataset -> 内存 -> 模型 -> 上下文"""
+        """Release all resources: stream -> dataset -> memory -> model -> context"""
         if not self.initialized:
             return
         acl.rt.destroy_stream(self.stream)

@@ -5,7 +5,7 @@
 
 namespace ascend_kernel {
 
-// rope_optimized 算子 PyTorch 接口
+// PyTorch interface for the rope_optimized operator
 // x: [B, S, H, D], cos: [S, D], sin: [S, D] -> output: [B, S, H, D]
 at::Tensor rope_optimized_torch(const at::Tensor& x, const at::Tensor& cos, const at::Tensor& sin);
 

@@ -1,4 +1,4 @@
-# TODO: 请补全训练与评估函数
+# TODO: Complete the training and evaluation functions
 import torch
 import torch.nn as nn
 

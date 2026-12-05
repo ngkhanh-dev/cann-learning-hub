@@ -5,7 +5,7 @@ from huaweicloud_sis.exception.exceptions import ClientException
 
 
 class RasrCallBack:
-    """ 实时语音识别的监听接口，监听创立链接、开始、中间响应、结束、关闭连接、错误 """
+    """ Listener interface for real-time ASR, handling connection open, start, interim response, end, close, and error events. """
     def on_open(self):
         logger.debug('websocket connect success')
 

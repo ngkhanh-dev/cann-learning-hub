@@ -1,12 +1,13 @@
-"""时序调度器 -- TXS-10002-2025 标准 6.3/6.6/7.2。
+"""Timing Scheduler -- TXS-10002-2025 Standard 6.3/6.6/7.2.
 
-管理 SLE 系统的基础时隙、调度时隙、超帧结构和事件组调度:
+Manages SLE system base time slots, scheduling time slots, superframe structure,
+and event group scheduling:
 
-- 系统基础时隙 (Tsys = 125 μs, 30 bit 计数器)
-- 系统调度时隙 (Tschedule = k × 25 μs, k ∈ {1,2,3,4,5})
-- 超帧: 两个相邻 SMF 之间的时间资源
-- 事件组: 多个事件的容器, 以事件组周期重复
-- 时间片: 超帧内的调度时间块 (偏移量 + 持续长度 + 周期 + 重复次数)
+- System base time slot (Tsys = 125 μs, 30-bit counter)
+- System scheduling time slot (Tschedule = k × 25 μs, k ∈ {1,2,3,4,5})
+- Superframe: time resources between two adjacent SMFs
+- Event group: container of multiple events, repeating at the event group period
+- Time slice: scheduled time block within a superframe (offset + duration + period + repeat count)
 """
 
 from __future__ import annotations
@@ -35,28 +36,28 @@ from enum import IntEnum
 
 log = logging.getLogger(__name__)
 
-# ── 时间常量 ──
+# ── Time Constants ──
 
 TSYS_US: int = 125
-"""系统基础时隙固定值 (μs)。"""
+"""Fixed duration of the system base time slot (μs)."""
 
 SLOT_COUNTER_BITS: int = 30
-"""时隙计数器位宽。"""
+"""Bit width of the slot counter."""
 
 SLOT_COUNTER_MAX: int = (1 << SLOT_COUNTER_BITS) - 1
-"""时隙计数器最大值 (30 bit)。"""
+"""Maximum value of the slot counter (30 bits)."""
 
 
 class ScheduleSlotType(IntEnum):
-    """系统调度时隙类型枚举 (3 bit, 标准 6.3.1)。"""
+    """System scheduling time slot type enumeration (3 bits, Standard 6.3.1)."""
     T_25US = 0    # 25 μs
     T_50US = 1    # 50 μs
     T_75US = 2    # 75 μs
     T_100US = 3   # 100 μs
-    T_125US = 4   # 125 μs (默认)
+    T_125US = 4   # 125 μs (default)
 
 
-# 调度时隙类型 → 实际微秒值
+# Scheduling slot type -> actual value in microseconds
 _SCHEDULE_SLOT_US: dict[int, int] = {
     ScheduleSlotType.T_25US: 25,
     ScheduleSlotType.T_50US: 50,
@@ -67,12 +68,12 @@ _SCHEDULE_SLOT_US: dict[int, int] = {
 
 
 def schedule_slot_us(slot_type: int) -> int:
-    """将调度时隙类型枚举转为微秒值。"""
+    """Convert scheduling slot type enum to microseconds."""
     return _SCHEDULE_SLOT_US.get(slot_type, 125)
 
 
 class SleepClockAccuracy(IntEnum):
-    """睡眠时钟精度枚举 (3 bit)。"""
+    """Sleep clock accuracy enumeration (3 bits)."""
     PPM_251_500 = 0
     PPM_151_250 = 1
     PPM_101_150 = 2
@@ -83,102 +84,102 @@ class SleepClockAccuracy(IntEnum):
     PPM_0_20 = 7
 
 
-# ── 时隙计数器 ──
+# ── Slot Counter ──
 
 
 @dataclass
 class SlotCounter:
-    """30 bit 系统时隙计数器。
+    """30-bit system slot counter.
 
-    以 Tsys = 125 μs 为最小递增单位, 30 bit 可表示约 37.3 小时。
+    With Tsys = 125 μs as the minimum increment unit, 30 bits span ~37.3 hours.
 
-    :ivar value: 当前计数值 (0 ~ 2^30 - 1)。
+    :ivar value: Current counter value (0 to 2^30 - 1).
     """
     value: int = 0
 
     def advance(self, slots: int = 1) -> int:
-        """前进指定时隙数, 自动回绕。"""
+        """Advance by the specified number of slots with automatic wrap-around."""
         self.value = (self.value + slots) & SLOT_COUNTER_MAX
         return self.value
 
     def time_us(self) -> int:
-        """当前计数值对应的绝对时间 (μs)。"""
+        """Absolute time corresponding to the current counter value (μs)."""
         return self.value * TSYS_US
 
     def set_from_us(self, us: int) -> None:
-        """从微秒值设置计数器 (向下取整到时隙边界)。"""
+        """Set counter from microseconds (floored to slot boundary)."""
         self.value = (us // TSYS_US) & SLOT_COUNTER_MAX
 
     def distance_to(self, target: int) -> int:
-        """计算到目标时隙的距离 (考虑回绕)。"""
+        """Compute distance to the target slot (accounting for wrap-around)."""
         return (target - self.value) & SLOT_COUNTER_MAX
 
     def __int__(self) -> int:
         return self.value
 
 
-# ── 事件计时参数 ──
+# ── Event Timing Parameters ──
 
 
 @dataclass
 class EventTimingParams:
-    """事件组计时参数 (标准 7.1.4.3 表29/30)。
+    """Event group timing parameters (Standard 7.1.4.3, Tables 29/30).
 
-    所有周期以调度时隙为单位, 间隔以 μs 为单位。
+    All periods are in scheduling slots; intervals are in μs.
     """
-    event_group_period: int = 0      # 事件组周期 (16 bit, 调度时隙)
-    event_period: int = 0            # 事件周期 (16 bit, 调度时隙, 0=由间隔决定)
-    intra_event_interval: int = 0    # 事件内间隔 (16 bit, μs)
-    inter_event_interval: int = 0    # 事件间间隔/事件组间间隔 (16 bit, μs)
-    event_count: int = 0             # 事件总数 (8 bit, 0=动态)
-    schedule_slot_type: int = ScheduleSlotType.T_125US  # 调度时隙类型 (3 bit)
-    first_tx: bool = True            # 先发指示 (True=先发, False=后发)
-    tx_max_offset: int = 0           # 先发链路最大时间偏移量 (9 bit, 基础时隙)
-    rx_max_offset: int = 0           # 后发链路最大时间偏移量 (9 bit, 基础时隙)
-    tx_max_pdu: int = 251            # 先发链路 PDU 最大值 (11 bit, 字节)
-    rx_max_pdu: int = 251            # 后发链路 PDU 最大值 (11 bit, 字节)
-    delay_period: int = 0            # 延迟周期 (16 bit, 事件组周期)
-    supervision_timeout: int = 100   # 超时时间 (16 bit, 10 ms)
+    event_group_period: int = 0      # Event group period (16 bits, scheduling slots)
+    event_period: int = 0            # Event period (16 bits, scheduling slots; 0=determined by interval)
+    intra_event_interval: int = 0    # Intra-event interval (16 bits, μs)
+    inter_event_interval: int = 0    # Inter-event / inter-event-group interval (16 bits, μs)
+    event_count: int = 0             # Total number of events (8 bits, 0=dynamic)
+    schedule_slot_type: int = ScheduleSlotType.T_125US  # Scheduling slot type (3 bits)
+    first_tx: bool = True            # First-TX indication (True=first TX, False=second TX)
+    tx_max_offset: int = 0           # Max time offset for first-TX link (9 bits, base slots)
+    rx_max_offset: int = 0           # Max time offset for second-TX link (9 bits, base slots)
+    tx_max_pdu: int = 251            # Max PDU size for first-TX link (11 bits, bytes)
+    rx_max_pdu: int = 251            # Max PDU size for second-TX link (11 bits, bytes)
+    delay_period: int = 0            # Delay period (16 bits, event group periods)
+    supervision_timeout: int = 100   # Supervision timeout (16 bits, 10 ms units)
 
     @property
     def schedule_slot_us(self) -> int:
-        """当前调度时隙的微秒值。"""
+        """Current scheduling slot duration in microseconds."""
         return schedule_slot_us(self.schedule_slot_type)
 
     @property
     def event_group_period_us(self) -> int:
-        """事件组周期 (μs)。"""
+        """Event group period (μs)."""
         return self.event_group_period * self.schedule_slot_us
 
     @property
     def event_period_us(self) -> int:
-        """事件周期 (μs), 为 0 时由事件间间隔决定。"""
+        """Event period (μs); when 0, determined by inter-event interval."""
         return self.event_period * self.schedule_slot_us
 
     @property
     def supervision_timeout_us(self) -> int:
-        """超时时间 (μs)。"""
+        """Supervision timeout (μs)."""
         return self.supervision_timeout * 10_000
 
     @property
     def max_event_duration_us(self) -> int:
-        """单个事件的最大持续时间 (μs)。"""
+        """Maximum duration of a single event (μs)."""
         return (self.tx_max_offset + self.rx_max_offset + 1) * TSYS_US
 
 
-# ── 时间片 ──
+# ── Time Slice ──
 
 
 @dataclass
 class TimeSlice:
-    """超帧内时间片配置 (标准 6.6.2.2)。
+    """Time slice configuration within a superframe (Standard 6.6.2.2).
 
-    描述一个链路在超帧内的时间资源分配。
+    Describes the time resource allocation of a link within a superframe.
 
-    :ivar offset: 相对 SMF 起始点的偏移 (调度时隙)。
-    :ivar duration: 时间片持续长度 (调度时隙)。
-    :ivar period: 时间片重复周期 (调度时隙)。
-    :ivar repeat_count: 时间片重复次数。
+    :ivar offset: Offset relative to the SMF start point (scheduling slots).
+    :ivar duration: Time slice duration (scheduling slots).
+    :ivar period: Time slice repetition period (scheduling slots).
+    :ivar repeat_count: Time slice repetition count.
     """
     offset: int = 0
     duration: int = 0
@@ -188,11 +189,11 @@ class TimeSlice:
     def absolute_intervals(
         self, slot_us: int
     ) -> list[tuple[int, int]]:
-        """计算此时间片展开后的所有绝对时间区间。
+        """Compute all expanded absolute time intervals for this time slice.
 
-        :param slot_us: 调度时隙的微秒值。
+        :param slot_us: Scheduling slot duration in microseconds.
 
-        :returns: [(start_us, end_us), ...] 时间区间列表。
+        :returns: List of time intervals [(start_us, end_us), ...].
         """
         intervals: list[tuple[int, int]] = []
         for i in range(self.repeat_count):
@@ -202,20 +203,20 @@ class TimeSlice:
         return intervals
 
 
-# ── SMF 调度信令 ──
+# ── SMF Schedule Signaling ──
 
 
 @dataclass
 class SmfScheduleConfig:
-    """SMF 调度信令参数 (标准 6.6.2.1)。
+    """SMF schedule signaling parameters (Standard 6.6.2.1).
 
-    :ivar effective_slot: 信令生效时隙 (32 bit, 基础时隙)。
-    :ivar smf_interval: 两个 SMF 之间的间隔 (16 bit, 基础时隙)。
-    :ivar frame_type: 无线帧类型指示 (4 bit)。
-    :ivar bandwidth: 带宽指示 (2 bit, 0=1M/1=2M/2=4M)。
-    :ivar pilot_density: 导频密度指示 (2 bit)。
-    :ivar channel_count: 可用频点个数 (8 bit)。
-    :ivar channel_table: 频点表。
+    :ivar effective_slot: Signaling effective slot (32 bits, base slots).
+    :ivar smf_interval: Interval between two SMFs (16 bits, base slots).
+    :ivar frame_type: Radio frame type indication (4 bits).
+    :ivar bandwidth: Bandwidth indication (2 bits, 0=1M/1=2M/2=4M).
+    :ivar pilot_density: Pilot density indication (2 bits).
+    :ivar channel_count: Number of available channels (8 bits).
+    :ivar channel_table: Frequency channel table.
     """
     effective_slot: int = 0
     smf_interval: int = 800          # 800 × 125 μs = 100 ms
@@ -227,22 +228,22 @@ class SmfScheduleConfig:
 
     @property
     def smf_interval_us(self) -> int:
-        """SMF 间隔 (μs)。"""
+        """SMF interval (μs)."""
         return self.smf_interval * TSYS_US
 
 
-# ── 链路调度条目 ──
+# ── Link Schedule Entry ──
 
 
 @dataclass
 class LinkScheduleEntry:
-    """链路信令: 链路在超帧内的时间资源配置 (标准 6.6.2.2)。
+    """Link signaling: time resource configuration of a link within a superframe (Standard 6.6.2.2).
 
-    :ivar link_id: 逻辑链路标识 (24 bit)。
-    :ivar effective_slot: 信令生效时隙 (32 bit, 基础时隙)。
-    :ivar period_factor: 链路周期因子 (8 bit)。
-    :ivar schedule_slot_type: 调度时隙长度 (3 bit)。
-    :ivar time_slices: 时间片配置列表。
+    :ivar link_id: Logical link identifier (24 bits).
+    :ivar effective_slot: Signaling effective slot (32 bits, base slots).
+    :ivar period_factor: Link period factor (8 bits).
+    :ivar schedule_slot_type: Scheduling slot length (3 bits).
+    :ivar time_slices: List of time slice configurations.
     """
     link_id: int = 0
     effective_slot: int = 0
@@ -251,45 +252,46 @@ class LinkScheduleEntry:
     time_slices: list[TimeSlice] = field(default_factory=list)
 
 
-# ── 超帧管理 ──
+# ── Superframe Management ──
 
 
 @dataclass
 class Superframe:
-    """超帧: 两个相邻 SMF 之间的时间资源。
+    """Superframe: time resources between two adjacent SMFs.
 
-    管理 SMF 周期内的链路调度, 活动区间和低功耗区间的划分。
+    Manages link scheduling, active region, and low-power region partitioning
+    within an SMF period.
 
-    :ivar smf_config: SMF 调度参数。
-    :ivar link_entries: 已注册的链路调度条目。
+    :ivar smf_config: SMF scheduling parameters.
+    :ivar link_entries: Registered link schedule entries.
     """
     smf_config: SmfScheduleConfig = field(default_factory=SmfScheduleConfig)
     link_entries: list[LinkScheduleEntry] = field(default_factory=list)
 
     @property
     def duration_us(self) -> int:
-        """超帧持续时间 (μs)。"""
+        """Superframe duration (μs)."""
         return self.smf_config.smf_interval_us
 
     @property
     def duration_slots(self) -> int:
-        """超帧持续时间 (基础时隙数)。"""
+        """Superframe duration (number of base slots)."""
         return self.smf_config.smf_interval
 
     def add_link(self, entry: LinkScheduleEntry) -> None:
-        """注册一个链路的时间资源配置。"""
-        # 移除同 link_id 的旧条目
+        """Register time resource configuration for a link."""
+        # Remove existing entry with the same link_id
         self.link_entries = [
             e for e in self.link_entries if e.link_id != entry.link_id
         ]
         self.link_entries.append(entry)
         log.debug(
-            "链路 0x%06X 已注册, %d 个时间片",
+            "Link 0x%06X registered with %d time slice(s)",
             entry.link_id, len(entry.time_slices),
         )
 
     def remove_link(self, link_id: int) -> bool:
-        """移除一个链路的调度配置。"""
+        """Remove scheduling configuration for a link."""
         before = len(self.link_entries)
         self.link_entries = [
             e for e in self.link_entries if e.link_id != link_id
@@ -297,16 +299,16 @@ class Superframe:
         return len(self.link_entries) < before
 
     def get_link(self, link_id: int) -> LinkScheduleEntry | None:
-        """按链路标识查找调度条目。"""
+        """Look up a schedule entry by link identifier."""
         for entry in self.link_entries:
             if entry.link_id == link_id:
                 return entry
         return None
 
     def active_region_us(self) -> tuple[int, int]:
-        """计算活动区间 (从 SMF 到最后一个时间片结束)。
+        """Compute active region (from SMF start to the end of the last time slice).
 
-        :returns: (start_us, end_us) 活动区间。start_us 始终为 0 (SMF 起始)。
+        :returns: (start_us, end_us) active region. start_us is always 0 (SMF start).
         """
         if not self.link_entries:
             return (0, 0)
@@ -319,11 +321,11 @@ class Superframe:
         return (0, max_end)
 
     def check_conflicts(self) -> list[tuple[int, int, int, int]]:
-        """检测时间片冲突。
+        """Detect time slice conflicts.
 
-        :returns: 冲突列表 [(link_id_a, link_id_b, overlap_start, overlap_end), ...]。
+        :returns: List of conflicts [(link_id_a, link_id_b, overlap_start, overlap_end), ...].
         """
-        # 展开所有时间片
+        # Expand all time slices
         all_intervals: list[tuple[int, int, int]] = []  # (start, end, link_id)
         for entry in self.link_entries:
             slot_us = schedule_slot_us(entry.schedule_slot_type)
@@ -338,44 +340,44 @@ class Superframe:
                 s_a, e_a, lid_a = all_intervals[i]
                 s_b, e_b, lid_b = all_intervals[j]
                 if s_b >= e_a:
-                    break  # 后续更不可能重叠
-                # s_b < e_a, 有重叠
+                    break  # Subsequent intervals cannot overlap
+                # s_b < e_a, overlap exists
                 overlap_start = max(s_a, s_b)
                 overlap_end = min(e_a, e_b)
                 conflicts.append((lid_a, lid_b, overlap_start, overlap_end))
         return conflicts
 
 
-# ── 事件组调度器 ──
+# ── Event Group Scheduler ──
 
 
 @dataclass
 class EventGroupScheduler:
-    """事件组调度器。
+    """Event group scheduler.
 
-    管理一个链路上事件组的时间计算, 根据事件组参数
-    生成事件的调度时间表。
+    Manages timing calculations for event groups on a link and generates
+    event schedules from event group parameters.
 
-    :ivar timing: 事件计时参数。
-    :ivar anchor_slot: 锚点时隙 (基础时隙顺序号)。
-    :ivar anchor_offset_us: 事件组起始偏移 (μs)。
+    :ivar timing: Event timing parameters.
+    :ivar anchor_slot: Anchor slot (base slot sequence number).
+    :ivar anchor_offset_us: Event group start offset (μs).
     """
     timing: EventTimingParams = field(default_factory=EventTimingParams)
     anchor_slot: int = 0
     anchor_offset_us: int = 0
 
     def anchor_time_us(self) -> int:
-        """锚点绝对时间 (μs)。"""
+        """Absolute anchor time (μs)."""
         return self.anchor_slot * TSYS_US + self.anchor_offset_us
 
     def event_start_times(
         self, group_index: int = 0
     ) -> list[int]:
-        """计算指定事件组内每个事件的起始时间。
+        """Compute the start time of each event within the specified event group.
 
-        :param group_index: 第几个事件组 (从 0 开始)。
+        :param group_index: Index of the event group (0-based).
 
-        :returns: 事件起始时间列表 (μs, 绝对时间)。
+        :returns: List of event start times (μs, absolute time).
         """
         t = self.timing
         slot_us = t.schedule_slot_us
@@ -397,11 +399,11 @@ class EventGroupScheduler:
     def tx_window(
         self, event_start_us: int
     ) -> tuple[int, int]:
-        """计算一个事件中先发窗口的时间区间。
+        """Compute the first-TX window interval within an event.
 
-        :param event_start_us: 事件起始时间 (μs)。
+        :param event_start_us: Event start time (μs).
 
-        :returns: (start_us, end_us) 先发窗口区间。
+        :returns: (start_us, end_us) first-TX window interval.
         """
         t = self.timing
         tx_dur = (t.tx_max_offset + 1) * TSYS_US
@@ -410,11 +412,11 @@ class EventGroupScheduler:
     def rx_window(
         self, event_start_us: int
     ) -> tuple[int, int]:
-        """计算一个事件中后发窗口的时间区间。
+        """Compute the second-TX (RX) window interval within an event.
 
-        :param event_start_us: 事件起始时间 (μs)。
+        :param event_start_us: Event start time (μs).
 
-        :returns: (start_us, end_us) 后发窗口区间。
+        :returns: (start_us, end_us) second-TX (RX) window interval.
         """
         t = self.timing
         tx_dur = (t.tx_max_offset + 1) * TSYS_US
@@ -425,11 +427,11 @@ class EventGroupScheduler:
     def event_schedule(
         self, group_index: int = 0
     ) -> list[dict[str, int | tuple[int, int]]]:
-        """生成完整的事件调度表。
+        """Generate the complete event schedule.
 
-        返回每个事件的起始时间、先发窗口和后发窗口。
+        Returns the start time, TX window, and RX window for each event.
 
-        :param group_index: 事件组索引。
+        :param group_index: Event group index.
 
         :returns: [{"event_start": int, "tx_window": (s, e), "rx_window": (s, e)}, ...]
         """
@@ -445,11 +447,11 @@ class EventGroupScheduler:
     def next_event_group_start(
         self, current_us: int
     ) -> int:
-        """计算下一个事件组的起始时间。
+        """Compute the start time of the next event group.
 
-        :param current_us: 当前时间 (μs)。
+        :param current_us: Current time (μs).
 
-        :returns: 下一个事件组起始时间 (μs)。
+        :returns: Next event group start time (μs).
         """
         anchor = self.anchor_time_us()
         period = self.timing.event_group_period_us
@@ -465,11 +467,11 @@ class EventGroupScheduler:
         return next_start
 
 
-# ── 收发间隔管理 ──
+# ── TX/RX Interval Management ──
 
 
 class TxRxIntervalType(IntEnum):
-    """收发间隔类型枚举 (4 bit, 标准 7.2.1)。"""
+    """TX/RX interval type enumeration (4 bits, Standard 7.2.1)."""
     INTERVAL_125US = 0x0
     INTERVAL_100US = 0x1
     INTERVAL_75US = 0x2
@@ -487,58 +489,58 @@ _TX_RX_INTERVAL_US: dict[int, int] = {
 
 
 def tx_rx_interval_us(interval_type: int) -> int:
-    """收发间隔类型转微秒值。"""
+    """Convert TX/RX interval type to microseconds."""
     return _TX_RX_INTERVAL_US.get(interval_type, 125)
 
 
 @dataclass
 class MultiLevelInterval:
-    """31 级多级收发间隔 (标准 7.2.2)。
+    """31-level multi-level TX/RX interval (Standard 7.2.2).
 
-    Polar 编码分段 [00001]~[11111] 各对应一个 8 bit 间隔值 (μs)。
+    Polar code segments [00001]~[11111] each correspond to an 8-bit interval value (μs).
 
-    :ivar levels: 31 个间隔值 (μs), 索引 0-30 对应级别 1-31。
+    :ivar levels: 31 interval values (μs); indices 0-30 correspond to levels 1-31.
     """
     levels: list[int] = field(default_factory=lambda: [125] * 31)
 
     def get(self, level: int) -> int:
-        """获取指定级别的间隔 (μs)。level 从 1 开始。"""
+        """Get interval for the specified level (μs). level is 1-based."""
         if 1 <= level <= 31:
             return self.levels[level - 1]
         return 125
 
     def set(self, level: int, value_us: int) -> None:
-        """设置指定级别的间隔。"""
+        """Set interval for the specified level."""
         if 1 <= level <= 31:
             self.levels[level - 1] = value_us & 0xFF
 
     def pack(self) -> bytes:
-        """序列化为 31 字节。"""
+        """Serialize into 31 bytes."""
         return bytes(v & 0xFF for v in self.levels)
 
     @classmethod
     def unpack(cls, data: bytes) -> MultiLevelInterval:
-        """从 31 字节反序列化。"""
+        """Deserialize from 31 bytes."""
         if len(data) < 31:
-            raise ValueError("数据不足: 需要 31 字节")
+            raise ValueError("Insufficient data: expected 31 bytes")
         return cls(levels=list(data[:31]))
 
 
-# ── 综合调度管理器 ──
+# ── Unified Schedule Manager ──
 
 
 @dataclass
 class ScheduleManager:
-    """综合调度管理器。
+    """Unified schedule manager.
 
-    整合超帧管理、事件组调度和收发间隔控制,
-    提供链路时间资源的统一管理接口。
+    Integrates superframe management, event group scheduling, and TX/RX
+    interval control to provide a unified interface for link time resources.
 
-    :ivar superframe: 超帧结构。
-    :ivar event_schedulers: 按 link_id 索引的事件组调度器。
-    :ivar slot_counter: 全局时隙计数器。
-    :ivar tx_rx_interval: 当前收发间隔类型。
-    :ivar multi_interval: 多级收发间隔配置。
+    :ivar superframe: Superframe structure.
+    :ivar event_schedulers: Event group schedulers indexed by link_id.
+    :ivar slot_counter: Global slot counter.
+    :ivar tx_rx_interval: Current TX/RX interval type.
+    :ivar multi_interval: Multi-level TX/RX interval configuration.
     """
     superframe: Superframe = field(default_factory=Superframe)
     event_schedulers: dict[int, EventGroupScheduler] = field(
@@ -551,10 +553,10 @@ class ScheduleManager:
     )
 
     def configure_smf(self, config: SmfScheduleConfig) -> None:
-        """配置 SMF 调度参数。"""
+        """Configure SMF scheduling parameters."""
         self.superframe.smf_config = config
         log.info(
-            "SMF 配置: 间隔=%d 时隙 (%d μs), 帧类型=%d",
+            "SMF configured: interval=%d slots (%d μs), frame_type=%d",
             config.smf_interval, config.smf_interval_us, config.frame_type,
         )
 
@@ -566,22 +568,22 @@ class ScheduleManager:
         anchor_slot: int = 0,
         anchor_offset_us: int = 0,
     ) -> None:
-        """注册链路并配置事件组调度。
+        """Register a link and configure event group scheduling.
 
-        :param link_id: 逻辑链路标识。
-        :param timing: 事件计时参数。
-        :param time_slices: 超帧内时间片列表 (可选)。
-        :param anchor_slot: 事件组锚点时隙。
-        :param anchor_offset_us: 事件组起始偏移 (μs)。
+        :param link_id: Logical link identifier.
+        :param timing: Event timing parameters.
+        :param time_slices: List of time slices within the superframe (optional).
+        :param anchor_slot: Event group anchor slot.
+        :param anchor_offset_us: Event group start offset (μs).
         """
-        # 创建事件组调度器
+        # Create event group scheduler
         self.event_schedulers[link_id] = EventGroupScheduler(
             timing=timing,
             anchor_slot=anchor_slot,
             anchor_offset_us=anchor_offset_us,
         )
 
-        # 注册超帧时间片
+        # Register superframe time slices
         if time_slices:
             entry = LinkScheduleEntry(
                 link_id=link_id,
@@ -592,21 +594,21 @@ class ScheduleManager:
             self.superframe.add_link(entry)
 
     def unregister_link(self, link_id: int) -> None:
-        """注销链路调度。"""
+        """Unregister link schedule."""
         self.event_schedulers.pop(link_id, None)
         self.superframe.remove_link(link_id)
 
     def get_event_schedule(
         self, link_id: int, group_index: int = 0
     ) -> list[dict[str, int | tuple[int, int]]] | None:
-        """获取指定链路的事件调度表。"""
+        """Get the event schedule for the specified link."""
         sched = self.event_schedulers.get(link_id)
         if sched is None:
             return None
         return sched.event_schedule(group_index)
 
     def next_smf_slot(self) -> int:
-        """计算下一个 SMF 时隙号。"""
+        """Compute the next SMF slot number."""
         interval = self.superframe.smf_config.smf_interval
         if interval <= 0:
             return self.slot_counter.value
@@ -619,24 +621,24 @@ class ScheduleManager:
         return (effective + (periods + 1) * interval) & SLOT_COUNTER_MAX
 
     def advance_time(self, slots: int) -> int:
-        """推进全局时钟。"""
+        """Advance the global clock."""
         return self.slot_counter.advance(slots)
 
     def update_tx_rx_interval(self, interval_type: int) -> int:
-        """更新收发间隔类型。
+        """Update TX/RX interval type.
 
-        :returns: 更新后的间隔值 (μs)。
+        :returns: Updated interval duration (μs).
         """
         self.tx_rx_interval = interval_type
         return tx_rx_interval_us(interval_type)
 
     def check_supervision_timeout(self, link_id: int) -> bool:
-        """检查链路是否超时。
+        """Check whether the link has timed out.
 
-        基于事件组调度器的超时参数判断当前时间
-        是否超过了锚点 + 超时时限。
+        Determines whether the current time exceeds anchor + supervision timeout
+        based on the event group scheduler's timeout parameter.
 
-        :returns: True 表示已超时。
+        :returns: True if timed out.
         """
         sched = self.event_schedulers.get(link_id)
         if sched is None:

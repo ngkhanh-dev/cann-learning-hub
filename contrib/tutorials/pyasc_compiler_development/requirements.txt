@@ -1,14 +1,14 @@
-# PyAsc 开发环境依赖
-# CANN 社区 JupyterLab 已预装 CANN 工具链、Python 3.9+、JupyterLab
-# 以下为 PyAsc 教程额外需要的包
+# PyAsc Development Environment Dependencies
+# CANN Community JupyterLab comes pre-installed with the CANN toolchain, Python 3.9+, and JupyterLab
+# Additional packages required by the PyAsc tutorials
 
-# PyAsc 编译框架（核心）
+# PyAsc compiler framework (core)
 pyasc>=1.1.0
 
-# 结果校验
+# Result verification
 torch>=2.0.0
 
-# 运行时依赖
+# Runtime dependencies
 numpy>=1.24.4,<1.26.4
 scipy>=1.13.0
 attrs>=24.0
@@ -17,12 +17,12 @@ psutil>=6.0
 pyyaml>=6.0
 importlib-metadata>=8.0
 
-# 测试工具
+# Testing tools
 pytest>=8.0
 pytest-xdist>=3.6
 lit>=18.0
 
-# 构建依赖（仅源码开发时需要）
+# Build dependencies (required only for source development)
 # cmake>=3.20
 # ninja>=1.11
 # pybind11==2.13.1

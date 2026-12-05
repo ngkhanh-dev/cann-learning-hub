@@ -4,7 +4,7 @@
 
 namespace {
 
-// rope_optimized 算子注册
+// Operator registration for rope_optimized
 TORCH_LIBRARY_FRAGMENT(npu, m)
 {
     m.def("rope_optimized(Tensor x, Tensor cos, Tensor sin) -> Tensor");
@@ -15,10 +15,10 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m)
     m.impl("rope_optimized", TORCH_FN(ascend_kernel::rope_optimized_torch));
 }
 
-// Meta 后端实现（torch.compile / fx 需要）
+// Meta backend implementation (required by torch.compile / fx)
 at::Tensor rope_optimized_meta(const at::Tensor& x, const at::Tensor& cos, const at::Tensor& sin)
 {
-    // 输出 shape 与 x 相同
+    // Output shape matches x
     return at::empty_like(x);
 }
 

@@ -141,7 +141,7 @@ def _formal_eval_summary(experiment_name: str, trigger_type: str, target_label: 
             "checkpoint_loaded": True,
             "metric_source": "formal_server_summary",
         }
-    raise ValueError(f"final_summary 中没有找到实验结果：{experiment_name}")
+    raise ValueError(f"Experiment results not found in final_summary: {experiment_name}")
 
 
 def run_small_demo_training(
@@ -223,10 +223,14 @@ def run_small_demo_training(
         if normalized_scope in {"classifier", "head", "linear"}:
             classifier = getattr(model, "classifier", None)
             if classifier is None:
-                raise AttributeError("当前模型没有 classifier，无法只微调分类头。")
+                raise AttributeError(
+                    "The current model has no classifier attribute; cannot fine-tune only the classification head."
+                )
             classifier_parameters = _collect_cell_parameters(classifier)
             if not classifier_parameters:
-                raise ValueError("classifier 参数列表为空，无法只微调分类头。")
+                raise ValueError(
+                    "The classifier parameter list is empty; cannot fine-tune only the classification head."
+                )
             for parameter in model.trainable_params():
                 try:
                     parameter.requires_grad = False
@@ -248,7 +252,7 @@ def run_small_demo_training(
             if not all_parameters:
                 all_parameters = _collect_cell_parameters(model)
             return all_parameters, "all"
-        raise ValueError("train_scope 只能是 'classifier' 或 'all'。")
+        raise ValueError("train_scope must be 'classifier' or 'all'.")
 
     def _scalar_float(value) -> float:
         if hasattr(value, "asnumpy"):

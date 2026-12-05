@@ -1,40 +1,41 @@
 /*
  * ============================================================
- * ReduceSumLite — Host 侧代码（教学版）
+ * ReduceSumLite — Host-Side Code (Tutorial Edition)
  * ============================================================
  *
- * 【Host 侧的职责】
- * 1. TilingFunc: 从输入 tensor shape 计算分块策略
- * 2. InferShape: 定义输出 tensor 的 shape
- * 3. OP_ADD: 注册算子到 CANN 框架
+ * [Host-Side Responsibilities]
+ * 1. TilingFunc: Compute the tiling strategy from the input tensor shape
+ * 2. InferShape: Define the shape of the output tensor
+ * 3. OP_ADD: Register the operator with the CANN framework
  *
- * 【Tiling 机制】
- *   Host 端运行在 CPU 上，负责"怎么分"
- *   Kernel 端运行在 AI Core 上，负责"算什么"
- *   Tiling 结构体是两者之间的桥梁
+ * [Tiling Mechanism]
+ *   The Host runs on the CPU and determines "how to partition"
+ *   The Kernel runs on the AI Core and determines "what to compute"
+ *   The Tiling struct serves as the bridge between the two
  */
 #include "reduce_sum_lite_tiling.h"
 #include "register/op_def_registry.h"
 
 namespace optiling {
 /*
- * 【跨芯片适配说明 — BLOCK_DIM 是写死的吗？】
+ * [Cross-Chip Adaptation Notes — Is BLOCK_DIM Hardcoded?]
  *
- * 当前 BLOCK_DIM=8 是硬编码的，原因是 CANN 8.0 SDK 没有动态获取核数的 API。
+ * Currently BLOCK_DIM=8 is hardcoded because the CANN 8.0 SDK lacks an API
+ * to dynamically query the core count.
  *
- * 【推荐写法】在 CANN 8.2+ 中，应使用 PlatformAscendC 动态获取：
+ * [Recommended Approach] In CANN 8.2+, use PlatformAscendC to query dynamically:
  *   #include "platform/platform_infos_lite_def.h"
  *   platform_ascendc::PlatformAscendC platform(context->GetPlatformInfo());
  *   uint32_t blockDim = platform.GetCoreNumAiv();  // 310B=8, 910B=20+, A2=24, A3=24
  *   context->SetBlockDim(blockDim);
  *
- * 【当前写法】硬编码 BLOCK_DIM=8，兼容 310B。
- *   在 910B/A2/A3 上运行时，需修改此值为对应核数。
+ * [Current Approach] Hardcode BLOCK_DIM=8 for 310B compatibility.
+ *   When running on 910B/A2/A3, update this value to the corresponding core count.
  *
- * 【核心原则】跨芯片适配的关键是：
- *   1. BLOCK_DIM / blockDim 在 Host/Tiling 侧计算，不要在 Kernel 侧硬编码
- *   2. totalLength 从输入 shape 动态计算，不要写死
- *   3. Kernel 只按 tiling 参数执行，不关心具体芯片型号
+ * [Core Principles] The keys to cross-chip adaptation are:
+ *   1. Compute BLOCK_DIM / blockDim on the Host/Tiling side; do not hardcode it in the Kernel
+ *   2. Compute totalLength dynamically from the input shape; do not hardcode it
+ *   3. The Kernel executes strictly according to tiling parameters, agnostic to the specific chip model
  */
 static constexpr uint32_t BLOCK_DIM = 8;  // ⚠️ 310B=8, 910B=20+, A2=24, A3=24
 static constexpr uint32_t TILE_LEN = 1024;
@@ -52,11 +53,11 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
 
     uint32_t blockDim = BLOCK_DIM;
 
-    // 【分块计算】
-    // blockLength: 每个核负责的元素数 = ceil(N / blockDim)
-    // tileLength: 每次循环处理 1024 个元素（减少 UB 压力）
-    // tileNum: 每个核需要循环的次数
-    // lastTileLength: 最后一次循环可能不满 1024
+    // [Tiling Calculation]
+    // blockLength: Number of elements per core = ceil(N / blockDim)
+    // tileLength: Process 1024 elements per iteration (to reduce UB pressure)
+    // tileNum: Number of loop iterations required per core
+    // lastTileLength: The final iteration may have fewer than 1024 elements
     uint32_t blockLength = (totalLength + blockDim - 1) / blockDim;
     uint32_t tileLength = TILE_LEN;
     uint32_t tileNum = (blockLength + tileLength - 1) / tileLength;
@@ -73,9 +74,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     tiling.set_outputStride(OUTPUT_STRIDE);
     tiling.SaveToBuffer(context->GetRawTilingData()->GetData(), context->GetRawTilingData()->GetCapacity());
     context->GetRawTilingData()->SetDataSize(tiling.GetDataSize());
-    context->SetTilingKey(0);  // TilingKey 必须与 kernel 入口一致
+    context->SetTilingKey(0);  // TilingKey must match the kernel entry point
 
-    // workspace = 0：结果直接写入输出 tensor，不需要 workspace
+    // workspace = 0: results are written directly to the output tensor, no workspace needed
     size_t *workspace = context->GetWorkspaceSizes(1);
     workspace[0] = 0;
     return ge::GRAPH_SUCCESS;
@@ -84,10 +85,10 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
 
 namespace ge {
 /*
- * 【InferShape】定义输出 tensor 的 shape
- * 输出 y 的 shape 为 [BLOCK_DIM * OUTPUT_STRIDE]。每个核只使用一个槽位，
- * 槽位之间隔开一个 DCache 缓存行，Host 再汇总这些 partial sum。
- * Host 端读取 y[0..7] 并求和得到最终结果
+ * [InferShape] Define the shape of the output tensor
+ * The shape of output y is [BLOCK_DIM * OUTPUT_STRIDE]. Each core uses only one slot,
+ * separated by a DCache cache line, and the Host aggregates these partial sums.
+ * The Host reads the per-core slots from y and sums them to obtain the final result
  */
 static ge::graphStatus InferShape(gert::InferShapeContext *context)
 {
@@ -99,10 +100,10 @@ static ge::graphStatus InferShape(gert::InferShapeContext *context)
 
 namespace ops {
 /*
- * 【算子注册】
- * - 定义输入输出的 dtype 和 format
- * - 绑定 InferShape 和 TilingFunc
- * - AddConfig 指定目标平台
+ * [Operator Registration]
+ * - Define the dtype and format of inputs and outputs
+ * - Bind InferShape and TilingFunc
+ * - Specify target platforms via AddConfig
  */
 class ReduceSumLite : public OpDef {
 public:

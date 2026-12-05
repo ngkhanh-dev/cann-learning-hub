@@ -1,4 +1,4 @@
-"""导频符号插入与提取 -- TXS-10002-2025 标准 6.2.1.2 节。"""
+"""Pilot symbol insertion and extraction -- TXS-10002-2025 standard Section 6.2.1.2."""
 
 
 __all__ = [
@@ -12,15 +12,15 @@ __all__ = [
 
 import numpy as np
 
-# 各调制方式的导频参考相位（单位：度）
-# 标准定义: BPSK导频90°, QPSK导频45°, 8PSK导频22.5°
+# Pilot reference phase for each modulation scheme (unit: degrees)
+# Standard definition: BPSK pilot 90°, QPSK pilot 45°, 8PSK pilot 22.5°
 PILOT_PHASE_DEG = {
     "BPSK": 90.0,
     "QPSK": 45.0,
     "8PSK": 22.5,
 }
 
-# 各调制方式偶数符号的相位旋转量（顺时针，单位：度）
+# Phase rotation for even-positioned symbols in each modulation scheme (clockwise, unit: degrees)
 EVEN_ROTATION_DEG = {
     "BPSK": -90.0,
     "QPSK": -45.0,
@@ -29,16 +29,16 @@ EVEN_ROTATION_DEG = {
 
 
 def pilot_symbol(mod_type: str, symbol_index: int) -> complex:
-    """生成带适当相位旋转的单个导频符号。
+    """Generate a single pilot symbol with appropriate phase rotation.
 
-    :param mod_type: 调制方式，取 "BPSK"、"QPSK" 或 "8PSK"。
-    :param symbol_index: 帧内以 0 为基的符号索引（决定奇偶位置）。
-                 标准规定第一个符号处于奇数位置。
+    :param mod_type: Modulation scheme, taking "BPSK", "QPSK", or "8PSK".
+    :param symbol_index: 0-based symbol index within the frame (determines odd/even position).
+                 The standard specifies that the first symbol is in an odd position.
 
-    :returns: 复数导频符号。
+    :returns: Complex pilot symbol.
     """
     phase_deg = PILOT_PHASE_DEG[mod_type]
-    # "无线帧的第一个符号认为处于奇数位" → index 0 is odd, index 1 is even, ...
+    # "The first symbol of a radio frame is considered to be in an odd position" → index 0 is odd, index 1 is even, ...
     is_even = (symbol_index % 2) == 1
     if is_even:
         phase_deg += EVEN_ROTATION_DEG[mod_type]
@@ -52,18 +52,18 @@ def insert_pilots(
     start_symbol_index: int = 0,
     omit_last_pilot: bool = True,
 ) -> tuple[np.ndarray, int]:
-    """向数据符号流中插入导频符号。
+    """Insert pilot symbols into a data symbol stream.
 
-    每隔 `pilot_interval` 个数据符号后插入一个导频符号。
-    按标准规定，帧中最后一个导频应省略。
+    A pilot symbol is inserted after every `pilot_interval` data symbols.
+    Per the standard, the last pilot in a frame should be omitted.
 
-    :param data_symbols: 复数数据符号数组。
-    :param pilot_interval: 标准中的 N 值（4、8 或 16）。
-    :param mod_type: 导频相位所用的调制方式。
-    :param start_symbol_index: 帧内第一个数据符号的绝对符号索引。
-    :param omit_last_pilot: 是否省略最后一个导频符号。
+    :param data_symbols: Array of complex data symbols.
+    :param pilot_interval: Value of N in the standard (4, 8, or 16).
+    :param mod_type: Modulation scheme used for pilot phase.
+    :param start_symbol_index: Absolute symbol index of the first data symbol in the frame.
+    :param omit_last_pilot: Whether to omit the last pilot symbol.
 
-    :returns: (output_symbols, total_symbol_count) — 插入导频后的符号数组及总符号数。
+    :returns: (output_symbols, total_symbol_count) — symbol array with pilots inserted and total symbol count.
     """
     if pilot_interval <= 0:
         return data_symbols.copy(), len(data_symbols)
@@ -75,14 +75,14 @@ def insert_pilots(
     pilot_positions = []
 
     while data_pos < n_data:
-        # 取最多 pilot_interval 个数据符号
+        # Take up to pilot_interval data symbols
         chunk_end = min(data_pos + pilot_interval, n_data)
         chunk = data_symbols[data_pos:chunk_end]
         result.append(chunk)
         sym_idx += len(chunk)
         data_pos = chunk_end
 
-        # 若当前块已满则在其后插入导频
+        # Insert a pilot after the current block if it is full
         if len(chunk) == pilot_interval and data_pos <= n_data:
             pilot_positions.append(len(result))
             p = pilot_symbol(mod_type, sym_idx)
@@ -91,15 +91,15 @@ def insert_pilots(
 
     output = np.concatenate(result) if result else np.array([], dtype=complex)
 
-    # 按需省略最后一个导频
+    # Omit the last pilot if requested
     if omit_last_pilot and pilot_positions and len(output) > 0:
-        # 检查最后一个元素是否为导频
-        # 最后一个导频位置：找到最后插入的导频
-        # 检查输出的最后一个符号是否为导频
+        # Check whether the last element is a pilot
+        # Last pilot position: locate the last inserted pilot
+        # Check whether the last symbol of the output is a pilot
         total_data_inserted = n_data
         n_pilots = len(pilot_positions)
         if n_pilots > 0 and total_data_inserted % pilot_interval == 0:
-            # 最后一个符号是导频 → 移除
+            # Last symbol is a pilot → remove it
             output = output[:-1]
 
     return output, len(output)
@@ -110,13 +110,13 @@ def remove_pilots(
     pilot_interval: int,
     last_pilot_omitted: bool = True,
 ) -> np.ndarray:
-    """从接收符号流中移除导频符号。
+    """Remove pilot symbols from a received symbol stream.
 
-    :param symbols: 含导频的接收符号。
-    :param pilot_interval: N 值（4、8 或 16）。
-    :param last_pilot_omitted: 发送侧是否已省略最后一个导频。
+    :param symbols: Received symbols containing pilots.
+    :param pilot_interval: Value of N (4, 8, or 16).
+    :param last_pilot_omitted: Whether the last pilot was omitted on the transmitter side.
 
-    :returns: 移除导频后的数据符号。
+    :returns: Data symbols with pilots removed.
     """
     if pilot_interval <= 0:
         return symbols.copy()
@@ -128,11 +128,11 @@ def remove_pilots(
     while pos < len(symbols):
         remaining = len(symbols) - pos
         if remaining >= stride:
-            # 完整组：取数据，跳过导频
+            # Full group: extract data, skip pilot
             result.append(symbols[pos : pos + pilot_interval])
             pos += stride
         else:
-            # 末尾不完整组（无导频或导频已省略）
+            # Trailing incomplete group (no pilot or pilot omitted)
             result.append(symbols[pos:])
             pos = len(symbols)
 

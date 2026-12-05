@@ -1,8 +1,8 @@
-"""异步/同步数据链路传输规程 (标准 6.5.1 ~ 6.5.3)。
+"""Asynchronous/synchronous data link transmission procedures (Standard §6.5.1 ~ §6.5.3).
 
-实现数据链路参数管理、流控决策、同步数据丢弃机制、
-事件组集合调度, 以及同步业务适配 (周期/非周期) 的
-分段重组逻辑。
+Implements data link parameter management, flow-control decisions,
+synchronous data discard mechanisms, event group set scheduling, and
+segmentation/reassembly for synchronous service adaptation (periodic/aperiodic).
 """
 
 from __future__ import annotations
@@ -27,12 +27,12 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 # ---------------------------------------------------------------------------
-# 6.5 传输类型枚举
+# 6.5 Transmission type enumerations
 # ---------------------------------------------------------------------------
 
 
 class TransmissionMode(IntEnum):
-    """传输模式 (6.5.1.4 ~ 6.5.1.7, 6.5.2.6 ~ 6.5.2.10)。"""
+    """Transmission modes (§6.5.1.4 ~ §6.5.1.7, §6.5.2.6 ~ §6.5.2.10)."""
     UNICAST = 0
     MULTICAST = 1
     BIDIRECTIONAL_MULTICAST = 2
@@ -42,19 +42,19 @@ class TransmissionMode(IntEnum):
 
 
 class AdaptMode(IntEnum):
-    """同步业务适配方式 (6.5.3.1)。"""
+    """Synchronous service adaptation mode (§6.5.3.1)."""
     PERIODIC = 0
     APERIODIC = 1
 
 
 # ---------------------------------------------------------------------------
-# 6.5.1.2 异步数据链路参数
+# 6.5.1.2 Asynchronous data link parameters
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class AsyncDataLinkParams:
-    """异步数据链路参数 (6.5.1.2)。"""
+    """Asynchronous data link parameters (§6.5.1.2)."""
     event_group_start_us: int = 0
     event_group_period_us: int = 0
     event_period_us: int = 0
@@ -76,20 +76,20 @@ class AsyncDataLinkParams:
 
     @property
     def max_event_length(self) -> int:
-        """事件最大长度 = 先发最大偏移 + 后发最大偏移。"""
+        """Maximum event length = first-sender max offset + second-sender max offset."""
         return self.tx_max_time_offset + self.rx_max_time_offset
 
 
 # ---------------------------------------------------------------------------
-# 6.5.1.3 异步数据链路流控
+# 6.5.1.3 Asynchronous data link flow control
 # ---------------------------------------------------------------------------
 
 
 class AsyncFlowControl:
-    """异步数据链路流控决策 (6.5.1.3)。
+    """Asynchronous data link flow-control decisions (§6.5.1.3).
 
-    根据标准规则, 判断先发节点是否应停止在当前事件组
-    后续事件中发送。
+    Determines whether the first-transmitting node should stop transmitting in
+    subsequent events of the current event group according to the standard rules.
     """
 
     def should_stop_unicast_tx(
@@ -99,10 +99,12 @@ class AsyncFlowControl:
         rx_ack: bool | None,
         rx_data_len: int | None,
     ) -> bool:
-        """单播先发节点停止条件 (6.5.1.3)。
+        """Unicast first-sender stop condition (§6.5.1.3).
 
-        条件一: 先发发送 flow_ctrl=0 且收到后发 flow_ctrl=0, ACK, data_len=0
-        条件二: 先发发送了消息但未收到后发消息 (rx 参数为 None)
+        Condition 1: First sender sends flow_ctrl=0 and receives second sender's
+        flow_ctrl=0, ACK, and data_len=0.
+        Condition 2: First sender transmitted a message but received no response
+        from the second sender (rx parameters are None).
         """
         if rx_flow_ctrl is None or rx_ack is None or rx_data_len is None:
             return True
@@ -111,9 +113,9 @@ class AsyncFlowControl:
     def should_stop_multicast_semi_reliable(
         self, tx_flow_ctrl: int, any_nack: bool,
     ) -> bool:
-        """半可靠组播组长停止条件。
+        """Semi-reliable multicast leader stop condition.
 
-        组长发送 flow=0 且未收到任何 NACK。
+        Leader transmits flow=0 and receives no NACK.
         """
         return tx_flow_ctrl == 0 and not any_nack
 
@@ -122,9 +124,10 @@ class AsyncFlowControl:
         tx_flow_ctrl: int,
         member_feedbacks: list[tuple[int, bool, int]],
     ) -> bool:
-        """非半可靠组播/双向组播组长停止条件。
+        """Reliable / bidirectional multicast leader stop condition.
 
-        组长发送 flow=0, 收到所有组员 flow=0、ACK、data_len=0。
+        Leader transmits flow=0 and receives flow=0, ACK, and data_len=0 from
+        all multicast members.
         """
         if tx_flow_ctrl != 0:
             return False
@@ -138,27 +141,28 @@ class AsyncFlowControl:
         tx_flow_ctrl: int,
         member_feedbacks: list[tuple[int, bool, int]],
     ) -> bool:
-        """反馈组播组长停止条件, 同 should_stop_multicast_full。"""
+        """Feedback multicast leader stop condition; same as should_stop_multicast_full."""
         return self.should_stop_multicast_full(tx_flow_ctrl, member_feedbacks)
 
     def should_stop_feedback_multicast_member(
         self, prev_flow_ctrl: int, leader_ack: bool,
     ) -> bool:
-        """反馈组播组员停止条件。
+        """Feedback multicast member stop condition.
 
-        前一事件中组员发送 flow=0, 当前事件收到组长 ACK=成功。
+        Member sent flow=0 in the previous event and receives leader ACK=success
+        in the current event.
         """
         return prev_flow_ctrl == 0 and leader_ack
 
 
 # ---------------------------------------------------------------------------
-# 6.5.2.2 同步数据链路参数
+# 6.5.2.2 Synchronous data link parameters
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class SyncDataLinkParams:
-    """同步数据链路参数 (6.5.2.2)。"""
+    """Synchronous data link parameters (§6.5.2.2)."""
     event_group_start_us: int = 0
     event_group_period_us: int = 0
     event_period_us: int = 0
@@ -190,16 +194,16 @@ class SyncDataLinkParams:
 
 
 # ---------------------------------------------------------------------------
-# 6.5.2.4 同步数据链路数据丢弃机制
+# 6.5.2.4 Synchronous data link discard mechanism
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class SyncDataDiscard:
-    """同步数据丢弃机制 (6.5.2.4)。
+    """Synchronous data discard mechanism (§6.5.2.4).
 
-    跟踪发送序列号、本地基准值和有效载荷计数, 支持
-    主动丢弃和被动丢弃判定。
+    Tracks transmission sequence numbers, local baseline values, and payload
+    counts to support active and passive discard decisions.
     """
     new_pkt_count: int = 2
     discard_period: int = 3
@@ -210,7 +214,7 @@ class SyncDataDiscard:
 
     @property
     def local_baseline(self) -> int:
-        """本地基准值 (6.5.2.4)。"""
+        """Local baseline value (§6.5.2.4)."""
         if self.event_group_index < self.discard_period:
             return 0
         return self.new_pkt_count * (
@@ -218,45 +222,46 @@ class SyncDataDiscard:
         )
 
     def on_ack(self) -> None:
-        """收到 ACK, 发送序列号 +1。"""
+        """Increment transmission sequence number upon receiving ACK."""
         self._last_ack = True
         self.tx_sn += 1
         self.payload_count += 1
 
     def on_nack_or_timeout(self) -> None:
-        """收到 NACK 或未收到反馈, 序列号不变。"""
+        """Keep sequence number unchanged upon NACK or missing feedback."""
         self._last_ack = False
 
     def on_event_group_boundary(self) -> None:
-        """跨事件组边界, 更新序列号和事件组索引。"""
+        """Update sequence number and event group index across event group boundaries."""
         self.tx_sn = max(0, self.tx_sn - self.new_pkt_count)
         self.event_group_index += 1
 
     def is_discarded(self, payload_id: int) -> bool:
-        """判定 payload_id 是否已被被动丢弃。"""
+        """Determine whether payload_id has been passively discarded."""
         return payload_id < self.local_baseline
 
     def should_active_discard(self, max_retransmit: int) -> bool:
-        """主动丢弃判定: 对于 FT3/FT4, 发送端可自主决定。"""
+        """Active discard decision: for FT3/FT4, the transmitter decides autonomously."""
         return self._last_ack is False and max_retransmit > 0
 
     def active_discard(self) -> None:
-        """执行主动丢弃, 翻转序列号发送下一包。"""
+        """Perform active discard, advance sequence number, and send next packet."""
         self.tx_sn += 1
         self.payload_count += 1
 
 
 # ---------------------------------------------------------------------------
-# 6.5.2.3 同步数据链路流控
+# 6.5.2.3 Synchronous data link flow control
 # ---------------------------------------------------------------------------
 
 
 class SyncFlowControl:
-    """同步数据链路流控 (6.5.2.3)。
+    """Synchronous data link flow control (§6.5.2.3).
 
-    与异步流控逻辑基本一致, 但同步链路中先发节点在
-    满足停止条件后直接停止, 后发节点的行为由事件组
-    内事件总数约束。
+    Follows largely the same logic as asynchronous flow control, except that in
+    a synchronous link the first-transmitting node stops immediately once stop
+    conditions are met, while the second-transmitting node is bounded by the
+    total event count within the event group.
     """
 
     def should_stop_unicast_tx(
@@ -266,7 +271,7 @@ class SyncFlowControl:
         rx_ack: bool | None,
         rx_data_len: int | None,
     ) -> bool:
-        """单播先发停止 (6.5.2.3)。"""
+        """Unicast first-sender stop condition (§6.5.2.3)."""
         if rx_flow_ctrl is None or rx_ack is None or rx_data_len is None:
             return False
         return (
@@ -307,15 +312,16 @@ class SyncFlowControl:
 
 
 # ---------------------------------------------------------------------------
-# 6.5.2.5 事件组集合
+# 6.5.2.5 Event group set
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class EventGroupSet:
-    """事件组集合 (6.5.2.5)。
+    """Event group set (§6.5.2.5).
 
-    多个具有相同事件组周期的事件组可组合为事件组集合。
+    Multiple event groups sharing the same event group period can be combined
+    into an event group set.
     """
     event_group_count: int = 1
     event_group_spacing_slots: int = 0
@@ -323,21 +329,21 @@ class EventGroupSet:
     schedule_slot_us: int = 125
 
     def event_group_offsets(self) -> list[int]:
-        """返回集合中各事件组相对于集合起始的偏移 (μs)。"""
+        """Return offsets (μs) of each event group relative to the start of the set."""
         return [
             i * self.event_group_spacing_slots * self.schedule_slot_us
             for i in range(self.event_group_count)
         ]
 
     def set_duration_us(self) -> int:
-        """集合总时长 (μs): 最后一个事件组起始 + 事件组周期。"""
+        """Total duration of the set (μs): start of last event group + event group period."""
         offsets = self.event_group_offsets()
         if not offsets:
             return 0
         return offsets[-1] + self.event_group_period_us
 
     def validate(self) -> bool:
-        """校验事件组集合的时间资源不能交叠。"""
+        """Validate that time resources of event groups in the set do not overlap."""
         offsets = self.event_group_offsets()
         for i in range(len(offsets) - 1):
             if offsets[i] + self.event_group_period_us > offsets[i + 1]:
@@ -346,15 +352,16 @@ class EventGroupSet:
 
 
 # ---------------------------------------------------------------------------
-# 6.5.3.2 周期适配方法
+# 6.5.3.2 Periodic adaptation method
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class PeriodicServiceAdaptor:
-    """同步数据链路周期适配 (6.5.3.2)。
+    """Synchronous data link periodic adaptation (§6.5.3.2).
 
-    将上层 SDU 分段为 PDU, 并按事件组周期进行时间同步。
+    Segments upper-layer SDUs into PDUs and synchronizes timing to the event
+    group period.
     """
     sdu_max: int = 256
     pdu_max: int = 251
@@ -366,25 +373,25 @@ class PeriodicServiceAdaptor:
 
     @property
     def segments_per_sdu(self) -> int:
-        """每个 SDU 需要的 PDU 分段数。"""
+        """Number of PDU segments required per SDU."""
         if self.pdu_max <= 0:
             return 1
         return math.ceil(self.sdu_max / self.pdu_max)
 
     @property
     def sdus_per_event_group(self) -> int:
-        """每个事件组周期内传输的 SDU 数量。"""
+        """Number of SDUs transmitted per event group period."""
         if self.sdu_period_us <= 0:
             return 1
         return self.event_group_period_us // self.sdu_period_us
 
     @property
     def frames_per_event_group(self) -> int:
-        """每个事件组周期内传输的无线帧数。"""
+        """Number of radio frames transmitted per event group period."""
         return self.segments_per_sdu * self.sdus_per_event_group
 
     def segment_sdu(self, sdu: bytes) -> list[bytes]:
-        """将 SDU 分段为 PDU 列表。"""
+        """Segment an SDU into a list of PDUs."""
         if not sdu:
             return [b""]
         segments: list[bytes] = [
@@ -397,13 +404,13 @@ class PeriodicServiceAdaptor:
         return segments
 
     def reassemble_sdu(self, pdus: list[bytes]) -> bytes:
-        """将 PDU 列表重组为 SDU。"""
+        """Reassemble a list of PDUs into an SDU."""
         return b"".join(pdus)
 
     def tx_accept_time(
         self, event_group_start_us: int,
     ) -> int:
-        """发送端 t0: 开始接收 SDU 的时刻。"""
+        """Transmitter t0: timestamp when SDU reception begins."""
         sdus_n = self.sdus_per_event_group
         t1 = event_group_start_us
         return t1 - (sdus_n - 1) * self.sdu_period_us - self.sync_ref_delay_us
@@ -411,7 +418,7 @@ class PeriodicServiceAdaptor:
     def rx_deliver_time(
         self, event_group_start_us: int,
     ) -> int:
-        """接收端 r1: 向高层递交第一个 SDU 的时刻。"""
+        """Receiver r1: timestamp when the first SDU is delivered to upper layers."""
         return (
             event_group_start_us
             + self.sync_anchor_delay_us
@@ -420,13 +427,13 @@ class PeriodicServiceAdaptor:
 
 
 # ---------------------------------------------------------------------------
-# 6.5.3.3 非周期适配方法
+# 6.5.3.3 Aperiodic adaptation method
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class AperiodicFragment:
-    """非周期适配分片 (6.5.3.3)。"""
+    """Aperiodic adaptation fragment (§6.5.3.3)."""
     is_first: bool = False
     is_last: bool = False
     time_offset_us: int = 0
@@ -434,9 +441,10 @@ class AperiodicFragment:
 
 
 class AperiodicServiceAdaptor:
-    """同步数据链路非周期适配 (6.5.3.3)。
+    """Synchronous data link aperiodic adaptation (§6.5.3.3).
 
-    将 SDU 分片, 每个包含首段的分片携带时间偏移量。
+    Fragments SDUs such that each fragment containing the first segment carries
+    a time offset.
     """
 
     def __init__(self, pdu_max: int = 251, header_size: int = 4) -> None:
@@ -446,7 +454,7 @@ class AperiodicServiceAdaptor:
     def fragment_sdu(
         self, sdu: bytes, time_offset_us: int = 0,
     ) -> list[AperiodicFragment]:
-        """将 SDU 分片。"""
+        """Fragment an SDU."""
         payload_cap = self.pdu_max - self.header_size
         if payload_cap <= 0:
             return [AperiodicFragment(
@@ -475,7 +483,7 @@ class AperiodicServiceAdaptor:
     def reassemble_sdu(
         self, fragments: list[AperiodicFragment],
     ) -> tuple[bytes, int]:
-        """从分片重组 SDU, 返回 (sdu, time_offset_us)。"""
+        """Reassemble an SDU from fragments and return (sdu, time_offset_us)."""
         time_offset = 0
         data_parts: list[bytes] = []
         for frag in fragments:
@@ -493,7 +501,7 @@ class AperiodicServiceAdaptor:
         sdu_period_us: int,
         sdu_time_offset_us: int,
     ) -> int:
-        """接收端 r1 (6.5.3.3.2)。"""
+        """Receiver r1 (§6.5.3.3.2)."""
         return (
             event_group_start_us
             + sync_anchor_delay_us

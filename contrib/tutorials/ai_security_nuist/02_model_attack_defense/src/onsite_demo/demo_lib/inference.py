@@ -60,7 +60,7 @@ def _build_network(num_classes: int, norm_type: str, pool_type: str | None = Non
 
     simple_cnn_cls = getattr(model_module, "SimpleCNN", None)
     if simple_cnn_cls is None:
-        raise AttributeError("src/model.py 中没有 create_model(...) 或 SimpleCNN，无法创建模型。")
+        raise AttributeError("src/model.py does not contain create_model(...) or SimpleCNN; unable to create model.")
     kwargs_options = []
     if normalized_pool_type:
         kwargs_options.append({"num_classes": num_classes, "norm_type": norm_type, "pool_type": normalized_pool_type})
@@ -70,7 +70,7 @@ def _build_network(num_classes: int, norm_type: str, pool_type: str | None = Non
             return simple_cnn_cls(**kwargs)
         except TypeError:
             continue
-    raise TypeError("无法使用当前参数创建模型，请检查 src/model.py 的模型构造函数。")
+    raise TypeError("Unable to create model with the current arguments; please check the model constructor in src/model.py.")
 
 
 def load_model_from_checkpoint(
@@ -95,8 +95,9 @@ def load_model_from_checkpoint(
     ckpt_path = find_checkpoint(experiment_name=experiment_name, checkpoint_path=checkpoint_path)
     if not ckpt_path.exists():
         raise FileNotFoundError(
-            f"正式 checkpoint 不存在：{ckpt_path}\n"
-            "修复建议：请上传服务器完整训练得到的 ckpt，或修正 demo_config/final_summary 中的路径。"
+            f"Official checkpoint does not exist: {ckpt_path}\n"
+            "Remediation: Please upload the checkpoint obtained from full server-side training, "
+            "or fix the path in demo_config/final_summary."
         )
 
     network = _build_network(

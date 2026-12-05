@@ -76,8 +76,8 @@ The download provides `1-Speech&LLMs/`, `2-YOLO/`, and `3-JAKAMinicobo/`. See th
 ## Control Interfaces
 
 ### 1. Vision Control with YOLO
-- The commands `打开摄像头` (“open the camera”) or `检测` (“detect”) start YOLO fruit recognition and announce the result.
-- The command `抓芒果` (“pick up a mango”) starts detection and, after confirming the target, runs the pick-and-place action.
+- The Mandarin voice commands for “open the camera” (*dakai shexiangtou*) or “detect” (*jiance*) start YOLO fruit recognition and announce the result.
+- The Mandarin voice command for “pick up a mango” (*zhua mangguo*) starts detection and, after confirming the target, runs the pick-and-place action.
 
 ### 2. Speech Control with Huawei Cloud SIS
 - ASR sends recorded audio to Huawei Cloud's short utterance recognition model (`chinese_16k_general`).

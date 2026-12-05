@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-第二阶段：用 AIGIBench 人脸微调 ProGAN。
+Phase 2: Fine-tune ProGAN on AIGIBench facial images.
 
-流程：
-  1. 设备初始化 (NPU>CUDA>CPU)，NPU 下自动启用 transfer_to_npu 兼容。
-  2. 加载预训练 PGAN + celeba checkpoint。
-  3. 加载 data/aigibench_128 数据，训练时随机水平翻转，归一化到 [-1,1]。
-  4. 用固定潜变量在 step=0,250,500,1000,2000 生成对比网格并保存 checkpoint。
-  5. loss 写入 answer/loss_log.csv。
+Workflow:
+  1. Device initialization (NPU > CUDA > CPU), automatically enabling transfer_to_npu compatibility on NPU.
+  2. Load pretrained PGAN + celeba checkpoint.
+  3. Load data/aigibench_128, apply random horizontal flip during training, and normalize to [-1, 1].
+  4. Generate comparison grids and save checkpoints at step=0, 250, 500, 1000, 2000 using fixed latent vectors.
+  5. Write losses to answer/loss_log.csv.
 
-注意：保存 checkpoint 使用 model.getStateDict()（GAN Zoo 格式，含 netG/netD/avgG/config），
-      而非 nn.Module.state_dict()。
+Note: Checkpoints are saved via model.getStateDict() (GAN Zoo format, including netG/netD/avgG/config),
+      rather than nn.Module.state_dict().
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def main() -> int:
     model = load_pgans(base_lr=args.lr, useGPU=dev["useGPU"])
 
     if not DATA_DIR.exists():
-        log(f"ERROR: data dir not found: {DATA_DIR}. 先运行 prepare_dataset.py")
+        log(f"ERROR: data dir not found: {DATA_DIR}. Run prepare_dataset.py first")
         return 2
     dataset = FaceDataset(DATA_DIR)
     log(f"dataset: {len(dataset)} images from {DATA_DIR}")
@@ -103,18 +103,18 @@ def main() -> int:
 
     fixed_z = get_or_create_fixed_z(model, n=DEFAULT_NUM_FIXED)
 
-    # loss 日志
+    # Loss logging
     loss_csv = OUTPUT_DIR / "loss_log.csv"
     loss_csv.parent.mkdir(parents=True, exist_ok=True)
     loss_fields = ["step", "lossD_real", "lossD_fake", "lossG"]
     loss_writer = csv.DictWriter(open(loss_csv, "w", newline="", encoding="utf-8"), fieldnames=loss_fields)
     loss_writer.writeheader()
 
-    # 微调前基线 (step 0)
+    # Pre-fine-tuning baseline (step 0)
     save_samples(model, fixed_z, step=0)
     save_checkpoint(model, OUTPUT_DIR / "step_0000" / "progan_finetuned.pth")
 
-    # 恢复训练模式
+    # Restore training mode
     model.netG.train()
     model.netD.train()
 

@@ -2,10 +2,10 @@
 import json
 import os
 
-# 默认使用大模型模式
+# Use LLM mode by default
 USE_LLM = True
 
-# API Key 从环境变量读取（在 .env 中配置 ERNIE_BOT_API_KEY，从百度 AI Studio 获取）
+# Read API Key from environment variables (configure ERNIE_BOT_API_KEY in .env, obtained from Baidu AI Studio)
 ERNIE_BOT_API_KEY = os.getenv("ERNIE_BOT_API_KEY", "")
 
 class LLMParser:
@@ -13,84 +13,84 @@ class LLMParser:
         self.bot = None
 
         if USE_LLM and not ERNIE_BOT_API_KEY:
-            print("[LLMParser] 未配置 ERNIE_BOT_API_KEY（.env），文心大模型不可用")
-            print("将回退到规则模式")
+            print("[LLMParser] ERNIE_BOT_API_KEY not configured (.env); ERNIE Bot LLM unavailable")
+            print("Falling back to rule-based mode")
             self.bot = None
             return
 
         if USE_LLM:
             try:
-                # erniebot 0.5.9 的正确导入方式
+                # Proper import style for erniebot 0.5.9
                 import erniebot
                 
-                # 设置API Key
-                erniebot.api_type = "aistudio"  # 使用AI Studio
+                # Set API Key
+                erniebot.api_type = "aistudio"  # Use AI Studio
                 erniebot.access_token = ERNIE_BOT_API_KEY
                 
-                print("[LLMParser] 初始化文心大模型...")
+                print("[LLMParser] Initializing ERNIE Bot LLM...")
                 
-                # 简单测试是否可用
+                # Quick availability test
                 response = erniebot.ChatCompletion.create(
                     model="ernie-3.5",
-                    messages=[{"role": "user", "content": "一句话简单欢迎用户"}],
+                    messages=[{"role": "user", "content": "Give a brief one-sentence welcome to the user"}],
                     stream=False
                 )
                 
-                print(f"[LLMParser] 文心大模型初始化成功: {response['result']}")
+                print(f"[LLMParser] ERNIE Bot LLM initialized successfully: {response['result']}")
                 self.bot = erniebot
                 
             except ImportError as e:
-                print(f"[LLMParser] erniebot库导入失败: {e}")
-                print("请安装: pip install erniebot")
+                print(f"[LLMParser] Failed to import erniebot library: {e}")
+                print("Please install: pip install erniebot")
                 self.bot = None
             except Exception as e:
-                print(f"[LLMParser] 大模型初始化失败: {e}")
-                print("将回退到规则模式")
+                print(f"[LLMParser] LLM initialization failed: {e}")
+                print("Falling back to rule-based mode")
                 self.bot = None
         else:
-            print("[LLMParser] 使用规则模式")
+            print("[LLMParser] Using rule-based mode")
             self.bot = None
     
     def parse(self, text: str):
-        print(f"[LLMParser] 解析文本: '{text}'")
+        print(f"[LLMParser] Parsing text: '{text}'")
         
         if USE_LLM and self.bot:
             return self._parse_llm(text)
         else:
             return self._parse_rule(text)
     
-    # ---------- 规则模式 ----------
+    # ---------- Rule-based Mode ----------
     def _parse_rule(self, text: str):
         text = text.lower()
         
-        # 手眼标定相关
-        if "摄像头" in text and ("标定" in text or "校准" in text):
+        # Hand-eye calibration related
+        if "camera" in text and ("calib" in text or "calibrate" in text):
             return {"intent": "camera_calib"}
-        if "相机" in text and ("标定" in text or "校准" in text):
+        if "webcam" in text and ("calib" in text or "calibrate" in text):
             return {"intent": "camera_calib"}
-        if "机械臂" in text and ("标定" in text or "校准" in text):
+        if ("arm" in text or "robot" in text) and ("calib" in text or "calibrate" in text):
             return {"intent": "arm_calib"}
-        if "手眼" in text or "仿射" in text or "映射" in text:
+        if "hand-eye" in text or "hand eye" in text or "eyehand" in text or "affine" in text or "mapping" in text:
             return {"intent": "eyehand_calib"}
         
-        # 水果抓取 - 支持多种表达方式
+        # Fruit grasping - supports multiple phrasings
         FRUITS = {
-            "苹果": "apple",
-            "香蕉": "banana",
-            "梨": "pear",
-            "鸭梨": "pear",
-            "橘子": "mandarin",
-            "橙子": "mandarin",
-            "柠檬": "lemon",
-            "芒果": "mango",
-            "草莓": "strawberry",
-            "牛油果": "avocado",
-            "石榴": "pomegranate",
-            "柿子": "persimmon"
+            "apple": "apple",
+            "banana": "banana",
+            "pear": "pear",
+            "ya pear": "pear",
+            "mandarin": "mandarin",
+            "orange": "mandarin",
+            "lemon": "lemon",
+            "mango": "mango",
+            "strawberry": "strawberry",
+            "avocado": "avocado",
+            "pomegranate": "pomegranate",
+            "persimmon": "persimmon"
         }
         
-        # 检查是否包含抓取关键词
-        pick_keywords = ["抓", "拿", "取", "要", "给我"]
+        # Check whether a grasping keyword is present
+        pick_keywords = ["pick", "grab", "grasp", "take", "get", "want", "give me"]
         has_pick_keyword = any(keyword in text for keyword in pick_keywords)
         
         if has_pick_keyword:
@@ -98,63 +98,63 @@ class LLMParser:
                 if chinese_name in text:
                     return {"intent": "pick", "fruit": english_name}
         
-        # 目标区域标定指令
-        if "目标区域" in text or "篮子位置" in text or "篮子标定" in text:
+        # Target area calibration commands
+        if "target area" in text or "basket position" in text or "basket calibration" in text:
             return {"intent": "calib_target_area"}
         
         return {"intent": "unknown"}
     
-    # ---------- 大模型模式 ----------
+    # ---------- LLM Mode ----------
     def _parse_llm(self, text: str):
         try:
-            # 系统提示词
-            system_prompt = """你是一个运行在香橙派上的机械臂控制智能体。
-你只能通过调用函数来完成任务，禁止编造不存在的动作。
+            # System prompt
+            system_prompt = """You are a robotic arm control agent running on an Orange Pi.
+You may only accomplish tasks by calling functions; fabricating nonexistent actions is strictly forbidden.
 
-系统支持的函数如下：
-- camera_calib(): 进行摄像头九点标定
-- arm_calib(): 进行机械臂九点标定
-- eyehand_calib(): 计算手眼仿射变换矩阵
-- pick_fruit(fruit): 抓取指定水果并放置到篮子（水果参数: apple, banana, pear, mandarin, lemon, mango, strawberry, avocado, pomegranate, persimmon）
-- calib_target_area(): 手动标定4个篮子位置
+Supported system functions:
+- camera_calib(): run 9-point camera calibration
+- arm_calib(): run 9-point robotic arm calibration
+- eyehand_calib(): compute hand-eye affine transformation matrix
+- pick_fruit(fruit): grasp the specified fruit and place it in a basket (fruit parameter: apple, banana, pear, mandarin, lemon, mango, strawberry, avocado, pomegranate, persimmon)
+- calib_target_area(): manually calibrate the 4 basket positions
 
-注意：pick_fruit函数会执行完整流程：检测水果 → 抓取 → 放置到第一个篮子 → 复位机械臂
+Note: pick_fruit executes the full pipeline: detect fruit → grasp → place into the first basket → reset arm
 
-规则：
-1. 用户可能普通话不标准、发音不清，但语义明确
-2. 输出必须是JSON格式
-3. function为函数调用列表（最多一个）
-4. response为不超过20字的简短反馈
+Rules:
+1. Users may speak informally or unclearly, yet the semantic intent is clear
+2. Output must be in JSON format
+3. function is a list of function calls (at most one)
+4. response is a brief reply of no more than 20 words
 
-输出格式：
+Output format:
 {
-  "function": ["函数名(参数)"],
-  "response": "简短回复"
+  "function": ["function_name(arg)"],
+  "response": "brief reply"
 }
 
-示例：
-指令：开始摄像头标定
-输出：
+Examples:
+Command: Start camera calibration
+Output:
 {
   "function": ["camera_calib()"],
-  "response": "开始相机九点标定"
+  "response": "Starting 9-point camera calibration"
 }
 
-指令：抓个苹果
-输出：
+Command: Grab an apple
+Output:
 {
   "function": ["pick_fruit(apple)"],
-  "response": "开始抓取苹果"
+  "response": "Starting to grab the apple"
 }
 
-指令：帮我拿个香蕉
-输出：
+Command: Help me take a banana
+Output:
 {
   "function": ["pick_fruit(banana)"],
-  "response": "开始抓取香蕉"
+  "response": "Starting to grab the banana"
 }
 
-当前指令："""
+Current command:"""
             
             messages = [
                 {"role": "user", "content": system_prompt + text}
@@ -163,16 +163,16 @@ class LLMParser:
             response = self.bot.ChatCompletion.create(
                 model="ernie-3.5",
                 messages=messages,
-                temperature=0.1,  # 低温度，更确定性
+                temperature=0.1,  # Low temperature for higher determinism
                 stream=False
             )
             
             result_text = response['result']
-            print(f"[LLMParser] 大模型原始返回: {result_text}")
+            print(f"[LLMParser] Raw LLM response: {result_text}")
             
-            # 提取JSON部分
+            # Extract JSON block
             try:
-                # 尝试找到JSON开始和结束
+                # Attempt to locate JSON start and end
                 start_idx = result_text.find('{')
                 end_idx = result_text.rfind('}') + 1
                 
@@ -180,13 +180,13 @@ class LLMParser:
                     json_str = result_text[start_idx:end_idx]
                     data = json.loads(json_str)
                     
-                    # 提取意图
+                    # Extract intent
                     if "function" in data and data["function"]:
                         func_call = data["function"][0]
                         
-                        # 解析函数调用
+                        # Parse function call
                         if func_call.startswith("pick_fruit("):
-                            # 提取水果名称
+                            # Extract fruit name
                             fruit = func_call.split("(")[1].split(")")[0].replace("'", "").replace('"', '')
                             return {"intent": "pick", "fruit": fruit}
                         elif func_call.startswith("camera_calib()"):
@@ -199,32 +199,32 @@ class LLMParser:
                             return {"intent": "calib_target_area"}
                 
             except json.JSONDecodeError as e:
-                print(f"[LLMParser] JSON解析失败: {e}, 原始文本: {result_text}")
+                print(f"[LLMParser] JSON parsing failed: {e}, raw text: {result_text}")
             
-            # 如果JSON解析失败，回退到规则模式
-            print("[LLMParser] 回退到规则模式")
+            # Fall back to rule-based mode if JSON parsing fails
+            print("[LLMParser] Falling back to rule-based mode")
             return self._parse_rule(text)
             
         except Exception as e:
-            print(f"[LLMParser] 大模型调用失败: {e}")
-            # 回退规则模式
+            print(f"[LLMParser] LLM call failed: {e}")
+            # Fall back to rule-based mode
             return self._parse_rule(text)
 
-# 测试函数
+# Test function
 def test():
     parser = LLMParser()
     
     test_cases = [
-        "抓个苹果",
-        "帮我拿个香蕉",
-        "我要一个梨",
-        "给我个草莓",
-        "取个芒果",
-        "摄像头标定",
-        "目标区域标定"
+        "Grab an apple",
+        "Help me take a banana",
+        "I want a pear",
+        "Give me a strawberry",
+        "Get a mango",
+        "Camera calibration",
+        "Target area calibration"
     ]
     
-    print("测试大模型解析器:")
+    print("Testing LLM parser:")
     for text in test_cases:
         result = parser.parse(text)
         print(f"  '{text}' -> {result}")

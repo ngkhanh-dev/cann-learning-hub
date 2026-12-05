@@ -7,50 +7,50 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
-# 标准算子工程不能对普通 target 直接调用 target_compile_options。
-# 不同 CANN 版本分别提供 add_ops_compile_options 或 npu_op_kernel_options，
-# 两条分支都只把官方 -sanitizer 选项传给 Kernel 编译器。
+# Standard operator projects cannot call target_compile_options directly on regular targets.
+# Different CANN versions provide add_ops_compile_options or npu_op_kernel_options respectively;
+# both branches pass only the official -sanitizer flag to the kernel compiler.
 set(LAB05_KERNEL_COMPILE_OPTIONS)
 if(LAB05_ENABLE_SANITIZER)
     if("${CMAKE_BUILD_TYPE}x" STREQUAL "Debugx")
-        message(FATAL_ERROR "标准算子 msSanitizer 正式课程路径必须使用 Release："
-                            "CANN 9.0.0 真机已验证 Debug(-g/-O0) 会产生 memcheck 假阴性。")
+        message(FATAL_ERROR "The official course path for standard operator msSanitizer must use Release: "
+                            "verified on CANN 9.0.0 hardware that Debug (-g/-O0) causes memcheck false negatives.")
     endif()
     list(APPEND LAB05_KERNEL_COMPILE_OPTIONS -sanitizer)
-    message(STATUS "LAB05_ENABLE_SANITIZER=ON：启用 Kernel 侧 msSanitizer 插桩")
+    message(STATUS "LAB05_ENABLE_SANITIZER=ON: enabling kernel-side msSanitizer instrumentation")
 else()
-    message(STATUS "LAB05_ENABLE_SANITIZER=OFF：不启用 Kernel 侧 msSanitizer 插桩")
+    message(STATUS "LAB05_ENABLE_SANITIZER=OFF: kernel-side msSanitizer instrumentation disabled")
 endif()
 
 if(LAB05_KERNEL_COMPILE_OPTIONS)
     if(COMMAND add_ops_compile_options)
-        message(STATUS "找到 add_ops_compile_options：一次性 apply ${LAB05_KERNEL_COMPILE_OPTIONS}")
+        message(STATUS "Found add_ops_compile_options: applying ${LAB05_KERNEL_COMPILE_OPTIONS}")
         add_ops_compile_options(ALL OPTIONS ${LAB05_KERNEL_COMPILE_OPTIONS})
     elseif(COMMAND npu_op_kernel_options)
-        message(STATUS "未找到 add_ops_compile_options，使用 npu_op_kernel_options：一次性 apply ${LAB05_KERNEL_COMPILE_OPTIONS}")
+        message(STATUS "add_ops_compile_options not found, using npu_op_kernel_options: applying ${LAB05_KERNEL_COMPILE_OPTIONS}")
         npu_op_kernel_options(ascendc_kernels ALL OPTIONS ${LAB05_KERNEL_COMPILE_OPTIONS})
     elseif(LAB05_ENABLE_SANITIZER)
-        message(FATAL_ERROR "LAB05_ENABLE_SANITIZER=ON，但当前 ASC/CANN 构建系统既不提供 "
-                            "add_ops_compile_options 也不提供 npu_op_kernel_options，无法完成 "
-                            "Kernel 侧 msSanitizer 插桩；请设置 LAB05_ENABLE_SANITIZER=OFF 或 "
-                            "更换提供上述辅助函数的 CANN 工具链，禁止静默未插桩。")
+        message(FATAL_ERROR "LAB05_ENABLE_SANITIZER=ON, but the current ASC/CANN build system provides neither "
+                            "add_ops_compile_options nor npu_op_kernel_options, so kernel-side msSanitizer "
+                            "instrumentation cannot be completed; set LAB05_ENABLE_SANITIZER=OFF or "
+                            "switch to a CANN toolchain providing the above helper functions; silent uninstrumented builds are prohibited.")
     else()
-        message(STATUS "当前工具链不提供标准 Kernel 选项辅助函数，跳过可选 Debug 参数")
+        message(STATUS "Current toolchain does not provide standard kernel option helpers; skipping optional Debug flags")
     endif()
 endif()
 
-# CANN 9 不会把这里的自定义 -D 继续传入 Kernel 预处理，因此使用 configure_file
-# 在构建目录生成所选故障模式的源码，不改写课程源码。
+# CANN 9 does not forward custom -D flags here to kernel preprocessing, so configure_file is used
+# to generate source code for the selected fault mode in the build directory without modifying course source files.
 set(LAB05_KERNEL_GEN_DIR "${CMAKE_BINARY_DIR}/lab05_generated_kernel")
 file(MAKE_DIRECTORY "${LAB05_KERNEL_GEN_DIR}")
 configure_file(add_custom_msanitizer.cpp.in
     "${LAB05_KERNEL_GEN_DIR}/add_custom_msanitizer.cpp" @ONLY)
 configure_file(add_custom_msanitizer_tiling.h
     "${LAB05_KERNEL_GEN_DIR}/add_custom_msanitizer_tiling.h" COPYONLY)
-message(STATUS "LAB05_OPERATOR_FAULT_MODE=${LAB05_OPERATOR_FAULT_MODE}："
-               "Kernel 源码由模板生成到 ${LAB05_KERNEL_GEN_DIR}")
+message(STATUS "LAB05_OPERATOR_FAULT_MODE=${LAB05_OPERATOR_FAULT_MODE}: "
+               "Kernel source generated from template into ${LAB05_KERNEL_GEN_DIR}")
 
-# Kernel 只读取上一步生成的源码与 tiling header。
+# The kernel reads only the source code and tiling header generated in the previous step.
 npu_op_kernel_sources(ascendc_kernels
     KERNEL_DIR ./
 )

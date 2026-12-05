@@ -1,15 +1,15 @@
-"""接入流程管理 -- TXS-10002-2025 标准 7.1.3。
+"""Access procedure management -- TXS-10002-2025 Standard 7.1.3.
 
-实现 SLE 设备发现和接入的完整六阶段流程:
-  a) 广播方准备并发送可接入扩展广播帧
-  b) 接入发起方发送接入请求帧
-  c) 广播方接收请求并发送响应
-  d) 接入方接收响应并进入链接态
-  e) 数据链路建立
-  f) 安全流程 (委托给 security 模块)
+Implements the complete six-phase SLE device discovery and access procedure:
+  a) Broadcaster prepares and transmits connectable extended advertising frames
+  b) Access initiator transmits an access request frame
+  c) Broadcaster receives the request and transmits a response
+  d) Access initiator receives the response and enters the connected state
+  e) Data link establishment
+  f) Security procedure (delegated to the security module)
 
-协调 BroadcastFrame、AccessBasicInfo、TransportIndicationInfo、
-AccessRequestInfo、AccessResponseInfo 等数据结构完成端到端接入。
+Coordinates BroadcastFrame, AccessBasicInfo, TransportIndicationInfo,
+AccessRequestInfo, AccessResponseInfo, and related structures for end-to-end access.
 """
 
 from __future__ import annotations
@@ -68,86 +68,86 @@ from nearlink_sdr.mac.link_manager import (
 
 log = logging.getLogger(__name__)
 
-# ── 最小时间间隔 (标准 7.1.3, 单位 μs) ──
+# ── Minimum timing intervals (Standard 7.1.3, unit: μs) ──
 MIN_ADV_TO_EXT_ADV_GAP = 300
 MIN_EXT_ADV_TO_REQUEST_GAP = 300
 MIN_REQUEST_TO_RESPONSE_GAP = 300
 
-# ── 广播间隔约束 (标准 7.1.1, 单位 μs) ──
+# ── Advertising interval constraints (Standard 7.1.1, unit: μs) ──
 MIN_ADV_INTERVAL_US = 4_000              # 4 ms
 MAX_ADV_INTERVAL_US = 2_097_151_875      # 2097.151875 s
 MAX_ADV_RANDOM_DELAY_US = 2_000          # 2 ms
 
 
 class AccessPhase(IntEnum):
-    """接入流程阶段标识。"""
+    """Access procedure phase identifier."""
     IDLE = 0
-    ADV_SENDING = 1        # a: 广播方发送扩展广播帧
-    REQ_WINDOW = 2         # b: 接入请求窗口
-    RSP_WINDOW = 3         # c: 接入响应窗口
-    LINK_SETUP = 4         # d/e: 链路建立
-    COMPLETED = 5          # 接入完成
+    ADV_SENDING = 1        # a: Broadcaster transmits extended advertising frame
+    REQ_WINDOW = 2         # b: Access request window
+    RSP_WINDOW = 3         # c: Access response window
+    LINK_SETUP = 4         # d/e: Link establishment
+    COMPLETED = 5          # Access completed
 
 
 @dataclass
 class AccessConfig:
-    """接入流程配置参数。"""
-    # 广播/接入资源配置
-    request_offset_us: int = 600       # 扩展广播帧结束到请求窗口 (μs)
-    request_max_length: int = 64       # 接入请求帧最大数据长度 (字节)
-    response_offset_us: int = 1200     # 扩展广播帧结束到响应窗口 (μs)
-    window_count: int = 1              # 并行请求窗口个数
-    # GT 角色协商
-    gt_preference: int = 0             # 0=偏好T节点, 1=偏好G节点
-    gt_negotiable: bool = True         # 角色是否可协商
-    # 超时与重试
-    access_timeout_ms: int = 5000      # 接入超时
-    max_retries: int = 3               # 最大重试次数
+    """Access procedure configuration parameters."""
+    # Advertising/access resource configuration
+    request_offset_us: int = 600       # Offset from end of extended adv frame to request window (μs)
+    request_max_length: int = 64       # Max data length of access request frame (bytes)
+    response_offset_us: int = 1200     # Offset from end of extended adv frame to response window (μs)
+    window_count: int = 1              # Number of parallel request windows
+    # GT role negotiation
+    gt_preference: int = 0             # 0=prefer T-node, 1=prefer G-node
+    gt_negotiable: bool = True         # Whether the role is negotiable
+    # Timeout and retries
+    access_timeout_ms: int = 5000      # Access timeout
+    max_retries: int = 3               # Maximum retry count
 
 
 @dataclass
 class NegotiatedRole:
-    """GT 角色协商结果。"""
+    """GT role negotiation result."""
     local_role: Role
     peer_role: Role
-    negotiated: bool = False           # 是否经过协商 (vs 默认分配)
+    negotiated: bool = False           # Whether negotiated (vs. default assignment)
 
 
 # ---------------------------------------------------------------------------
-# 7.1.6 接入白名单
+# 7.1.6 Access whitelist
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class AccessWhitelist:
-    """接入白名单 (7.1.6)
+    """Access whitelist (7.1.6).
 
-    广播设备设置白名单后, 只接收白名单中设备的接入请求。
-    接入设备设置白名单后, 只向白名单中设备发起接入。
+    Once configured on a broadcaster, only access requests from whitelisted devices are accepted.
+    Once configured on an initiator, access is only initiated toward whitelisted devices.
     """
     _addresses: set[bytes] = field(default_factory=set)
     enabled: bool = False
 
     def add(self, address: bytes) -> None:
-        """添加一个设备地址 (6 字节)"""
+        """Add a device address (6 bytes)."""
         self._addresses.add(bytes(address[:6]))
 
     def remove(self, address: bytes) -> None:
-        """移除一个设备地址"""
+        """Remove a device address."""
         self._addresses.discard(bytes(address[:6]))
 
     def clear(self) -> None:
-        """清空白名单"""
+        """Clear the whitelist."""
         self._addresses.clear()
 
     def contains(self, address: bytes) -> bool:
-        """检查地址是否在白名单中"""
+        """Check whether the address is in the whitelist."""
         return bytes(address[:6]) in self._addresses
 
     def check(self, address: bytes) -> bool:
-        """检查是否允许该地址的接入
+        """Check whether access for this address is allowed.
 
-        白名单未启用时允许所有地址; 启用后仅允许白名单内地址。
+        Allows all addresses when whitelist is disabled; allows only whitelisted addresses when enabled.
         """
         if not self.enabled:
             return True
@@ -159,40 +159,40 @@ class AccessWhitelist:
 
 
 # ---------------------------------------------------------------------------
-# 7.1.2 发现流程
+# 7.1.2 Discovery procedure
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class DiscoveryManager:
-    """发现流程管理器 (标准 7.1.2)
+    """Discovery procedure manager (Standard 7.1.2).
 
-    实现发现设备接收广播帧后的查询请求/响应流程:
-      a) 广播设备发送基础广播帧和扩展广播帧
-      b) 发现设备收到可查询扩展广播帧后发送查询请求帧
-      c) 广播设备接收请求并发送查询响应帧
-      d) 发现设备接收查询响应帧, 完成发现
+    Implements the query request/response procedure after a discovering device receives an advertising frame:
+      a) Broadcaster transmits basic and extended advertising frames
+      b) Discovering device receives a queryable extended advertising frame and sends a query request frame
+      c) Broadcaster receives the request and transmits a query response frame
+      d) Discovering device receives the query response frame, completing discovery
     """
     local_address: bytes = b"\x00" * 6
     whitelist: AccessWhitelist = field(default_factory=AccessWhitelist)
-    # 发现到的设备列表: {地址: (广播帧, 查询响应帧)}
+    # Discovered device list: {address: (advertising_frame, query_response_frame)}
     _discovered: dict[bytes, tuple[BroadcastFrame, BroadcastFrame | None]] = (
         field(default_factory=dict)
     )
-    # 广播方: 查询请求处理器的数据存储
+    # Broadcaster: data store for query request handler
     _query_responses: dict[bytes, BroadcastFrame] = field(default_factory=dict)
 
-    # -- 发现设备端 --
+    # -- Discovering device side --
 
     def on_broadcast_received(self, frame: BroadcastFrame) -> bool:
-        """处理收到的广播帧。
+        """Process a received advertising frame.
 
-        若帧中包含发现/接入资源配置且为可查询帧, 返回 True 表示可发送查询请求。
-        白名单启用时仅处理白名单内设备。
+        Returns True if the frame contains discovery/access resource configuration and is queryable,
+        indicating a query request can be sent. When the whitelist is enabled, only whitelisted devices are processed.
 
-        :param frame: 收到的广播帧。
+        :param frame: Received advertising frame.
 
-        :returns: True 表示可查询, 需要后续发送查询请求。
+        :returns: True if queryable and a subsequent query request should be sent.
         """
         if not self.whitelist.check(frame.local_addr):
             return False
@@ -200,13 +200,13 @@ class DiscoveryManager:
         addr = bytes(frame.local_addr)
         self._discovered[addr] = (frame, None)
 
-        # 检查是否包含可查询的发现接入资源配置
+        # Check whether a queryable discovery/access resource configuration is present
         for data_type, data_bytes in frame.data_items:
             if data_type == BroadcastDataType.DISCOVERY_ACCESS_RESOURCE:
                 config = DiscoveryAccessResourceConfig.unpack(data_bytes)
                 if config.entries:
                     for entry in config.entries:
-                        if entry.request_type == 1:  # 可查询
+                        if entry.request_type == 1:  # Queryable
                             return True
         return False
 
@@ -216,13 +216,13 @@ class DiscoveryManager:
         filter_info: QueryRequestFilterInfo | None = None,
         upper_layer_data: bytes = b"",
     ) -> BroadcastFrame:
-        """构造查询请求帧 (阶段 b)。
+        """Construct a query request frame (phase b).
 
-        :param target_addr: 目标广播设备地址。
-        :param filter_info: 查询过滤信息 (按服务UUID过滤)。
-        :param upper_layer_data: 高层广播数据。
+        :param target_addr: Target broadcaster device address.
+        :param filter_info: Query filter information (filtered by service UUID).
+        :param upper_layer_data: Upper-layer advertising data.
 
-        :returns: 查询请求广播帧。
+        :returns: Query request broadcast frame.
         """
         data_items: list[tuple[int, bytes]] = []
         if filter_info is not None:
@@ -249,11 +249,11 @@ class DiscoveryManager:
     def handle_query_response(
         self, frame: BroadcastFrame,
     ) -> bool:
-        """处理查询响应帧 (阶段 d)。
+        """Process a query response frame (phase d).
 
-        :param frame: 收到的查询响应帧。
+        :param frame: Received query response frame.
 
-        :returns: True 表示发现完成。
+        :returns: True if discovery is completed.
         """
         addr = bytes(frame.local_addr)
         if addr in self._discovered:
@@ -262,28 +262,28 @@ class DiscoveryManager:
             return True
         return False
 
-    # -- 广播设备端 --
+    # -- Broadcaster side --
 
     def handle_query_request(
         self,
         request_frame: BroadcastFrame,
         all_services_data: bytes = b"",
     ) -> BroadcastFrame:
-        """处理查询请求并构造查询响应帧 (阶段 c)。
+        """Process a query request and construct a query response frame (phase c).
 
-        :param request_frame: 收到的查询请求帧。
-        :param all_services_data: 本设备支持的所有服务数据。
+        :param request_frame: Received query request frame.
+        :param all_services_data: All service data supported by the local device.
 
-        :returns: 查询响应广播帧。
+        :returns: Query response broadcast frame.
         """
         requester_addr = bytes(request_frame.local_addr)
 
-        # 判断是否携带查询过滤信息
+        # Check whether query filter info is carried
         response_data = all_services_data
         for data_type, _data_bytes in request_frame.data_items:
             if data_type == BroadcastDataType.QUERY_REQUEST_FILTER:
-                # 有过滤信息时, 应仅返回过滤指定的服务数据
-                # 此处简化处理: 返回全部数据, 由上层做更精确过滤
+                # When filter info is present, only the filtered service data should be returned
+                # Simplified here: return all data and let upper layers perform finer filtering
                 break
 
         data_items: list[tuple[int, bytes]] = []
@@ -306,11 +306,11 @@ class DiscoveryManager:
 
     @property
     def discovered_devices(self) -> dict[bytes, tuple[BroadcastFrame, BroadcastFrame | None]]:
-        """返回已发现的设备及其广播帧/查询响应帧。"""
+        """Return discovered devices along with their advertising frames and query response frames."""
         return dict(self._discovered)
 
     def clear(self) -> None:
-        """清空发现结果。"""
+        """Clear discovery results."""
         self._discovered.clear()
         self._query_responses.clear()
 
@@ -321,60 +321,60 @@ def negotiate_gt_role(
     initiator_pref: int,
     initiator_negotiable: bool,
 ) -> NegotiatedRole:
-    """根据标准 7.1.3 执行 GT 角色协商。
+    """Perform GT role negotiation according to Standard 7.1.3.
 
-    双方各表达角色偏好 (0=T节点, 1=G节点) 和可协商标志。
-    冲突时默认: 发起方→G节点, 广播方→T节点。
+    Both sides indicate their role preference (0=T-node, 1=G-node) and negotiability flag.
+    Default on conflict: initiator -> G-node, broadcaster -> T-node.
 
-    :param broadcaster_pref: 广播方角色偏好 (0=T, 1=G)。
-    :param broadcaster_negotiable: 广播方角色是否可协商。
-    :param initiator_pref: 发起方 (接入方) 角色偏好。
-    :param initiator_negotiable: 发起方角色是否可协商。
+    :param broadcaster_pref: Broadcaster role preference (0=T, 1=G).
+    :param broadcaster_negotiable: Whether the broadcaster role is negotiable.
+    :param initiator_pref: Initiator (accessing device) role preference.
+    :param initiator_negotiable: Whether the initiator role is negotiable.
 
-    :returns: 协商结果, 从发起方视角: local_role 为发起方角色。
+    :returns: Negotiation result from the initiator's perspective: local_role is the initiator's role.
     """
-    # 若双方偏好一致 (都想当 G 或都想当 T), 存在冲突
+    # Conflict if both sides have the same preference (both want G or both want T)
     if broadcaster_pref == initiator_pref:
-        # 均不可协商 → 默认分配: 发起方=G, 广播方=T
+        # Neither is negotiable -> default assignment: initiator=G, broadcaster=T
         if not broadcaster_negotiable and not initiator_negotiable:
             return NegotiatedRole(
                 local_role=Role.G_NODE,
                 peer_role=Role.T_NODE,
                 negotiated=False,
             )
-        # 广播方可协商 → 发起方保持偏好
+        # Broadcaster is negotiable -> initiator keeps its preference
         if broadcaster_negotiable:
             if initiator_pref == 1:
                 return NegotiatedRole(Role.G_NODE, Role.T_NODE, True)
             return NegotiatedRole(Role.T_NODE, Role.G_NODE, True)
-        # 发起方可协商 → 广播方保持偏好
+        # Initiator is negotiable -> broadcaster keeps its preference
         if broadcaster_pref == 1:
             return NegotiatedRole(Role.T_NODE, Role.G_NODE, True)
         return NegotiatedRole(Role.G_NODE, Role.T_NODE, True)
 
-    # 偏好互补: 一方想 G, 另一方想 T → 各取所好
+    # Complementary preferences: one wants G, the other wants T -> each gets its preference
     if initiator_pref == 1:
         return NegotiatedRole(Role.G_NODE, Role.T_NODE, True)
     return NegotiatedRole(Role.T_NODE, Role.G_NODE, True)
 
 
-# ── 广播方接入管理 ──
+# ── Broadcaster access management ──
 
 
 @dataclass
 class BroadcasterAccessManager:
-    """广播方接入管理器 (标准 7.1.3 阶段 a/c)。
+    """Broadcaster access manager (Standard 7.1.3 phases a/c).
 
-    职责:
-    - 构造可接入扩展广播帧
-    - 处理收到的接入请求
-    - 生成接入响应
-    - 完成 GT 角色协商
+    Responsibilities:
+    - Construct connectable extended advertising frames
+    - Process received access requests
+    - Generate access responses
+    - Complete GT role negotiation
     """
     config: AccessConfig = field(default_factory=AccessConfig)
     link_manager: LinkManager = field(default_factory=LinkManager)
     local_address: bytes = b"\x00" * 6
-    # 链路配置 (用于 AccessBasicInfo 或 TransportIndicationInfo)
+    # Link configuration (used for AccessBasicInfo or TransportIndicationInfo)
     use_smf: bool = True
     smf_baseline_slot: int = 0
     smf_offset: int = 300
@@ -392,32 +392,32 @@ class BroadcasterAccessManager:
     hop_map: bytes = b"\xFF" * 10
     smf_channel_table: bytes = b"\x00\x01\x02"
     whitelist: AccessWhitelist = field(default_factory=AccessWhitelist)
-    # 广播间隔 (标准 7.1.1, 固定时间间隔, 单位 μs)
-    adv_interval_us: int = 100_000  # 默认 100 ms
-    # 内部状态
+    # Advertising interval (Standard 7.1.1, fixed time interval, unit: μs)
+    adv_interval_us: int = 100_000  # Default 100 ms
+    # Internal state
     _phase: AccessPhase = AccessPhase.IDLE
     _pending_requests: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not MIN_ADV_INTERVAL_US <= self.adv_interval_us <= MAX_ADV_INTERVAL_US:
             raise ValueError(
-                f"adv_interval_us={self.adv_interval_us} 超出标准范围 "
+                f"adv_interval_us={self.adv_interval_us} is outside the standard range "
                 f"[{MIN_ADV_INTERVAL_US}, {MAX_ADV_INTERVAL_US}] (§7.1.1)"
             )
 
     def next_adv_delay_us(self) -> int:
-        """计算下一次广播的总间隔 (§7.1.1)。
+        """Compute the total interval until the next advertising event (§7.1.1).
 
-        返回固定间隔加 [0, 2ms] 随机延迟, 单位 μs。
+        Returns the fixed interval plus a random delay in [0, 2 ms], in μs.
         """
         return self.adv_interval_us + random.randint(0, MAX_ADV_RANDOM_DELAY_US)
 
     def build_ext_adv_frame(self) -> BroadcastFrame:
-        """构建可接入扩展广播帧 (阶段 a)。
+        """Build a connectable extended advertising frame (phase a).
 
-        包含发现接入资源配置信息 (7.1.4.2)。
+        Includes discovery/access resource configuration information (7.1.4.2).
 
-        :returns: 填充好的 BroadcastFrame 对象。
+        :returns: Populated BroadcastFrame object.
         """
         gt_neg = GTNegotiation.NEGOTIATE_G
         if self.config.gt_preference == 1:
@@ -469,25 +469,25 @@ class BroadcasterAccessManager:
         request_data: bytes,
         peer_address: bytes = b"\x00" * 6,
     ) -> tuple[BroadcastFrame | None, bool]:
-        """处理接入请求 (阶段 c)。
+        """Process an access request (phase c).
 
-        :param request_data: 接入请求帧数据。
-        :param peer_address: 请求方 MAC 地址。
+        :param request_data: Access request frame data.
+        :param peer_address: Requester MAC address.
 
-        :returns: (响应帧, 是否接受)。响应帧包含 AccessResponseInfo,
-            以及 (若接受且角色为 G) AccessBasicInfo 或 TransportIndicationInfo。
+        :returns: (response_frame, accepted). The response frame contains AccessResponseInfo,
+            and (if accepted and role is G) AccessBasicInfo or TransportIndicationInfo.
         """
         self._phase = AccessPhase.RSP_WINDOW
 
-        # 白名单检查 (7.1.6)
+        # Whitelist check (7.1.6)
         if not self.whitelist.check(peer_address):
-            log.info("接入请求被白名单拒绝: %s", peer_address.hex())
+            log.info("Access request rejected by whitelist: %s", peer_address.hex())
             return None, False
 
-        # 解析接入请求
+        # Unpack access request
         req = AccessRequestInfo.unpack(request_data)
 
-        # GT 角色协商
+        # GT role negotiation
         initiator_gt_pref = 0
         initiator_negotiable = True
         if req.gt_role is not None:
@@ -501,11 +501,11 @@ class BroadcasterAccessManager:
             initiator_negotiable=initiator_negotiable,
         )
 
-        # 从发起方视角看, negotiation.local_role 是发起方角色
-        # 广播方角色 = negotiation.peer_role
+        # From the initiator's perspective, negotiation.local_role is the initiator's role
+        # Broadcaster role = negotiation.peer_role
         broadcaster_role = negotiation.peer_role
 
-        # 构建响应
+        # Construct response
         response_entry = AccessResponseEntry(
             peer_addr=peer_address,
             response_type=AccessResponseType.ACCEPT,
@@ -520,7 +520,7 @@ class BroadcasterAccessManager:
             (BroadcastDataType.ACCESS_RESPONSE, response_info.pack()),
         ]
 
-        # 若广播方成为 G 节点, 需在响应中携带链路配置
+        # If the broadcaster becomes the G node, include link configuration in the response
         if broadcaster_role == Role.G_NODE and self.use_smf:
                 access_basic = AccessBasicInfo(
                     smf_baseline_slot=self.smf_baseline_slot,
@@ -554,7 +554,7 @@ class BroadcasterAccessManager:
             data_items=data_items,
         )
 
-        # 驱动状态机
+        # Drive state machine
         self.link_manager.local_address = self.local_address
         self.link_manager.process_event(Event(
             EventType.ACCESS_REQUEST_RECEIVED,
@@ -573,12 +573,12 @@ class BroadcasterAccessManager:
         peer_address: bytes = b"\x00" * 6,
         reason: AccessResponseType = AccessResponseType.USER_REJECT,
     ) -> BroadcastFrame:
-        """拒绝接入请求。
+        """Reject an access request.
 
-        :param peer_address: 请求方 MAC 地址。
-        :param reason: 拒绝原因。
+        :param peer_address: Requester MAC address.
+        :param reason: Rejection reason.
 
-        :returns: 包含拒绝响应的帧。
+        :returns: Frame containing the rejection response.
         """
         response_entry = AccessResponseEntry(
             peer_addr=peer_address,
@@ -602,42 +602,42 @@ class BroadcasterAccessManager:
         )
 
 
-# ── 接入发起方管理 ──
+# ── Access initiator management ──
 
 
 @dataclass
 class InitiatorAccessManager:
-    """接入发起方管理器 (标准 7.1.3 阶段 b/d)。
+    """Access initiator manager (Standard 7.1.3 phases b/d).
 
-    职责:
-    - 解析收到的扩展广播帧
-    - 构造接入请求
-    - 处理接入响应
-    - 完成 GT 角色协商
+    Responsibilities:
+    - Parse received extended advertising frames
+    - Construct access requests
+    - Process access responses
+    - Complete GT role negotiation
     """
     config: AccessConfig = field(default_factory=AccessConfig)
     link_manager: LinkManager = field(default_factory=LinkManager)
     local_address: bytes = b"\x00" * 6
     whitelist: AccessWhitelist = field(default_factory=AccessWhitelist)
-    # 解析出的广播方信息
+    # Parsed broadcaster information
     _adv_frame: BroadcastFrame | None = None
     _discovery_config: DiscoveryAccessResourceConfig | None = None
     _phase: AccessPhase = AccessPhase.IDLE
     _retry_count: int = 0
 
     def process_ext_adv(self, frame: BroadcastFrame) -> bool:
-        """处理收到的可接入扩展广播帧 (阶段 b 准备)。
+        """Process a received connectable extended advertising frame (phase b preparation).
 
-        解析发现接入资源配置, 提取请求窗口参数。
-        白名单启用时, 仅处理白名单中设备的广播帧 (7.1.6)。
+        Parses discovery/access resource configuration and extracts request window parameters.
+        When the whitelist is enabled, only advertising frames from whitelisted devices are processed (7.1.6).
 
-        :param frame: 收到的广播帧。
+        :param frame: Received advertising frame.
 
-        :returns: True 表示帧中包含有效的接入资源配置。
+        :returns: True if the frame contains valid access resource configuration.
         """
-        # 白名单检查 (7.1.6)
+        # Whitelist check (7.1.6)
         if not self.whitelist.check(frame.local_addr):
-            log.info("广播帧被白名单过滤: %s", frame.local_addr.hex())
+            log.info("Advertising frame filtered out by whitelist: %s", frame.local_addr.hex())
             return False
 
         self._adv_frame = frame
@@ -647,7 +647,7 @@ class InitiatorAccessManager:
                     data_bytes
                 )
                 self._phase = AccessPhase.REQ_WINDOW
-                # 通知 link_manager
+                # Notify link_manager
                 self.link_manager.process_event(Event(
                     EventType.BROADCAST_RECEIVED, data=frame,
                 ))
@@ -655,29 +655,29 @@ class InitiatorAccessManager:
         return False
 
     def build_access_request(self) -> bytes:
-        """构造接入请求帧数据 (阶段 b)。
+        """Construct access request frame data (phase b).
 
-        根据本地角色偏好构建 AccessRequestInfo。
+        Builds AccessRequestInfo according to the local role preference.
 
-        :returns: 接入请求帧的序列化数据。
+        :returns: Serialized data of the access request frame.
         """
         gt_flag = self.config.gt_preference
         if not self.config.gt_negotiable:
             gt_flag |= 0x02
 
         req = AccessRequestInfo(
-            structure_indication=0xFF,  # 所有字段均存在
+            structure_indication=0xFF,  # All fields present
             gt_role=gt_flag,
-            frame_support=0x0F,          # 支持 FT1-4
-            bandwidth_support=0x07,      # 支持 1M/2M/4M
-            mcs_support=0x1FFF,          # 支持所有 MCS
-            pilot_support=0x0F,          # 四种导频密度
-            slot_support=0x1F,           # 五种调度时隙
-            switch_delay=0x00,           # 125μs
+            frame_support=0x0F,          # Supports FT1-4
+            bandwidth_support=0x07,      # Supports 1M/2M/4M
+            mcs_support=0x1FFF,          # Supports all MCS
+            pilot_support=0x0F,          # Four pilot densities
+            slot_support=0x1F,           # Five scheduled slots
+            switch_delay=0x00,           # 125 μs
             crc_support=0x03,            # CRC24 + CRC32
         )
 
-        # 驱动状态机
+        # Drive state machine
         self.link_manager.process_event(Event(
             EventType.SEND_ACCESS_REQUEST,
             data={
@@ -694,11 +694,11 @@ class InitiatorAccessManager:
         self,
         response_data: bytes,
     ) -> tuple[Role | None, dict[str, Any]]:
-        """处理接入响应 (阶段 d)。
+        """Process an access response (phase d).
 
-        :param response_data: 接入响应帧完整数据 (BroadcastFrame.pack() 格式)。
+        :param response_data: Complete access response frame data (BroadcastFrame.pack() format).
 
-        :returns: (最终角色, 链路参数字典)。角色为 None 表示接入被拒绝。
+        :returns: (final_role, link_params_dict). Role is None if access is rejected.
         """
         frame = BroadcastFrame.unpack(response_data)
         link_params: dict[str, Any] = {}
@@ -732,10 +732,10 @@ class InitiatorAccessManager:
                 link_params["event_period"] = ti.event_period
 
         if response_accepted:
-            # 确定最终角色: 响应中有 AccessBasicInfo 说明对端是 G 节点
+            # Determine final role: presence of AccessBasicInfo in response indicates peer is G-node
             if BroadcastDataType.ACCESS_BASIC in \
                     [dt for dt, _ in frame.data_items]:
-                final_role = Role.T_NODE  # 对端 G, 本端 T
+                final_role = Role.T_NODE  # Peer is G, local is T
             else:
                 final_role = Role.G_NODE if self.config.gt_preference == 1 \
                     else Role.T_NODE
@@ -757,7 +757,7 @@ class InitiatorAccessManager:
 
     @property
     def can_retry(self) -> bool:
-        """是否还能重试接入。"""
+        """Whether access can still be retried."""
         return self._retry_count < self.config.max_retries
 
     @property
@@ -769,15 +769,15 @@ class InitiatorAccessManager:
         return self._phase
 
 
-# ── 非链接态广播管理 (7.1.7.2) ──
+# ── Non-connected broadcast management (7.1.7.2) ──
 
 
 @dataclass
 class NonConnectedBroadcastConfig:
-    """非链接态广播传输配置。"""
-    # 广播链路信息
-    transmission_type: int = 0           # 0=异步, 1=同步
-    service_adapt_mode: int = 0          # 0=周期, 1=非周期
+    """Non-connected broadcast transmission configuration."""
+    # Broadcast link information
+    transmission_type: int = 0           # 0=asynchronous, 1=synchronous
+    service_adapt_mode: int = 0          # 0=periodic, 1=aperiodic
     system_slot_seq: int = 0
     event_group_offset: int = 0
     event_group_set_id: int = 0
@@ -800,7 +800,7 @@ class NonConnectedBroadcastConfig:
     crc_base_init: int = 0
     hop_map: bytes = b"\xFF" * 10
     is_5g: bool = False
-    # 系统管理帧信息
+    # System management frame information
     smf_baseline_slot: int = 0
     smf_offset: int = 300
     smf_access_addr: int = 0x000001
@@ -809,7 +809,7 @@ class NonConnectedBroadcastConfig:
     smf_bandwidth: int = 0
     smf_pilot_density: int = 0
     smf_channel_table: bytes = b"\x00\x01\x02"
-    # 加密参数 (可选)
+    # Encryption parameters (optional)
     encrypted: bool = False
     giv: bytes = b""
     gskd: bytes = b""
@@ -817,10 +817,10 @@ class NonConnectedBroadcastConfig:
 
 @dataclass
 class NonConnectedBroadcastManager:
-    """非链接态广播管理器 (标准 7.1.7.2)。
+    """Non-connected broadcast manager (Standard 7.1.7.2).
 
-    通过携带非链接态广播信息和启动系统管理帧信息的扩展广播帧
-    建立非链接态广播传输。
+    Establishes non-connected broadcast transmission via extended advertising frames
+    carrying non-connected broadcast information and startup system management frame information.
     """
     config: NonConnectedBroadcastConfig = field(
         default_factory=NonConnectedBroadcastConfig,
@@ -828,13 +828,13 @@ class NonConnectedBroadcastManager:
     local_address: bytes = b"\x00" * 6
 
     def build_non_connected_broadcast_frame(self) -> BroadcastFrame:
-        """构建携带非链接态广播信息的扩展广播帧。
+        """Build an extended advertising frame carrying non-connected broadcast information.
 
-        帧中包含两种数据:
+        The frame contains two data items:
         - UNLINKED_BROADCAST_LINK (0x06): NonLinkedBroadcastLinkInfo
         - SYSTEM_MGMT_FRAME (0x05): SystemMgmtFrameInfo
 
-        :returns: 构建好的 BroadcastFrame。
+        :returns: Constructed BroadcastFrame.
         """
         cfg = self.config
 
@@ -897,7 +897,7 @@ class NonConnectedBroadcastManager:
 
 @dataclass
 class NonConnectedBroadcastResult:
-    """解析非链接态广播帧的结果。"""
+    """Parsed result of a non-connected broadcast frame."""
     link_info: NonLinkedBroadcastLinkInfo
     smf_info: SystemMgmtFrameInfo
     broadcaster_addr: bytes
@@ -906,11 +906,11 @@ class NonConnectedBroadcastResult:
 def parse_non_connected_broadcast(
     frame: BroadcastFrame,
 ) -> NonConnectedBroadcastResult | None:
-    """解析扩展广播帧中的非链接态广播信息 (7.1.7.2)。
+    """Parse non-connected broadcast information from an extended advertising frame (7.1.7.2).
 
-    :param frame: 收到的扩展广播帧。
+    :param frame: Received extended advertising frame.
 
-    :returns: 解析结果; 若帧中不包含非链接态广播信息则返回 None。
+    :returns: Parsed result; returns None if the frame does not contain non-connected broadcast info.
     """
     link_info: NonLinkedBroadcastLinkInfo | None = None
     smf_info: SystemMgmtFrameInfo | None = None
@@ -931,7 +931,7 @@ def parse_non_connected_broadcast(
     )
 
 
-# ── 端到端接入流程 (仿真/测试用) ──
+# ── End-to-end access procedure (for simulation/testing) ──
 
 
 def run_access_procedure(
@@ -941,25 +941,25 @@ def run_access_procedure(
     initiator_config: AccessConfig | None = None,
     broadcaster_use_smf: bool = True,
 ) -> tuple[BroadcasterAccessManager, InitiatorAccessManager]:
-    """执行完整的端到端接入流程 (标准 7.1.3 阶段 a-e)。
+    """Execute the complete end-to-end access procedure (Standard 7.1.3 phases a-e).
 
-    用于仿真和集成测试, 不涉及实际射频传输。
+    Used for simulation and integration testing without actual RF transmission.
 
-    :param broadcaster_addr: 广播方 MAC 地址。
-    :param initiator_addr: 发起方 MAC 地址。
-    :param broadcaster_config: 广播方配置。
-    :param initiator_config: 发起方配置。
-    :param broadcaster_use_smf: 是否使用系统管理帧模式。
+    :param broadcaster_addr: Broadcaster MAC address.
+    :param initiator_addr: Initiator MAC address.
+    :param broadcaster_config: Broadcaster configuration.
+    :param initiator_config: Initiator configuration.
+    :param broadcaster_use_smf: Whether to use system management frame mode.
 
-    :returns: (广播方管理器, 发起方管理器) 二元组,
-        两者的 link_manager 在成功时均处于 CONNECTED 状态。
+    :returns: Tuple of (broadcaster_manager, initiator_manager), where both
+        link_manager instances are in the CONNECTED state upon success.
     """
     if broadcaster_config is None:
         broadcaster_config = AccessConfig()
     if initiator_config is None:
         initiator_config = AccessConfig()
 
-    # 初始化广播方: IDLE → BROADCASTING
+    # Initialize broadcaster: IDLE -> BROADCASTING
     b_mgr = BroadcasterAccessManager(
         config=broadcaster_config,
         local_address=broadcaster_addr,
@@ -968,7 +968,7 @@ def run_access_procedure(
     b_mgr.link_manager.local_address = broadcaster_addr
     b_mgr.link_manager.process_event(Event(EventType.START_BROADCAST))
 
-    # 初始化发起方: IDLE → SCANNING
+    # Initialize initiator: IDLE -> SCANNING
     i_mgr = InitiatorAccessManager(
         config=initiator_config,
         local_address=initiator_addr,
@@ -976,19 +976,19 @@ def run_access_procedure(
     i_mgr.link_manager.local_address = initiator_addr
     i_mgr.link_manager.process_event(Event(EventType.START_SCAN))
 
-    # 阶段 a: 广播方构建扩展广播帧
+    # Phase a: Broadcaster builds extended advertising frame
     ext_adv_frame = b_mgr.build_ext_adv_frame()
 
-    # 阶段 b: 发起方收到广播帧, 解析并发送接入请求
+    # Phase b: Initiator receives advertising frame, parses it, and sends access request
     i_mgr.process_ext_adv(ext_adv_frame)
     request_data = i_mgr.build_access_request()
 
-    # 阶段 c: 广播方收到请求, 生成响应
+    # Phase c: Broadcaster receives request and generates response
     response_frame, _accepted = b_mgr.handle_access_request(
         request_data, peer_address=initiator_addr,
     )
 
-    # 阶段 d/e: 发起方收到响应
+    # Phase d/e: Initiator receives response
     if response_frame is not None:
         response_bytes = response_frame.pack()
         i_mgr.handle_access_response(response_bytes)

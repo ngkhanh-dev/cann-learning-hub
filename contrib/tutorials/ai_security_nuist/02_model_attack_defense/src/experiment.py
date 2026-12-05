@@ -1,7 +1,7 @@
-"""实验配置与计划生成脚本。
+"""Experiment configuration and schedule generation script.
 
-这里先把常用参数组合列出来，
-后面批量训练时直接按生成的命令执行。
+Lists common parameter combinations upfront so subsequent batch training
+can directly execute the generated commands.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import src.model as model_module
 
 @dataclass
 class ExperimentSetting:
-    """单次实验配置。"""
+    """Single experiment configuration."""
 
     name: str
     seed: int
@@ -36,27 +36,27 @@ class ExperimentSetting:
 
 
 def parse_float_list(text: str) -> list[float]:
-    """把逗号分隔字符串转成浮点数列表。"""
+    """Convert a comma-separated string into a list of floats."""
 
     return [float(item.strip()) for item in text.split(",") if item.strip()]
 
 
 def parse_int_list(text: str) -> list[int]:
-    """把逗号分隔字符串转成整数列表。"""
+    """Convert a comma-separated string into a list of integers."""
 
     return [int(item.strip()) for item in text.split(",") if item.strip()]
 
 
 def parse_str_list(text: str) -> list[str]:
-    """把逗号分隔字符串转成字符串列表。"""
+    """Convert a comma-separated string into a list of strings."""
 
     return [item.strip() for item in text.split(",") if item.strip()]
 
 
 def parse_args() -> argparse.Namespace:
-    """解析实验计划参数。"""
+    """Parse experiment plan arguments."""
 
-    parser = argparse.ArgumentParser(description="生成 BadNets 隐蔽性分析实验计划。")
+    parser = argparse.ArgumentParser(description="Generate a BadNets stealthiness analysis experiment plan.")
     parser.add_argument("--poison-ratios", default="0.01,0.05,0.10")
     parser.add_argument("--trigger-sizes", default="2,4,6")
     parser.add_argument("--alphas", default="1.0,0.7,0.4")
@@ -83,13 +83,13 @@ def parse_args() -> argparse.Namespace:
 
 
 def format_float_for_name(value: float) -> str:
-    """把浮点数转成适合目录名的短文本。"""
+    """Format a float into a short string suitable for directory names."""
 
     return f"{float(value):.4f}".rstrip("0").rstrip(".").replace(".", "p")
 
 
 def make_run_name(trigger_type: str, poison_ratio: float, trigger_size: int, alpha: float, seed: int) -> str:
-    """生成稳定、可读、能直接作为 save-dir 的实验名。"""
+    """Generate a stable, readable experiment name usable directly as save-dir."""
 
     poison_text = format_float_for_name(poison_ratio)
     alpha_text = format_float_for_name(alpha)
@@ -103,7 +103,7 @@ def build_experiment_grid(
     trigger_types: list[str],
     seeds: list[int],
 ) -> list[ExperimentSetting]:
-    """构造实验参数网格。"""
+    """Construct the experiment parameter grid."""
 
     settings: list[ExperimentSetting] = []
     for trigger_type in trigger_types:
@@ -119,7 +119,7 @@ def build_experiment_grid(
                                 trigger_size=trigger_size,
                                 alpha=alpha,
                                 trigger_type=trigger_type,
-                                note="比较随机种子、投毒比例、触发器大小、透明度和触发器形态对 Clean Accuracy / ASR 的影响。",
+                                note="Compare the impact of random seed, poisoning rate, trigger size, opacity, and trigger pattern on Clean Accuracy and ASR.",
                             )
                         )
     return settings
@@ -132,32 +132,32 @@ def validate_grid_inputs(
     trigger_types: list[str],
     seeds: list[int],
 ) -> None:
-    """检查实验网格参数，尽早发现拼写或范围错误。"""
+    """Validate experiment grid arguments early to catch typos or out-of-range values."""
 
     if not poison_ratios or not trigger_sizes or not alphas or not trigger_types or not seeds:
-        raise ValueError("poison-ratios、trigger-sizes、alphas、trigger-types、seeds 都不能为空")
+        raise ValueError("poison-ratios, trigger-sizes, alphas, trigger-types, and seeds must not be empty")
     invalid_trigger_types = [item for item in trigger_types if item not in SUPPORTED_TRIGGER_TYPES]
     if invalid_trigger_types:
-        raise ValueError(f"不支持的 trigger-type: {invalid_trigger_types}，可选值: {SUPPORTED_TRIGGER_TYPES}")
+        raise ValueError(f"Unsupported trigger-type: {invalid_trigger_types}; valid options: {SUPPORTED_TRIGGER_TYPES}")
     for poison_ratio in poison_ratios:
         if not 0.0 <= poison_ratio <= 1.0:
-            raise ValueError(f"poison_ratio 必须在 [0, 1] 内，当前为 {poison_ratio}")
+            raise ValueError(f"poison_ratio must be within [0, 1], got {poison_ratio}")
     for trigger_size in trigger_sizes:
         if trigger_size <= 0:
-            raise ValueError(f"trigger_size 必须为正整数，当前为 {trigger_size}")
+            raise ValueError(f"trigger_size must be a positive integer, got {trigger_size}")
     for alpha in alphas:
         if not 0.0 <= alpha <= 1.0:
-            raise ValueError(f"alpha 必须在 [0, 1] 内，当前为 {alpha}")
+            raise ValueError(f"alpha must be within [0, 1], got {alpha}")
 
 
 def shell_join(parts: list[object]) -> str:
-    """生成适合 Linux/Ascend 服务器复制执行的一行命令。"""
+    """Generate a single-line shell command suitable for copy-paste execution on a Linux/Ascend server."""
 
     return " ".join(shlex.quote(str(part)) for part in parts)
 
 
 def build_train_command(setting: ExperimentSetting, args: argparse.Namespace) -> str:
-    """根据实验配置生成完整训练命令。"""
+    """Generate the full training command from an experiment setting."""
 
     save_dir = args.experiments_dir / setting.name
     return shell_join(
@@ -215,7 +215,7 @@ def build_train_command(setting: ExperimentSetting, args: argparse.Namespace) ->
 
 
 def save_command_file(commands: list[str], commands_path: Path) -> Path:
-    """保存可直接在 Linux 服务器上执行的训练命令列表。"""
+    """Save the list of training commands directly executable on a Linux server."""
 
     ensure_dir(commands_path.parent)
     lines = [
@@ -233,7 +233,7 @@ def save_command_file(commands: list[str], commands_path: Path) -> Path:
 
 
 def main() -> dict[str, object]:
-    """生成实验计划并保存到 outputs/metrics。"""
+    """Generate the experiment plan and save it to outputs/metrics."""
 
     args = parse_args()
     poison_ratios = parse_float_list(args.poison_ratios)
@@ -280,9 +280,9 @@ def main() -> dict[str, object]:
     }
     save_json(payload, args.output_path)
 
-    print(f"[OK] 实验计划已生成: {args.output_path}")
-    print(f"[OK] 训练命令已生成: {args.commands_path}")
-    print(f"[信息] 总实验数量: {len(settings)}")
+    print(f"[OK] Experiment plan generated: {args.output_path}")
+    print(f"[OK] Training commands generated: {args.commands_path}")
+    print(f"[Info] Total number of experiments: {len(settings)}")
     for index, setting in enumerate(settings, start=1):
         print(
             f"  Run {index:02d} | name={setting.name} | seed={setting.seed} "
@@ -291,7 +291,7 @@ def main() -> dict[str, object]:
             f"| trigger_type={setting.trigger_type}"
         )
 
-    print("[说明] 训练命令可以直接在项目根目录执行。训练结束后再跑 evaluate.py。")
+    print("[Note] Training commands can be executed directly from the project root. Run evaluate.py after training finishes.")
     return payload
 
 

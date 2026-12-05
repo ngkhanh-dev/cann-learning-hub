@@ -1,12 +1,12 @@
 """
-单张手写数字图片识别脚本
-功能：加载 OM 模型，对单张手写数字图片进行识别，打印识别结果
-运行环境：香橙派开发板（Ascend 310B4）
+Single Handwritten Digit Image Recognition Script
+Function: Load an OM model, perform inference on a single handwritten digit image, and print the recognition result.
+Runtime Environment: Orange Pi Development Board (Ascend 310B4)
 
-使用方法：
+Usage:
     python3 infer_single.py <om_path> <image_path>
 
-示例：
+Example:
     python3 infer_single.py ../output/simplecnn_mnist_fp32.om \
                              ../output/test_images/test_00_label0.png
 """
@@ -16,7 +16,7 @@ import os
 import time
 import numpy as np
 
-# 添加当前目录到路径，以便导入同级模块
+# Add current directory to sys.path to import sibling modules
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from acl_classifier import ACLClassifier
@@ -25,65 +25,65 @@ from preprocess import preprocess_image, load_image, parse_label_from_filename
 
 def infer_single(om_path, image_path, verbose=True):
     """
-    对单张图片执行 OM 模型推理
+    Run OM model inference on a single image.
 
-    参数:
-        om_path: OM 模型文件路径
-        image_path: 待识别的图片路径
-        verbose: 是否打印详细信息
-    返回:
-        pred: 预测的数字（0-9）
-        true_label: 真实标签（从文件名解析，无法解析时为 None）
-        confidence: 置信度（softmax 最大值）
-        infer_time: 推理耗时（毫秒）
+    Args:
+        om_path: Path to the OM model file
+        image_path: Path to the image to recognize
+        verbose: Whether to print detailed output
+    Returns:
+        pred: Predicted digit (0-9)
+        true_label: Ground-truth label (parsed from filename; None if unparseable)
+        confidence: Confidence score (maximum softmax probability)
+        infer_time: Inference latency (milliseconds)
     """
-    # 加载原始图片用于显示
+    # Load original image for display
     img = load_image(image_path)
 
-    # 预处理
+    # Preprocess
     x = preprocess_image(image_path)
 
-    # 初始化 ACL 分类器并加载 OM 模型
+    # Initialize ACL classifier and load OM model
     classifier = ACLClassifier(om_path)
     classifier.init()
     classifier.load_model()
 
-    # 执行推理并计时
+    # Run inference and measure latency
     output, infer_time = classifier.infer(x)
 
-    # 计算预测结果与置信度
+    # Compute predicted class and confidence
     pred = int(output.argmax())
-    # softmax 计算置信度
+    # Compute confidence via softmax
     exp_out = np.exp(output - output.max())
     probs = exp_out / exp_out.sum()
     confidence = float(probs[pred])
 
-    # 从文件名解析真实标签
+    # Parse ground-truth label from filename
     true_label = parse_label_from_filename(image_path)
 
-    # 释放资源
+    # Release resources
     classifier.release()
 
     if verbose:
         print()
         print("=" * 55)
-        print("单张数字图片识别结果")
+        print("Single Digit Image Recognition Result")
         print("=" * 55)
-        print(f"  OM 模型:     {om_path}")
-        print(f"  图片文件:    {os.path.basename(image_path)}")
-        print(f"  实际数字:    {true_label if true_label is not None else '未知'}")
-        print(f"  识别数字:    {pred}")
+        print(f"  OM Model:    {om_path}")
+        print(f"  Image File:  {os.path.basename(image_path)}")
+        print(f"  True Label:  {true_label if true_label is not None else 'Unknown'}")
+        print(f"  Predicted:   {pred}")
         if true_label is not None:
-            status = "正确" if pred == true_label else "错误"
-            print(f"  识别结果:    {status}")
-        print(f"  置信度:      {confidence * 100:.2f}%")
-        print(f"  推理耗时:    {infer_time:.2f} ms")
+            status = "Correct" if pred == true_label else "Wrong"
+            print(f"  Result:      {status}")
+        print(f"  Confidence:  {confidence * 100:.2f}%")
+        print(f"  Infer Time:  {infer_time:.2f} ms")
         print("-" * 55)
-        print("各类别概率分布:")
+        print("Class Probability Distribution:")
         for i in range(10):
             bar = "#" * int(probs[i] * 50)
-            marker = " <-- 预测" if i == pred else ""
-            print(f"  数字 {i}: {probs[i] * 100:6.2f}% |{bar}{marker}")
+            marker = " <-- Pred" if i == pred else ""
+            print(f"  Digit {i}: {probs[i] * 100:6.2f}% |{bar}{marker}")
         print("=" * 55)
 
     return pred, true_label, confidence, infer_time
@@ -91,8 +91,8 @@ def infer_single(om_path, image_path, verbose=True):
 
 if __name__ == '__main__':
     if len(sys.argv) < 3:
-        print("使用方法: python3 infer_single.py <om_path> <image_path>")
-        print("示例:")
+        print("Usage: python3 infer_single.py <om_path> <image_path>")
+        print("Example:")
         print("  python3 infer_single.py ../output/simplecnn_mnist_fp32.om \\")
         print("                           ../output/test_images/test_00_label0.png")
         sys.exit(1)
@@ -101,10 +101,10 @@ if __name__ == '__main__':
     image_path = sys.argv[2]
 
     if not os.path.exists(om_path):
-        print(f"[ERROR] OM 模型文件不存在: {om_path}")
+        print(f"[ERROR] OM model file does not exist: {om_path}")
         sys.exit(1)
     if not os.path.exists(image_path):
-        print(f"[ERROR] 图片文件不存在: {image_path}")
+        print(f"[ERROR] Image file does not exist: {image_path}")
         sys.exit(1)
 
     infer_single(om_path, image_path)

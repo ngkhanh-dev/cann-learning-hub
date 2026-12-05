@@ -1,6 +1,7 @@
-"""帧结构组装与解析 -- TXS-10002-2025 标准 6.3.2-6.3.5 节。
+"""Frame structure assembly and parsing -- TXS-10002-2025 Standard §6.3.2-6.3.5.
 
-支持帧类型 1-4，包含前导码、同步序列、控制信息、数据载荷和导频插入。
+Supports frame types 1-4, including preamble, sync sequence, control
+information, data payload, and pilot insertion.
 """
 
 
@@ -29,7 +30,7 @@ from nearlink_sdr.phy.sync_sequence import (
 
 @dataclass
 class FrameConfig:
-    """无线帧配置参数。"""
+    """Radio frame configuration parameters."""
     frame_type: int  # 1, 2, 3, or 4
     symbol_rate_mhz: float = 1.0
     pilot_interval: int = 0  # 0=no pilot, 4/8/16
@@ -45,13 +46,13 @@ class FrameConfig:
 
 
 def _default_mod_type(frame_type: int) -> str:
-    """各帧类型的默认调制方式。"""
+    """Default modulation scheme for each frame type."""
     return {1: "GFSK", 2: "QPSK", 3: "QPSK", 4: "BPSK"}[frame_type]
 
 
-# ── 各帧类型参数 ──
+# ── Per-frame-type parameters ──
 
-# 各帧类型同步信号配置
+# Sync signal configuration per frame type
 _SYNC_CONFIG = {
     1: {"func": sync_signal_1, "bits": 32, "sync_mod": "GFSK"},
     2: {"func": sync_signal_2, "bits": 64, "sync_mod": "QPSK"},
@@ -59,7 +60,7 @@ _SYNC_CONFIG = {
     4: {"func": sync_signal_4, "bits": 126, "sync_mod": "BPSK"},
 }
 
-# 各帧类型控制信息编码配置
+# Control information coding configuration per frame type
 _CTRL_CONFIG = {
     1: {"coded_bits": None, "ctrl_mod": "GFSK", "pilot_interval": 0},
     2: {"coded_bits": 64, "ctrl_mod": "QPSK", "pilot_interval": 16},
@@ -70,7 +71,7 @@ _CTRL_CONFIG = {
 
 @dataclass
 class FrameFields:
-    """已组装帧各字段的比特/符号数组。"""
+    """Bit/symbol arrays for each field of an assembled frame."""
     preamble_bits: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int8))
     sync_bits: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int8))
     ctrl_bits: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.int8))
@@ -83,15 +84,15 @@ def assemble_frame_bits(
     data_payload_bits: np.ndarray,
     config: FrameConfig,
 ) -> FrameFields:
-    """在比特级别组装完整帧结构。
+    """Assemble the complete frame structure at the bit level.
 
-    生成调制前的比特级帧结构。
+    Generates the bit-level frame structure prior to modulation.
 
-    :param ctrl_info_bits: 物理层控制信息比特。
-    :param data_payload_bits: 数据 + 完整性保护 + CRC 比特。
-    :param config: 帧配置参数。
+    :param ctrl_info_bits: Physical-layer control information bits.
+    :param data_payload_bits: Data + integrity protection + CRC bits.
+    :param config: Frame configuration parameters.
 
-    :returns: 包含所有帧字段的 FrameFields 对象。
+    :returns: FrameFields object containing all frame fields.
     """
     fields = FrameFields(frame_type=config.frame_type)
 
@@ -120,19 +121,19 @@ def frame_to_symbols(
     fields: FrameFields,
     config: FrameConfig,
 ) -> np.ndarray:
-    """将帧字段转换为含导频插入的调制符号流。
+    """Convert frame fields into a modulated symbol stream with pilot insertion.
 
-    帧类型 1（GFSK）返回拼接后的比特序列（非复数符号）。
-    帧类型 2-4（PSK）返回含导频的复数符号流。
+    Frame type 1 (GFSK) returns a concatenated bit sequence (not complex symbols).
+    Frame types 2-4 (PSK) return a complex symbol stream with pilots inserted.
 
-    :param fields: 已组装的帧字段。
-    :param config: 帧配置参数。
+    :param fields: Assembled frame fields.
+    :param config: Frame configuration parameters.
 
-    :returns: 类型 1：比特数组（送入 GFSK 调制器）。
-        类型 2-4：基带复数符号数组。
+    :returns: Type 1: bit array (fed into GFSK modulator).
+        Types 2-4: baseband complex symbol array.
     """
     if config.frame_type == 1:
-        # 帧类型 1：简单比特拼接，无导频，无信道编码
+        # Frame type 1: plain bit concatenation, no pilots, no channel coding
         return np.concatenate([
             fields.preamble_bits,
             fields.sync_bits,
@@ -140,11 +141,11 @@ def frame_to_symbols(
             fields.data_bits,
         ]).astype(np.int8)
 
-    # PSK 帧类型（2、3、4）
+    # PSK frame types (2, 3, 4)
     segments = []
     symbol_count = 0
 
-    # 前导码符号（相位交替 [π/4, 0]）
+    # Preamble symbols (alternating phase [π/4, 0])
     preamble_phases = np.where(
         fields.preamble_bits == 0,
         np.pi / 4,
@@ -154,17 +155,17 @@ def frame_to_symbols(
     segments.append(preamble_syms)
     symbol_count += len(preamble_syms)
 
-    # 同步符号
+    # Sync symbols
     sync_mod = _SYNC_CONFIG[config.frame_type]["sync_mod"]
     sync_syms = _modulate_bits(fields.sync_bits, sync_mod)
     segments.append(sync_syms)
     symbol_count += len(sync_syms)
 
-    # 含导频插入的控制符号
+    # Control symbols with pilot insertion
     ctrl_cfg = _CTRL_CONFIG[config.frame_type]
     ctrl_syms = _modulate_bits(fields.ctrl_bits, ctrl_cfg["ctrl_mod"])
     if ctrl_cfg["pilot_interval"] > 0:
-        # 根据数据是否存在决定是否省略最后一个导频
+        # Omit the trailing pilot depending on whether data symbols exist
         has_data = len(fields.data_bits) > 0
         data_has_pilot = config.pilot_interval > 0
         omit_ctrl_last = not has_data or not data_has_pilot
@@ -181,7 +182,7 @@ def frame_to_symbols(
         segments.append(ctrl_syms)
         symbol_count += len(ctrl_syms)
 
-    # 含导频插入的数据符号
+    # Data symbols with pilot insertion
     if len(fields.data_bits) > 0:
         data_syms = _modulate_bits(fields.data_bits, config.mod_type)
         if config.pilot_interval > 0:
@@ -205,19 +206,19 @@ def symbols_to_data_bits(
     n_ctrl_coded_bits: int = 0,
     n_data_bits: int = 0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """将接收符号流解析还原为控制位和数据位。
+    """Parse and recover control and data bits from a received symbol stream.
 
-    简化解析器，假定已知帧参数。
+    Simplified parser assuming frame parameters are known.
 
-    :param symbols: 接收到的复数符号流。
-    :param config: 帧配置参数。
-    :param n_ctrl_coded_bits: 编码控制位的数量。
-    :param n_data_bits: 数据位数量（调制前）。
+    :param symbols: Received complex symbol stream.
+    :param config: Frame configuration parameters.
+    :param n_ctrl_coded_bits: Number of coded control bits.
+    :param n_data_bits: Number of data bits (before modulation).
 
-    :returns: (ctrl_bits, data_bits) — 解调后的比特数组。
+    :returns: (ctrl_bits, data_bits) — demodulated bit arrays.
     """
     if config.frame_type == 1:
-        # 帧类型 1：比特级解析
+        # Frame type 1: bit-level parsing
         n_preamble = len(generate_preamble(1, config.symbol_rate_mhz))
         n_sync = 32
         offset = n_preamble + n_sync
@@ -226,20 +227,20 @@ def symbols_to_data_bits(
         data_bits = symbols[data_start : data_start + n_data_bits].real.astype(np.int8)
         return ctrl_bits, data_bits
 
-    # PSK 帧类型
+    # PSK frame types
     pos = 0
 
-    # 跳过前导码
+    # Skip preamble
     n_preamble = len(generate_preamble(config.frame_type, config.symbol_rate_mhz))
     pos += n_preamble
 
-    # 跳过同步序列
+    # Skip sync sequence
     sync_bits_len = _SYNC_CONFIG[config.frame_type]["bits"]
     sync_mod = _SYNC_CONFIG[config.frame_type]["sync_mod"]
     n_sync_syms = _bits_to_symbols_count(sync_bits_len, sync_mod)
     pos += n_sync_syms
 
-    # 控制符号
+    # Control symbols
     ctrl_cfg = _CTRL_CONFIG[config.frame_type]
     n_ctrl_syms = _bits_to_symbols_count(
         ctrl_cfg["coded_bits"] or n_ctrl_coded_bits,
@@ -258,7 +259,7 @@ def symbols_to_data_bits(
     ctrl_bits = _demodulate_symbols(ctrl_syms, ctrl_cfg["ctrl_mod"])
     pos += n_ctrl_with_pilots
 
-    # 数据符号
+    # Data symbols
     remaining = symbols[pos:]
     if config.pilot_interval > 0 and len(remaining) > 0:
         data_syms = remove_pilots(remaining, config.pilot_interval)
@@ -272,15 +273,15 @@ def symbols_to_data_bits(
     return ctrl_bits, data_bits
 
 
-# ── 内部调制辅助函数 ──
+# ── Internal modulation helpers ──
 
 
 def _modulate_bits(bits: np.ndarray, mod_type: str) -> np.ndarray:
-    """简单比特-符号映射（无脉冲成形）。"""
+    """Simple bit-to-symbol mapping (without pulse shaping)."""
     if mod_type == "BPSK":
         phases = np.where(bits == 0, np.pi / 2, -np.pi / 2)
         symbols = np.exp(1j * phases)
-        # 奇数索引符号附加 -90° 旋转 (exp(-j*pi/2) = -j)
+        # Apply an additional -90 deg rotation (exp(-j*pi/2) = -j) to odd-indexed symbols
         symbols[1::2] *= -1j
         return symbols
     elif mod_type == "QPSK":
@@ -312,10 +313,10 @@ def _modulate_bits(bits: np.ndarray, mod_type: str) -> np.ndarray:
 
 
 def _demodulate_symbols(symbols: np.ndarray, mod_type: str) -> np.ndarray:
-    """简单符号-比特硬判决（无匹配滤波器）。"""
+    """Simple symbol-to-bit hard decision (without matched filter)."""
     if mod_type == "BPSK":
         syms = symbols.copy()
-        syms[1::2] *= 1j  # 撤销 -j 旋转
+        syms[1::2] *= 1j  # undo -j rotation
         return np.where(syms.imag > 0, 0, 1).astype(np.int8)
     elif mod_type == "QPSK":
         syms = symbols.copy()
@@ -348,7 +349,7 @@ def _demodulate_symbols(symbols: np.ndarray, mod_type: str) -> np.ndarray:
 
 
 def _bits_to_symbols_count(n_bits: int, mod_type: str) -> int:
-    """计算给定比特数对应的符号数。"""
+    """Compute the number of symbols corresponding to a given bit count."""
     if mod_type == "QPSK":
         return n_bits // 2
     elif mod_type == "8PSK":

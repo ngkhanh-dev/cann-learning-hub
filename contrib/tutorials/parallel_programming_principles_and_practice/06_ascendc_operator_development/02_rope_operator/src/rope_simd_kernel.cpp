@@ -1,13 +1,13 @@
-// RoPE SIMD Kernel：Ascend 910B3 Vector Core，RTC 目标 dav-2201。
-// Host 已把 [12,64] 输入转换为 384 个连续 even/odd pair；Kernel 使用
-// DataCopy 和 Mul/Sub/Add 批量计算，不在设备侧做逐元素标量循环。
+// RoPE SIMD Kernel: Ascend 910B3 Vector Core, RTC target dav-2201.
+// Host has converted the [12,64] input into 384 contiguous even/odd pairs; the kernel uses
+// DataCopy and Mul/Sub/Add for batched computation instead of a device-side element-wise scalar loop.
 // out_even = x_even * cos - x_odd * sin
 // out_odd  = x_even * sin + x_odd * cos
 
 #include "kernel_operator.h"
 
-constexpr int32_t TOTAL_PAIRS = 384;              // 12 heads * 32 pairs = 384 连续 pair
-constexpr int32_t BUFFER_NUM  = 1;                // KISS：单 tile、单缓冲，一次搬入全部数据
+constexpr int32_t TOTAL_PAIRS = 384;              // 12 heads * 32 pairs = 384 contiguous pairs
+constexpr int32_t BUFFER_NUM  = 1;                // KISS: single tile, single buffering, transfer all data at once
 
 class KernelRopeSimd {
 public:

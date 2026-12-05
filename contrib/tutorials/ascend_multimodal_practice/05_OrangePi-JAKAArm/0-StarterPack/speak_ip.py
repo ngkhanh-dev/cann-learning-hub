@@ -19,24 +19,24 @@ def log(msg, max_lines=50):
         with open(LOG_PATH, "w") as f:
             f.writelines(lines)
     except Exception as e:
-        print(f"日志写入失败: {e}")
+        print(f"Failed to write log: {e}")
 
 def wait_for_audio_device(timeout=25):
-    log("🕒 正在等待音频设备初始化...")
+    log("🕒 Waiting for audio device initialization...")
     start = time.time()
     attempt = 1
     while time.time() - start < timeout:
         try:
-            log(f"🧪 第 {attempt} 次尝试初始化 pygame.mixer")
+            log(f"🧪 Attempt {attempt} to initialize pygame.mixer")
             pygame.mixer.init()
             pygame.mixer.quit()
-            log("✅ 音频设备已就绪")
+            log("✅ Audio device ready")
             return True
         except Exception as e:
-            log(f"❌ 尝试失败: {e}")
+            log(f"❌ Attempt failed: {e}")
             time.sleep(1)
             attempt += 1
-    log("❌ 超时未检测到音频设备，放弃播报")
+    log("❌ Timed out waiting for audio device; aborting announcement")
     return False
 
 def get_local_ip(retries=5, delay=3):
@@ -51,16 +51,16 @@ def get_local_ip(retries=5, delay=3):
             s.close()
         if ip != "127.0.0.1":
             return ip
-        log(f"⚠️ 第 {attempt+1}/{retries} 次尝试获取IP失败，稍后重试...")
+        log(f"⚠️ Attempt {attempt+1}/{retries} to obtain IP failed; retrying shortly...")
         time.sleep(delay)
-    log("❌ 最终仍获取不到有效IP，使用127.0.0.1")
+    log("❌ Failed to obtain a valid IP after all retries; using 127.0.0.1")
     return "127.0.0.1"
 
 def play_sound(name):
     path = os.path.join(VOICE_DIR, f"{name}.mp3")
-    log(f"🔊 尝试播放: {path}")
+    log(f"🔊 Attempting to play: {path}")
     if not os.path.exists(path):
-        log(f"❌ 找不到语音文件: {path}")
+        log(f"❌ Voice file not found: {path}")
         return
     try:
         pygame.mixer.init()
@@ -71,11 +71,11 @@ def play_sound(name):
             time.sleep(0.1)
         pygame.mixer.quit()
     except Exception as e:
-        log(f"❌ 播放失败: {e}")
+        log(f"❌ Playback failed: {e}")
 
 if __name__ == '__main__':
     try:
-        log("🚀 脚本启动")
+        log("🚀 Script started")
 
         # os.environ["SDL_AUDIODRIVER"] = "alsa"
         os.environ["AUDIODEV"] = "hw:0,0"
@@ -84,24 +84,25 @@ if __name__ == '__main__':
             exit(1)
 
         ip = get_local_ip()
-        log(f"📡 获取IP: {ip}")
+        log(f"📡 Obtained IP: {ip}")
 
-        if os.path.exists(os.path.join(VOICE_DIR, "启动成功.mp3")):
-            play_sound("启动成功")
+        # Audio filenames in VOICE_DIR use Unicode escapes to match the original MP3 assets
+        if os.path.exists(os.path.join(VOICE_DIR, "\u542f\u52a8\u6210\u529f.mp3")):  # startup_success.mp3
+            play_sound("\u542f\u52a8\u6210\u529f")
 
         if ip == "127.0.0.1":
-            if os.path.exists(os.path.join(VOICE_DIR, "网络异常.mp3")):
-                play_sound("网络异常")
-            log("⚠️ IP 无效，已播报网络异常")
+            if os.path.exists(os.path.join(VOICE_DIR, "\u7f51\u7edc\u5f02\u5e38.mp3")):  # network_error.mp3
+                play_sound("\u7f51\u7edc\u5f02\u5e38")
+            log("⚠️ Invalid IP; announced network error")
         else:
-            play_sound("IP地址为")
+            play_sound("IP\u5730\u5740\u4e3a")  # ip_address_is.mp3
             for ch in ip:
                 if ch == ".":
-                    play_sound("点")
+                    play_sound("\u70b9")  # dot.mp3
                 elif ch.isdigit():
                     play_sound(ch)
 
-        log("✅ 播报完成")
+        log("✅ Announcement complete")
 
     except Exception as e:
-        log(f"🔥 脚本顶层错误: {e}")
+        log(f"🔥 Top-level script error: {e}")

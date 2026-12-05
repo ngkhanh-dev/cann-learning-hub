@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-检查 NPU / PyTorch 环境。
+Check the NPU / PyTorch environment.
 
-优先尝试 Ascend NPU (torch_npu)，并做一次小矩阵乘法验证。
-若无 NPU，则报告 CUDA/CPU，便于在本地或迁移途中排查。
+Attempts Ascend NPU (torch_npu) first and validates with a small matrix multiplication.
+If no NPU is available, falls back to reporting CUDA/CPU for local or migration troubleshooting.
 
-迁移到 NPU 服务器后，先执行：
+After migrating to an NPU server, first run:
     source /usr/local/Ascend/ascend-toolkit/set_env.sh
-再运行本脚本。理想输出：
+Then run this script. Expected output:
     NPU available: True
     NPU count: 1
     Tensor device: npu:0

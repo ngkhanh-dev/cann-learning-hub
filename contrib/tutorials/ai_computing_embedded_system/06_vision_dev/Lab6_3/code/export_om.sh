@@ -1,20 +1,20 @@
 #!/bin/bash
 # ============================================================
-# export_om.sh - 昇腾香橙派上 YOLOv8 模型 ONNX -> OM 转换脚本
+# export_om.sh - YOLOv8 ONNX -> OM Conversion Script on Ascend Orange Pi
 # ============================================================
-# 用法:
+# Usage:
 #   source /usr/local/Ascend/ascend-toolkit/set_env.sh
 #   bash export_om.sh
 #
-# 说明:
-#   1. 将 YOLOv8n 的 ONNX 模型转换为昇腾 310B4 的 OM 模型
-#   2. 分别生成纯 OM (无AIPP) 和 AIPP-OM (含AIPP预处理)
-#   3. 香橙派 AIPro 的 SoC 版本为 Ascend310B4
+# Notes:
+#   1. Converts the YOLOv8n ONNX model to an OM model for Ascend 310B4
+#   2. Generates both a pure OM (no AIPP) and an AIPP-OM (with AIPP preprocessing)
+#   3. The SoC version of Orange Pi AIPro is Ascend310B4
 # ============================================================
 
 set -e
 
-# === 配置 ===
+# === Configuration ===
 ONNX_MODEL=${1:-"yolov8n.onnx"}
 OUTPUT_DIR=${2:-"../output"}
 AIPP_CFG="aipp_yolo.cfg"
@@ -24,21 +24,21 @@ INPUT_SHAPE="images:1,3,640,640"
 mkdir -p "$OUTPUT_DIR"
 
 echo "======================================================"
-echo "  昇腾香橙派 YOLOv8 OM 模型转换"
+echo "  Ascend Orange Pi YOLOv8 OM Model Conversion"
 echo "  SoC: $SOC_VERSION"
 echo "  ONNX: $ONNX_MODEL"
 echo "======================================================"
 
-# === 检查 ATC 是否可用 ===
+# === Check if ATC is available ===
 if ! command -v atc &> /dev/null; then
-    echo "[ERROR] atc 命令未找到，请先加载 CANN 环境:"
+    echo "[ERROR] atc command not found. Please source the CANN environment first:"
     echo "  source /usr/local/Ascend/ascend-toolkit/set_env.sh"
     exit 1
 fi
 
-# === 1. 转换纯 OM (无 AIPP，输入为 float32) ===
+# === 1. Convert pure OM (no AIPP, float32 input) ===
 echo ""
-echo "[1/2] 转换纯 OM (无 AIPP)..."
+echo "[1/2] Converting pure OM (no AIPP)..."
 atc \
     --model="$ONNX_MODEL" \
     --framework=5 \
@@ -49,11 +49,11 @@ atc \
     --output_type=FP32 \
     --log=error
 
-echo "[OK] 纯 OM: $OUTPUT_DIR/yolov8n_pure.om"
+echo "[OK] Pure OM: $OUTPUT_DIR/yolov8n_pure.om"
 
-# === 2. 转换 AIPP-OM (含 AIPP，输入为 uint8) ===
+# === 2. Convert AIPP-OM (with AIPP, uint8 input) ===
 echo ""
-echo "[2/2] 转换 AIPP-OM (含 AIPP 预处理)..."
+echo "[2/2] Converting AIPP-OM (with AIPP preprocessing)..."
 atc \
     --model="$ONNX_MODEL" \
     --framework=5 \
@@ -69,7 +69,7 @@ echo "[OK] AIPP-OM: $OUTPUT_DIR/yolov8n_aipp.om"
 
 echo ""
 echo "======================================================"
-echo "  转换完成！"
-echo "  纯 OM:     $OUTPUT_DIR/yolov8n_pure.om  (float32 输入, 4.69 MB)"
-echo "  AIPP-OM:   $OUTPUT_DIR/yolov8n_aipp.om  (uint8 输入, 1.17 MB)"
+echo "  Conversion Complete!"
+echo "  Pure OM:   $OUTPUT_DIR/yolov8n_pure.om  (float32 input, 4.69 MB)"
+echo "  AIPP-OM:   $OUTPUT_DIR/yolov8n_aipp.om  (uint8 input, 1.17 MB)"
 echo "======================================================"

@@ -1,7 +1,7 @@
 #!/bin/bash
-# 昇腾香橙派 310B 一键运行脚本
-# 用法: bash run_orangepi.sh [stage]
-#   stage: 1=加法8核, 2=加法32核, 3=三向量加法, 4=乘法, all=全部运行
+# One-click run script for Ascend Orange Pi 310B
+# Usage: bash run_orangepi.sh [stage]
+#   stage: 1=add 8-core, 2=add 32-core, 3=three-vector add, 4=mul, all=run all
 
 cd "$(dirname "$0")"
 
@@ -9,36 +9,36 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh 2>/dev/null || true
 
 case "${1:-all}" in
     1)
-        echo "===== 阶段一：双向量加法（8核）====="
+        echo "===== Stage 1: Two-Vector Addition (8 Cores) ====="
         python3 add_8core_orangepi.py
         ;;
     2)
-        echo "===== 阶段二：双向量加法（32核）====="
+        echo "===== Stage 2: Two-Vector Addition (32 Cores) ====="
         python3 add_32core_orangepi.py
         ;;
     3)
-        echo "===== 阶段三：三向量加法 ====="
+        echo "===== Stage 3: Three-Vector Addition ====="
         python3 add3_orangepi.py
         ;;
     4)
-        echo "===== 阶段四：双向量乘法 ====="
+        echo "===== Stage 4: Two-Vector Multiplication ====="
         python3 mul_orangepi.py
         ;;
     all)
-        echo "===== 阶段一：双向量加法（8核）====="
+        echo "===== Stage 1: Two-Vector Addition (8 Cores) ====="
         python3 add_8core_orangepi.py
         echo ""
-        echo "===== 阶段二：双向量加法（32核）====="
+        echo "===== Stage 2: Two-Vector Addition (32 Cores) ====="
         python3 add_32core_orangepi.py
         echo ""
-        echo "===== 阶段三：三向量加法 ====="
+        echo "===== Stage 3: Three-Vector Addition ====="
         python3 add3_orangepi.py
         echo ""
-        echo "===== 阶段四：双向量乘法 ====="
+        echo "===== Stage 4: Two-Vector Multiplication ====="
         python3 mul_orangepi.py
         ;;
     *)
-        echo "用法: bash run_orangepi.sh [1|2|3|4|all]"
+        echo "Usage: bash run_orangepi.sh [1|2|3|4|all]"
         exit 1
         ;;
 esac

@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-扩展实验2：软件 PWM 模拟 LED 呼吸灯
+Extension Lab 2: Software PWM Simulated Breathing LED
 
-参考实现：通过快速切换 GPIO 高低电平模拟 PWM 信号，
-实现 LED 渐亮渐暗的呼吸灯效果。
+Reference Implementation: Simulate a PWM signal by rapidly toggling GPIO high/low
+levels to produce a smooth fade-in/fade-out breathing LED effect.
 
-运行方式：python answer/extension2_pwm_breathing.py
-输出文件：output/extension2_pwm_breathing_output.txt
+Usage: python answer/extension2_pwm_breathing.py
+Output File: output/extension2_pwm_breathing_output.txt
 """
 import os
 import time
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-# ---- 复用实验中的 GPIOController 基础定义 ----
+# ---- Reuse base GPIOController definitions from the lab ----
 
 class GPIOMode(Enum):
     SIMULATION = "simulation"
@@ -36,7 +36,7 @@ class GPIOController:
         self._events = []
         for pin in [17, 18, 22, 23, 24, 25]:
             self._pins[pin] = 0
-        print("[GPIO] 仿真模式已启用")
+        print("[GPIO] Simulation mode enabled")
 
     def write(self, pin, value):
         self._pins[pin] = value
@@ -44,19 +44,19 @@ class GPIOController:
         return True
 
 
-# ---- 扩展实验2 核心实现 ----
+# ---- Extension Lab 2 Core Implementation ----
 
 def software_pwm(gpio: GPIOController, pin: int, duty_cycle: float,
                  duration: float, freq: float = 100):
     """
-    软件PWM：通过快速切换GPIO高低电平模拟PWM信号
+    Software PWM: simulate a PWM signal by rapidly toggling GPIO high/low levels.
 
-    参数：
-        gpio: GPIOController 实例
-        pin: 引脚编号
-        duty_cycle: 占空比 (0.0 ~ 1.0)
-        duration: 持续时间（秒）
-        freq: PWM频率（Hz），默认100Hz
+    Args:
+        gpio: GPIOController instance
+        pin: GPIO pin number
+        duty_cycle: Duty cycle (0.0 ~ 1.0)
+        duration: Duration (seconds)
+        freq: PWM frequency (Hz), default 100 Hz
     """
     period = 1.0 / freq
     high_time = period * duty_cycle
@@ -75,32 +75,32 @@ def software_pwm(gpio: GPIOController, pin: int, duty_cycle: float,
 def breathing_led(gpio: GPIOController, pin: int,
                   cycles: int = 3, steps: int = 20):
     """
-    LED呼吸灯效果：占空比从0渐变到1再回到0
+    Breathing LED effect: duty cycle ramps smoothly from 0 to 1 and back to 0.
 
-    参数：
-        gpio: GPIOController 实例
-        pin: 引脚编号
-        cycles: 呼吸周期数
-        steps: 每个周期的步数（步数越多越平滑）
+    Args:
+        gpio: GPIOController instance
+        pin: GPIO pin number
+        cycles: Number of breathing cycles
+        steps: Steps per half-cycle (more steps yield smoother transitions)
     """
     for cycle in range(cycles):
-        print(f"\n  [呼吸周期 {cycle + 1}/{cycles}]")
-        # 渐亮：占空比从 1/steps 到 1.0
+        print(f"\n  [Breathing Cycle {cycle + 1}/{cycles}]")
+        # Fade in: duty cycle from 1/steps to 1.0
         for i in range(1, steps + 1):
             duty = i / steps
             software_pwm(gpio, pin, duty, duration=0.05, freq=200)
             bar = "█" * i + "░" * (steps - i)
-            print(f"    渐亮 [{bar}] 占空比={duty:.2f}")
+            print(f"    Fade in  [{bar}] duty={duty:.2f}")
 
-        # 渐暗：占空比从 1.0 到 1/steps
+        # Fade out: duty cycle from 1.0 to 1/steps
         for i in range(steps, 0, -1):
             duty = i / steps
             software_pwm(gpio, pin, duty, duration=0.05, freq=200)
             bar = "█" * i + "░" * (steps - i)
-            print(f"    渐暗 [{bar}] 占空比={duty:.2f}")
+            print(f"    Fade out [{bar}] duty={duty:.2f}")
 
 
-# ---- 测试 ----
+# ---- Tests ----
 
 def main():
     output_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "output")
@@ -113,20 +113,20 @@ def main():
 
     with redirect_stdout(buf):
         print("=" * 60)
-        print("扩展实验2：软件 PWM 模拟 LED 呼吸灯")
+        print("Extension Lab 2: Software PWM Simulated Breathing LED")
         print("=" * 60)
 
         gpio = GPIOController(mode=GPIOMode.SIMULATION)
 
-        print("\n[演示] LED呼吸灯效果 (3个周期, 每周期10步)")
+        print("\n[Demo] Breathing LED effect (3 cycles, 10 steps per cycle)")
         breathing_led(gpio, pin=18, cycles=3, steps=10)
 
-        # 统计GPIO操作次数
-        print(f"\n[统计] GPIO操作总次数: {len(gpio._events)}")
-        print(f"[统计] 高电平次数: {sum(1 for e in gpio._events if e.value == 1)}")
-        print(f"[统计] 低电平次数: {sum(1 for e in gpio._events if e.value == 0)}")
+        # Count GPIO operations
+        print(f"\n[Stats] Total GPIO operations: {len(gpio._events)}")
+        print(f"[Stats] HIGH writes: {sum(1 for e in gpio._events if e.value == 1)}")
+        print(f"[Stats] LOW writes: {sum(1 for e in gpio._events if e.value == 0)}")
         print("=" * 60)
-        print("[OK] 呼吸灯演示完成")
+        print("[OK] Breathing LED demo completed")
 
     output = buf.getvalue()
     with open(output_file, "w", encoding="utf-8") as f:
@@ -135,7 +135,7 @@ def main():
         print(output)
     except UnicodeEncodeError:
         print(output.encode("utf-8", errors="replace").decode("utf-8", errors="replace"))
-    print(f"\n输出已保存到: {output_file}")
+    print(f"\nOutput saved to: {output_file}")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-夹爪校准脚本
-用于测试和调整夹爪的PWM参数
+Gripper calibration script
+Used to test and tune the PWM parameters of the gripper
 """
 
 import wiringpi
@@ -11,48 +11,48 @@ import sys
 GRIPPER_PIN = 19
 
 def calibrate_gripper():
-    """夹爪校准函数"""
-    print("夹爪校准程序")
+    """Gripper calibration function."""
+    print("Gripper Calibration Program")
     print("=" * 50)
     
-    # 初始化wiringpi
+    # Initialize wiringpi
     wiringpi.wiringPiSetup()
-    wiringpi.pinMode(GRIPPER_PIN, 1)  # OUTPUT模式
+    wiringpi.pinMode(GRIPPER_PIN, 1)  # OUTPUT mode
     
-    # 创建软PWM
+    # Create software PWM
     wiringpi.softPwmCreate(GRIPPER_PIN, 0, 100)
     
     try:
         while True:
-            print("\n当前PWM范围: 0-100")
-            print("常用值参考:")
-            print("  10-15: 完全打开")
-            print("  20-25: 完全关闭")
-            print("  0: 最小")
-            print("  100: 最大")
+            print("\nCurrent PWM range: 0-100")
+            print("Common reference values:")
+            print("  10-15: Fully open")
+            print("  20-25: Fully closed")
+            print("  0: Minimum")
+            print("  100: Maximum")
             
             try:
-                value = int(input("\n输入PWM值(0-100)，输入-1退出: "))
+                value = int(input("\nEnter PWM value (0-100), or -1 to exit: "))
                 if value == -1:
                     break
                 
                 if 0 <= value <= 100:
-                    print(f"设置PWM值为: {value}")
+                    print(f"Setting PWM value to: {value}")
                     wiringpi.softPwmWrite(GRIPPER_PIN, value)
                     time.sleep(1)
                 else:
-                    print("错误: PWM值必须在0-100之间")
+                    print("Error: PWM value must be between 0 and 100")
             except ValueError:
-                print("错误: 请输入有效的数字")
+                print("Error: Please enter a valid number")
                 
     except KeyboardInterrupt:
-        print("\n校准程序被中断")
+        print("\nCalibration program interrupted")
     
-    # 最后设置为打开状态
+    # Set to open state at the end
     wiringpi.softPwmWrite(GRIPPER_PIN, 10)
-    print("\n校准完成，夹爪已设置为打开状态")
+    print("\nCalibration complete; gripper set to open state")
 
 if __name__ == "__main__":
-    print("注意: 此程序需要root权限运行")
-    print("请使用: sudo python3 calibrate_gripper.py")
+    print("Note: This program requires root privileges to run")
+    print("Please run: sudo python3 calibrate_gripper.py")
     calibrate_gripper()

@@ -57,11 +57,11 @@ BANNED_CLAIMS = (
     "\u540e\u95e8\u5df2\u6d88\u9664",
 )
 NEGATION_HINTS = (
-    "不代表",
-    "不意味着",
-    "不是",
-    "不声称",
-    "不等价于",
+    "does not mean",
+    "does not imply",
+    "is not",
+    "does not claim",
+    "is not equivalent to",
 )
 
 README_REQUIRED_SNIPPETS = [
@@ -76,12 +76,12 @@ README_REQUIRED_SNIPPETS = [
 COURSE_ROOT_REQUIRED_ENTRIES = COURSE_REQUIRED_ENTRIES
 CHAPTER_ROOT_REQUIRED_ENTRIES = CHAPTER_REQUIRED_ENTRIES
 COURSE_README_REQUIRED_SNIPPETS = (
-    "教程简介",
-    "适用对象",
-    "整体学习目标",
-    "支持硬件",
-    "在线体验环境",
-    "CANNLab 环境体验指南",
+    "Course Overview",
+    "Intended Audience",
+    "Learning Objectives",
+    "Supported Hardware",
+    "Verified Online Lab Environment",
+    "CANNLab Environment Guide",
 )
 
 

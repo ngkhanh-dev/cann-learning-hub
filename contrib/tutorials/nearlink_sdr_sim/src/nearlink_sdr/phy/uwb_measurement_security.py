@@ -1,10 +1,10 @@
-"""超宽带脉冲测量安全模块 -- TXS-10002-2025 标准 9.5
+"""UWB impulse measurement security module -- TXS-10002-2025 standard 9.5
 
-实现 UWB 测量安全框架:
-  - 9.5.2  KDF 算法 (Label + Context 组装 256-bit message)
-  - 9.5.3  密钥派生 (SLPKey -> ctsKey / ctsValue / ctsGap)
-  - 9.5.4  TGap 生成
-  - 9.5.5  CTS 测量符号索引与加扰 SC 序列生成
+Implements the UWB measurement security framework:
+  - 9.5.2  KDF algorithm (Label + Context assembled into 256-bit message)
+  - 9.5.3  Key derivation (SLPKey -> ctsKey / ctsValue / ctsGap)
+  - 9.5.4  TGap generation
+  - 9.5.5  CTS measurement symbol index and scrambling SC sequence generation
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from nearlink_sdr.mac.crypto import KdfType, kdf
 
 # ---------------------------------------------------------------------------
-# 9.5.2 Label 定义 (表 70, 64-bit ASCII 编码)
+# 9.5.2 Label definitions (Table 70, 64-bit ASCII encoding)
 # ---------------------------------------------------------------------------
 LABEL_SLP = bytes.fromhex("0000000000534C50")       # "SLP"
 LABEL_CTS_INIT_C = bytes.fromhex("637473496E697443")  # "ctsInitC"
@@ -44,75 +44,75 @@ LABEL_CTS_V = bytes.fromhex("0000000063747356")       # "ctsV"
 
 
 def _build_kdf_message(label: bytes, context: bytes) -> bytes:
-    """构建 KDF 的 256-bit Message = 预留(64) || Label(64) || Context(128)。"""
+    """Construct the 256-bit KDF Message = Reserved(64) || Label(64) || Context(128)."""
     if len(label) != 8:
-        raise ValueError("Label 长度必须为 8 字节")
+        raise ValueError("Label length must be 8 bytes")
     if len(context) != 16:
-        raise ValueError("Context 长度必须为 16 字节")
+        raise ValueError("Context length must be 16 bytes")
     reserved = b"\x00" * 8
     return reserved + label + context
 
 
 # ---------------------------------------------------------------------------
-# 9.5.3 inputContext 结构 (表 71, 128 bit)
+# 9.5.3 inputContext structure (Table 71, 128 bit)
 # ---------------------------------------------------------------------------
 @dataclass
 class UWBMeasInputContext:
-    """UWB 测量安全的 inputContext (标准表 71)。"""
-    phy_channel: int = 0          # 8 bit: 物理信道号
-    ranging_method: int = 1       # 2 bit: 0=单向单消息, 1=双向两消息, 2=双向三消息
-    ranging_mode: int = 0         # 2 bit: 0=一对一
-    code_len_duty: int = 0        # 4 bit: 码长和占空比索引
-    symbol_index: int = 0         # 8 bit: 符号索引
-    nmss: int = 0                 # 32 bit: 测量符号序列长度
-    g_node_l2id: bytes = b"\x00" * 6  # 48 bit: G 节点 L2ID
-    meas_signal_config_index: int = 0  # 8 bit: 位置测量信号配置索引
-    tx_antenna_first: int = 0     # 4 bit: 先发发送天线数
-    rx_antenna_first: int = 0     # 4 bit: 先发接收天线数
-    tx_antenna_second: int = 0    # 4 bit: 后发发送天线数
-    rx_antenna_second: int = 0    # 4 bit: 后发接收天线数
+    """inputContext for UWB measurement security (Standard Table 71)."""
+    phy_channel: int = 0          # 8 bit: physical channel number
+    ranging_method: int = 1       # 2 bit: 0=one-way single-message, 1=two-way two-message, 2=two-way three-message
+    ranging_mode: int = 0         # 2 bit: 0=one-to-one
+    code_len_duty: int = 0        # 4 bit: code length and duty cycle index
+    symbol_index: int = 0         # 8 bit: symbol index
+    nmss: int = 0                 # 32 bit: measurement symbol sequence length
+    g_node_l2id: bytes = b"\x00" * 6  # 48 bit: G-node L2ID
+    meas_signal_config_index: int = 0  # 8 bit: position measurement signal config index
+    tx_antenna_first: int = 0     # 4 bit: first-transmitting TX antenna count
+    rx_antenna_first: int = 0     # 4 bit: first-transmitting RX antenna count
+    tx_antenna_second: int = 0    # 4 bit: second-transmitting TX antenna count
+    rx_antenna_second: int = 0    # 4 bit: second-transmitting RX antenna count
 
     def pack(self) -> bytes:
-        """打包为 16 字节 (128 bit)。"""
+        """Pack into 16 bytes (128 bit)."""
         buf = bytearray(16)
         buf[0] = self.phy_channel & 0xFF
-        # 字节 1: ranging_method(2) | ranging_mode(2) | code_len_duty(4)
+        # Byte 1: ranging_method(2) | ranging_mode(2) | code_len_duty(4)
         buf[1] = (
             (self.ranging_method & 0x03)
             | ((self.ranging_mode & 0x03) << 2)
             | ((self.code_len_duty & 0x0F) << 4)
         )
         buf[2] = self.symbol_index & 0xFF
-        # nmss: 字节 3-6 (32 bit, 实际有效 24 bit)
+        # nmss: bytes 3-6 (32 bit, effectively 24 bit)
         struct.pack_into("<I", buf, 3, self.nmss & 0xFFFFFFFF)
-        # g_node_l2id: 字节 7-12 (48 bit)
+        # g_node_l2id: bytes 7-12 (48 bit)
         buf[7:13] = self.g_node_l2id[:6]
         buf[13] = self.meas_signal_config_index & 0x3F
-        # 字节 14: tx_antenna_first(4) | rx_antenna_first(4)
+        # Byte 14: tx_antenna_first(4) | rx_antenna_first(4)
         buf[14] = (self.tx_antenna_first & 0x0F) | ((self.rx_antenna_first & 0x0F) << 4)
-        # 字节 15: tx_antenna_second(4) | rx_antenna_second(4)
+        # Byte 15: tx_antenna_second(4) | rx_antenna_second(4)
         buf[15] = (self.tx_antenna_second & 0x0F) | ((self.rx_antenna_second & 0x0F) << 4)
         return bytes(buf)
 
 
 # ---------------------------------------------------------------------------
-# 9.5.3 密钥派生
+# 9.5.3 Key derivation
 # ---------------------------------------------------------------------------
 @dataclass
 class CTSKeys:
-    """CTS 密钥组 (ctsKey, ctsValue, ctsGap)。"""
-    cts_key: bytes = b""       # 16 字节
-    cts_value: bytes = b""     # 16 字节
-    cts_gap: bytes = b""       # 16 字节
-    cts_content: bytes = b""   # 16 字节 (MSB96 || ctsContent32Bit)
-    cts_content_32bit: int = 0  # ctsContent32Bit (可递增, 低 32 bit)
+    """CTS key set (ctsKey, ctsValue, ctsGap)."""
+    cts_key: bytes = b""       # 16 bytes
+    cts_value: bytes = b""     # 16 bytes
+    cts_gap: bytes = b""       # 16 bytes
+    cts_content: bytes = b""   # 16 bytes (MSB96 || ctsContent32Bit)
+    cts_content_32bit: int = 0  # ctsContent32Bit (incrementable, lower 32 bits)
 
 
 def derive_slp_key(
     link_key: bytes,
     kdf_type: KdfType = KdfType.AES_CMAC,
 ) -> bytes:
-    """从 Link Key 派生 SLPKey (步骤 1)。"""
+    """Derive SLPKey from Link Key (Step 1)."""
     context = b"\x00" * 16
     msg = _build_kdf_message(LABEL_SLP, context)
     return kdf(kdf_type, link_key, msg)
@@ -123,19 +123,19 @@ def derive_cts_keys(
     input_context: bytes,
     kdf_type: KdfType = KdfType.AES_CMAC,
 ) -> CTSKeys:
-    """从 SLPKey 和 inputContext 派生 CTS 密钥组 (步骤 2-11)。"""
+    """Derive CTS key set from SLPKey and inputContext (Steps 2-11)."""
     if len(input_context) != 16:
-        raise ValueError("inputContext 长度必须为 16 字节")
+        raise ValueError("inputContext length must be 16 bytes")
 
-    # 步骤 2-3: ctsInitContent = KDF(SLPKey, 预留 || ctsInitC || inputContext)
+    # Steps 2-3: ctsInitContent = KDF(SLPKey, Reserved || ctsInitC || inputContext)
     msg_init = _build_kdf_message(LABEL_CTS_INIT_C, input_context)
     cts_init_content = kdf(kdf_type, slp_key, msg_init)
 
-    # 步骤 4: ctsContent32Bit = LSB 32 bits of ctsInitContent
+    # Step 4: ctsContent32Bit = LSB 32 bits of ctsInitContent
     cts_content_32bit = int.from_bytes(cts_init_content[:4], "little")
 
-    # 步骤 5: ctsContent = MSB96 || ctsContent32Bit
-    msb96 = cts_init_content[4:16]  # 高 96 bit (字节 4-15)
+    # Step 5: ctsContent = MSB96 || ctsContent32Bit
+    msb96 = cts_init_content[4:16]  # Upper 96 bits (bytes 4-15)
     cts_content = msb96 + cts_init_content[:4]
 
     return _derive_cts_from_content(
@@ -148,7 +148,7 @@ def update_cts_keys(
     prev_keys: CTSKeys,
     kdf_type: KdfType = KdfType.AES_CMAC,
 ) -> CTSKeys:
-    """递增 ctsContent32Bit 并重新派生 CTS 密钥 (步骤 12)。"""
+    """Increment ctsContent32Bit and re-derive CTS keys (Step 12)."""
     new_32bit = (prev_keys.cts_content_32bit + 1) & 0xFFFFFFFF
     msb96 = prev_keys.cts_content[0:12]
     cts_content = msb96 + new_32bit.to_bytes(4, "little")
@@ -161,16 +161,16 @@ def _derive_cts_from_content(
     cts_content_32bit: int,
     kdf_type: KdfType,
 ) -> CTSKeys:
-    """从 ctsContent 派生 ctsKey / ctsValue / ctsGap (步骤 6-11)。"""
-    # 步骤 6-7: ctsKey = KDF(SLPKey, 预留 || ctsK || ctsContent)
+    """Derive ctsKey / ctsValue / ctsGap from ctsContent (Steps 6-11)."""
+    # Steps 6-7: ctsKey = KDF(SLPKey, Reserved || ctsK || ctsContent)
     msg_k = _build_kdf_message(LABEL_CTS_K, cts_content)
     cts_key = kdf(kdf_type, slp_key, msg_k)
 
-    # 步骤 8-9: ctsValue = KDF(SLPKey, 预留 || ctsV || ctsContent)
+    # Steps 8-9: ctsValue = KDF(SLPKey, Reserved || ctsV || ctsContent)
     msg_v = _build_kdf_message(LABEL_CTS_V, cts_content)
     cts_value = kdf(kdf_type, slp_key, msg_v)
 
-    # 步骤 10-11: ctsGap = KDF(SLPKey, 预留 || ctsGapK || ctsContent)
+    # Steps 10-11: ctsGap = KDF(SLPKey, Reserved || ctsGapK || ctsContent)
     msg_gap = _build_kdf_message(LABEL_CTS_GAP_K, cts_content)
     cts_gap = kdf(kdf_type, slp_key, msg_gap)
 
@@ -184,7 +184,7 @@ def _derive_cts_from_content(
 
 
 # ---------------------------------------------------------------------------
-# 9.5.4 TGap 生成
+# 9.5.4 TGap generation
 # ---------------------------------------------------------------------------
 def compute_tgap(
     cts_gap: bytes,
@@ -193,21 +193,21 @@ def compute_tgap(
     code_len: int,
     delta_l: int,
 ) -> int:
-    """计算 TGap (标准 9.5.4)。
+    """Compute TGap (Standard 9.5.4).
 
-    :param cts_gap: 128-bit ctsGap 密钥.
-    :param cts_gap_shift: 当前帧对应的移位量 (首帧为 0, 后续每帧 +1).
-    :param t_base: 基准长度 (Tc 单位).
-    :param code_len: 码长.
-    :param delta_l: deltaL 系数.
+    :param cts_gap: 128-bit ctsGap key.
+    :param cts_gap_shift: Shift amount for the current frame (0 for first frame, +1 for each subsequent frame).
+    :param t_base: Base length (in Tc units).
+    :param code_len: Code length.
+    :param delta_l: deltaL coefficient.
 
-    :returns: Tgap = Tbase - Toffset (Tc 单位).
+    :returns: Tgap = Tbase - Toffset (in Tc units).
     """
-    # 将 ctsGap 视为 128-bit 整数 (小端)
+    # Interpret ctsGap as a 128-bit integer (little-endian)
     gap_int = int.from_bytes(cts_gap, "little")
-    # 右移 ctsGapShift 位, 截取末尾 10 bit
+    # Right-shift by ctsGapShift bits and extract trailing 10 bits
     raw_10bit = (gap_int >> cts_gap_shift) & 0x3FF
-    # chip 变换: 高 2bit * code_len * deltaL + 低 8bit
+    # Chip transform: upper 2 bits * code_len * deltaL + lower 8 bits
     high_2 = (raw_10bit >> 8) & 0x03
     low_8 = raw_10bit & 0xFF
     t_offset = high_2 * code_len * delta_l + low_8
@@ -215,11 +215,11 @@ def compute_tgap(
 
 
 # ---------------------------------------------------------------------------
-# 9.5.5 CTS 测量符号索引和加扰 SC 序列
+# 9.5.5 CTS measurement symbol index and scrambling SC sequence
 # ---------------------------------------------------------------------------
 
 class EncryptionAlgo:
-    """加密算法枚举。"""
+    """Encryption algorithm enumeration."""
     NONE = 0
     SM4_128 = 1
     AES_128 = 2
@@ -228,7 +228,7 @@ class EncryptionAlgo:
 
 
 def _encrypt_block(algo: int, key: bytes, plaintext: bytes) -> bytes:
-    """单块加密 (ECB 模式, 16 字节输入输出)。"""
+    """Single-block encryption (ECB mode, 16-byte input/output)."""
     if algo == EncryptionAlgo.AES_128:
         from cryptography.hazmat.primitives.ciphers import Cipher
         from cryptography.hazmat.primitives.ciphers.algorithms import AES128
@@ -246,7 +246,7 @@ def _encrypt_block(algo: int, key: bytes, plaintext: bytes) -> bytes:
             return enc.update(plaintext[:16]) + enc.finalize()
         except ImportError:
             pass
-    # 回退: AES-128
+    # Fallback: AES-128
     from cryptography.hazmat.primitives.ciphers import Cipher
     from cryptography.hazmat.primitives.ciphers.algorithms import AES128
     from cryptography.hazmat.primitives.ciphers.modes import ECB
@@ -257,9 +257,9 @@ def _encrypt_block(algo: int, key: bytes, plaintext: bytes) -> bytes:
 
 @dataclass
 class CTSSymbolResult:
-    """CTS 测量符号索引和加扰序列。"""
+    """CTS measurement symbol indices and scrambling sequence."""
     symbol_indices: list[int] = field(default_factory=list)
-    sc_values: list[int] = field(default_factory=list)  # +1 或 -1
+    sc_values: list[int] = field(default_factory=list)  # +1 or -1
 
 
 def generate_cts_symbols(
@@ -270,16 +270,16 @@ def generate_cts_symbols(
     symbol_count: int = 32,
     encryption_algo: int = EncryptionAlgo.AES_128,
 ) -> CTSSymbolResult:
-    """生成 CTS 测量符号索引和加扰 SC 序列 (标准 9.5.5)。
+    """Generate CTS measurement symbol indices and scrambling SC sequence (Standard 9.5.5).
 
-    :param cts_key: ctsKey (16 字节).
-    :param cts_v_upper: ctsVUpper (高 96 bit = 12 字节).
+    :param cts_key: ctsKey (16 bytes).
+    :param cts_v_upper: ctsVUpper (upper 96 bits = 12 bytes).
     :param cts_v_counter: ctsVCounter (32 bit).
-    :param n_cts: CTS 数据部分符号个数.
-    :param symbol_count: 符号索引数 (16 或 32).
-    :param encryption_algo: 加密算法 (默认 AES-128).
+    :param n_cts: Number of symbols in CTS data part.
+    :param symbol_count: Number of symbol indices (16 or 32).
+    :param encryption_algo: Encryption algorithm (default AES-128).
 
-    :returns: CTSSymbolResult 包含符号索引和 SC 序列.
+    :returns: CTSSymbolResult containing symbol indices and SC sequence.
     """
     result = CTSSymbolResult()
     index_bits = 4 if symbol_count <= 16 else 5
@@ -290,7 +290,7 @@ def generate_cts_symbols(
         counter_val = (cts_v_counter + i - 1) & 0xFFFFFFFF
         cts_msg = cts_v_upper[:12] + counter_val.to_bytes(4, "little")
         si_block = _encrypt_block(encryption_algo, cts_key, cts_msg)
-        # 取加密输出对应字节的低比特作为符号索引
+        # Extract low bits of the corresponding encrypted output byte as the symbol index
         byte_idx = (i - 1) % 16
         si = si_block[byte_idx]
         sym_idx = si & index_mask
@@ -302,6 +302,6 @@ def generate_cts_symbols(
 
 
 def advance_cts_v_counter(cts_v_counter: int, n_cts: int) -> int:
-    """每帧后推进 ctsVCounter (标准 9.5.5)。"""
+    """Advance ctsVCounter after each frame (Standard 9.5.5)."""
     n = max(n_cts // 16, 1)
     return (cts_v_counter + n) & 0xFFFFFFFF

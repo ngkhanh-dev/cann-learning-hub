@@ -1,4 +1,4 @@
-"""多轮对话数据处理工具。"""
+"""Multi-turn dialogue data processing utilities."""
 from datasets import load_dataset
 
 

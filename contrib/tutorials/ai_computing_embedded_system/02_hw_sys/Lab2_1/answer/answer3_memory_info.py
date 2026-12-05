@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-题目 3（⭐⭐ 基硷）：获取内存总量与使用率
-答案文件
+Question 3 (⭐⭐ Basic): Retrieve total memory and utilization
+Solution file
 """
 import subprocess
 
-# 方式1：使用 free 命令
-print("=== 内存信息 (free -h) ===")
+# Method 1: Using the free command
+print("=== Memory Information (free -h) ===")
 r = subprocess.run("free -h", shell=True, capture_output=True, text=True)
 print(r.stdout)
 
-# 方式2：解析 /proc/meminfo
-print("=== /proc/meminfo 解析 ===")
+# Method 2: Parsing /proc/meminfo
+print("=== /proc/meminfo Parsing ===")
 r2 = subprocess.run("cat /proc/meminfo", shell=True, capture_output=True, text=True)
 meminfo = {}
 for line in r2.stdout.split("\n"):
@@ -27,12 +27,12 @@ available = meminfo.get("MemAvailable", 0) / 1024
 used = total - available
 usage_pct = used / total * 100 if total > 0 else 0
 
-print(f"内存总量    : {total:.2f} GB")
-print(f"已使用      : {used:.2f} GB")
-print(f"可用        : {available:.2f} GB")
-print(f"使用率      : {usage_pct:.1f}%")
+print(f"Total Memory : {total:.2f} GB")
+print(f"Used         : {used:.2f} GB")
+print(f"Available    : {available:.2f} GB")
+print(f"Utilization  : {usage_pct:.1f}%")
 
 swap_total = meminfo.get("SwapTotal", 0) / 1024
 swap_free = meminfo.get("SwapFree", 0) / 1024
-print(f"交换分区总量: {swap_total:.2f} GB")
-print(f"交换分区空闲: {swap_free:.2f} GB")
+print(f"Total Swap   : {swap_total:.2f} GB")
+print(f"Free Swap    : {swap_free:.2f} GB")

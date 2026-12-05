@@ -1,7 +1,7 @@
-"""PlutoSDR / ANTSDR 后端 -- 基于 pyadi-iio。
+"""PlutoSDR / ANTSDR backend -- based on pyadi-iio.
 
-支持 MicroPhase ANTSDR E310 及 Analog Devices ADALM-Pluto 等
-基于 AD9361 + libiio 的 SDR 设备。
+Supports AD9361 + libiio-based SDR devices such as MicroPhase ANTSDR E310
+and Analog Devices ADALM-Pluto.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from nearlink_sdr.phy.sdr_backend import SDRConfig, SDRDevice
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# pyadi-iio 条件导入
+# Conditional import of pyadi-iio
 # ---------------------------------------------------------------------------
 
 try:
@@ -40,39 +40,39 @@ except ImportError:
 
 
 def adi_available() -> bool:
-    """检查当前环境是否安装了 pyadi-iio。"""
+    """Check whether pyadi-iio is installed in the current environment."""
     return _ADI_AVAILABLE
 
 
 # ---------------------------------------------------------------------------
-# PlutoSDR / ANTSDR 硬件常量
+# PlutoSDR / ANTSDR hardware constants
 # ---------------------------------------------------------------------------
 
-# 默认 Pluto: 325 MHz - 3.8 GHz; ANTSDR E310 扩展后: 70 MHz - 6 GHz
+# Default Pluto: 325 MHz - 3.8 GHz; extended ANTSDR E310: 70 MHz - 6 GHz
 PLUTO_FREQ_MIN_HZ = 70e6
 PLUTO_FREQ_MAX_HZ = 6e9
-PLUTO_SAMPLE_RATE_MAX = 61.44e6  # AD9361 最大采样率
+PLUTO_SAMPLE_RATE_MAX = 61.44e6  # AD9361 maximum sample rate
 PLUTO_RX_GAIN_MIN = -3.0
 PLUTO_RX_GAIN_MAX = 71.0
-# Pluto TX 使用衰减值 (负数 dB), 范围 -89.75 到 0
+# Pluto TX uses attenuation values (negative dB), ranging from -89.75 to 0
 PLUTO_TX_ATTN_MIN = -89.75
 PLUTO_TX_ATTN_MAX = 0.0
 
 
 class PlutoDevice(SDRDevice):
-    """PlutoSDR / ANTSDR E310 设备接口。
+    """PlutoSDR / ANTSDR E310 device interface.
 
-    基于 pyadi-iio 的 adi.Pluto 类, 提供 SDRDevice 统一接口。
+    Built on pyadi-iio's adi.Pluto class, providing a unified SDRDevice interface.
     """
 
     def __init__(self, config: SDRConfig):
         if not _ADI_AVAILABLE:
             raise RuntimeError(
-                "pyadi-iio 未安装。请运行: pip install pyadi-iio pylibiio"
+                "pyadi-iio is not installed. Please run: pip install pyadi-iio pylibiio"
             )
         super().__init__(config)
         uri = config.device_args or "ip:192.168.2.1"
-        logger.info("连接 PlutoSDR: %s", uri)
+        logger.info("Connecting to PlutoSDR: %s", uri)
         self._sdr = adi.Pluto(uri=uri)
         self.configure()
 
@@ -80,21 +80,21 @@ class PlutoDevice(SDRDevice):
         cfg = self._config
         sdr = self._sdr
 
-        # 采样率 (TX/RX 共用)
+        # Sample rate (shared by TX/RX)
         sdr.sample_rate = int(cfg.sample_rate_hz)
 
-        # 中心频率
+        # Center frequency
         freq_hz = int(cfg.center_freq_hz)
         sdr.rx_lo = freq_hz
         sdr.tx_lo = freq_hz
 
-        # 增益
+        # Gain
         sdr.gain_control_mode_chan0 = "manual"
         sdr.rx_hardwaregain_chan0 = cfg.rx_gain_db
-        # Pluto TX 使用衰减值: 0 dB = 最大功率, -89.75 = 最小
+        # Pluto TX uses attenuation: 0 dB = max power, -89.75 = min
         sdr.tx_hardwaregain_chan0 = self._gain_to_attn(cfg.tx_gain_db)
 
-        # 带宽
+        # Bandwidth
         if cfg.bandwidth_hz > 0:
             sdr.rx_rf_bandwidth = int(cfg.bandwidth_hz)
             sdr.tx_rf_bandwidth = int(cfg.bandwidth_hz)
@@ -102,15 +102,15 @@ class PlutoDevice(SDRDevice):
             sdr.rx_rf_bandwidth = int(cfg.sample_rate_hz)
             sdr.tx_rf_bandwidth = int(cfg.sample_rate_hz)
 
-        # 缓冲区
+        # Buffer
         sdr.rx_buffer_size = cfg.rx_buffer_size
         sdr.tx_cyclic_buffer = False
 
-        logger.info("PlutoSDR 配置完成: %s", self.status_string())
+        logger.info("PlutoSDR configuration complete: %s", self.status_string())
 
     @staticmethod
     def _gain_to_attn(gain_db: float) -> float:
-        """将逻辑增益 (0=最小, 89.75=最大) 转为 Pluto TX 衰减值。"""
+        """Convert logical gain (0=min, 89.75=max) to Pluto TX attenuation."""
         attn = -max(0.0, min(89.75, gain_db))
         return max(PLUTO_TX_ATTN_MIN, min(PLUTO_TX_ATTN_MAX, attn))
 
@@ -137,23 +137,23 @@ class PlutoDevice(SDRDevice):
         self._sdr.tx_rf_bandwidth = bw_int
 
     def transmit(self, samples: np.ndarray) -> int:
-        # pyadi-iio 要求 int16 格式 (sc16) 或直接传 complex
-        # adi.Pluto.tx() 接受 complex64/128 数组
+        # pyadi-iio accepts int16 (sc16) or complex directly;
+        # adi.Pluto.tx() accepts complex64/128 arrays
         data = np.ascontiguousarray(samples.astype(np.complex64))
         self._sdr.tx(data)
         return len(data)
 
     def receive(self, num_samps: int) -> np.ndarray:
-        # 调整缓冲区大小
+        # Resize RX buffer
         if self._sdr.rx_buffer_size != num_samps:
             self._sdr.rx_buffer_size = num_samps
         data = self._sdr.rx()
         return np.asarray(data, dtype=np.complex64)
 
     def close(self) -> None:
-        # 停止 TX (发送零)
+        # Stop TX (destroy buffer)
         self._sdr.tx_destroy_buffer()
-        logger.info("PlutoSDR 已关闭")
+        logger.info("PlutoSDR closed")
 
     def status_string(self) -> str:
         cfg = self._config
@@ -166,5 +166,5 @@ class PlutoDevice(SDRDevice):
 
     @property
     def sdr(self):
-        """获取底层 adi.Pluto 对象, 用于高级操作。"""
+        """Return the underlying adi.Pluto object for advanced operations."""
         return self._sdr

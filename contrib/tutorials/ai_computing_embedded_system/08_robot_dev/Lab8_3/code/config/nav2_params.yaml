@@ -1,5 +1,5 @@
-# Nav2 规划层参数（由 ROS1 move_base + costmap + teb 迁移）
-# 对应 ROS1: launch/include/move_base.launch + params/costmap/* + params/planner/teb_*
+# Nav2 planning layer parameters (migrated from ROS1 move_base + costmap + teb)
+# Corresponds to ROS1: launch/include/move_base.launch + params/costmap/* + params/planner/teb_*
 
 controller_server:
   ros__parameters:
@@ -84,7 +84,7 @@ local_costmap:
       width: 6
       height: 6
       resolution: 0.02
-      robot_radius: 0.18   # 由 ROS1 footprint 近似
+      robot_radius: 0.18   # Approximated from ROS1 footprint
       plugins: ["obstacle_layer", "inflation_layer"]
 
       obstacle_layer:

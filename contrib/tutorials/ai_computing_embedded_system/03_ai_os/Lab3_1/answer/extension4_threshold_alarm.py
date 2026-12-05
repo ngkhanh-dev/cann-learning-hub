@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-扩展实验4：推理结果阈值判断控制 GPIO 输出
+Extension Lab 4: Controlling GPIO Output via Inference Result Thresholding
 
-参考实现：执行 AI 推理，根据推理结果均值与阈值的比较
-结果控制 GPIO 输出（报警指示灯），模拟端侧 AI 部署中
-"推理结果驱动外设"的典型场景。
+Reference Implementation: Execute AI inference and control a GPIO output
+(alarm indicator LED) by comparing the mean inference output against a threshold,
+simulating a typical edge AI deployment scenario where inference results drive peripherals.
 
-运行方式：python answer/extension4_threshold_alarm.py
-输出文件：output/extension4_threshold_alarm_output.txt
+Usage: python answer/extension4_threshold_alarm.py
+Output File: output/extension4_threshold_alarm_output.txt
 """
 import os
 import time
@@ -19,7 +19,7 @@ from typing import Optional
 import sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
-# ---- 复用实验中的基础定义 ----
+# ---- Reuse base definitions from the lab ----
 
 class GPIOMode(Enum):
     SIMULATION = "simulation"
@@ -39,7 +39,7 @@ class GPIOController:
         self._events = []
         for pin in [17, 18, 22, 23, 24, 25]:
             self._pins[pin] = 0
-        print("[GPIO] 仿真模式已启用")
+        print("[GPIO] Simulation mode enabled")
 
     def write(self, pin, value):
         self._pins[pin] = value
@@ -48,16 +48,16 @@ class GPIOController:
 
 
 class CANNRuntime:
-    """简化版CANN Runtime（仿真模式）"""
+    """Simplified CANN Runtime (simulation mode)"""
     def __init__(self):
         self.mode = "simulation"
         self.stats = {'inference_calls': 0, 'total_time': 0}
-        print("[CANN] 仿真模式已启用")
+        print("[CANN] Simulation mode enabled")
 
     def execute_inference(self, input_data: np.ndarray) -> np.ndarray:
         self.stats['inference_calls'] += 1
         start = time.time()
-        # 模拟推理：矩阵乘 + ReLU
+        # Simulated inference: matrix multiplication + ReLU
         data = input_data.reshape(1, -1) if input_data.ndim == 1 else input_data
         weight = np.random.randn(data.shape[-1], data.shape[-1]) * 0.1
         output = np.maximum(data @ weight, 0)
@@ -67,48 +67,48 @@ class CANNRuntime:
         return output.astype(np.float32)
 
 
-# ---- 扩展实验4 核心实现 ----
+# ---- Extension Lab 4 Core Implementation ----
 
 def threshold_alarm_demo(gpio: GPIOController, runtime: CANNRuntime,
                          alarm_pin: int = 23, threshold: float = 0.0,
                          rounds: int = 5):
     """
-    推理结果阈值判断控制GPIO输出
+    Control GPIO output based on inference result thresholding.
 
-    参数：
-        gpio: GPIOController 实例
-        runtime: CANNRuntime 实例
-        alarm_pin: 报警指示灯引脚
-        threshold: 判断阈值
-        rounds: 推理轮数
+    Args:
+        gpio: GPIOController instance
+        runtime: CANNRuntime instance
+        alarm_pin: Alarm indicator LED pin
+        threshold: Decision threshold
+        rounds: Number of inference rounds
     """
     alarm_count = 0
 
     for i in range(rounds):
-        # 1. 生成输入数据并执行推理
+        # 1. Generate input data and run inference
         input_data = np.random.randn(1, 256).astype(np.float32)
         result = runtime.execute_inference(input_data)
 
-        # 2. 计算推理结果均值作为判断指标
+        # 2. Compute mean inference output as the decision metric
         mean_value = float(result.mean())
 
-        # 3. 阈值判断控制GPIO
+        # 3. Threshold comparison to control GPIO
         if mean_value > threshold:
             gpio.write(alarm_pin, 1)
             alarm_count += 1
-            led_status = "亮 [报警]"
+            led_status = "ON  [ALARM]"
         else:
             gpio.write(alarm_pin, 0)
-            led_status = "灭 [正常]"
+            led_status = "OFF [NORMAL]"
 
-        # 4. 打印本轮结果
+        # 4. Print round result
         bar = "█" * int(mean_value * 50 + 10) if mean_value > 0 else "░" * 10
-        print(f"  第{i+1}轮: 均值={mean_value:+.4f} | {bar} | GPIO{alarm_pin} {led_status}")
+        print(f"  Round {i+1}: mean={mean_value:+.4f} | {bar} | GPIO{alarm_pin} {led_status}")
 
     return alarm_count
 
 
-# ---- 测试 ----
+# ---- Tests ----
 
 def main():
     output_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "output")
@@ -121,7 +121,7 @@ def main():
 
     with redirect_stdout(buf):
         print("=" * 60)
-        print("扩展实验4：推理结果阈值判断控制 GPIO 输出")
+        print("Extension Lab 4: Controlling GPIO Output via Inference Result Thresholding")
         print("=" * 60)
 
         gpio = GPIOController(mode=GPIOMode.SIMULATION)
@@ -129,22 +129,22 @@ def main():
 
         threshold = 0.0
         alarm_pin = 23
-        print(f"\n配置: 报警引脚=GPIO{alarm_pin}, 阈值={threshold}")
-        print(f"逻辑: 推理结果均值 > {threshold} → 点亮报警灯")
-        print("\n开始执行5轮推理...\n")
+        print(f"\nConfig: Alarm pin=GPIO{alarm_pin}, Threshold={threshold}")
+        print(f"Logic: Mean inference output > {threshold} -> Turn on alarm LED")
+        print("\nStarting 5 rounds of inference...\n")
 
         alarm_count = threshold_alarm_demo(
             gpio, runtime, alarm_pin=alarm_pin,
             threshold=threshold, rounds=5
         )
 
-        # 统计
-        print(f"\n[统计] 推理总次数: {runtime.stats['inference_calls']}")
-        print(f"[统计] 推理总耗时: {runtime.stats['total_time']:.4f}秒")
-        print(f"[统计] 报警触发次数: {alarm_count}/5")
-        print(f"[统计] GPIO操作次数: {len(gpio._events)}")
+        # Statistics
+        print(f"\n[Stats] Total inference calls: {runtime.stats['inference_calls']}")
+        print(f"[Stats] Total inference time: {runtime.stats['total_time']:.4f} s")
+        print(f"[Stats] Alarm triggers: {alarm_count}/5")
+        print(f"[Stats] GPIO operations: {len(gpio._events)}")
         print("=" * 60)
-        print("[OK] 阈值报警演示完成")
+        print("[OK] Threshold alarm demo completed")
 
     output = buf.getvalue()
     with open(output_file, "w", encoding="utf-8") as f:
@@ -153,7 +153,7 @@ def main():
         print(output)
     except UnicodeEncodeError:
         print(output.encode("utf-8", errors="replace").decode("utf-8", errors="replace"))
-    print(f"\n输出已保存到: {output_file}")
+    print(f"\nOutput saved to: {output_file}")
 
 
 if __name__ == "__main__":

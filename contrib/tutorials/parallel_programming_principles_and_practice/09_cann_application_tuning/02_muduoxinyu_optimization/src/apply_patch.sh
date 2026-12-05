@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# MuduoXinyu 课程：安全补丁应用脚本（离线）。
+# MuduoXinyu Course: Safe patch application script (offline).
 #
-# 前置校验（全部通过才允许应用补丁）：
-#   2. 目标是 git 仓库
-#   2. 仓库 HEAD 必须是基线提交 60c6371cd30894d9896dfa979b86c6f892b6cbda
-#   3. 补丁文件存在，且 SHA256 必须等于
+# Pre-checks (all must pass before applying the patch):
+#   1. Target is a git repository
+#   2. Repository HEAD must be baseline commit 60c6371cd30894d9896dfa979b86c6f892b6cbda
+#   3. Patch file exists, and its SHA256 must equal
 #      ecb725364fb9ecfae8ee1b4530890438af88164c244fd730b778a19773e6223a
-#      （哈希不匹配即失败，不存在跳过哈希的能力）
-#   4. 工作树必须干净（含未跟踪文件，git status --porcelain 为空）；若补丁已应用，明确拒绝重复应用
-#   5. `git apply --check` 通过
-# 应用方式：仅 `git apply`，绝不执行回退（reset）、清理（clean）、切换（checkout）类命令。
-# 应用后校验：src/backend/npuBackend.cpp 的 SHA256 必须等于
-#   3dbe660a5933584fc9d434100ea4dc5c1600186a494b46df96da6aea55612126（强制，不可跳过）。
+#      (a hash mismatch fails immediately; there is no option to skip hash verification)
+#   4. Working tree must be clean (including untracked files, git status --porcelain is empty); if the patch is already applied, explicitly refuse to reapply
+#   5. `git apply --check` passes
+# Application method: `git apply` only; never execute reset, clean, or checkout commands.
+# Post-apply verification: SHA256 of src/backend/npuBackend.cpp must equal
+#   3dbe660a5933584fc9d434100ea4dc5c1600186a494b46df96da6aea55612126 (mandatory, cannot be skipped).
 #
-# 用法：
+# Usage:
 #   bash apply_patch.sh --muduo-root <repo> [--patch <file>] [--check-only]
 #
-# 本脚本不联网、不 reset、不 clean、不 checkout。
+# This script does not access the network, nor does it run reset, clean, or checkout.
 
 set -euo pipefail
 
@@ -33,7 +33,7 @@ CHECK_ONLY=0
 usage() {
     cat <<'EOF'
 Usage: bash apply_patch.sh --muduo-root <dir> [--patch <file>] [--check-only]
-补丁 SHA256 与应用后 npuBackend.cpp 的 SHA256 均为强制校验，不可跳过。
+Both the patch SHA256 and the post-apply npuBackend.cpp SHA256 checks are mandatory and cannot be skipped.
 EOF
     exit 2
 }
@@ -62,20 +62,20 @@ sha256_file() {
     sha256sum -- "$1" | sed 's/^\\//' | awk '{print $1}'
 }
 
-# ---------- 1. git 仓库（兼容普通 clone 与 linked worktree） ----------
+# ---------- 1. git repository (compatible with regular clones and linked worktrees) ----------
 if ! git -C "$MUDUO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     fail "not a git repository: $MUDUO_ROOT"
 fi
 echo "REPO_GIT=PASS"
 
-# ---------- 2. 基线提交 ----------
+# ---------- 2. Baseline commit ----------
 CURRENT_COMMIT="$(git -C "$MUDUO_ROOT" rev-parse HEAD)"
 if [[ "$CURRENT_COMMIT" != "$BASELINE_COMMIT" ]]; then
     fail "HEAD is $CURRENT_COMMIT, expected baseline $BASELINE_COMMIT"
 fi
 echo "REPO_COMMIT=PASS ($CURRENT_COMMIT)"
 
-# ---------- 3. 补丁存在 + SHA256 强制校验 ----------
+# ---------- 3. Patch existence + mandatory SHA256 verification ----------
 if [[ ! -f "$PATCH_PATH" ]]; then
     fail "patch file not found: $PATCH_PATH"
 fi
@@ -89,7 +89,7 @@ if [[ "$ACTUAL_PATCH_SHA256" != "$PATCH_SHA256" ]]; then
 fi
 echo "PATCH_SHA256=PASS ($ACTUAL_PATCH_SHA256)"
 
-# ---------- 4. 干净工作树 / 重复应用识别 ----------
+# ---------- 4. Clean working tree / duplicate-application detection ----------
 WORKTREE_STATUS="$(git -C "$MUDUO_ROOT" status --porcelain --untracked-files=normal)"
 if [[ -n "$WORKTREE_STATUS" ]]; then
     if git -C "$MUDUO_ROOT" apply --reverse --check "$PATCH_PATH" 2>/dev/null; then
@@ -112,11 +112,11 @@ if [[ "$CHECK_ONLY" -eq 1 ]]; then
     exit 0
 fi
 
-# ---------- 6. 应用 ----------
+# ---------- 6. Apply patch ----------
 git -C "$MUDUO_ROOT" apply "$PATCH_PATH"
 echo "PATCH_APPLY_CMD=git apply $PATCH_PATH"
 
-# ---------- 7. 应用后关键文件哈希校验（强制） ----------
+# ---------- 7. Post-apply key-file hash verification (mandatory) ----------
 NPU_CPP="$MUDUO_ROOT/src/backend/npuBackend.cpp"
 if [[ ! -f "$NPU_CPP" ]]; then
     echo "FILE_SHA256_CHECK=FAIL" >&2

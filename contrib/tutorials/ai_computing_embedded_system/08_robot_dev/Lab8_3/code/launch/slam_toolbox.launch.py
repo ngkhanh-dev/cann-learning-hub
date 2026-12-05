@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ROS2 建图：机器人模型 + 雷达 + slam_toolbox；可选是否启动底盘（不接底盘时仅雷达建图）
+# ROS2 SLAM mapping: robot model + LiDAR + slam_toolbox; optional chassis startup (LiDAR-only mapping when no chassis is connected)
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -66,7 +66,7 @@ def generate_launch_description():
         ],
     )
 
-    # 不接底盘时没有 odom->base_footprint，补一条静态变换，让 slam_toolbox 能正常发布 map
+    # Without a chassis, odom->base_footprint is unavailable; publish a static transform so slam_toolbox can publish /map normally
     static_odom_tf = Node(
         package='tf2_ros',
         executable='static_transform_publisher',
@@ -76,14 +76,14 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('robot_model', default_value='edu_robot', description='URDF 模型名'),
-        DeclareLaunchArgument('base_port', default_value='/dev/smart_car', description='底盘串口'),
-        DeclareLaunchArgument('robot_base', default_value='2wd', description='底盘类型'),
-        DeclareLaunchArgument('laser_port', default_value='/dev/wheeltec_lidar', description='雷达串口'),
-        DeclareLaunchArgument('lidar_name', default_value='N10', description='雷达型号'),
-        DeclareLaunchArgument('use_sim_time', default_value='false', description='是否使用仿真时间'),
+        DeclareLaunchArgument('robot_model', default_value='edu_robot', description='URDF model name'),
+        DeclareLaunchArgument('base_port', default_value='/dev/smart_car', description='Chassis serial port'),
+        DeclareLaunchArgument('robot_base', default_value='2wd', description='Chassis type'),
+        DeclareLaunchArgument('laser_port', default_value='/dev/wheeltec_lidar', description='LiDAR serial port'),
+        DeclareLaunchArgument('lidar_name', default_value='N10', description='LiDAR model'),
+        DeclareLaunchArgument('use_sim_time', default_value='false', description='Whether to use simulation time'),
         DeclareLaunchArgument('use_base', default_value='true',
-                             description='是否启动底盘控制；不接底盘时设为 false，仅用雷达建图'),
+                             description='Whether to start chassis control; set to false for LiDAR-only mapping without a chassis'),
         description_launch,
         control_launch,
         lidar_launch,

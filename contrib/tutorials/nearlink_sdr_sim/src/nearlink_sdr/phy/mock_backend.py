@@ -1,7 +1,7 @@
-"""Mock SDR 后端 -- 无硬件仿真。
+"""Mock SDR backend -- hardware-free simulation.
 
-从原 usrp.py 中的 MockUSRP / LoopbackBuffer 逻辑提取而来,
-实现 SDRDevice 接口, 用于无硬件环境的开发与测试。
+Extracted from the MockUSRP / LoopbackBuffer logic in the original usrp.py;
+implements the SDRDevice interface for hardware-free development and testing.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class LoopbackBuffer:
-    """TX->RX 环回缓冲区, 可选信道损伤。"""
+    """TX->RX loopback buffer with optional channel impairments."""
 
     def __init__(self, channel_model: object | None = None, seed: int = 42):
         self._buffer: list[np.ndarray] = []
@@ -29,14 +29,14 @@ class LoopbackBuffer:
         self._rng = np.random.default_rng(seed)
 
     def push(self, samples: np.ndarray) -> None:
-        """TX 端写入样本。"""
+        """Write samples from the TX side."""
         sig = np.asarray(samples, dtype=np.complex64).ravel()
         if self._channel is not None:
             sig = np.asarray(self._channel.apply_awgn(sig), dtype=np.complex64)
         self._buffer.append(sig)
 
     def pull(self, n: int) -> np.ndarray:
-        """RX 端读取最多 n 个样本。"""
+        """Read up to n samples on the RX side."""
         if not self._buffer:
             return np.array([], dtype=np.complex64)
         head = self._buffer[0]
@@ -56,9 +56,10 @@ class LoopbackBuffer:
 
 
 class MockDevice(SDRDevice):
-    """模拟 SDR 设备, 用于无硬件测试。
+    """Simulated SDR device for hardware-free testing.
 
-    支持环回模式: TX 发射的数据经可选信道模型后送入 RX。
+    Supports loopback mode: TX samples pass through an optional channel model
+    before entering RX.
     """
 
     def __init__(
@@ -83,7 +84,7 @@ class MockDevice(SDRDevice):
         self._rx_gain_db = cfg.rx_gain_db
         self._tx_gain_db = cfg.tx_gain_db
         self._bw_hz = cfg.bandwidth_hz
-        logger.info("MockDevice 配置完成: %s", self.status_string())
+        logger.info("MockDevice configured: %s", self.status_string())
 
     def set_frequency(self, freq_hz: float) -> None:
         self._freq_hz = freq_hz
@@ -123,7 +124,7 @@ class MockDevice(SDRDevice):
                 result = np.concatenate([result, pad])
             return result[:num_samps]
 
-        # 无环回时返回噪声
+        # Return noise when no loopback is active
         noise = (
             self._rng.standard_normal(num_samps)
             + 1j * self._rng.standard_normal(num_samps)
@@ -133,7 +134,7 @@ class MockDevice(SDRDevice):
     def close(self) -> None:
         if self._loopback is not None:
             self._loopback.clear()
-        logger.info("MockDevice 已关闭")
+        logger.info("MockDevice closed")
 
     def status_string(self) -> str:
         cfg = self._config

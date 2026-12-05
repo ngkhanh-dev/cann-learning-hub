@@ -1,14 +1,12 @@
-练习 1 答案：B
-解析：boxes.conf 返回的是置信度（confidence），范围 0-1，表示模型对该检测
-结果的把握程度。0.85 表示模型有 85% 的把握认为这里确实有这个物体。A 错
-（1-0.85=0.15 才是出错概率）；C/D 错（conf 与面积、位置无关）。
+Exercise 1 Answer: B
+Explanation: boxes.conf returns the confidence score in the range 0–1, representing how certain the model is about the detection result. A value of 0.85 means the model is 85% confident that the object is actually present at that location. A is incorrect (1 - 0.85 = 0.15 is the error probability); C and D are incorrect (conf is unrelated to area or position).
 
-练习 2 答案：
-- result.plot() 返回 BGR 格式
-- matplotlib 显示前需要转成 RGB 格式
-转换方法：cv2.cvtColor(img, cv2.COLOR_BGR2RGB) 或 NumPy 写法 img[:,:,::-1]
+Exercise 2 Answer:
+- result.plot() returns BGR format
+- Before displaying with matplotlib, it must be converted to RGB format
+Conversion methods: cv2.cvtColor(img, cv2.COLOR_BGR2RGB) or the NumPy slicing img[:,:,::-1]
 
-练习 3 答案（代码）：
+Exercise 3 Answer (Code):
 
     from ultralytics import YOLO
     import matplotlib.pyplot as plt
@@ -17,19 +15,18 @@
     results = model(source="./images/sample_wangzai.png", conf=0.1, verbose=False)
     res = results[0]
 
-    # 只打印置信度 > 0.5 的目标
+    # Print only targets with confidence > 0.5
     for box in res.boxes:
         conf = box.conf[0].item()
         if conf > 0.5:
             cls = int(box.cls[0].item())
             name = res.names[cls]
-            print(f"类别={name}, 置信度={conf:.3f}")
+            print(f"Class={name}, Confidence={conf:.3f}")
 
-    # 可视化全部结果
+    # Visualize all detection results
     plt.figure(figsize=(10, 8))
     plt.imshow(res.plot()[:, :, ::-1])
     plt.axis('off')
     plt.show()
 
-解析：注意推理时 conf 要设得低一点（如 0.1），让模型尽量多检测，然后在代码里
-用 if conf > 0.5 手动过滤。这样灵活性更高，不必反复推理。
+Explanation: Note that setting a lower conf threshold during inference (e.g., 0.1) allows the model to retain more candidate detections, which can then be filtered manually in code via if conf > 0.5. This provides greater flexibility without needing to re-run inference repeatedly.

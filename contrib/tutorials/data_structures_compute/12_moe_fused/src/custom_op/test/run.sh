@@ -1,10 +1,10 @@
 #!/bin/bash
-# 编译并运行 MoeRouterFused 正确性测试
-# 用法: bash run.sh <case_dir> [--device <id>] [--dump <prefix>] [--bench <iters>]
-# case_dir 支持相对路径（按调用方当前目录解析，脚本内部会先转为绝对路径）
+# Build and run the MoeRouterFused correctness test
+# Usage: bash run.sh <case_dir> [--device <id>] [--dump <prefix>] [--bench <iters>]
+# case_dir supports relative paths (resolved against the caller's current directory and converted to an absolute path internally)
 set -e
 
-# 先把用例目录参数转为绝对路径（后面会 cd 到 test/ 目录）
+# Convert the case directory argument to an absolute path before cd-ing into test/
 if [ -n "${1:-}" ]; then
     CASE_ARG="$(realpath -m "$1")"
     set -- "$CASE_ARG" "${@:2}"
@@ -19,7 +19,7 @@ if [ -z "$ASCEND_HOME_PATH" ]; then
     exit 1
 fi
 
-# ---- 部署算子包到 build_out/opp_pkg，作为 ASCEND_CUSTOM_OPP_PATH ----
+# ---- Deploy operator package to build_out/opp_pkg as ASCEND_CUSTOM_OPP_PATH ----
 PKG_SRC="$BUILD_OUT/_CPack_Packages/Linux/External/custom_opp_ubuntu_aarch64.run/packages/vendors/customize"
 DEPLOY="$BUILD_OUT/opp_pkg"
 if [ ! -d "$PKG_SRC/op_api" ]; then
@@ -33,12 +33,12 @@ cp -r "$PKG_SRC/." "$DEPLOY/"
 export ASCEND_CUSTOM_OPP_PATH="$DEPLOY"
 export LD_LIBRARY_PATH="$DEPLOY/op_api/lib:$DEPLOY/op_impl/ai_core/tbe/op_tiling:$DEPLOY/op_impl/ai_core/tbe/op_tiling/lib/linux/aarch64:$DEPLOY/op_proto/lib/linux/aarch64:$ASCEND_HOME_PATH/lib64:${LD_LIBRARY_PATH}"
 
-# ---- 编译测试程序 ----
+# ---- Build test program ----
 mkdir -p "$TEST_DIR/build"
 cd "$TEST_DIR/build"
 cmake .. -DCMAKE_BUILD_TYPE=Release > /dev/null
 make -j"$(nproc)" > /dev/null
 
-# ---- 运行 ----
+# ---- Run ----
 cd "$TEST_DIR"
 ./build/execute_moe_router_fused "$@"

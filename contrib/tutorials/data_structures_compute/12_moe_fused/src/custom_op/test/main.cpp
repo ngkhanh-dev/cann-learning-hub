@@ -9,19 +9,19 @@
  */
 
 /**
- * MoeRouterFused 正确性测试程序（aclnn C++ 调用）
+ * MoeRouterFused correctness test program (aclnn C++ invocation)
  *
- * 用法: execute_moe_router_fused <case_dir> [--device <id>]
- *   case_dir 指向 data/case_<N>_<D>_<E>_<K>/ 目录，含:
- *     meta.json            N/D/E/K 参数
- *     x_fp16.bin           x [N,D] FP16 原始字节
- *     wgate_fp16.bin       w_gate [D,E] FP16 原始字节
- *     ref_topk_idx.npy     topk_idx [N,K] int32 参考
- *     ref_topk_weights.npy topk_weights [N,K] float32 参考
+ * Usage: execute_moe_router_fused <case_dir> [--device <id>]
+ *   case_dir points to a data/case_<N>_<D>_<E>_<K>/ directory containing:
+ *     meta.json            N/D/E/K parameters
+ *     x_fp16.bin           raw FP16 bytes of x [N,D]
+ *     wgate_fp16.bin       raw FP16 bytes of w_gate [D,E]
+ *     ref_topk_idx.npy     int32 reference topk_idx [N,K]
+ *     ref_topk_weights.npy float32 reference topk_weights [N,K]
  *
- * 对比口径：
- *   - topk_idx：逐元素精确匹配；允许“近似并列”差异（|w_kernel - w_ref| < 1e-4 视为并列翻转）
- *   - topk_weights：rtol=atol=1e-2（FP16 量化误差）
+ * Comparison criteria:
+ *   - topk_idx: element-wise exact match; allows "near-tie" differences (|w_kernel - w_ref| < 1e-4 treated as a tie flip)
+ *   - topk_weights: rtol=atol=1e-2 (FP16 quantization error)
  */
 
 #include <acl/acl.h>
@@ -42,7 +42,7 @@
 
 namespace {
 
-// ---------------- 文件 / 解析工具 ----------------
+// ---------------- File / Parsing Utilities ----------------
 
 std::vector<uint8_t> ReadFile(const std::string &path)
 {
@@ -88,11 +88,11 @@ int64_t JsonInt(const std::string &text, const std::string &key)
     return std::atoll(text.c_str() + pos);
 }
 
-// 极简 .npy v1.0/v2.0 解析（仅支持 descr '<f4' / '<i4'，fortran_order=False）
+// Minimal .npy v1.0/v2.0 parser (supports only descr '<f4' / '<i4', fortran_order=False)
 struct NpyArray {
     char elemType = 'f';          // 'f' float32, 'i' int32
     std::vector<int64_t> shape;
-    const uint8_t *data = nullptr; // 指向调用方 buffer 内的数据区
+    const uint8_t *data = nullptr; // Points to the data region inside the caller's buffer
     size_t dataLen = 0;
 };
 
@@ -166,7 +166,7 @@ inline float Fp16ToFloat(uint16_t h)
         if (man == 0) {
             u = sign;  // ±0
         } else {
-            // 非规格化数：左移规格化
+            // Subnormal number: left-shift to normalize
             exp = 127 - 15 + 1;
             while ((man & 0x400u) == 0) {
                 man <<= 1;
@@ -185,7 +185,7 @@ inline float Fp16ToFloat(uint16_t h)
     return f;
 }
 
-// ---------------- ACL 工具 ----------------
+// ---------------- ACL Utilities ----------------
 
 #define CHECK_ACL(call)                                                        \
     do {                                                                       \
@@ -230,13 +230,13 @@ int main(int argc, char **argv)
         }
     }
 
-    // ---- 读取 meta ----
+    // ---- Load meta ----
     std::vector<uint8_t> metaBuf = ReadFile(caseDir + "/meta.json");
     std::string metaText(reinterpret_cast<char *>(metaBuf.data()), metaBuf.size());
     int64_t N = JsonInt(metaText, "N");
     int64_t D = JsonInt(metaText, "D");
-    int64_t E = JsonInt(metaText, "E");          // 真实专家数（"e" 属性）
-    int64_t E_pad = JsonInt(metaText, "E_pad");  // padding 后专家数（w_gate 第二维）
+    int64_t E = JsonInt(metaText, "E");          // Actual expert count ("e" attribute)
+    int64_t E_pad = JsonInt(metaText, "E_pad");  // Padded expert count (second dimension of w_gate)
     int64_t K = JsonInt(metaText, "K");
     if (E_pad <= 0) {
         E_pad = E;
@@ -246,7 +246,7 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    // ---- 读取数据 ----
+    // ---- Load data ----
     std::vector<uint8_t> xBuf = ReadFile(caseDir + "/x_fp16.bin");
     std::vector<uint8_t> wBuf = ReadFile(caseDir + "/wgate_fp16.bin");
     std::vector<uint8_t> idxRefBuf = ReadFile(caseDir + "/ref_topk_idx.npy");
@@ -274,13 +274,13 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    // ---- 初始化 ACL ----
+    // ---- Initialize ACL ----
     CHECK_ACL(aclInit(nullptr));
     CHECK_ACL(aclrtSetDevice(deviceId));
     aclrtStream stream = nullptr;
     CHECK_ACL(aclrtCreateStream(&stream));
 
-    // ---- 分配设备内存 ----
+    // ---- Allocate device memory ----
     void *xDev = nullptr;
     void *wDev = nullptr;
     void *idxDev = nullptr;
@@ -292,7 +292,7 @@ int main(int argc, char **argv)
     CHECK_ACL(aclrtMemcpy(xDev, xBuf.size(), xBuf.data(), xBuf.size(), ACL_MEMCPY_HOST_TO_DEVICE));
     CHECK_ACL(aclrtMemcpy(wDev, wBuf.size(), wBuf.data(), wBuf.size(), ACL_MEMCPY_HOST_TO_DEVICE));
 
-    // ---- 创建 tensor ----
+    // ---- Create tensors ----
     int64_t shapeX[2] = {N, D};
     int64_t shapeW[2] = {D, E_pad};
     int64_t shapeOut[2] = {N, K};
@@ -305,7 +305,7 @@ int main(int argc, char **argv)
         return 4;
     }
 
-    // ---- 执行算子 ----
+    // ---- Execute operator ----
     uint64_t wsSize = 0;
     aclOpExecutor *executor = nullptr;
     CHECK_ACLNN(aclnnMoeRouterFusedGetWorkspaceSize(xT, wT, static_cast<int64_t>(K), static_cast<int64_t>(E),
@@ -317,7 +317,7 @@ int main(int argc, char **argv)
     CHECK_ACLNN(aclnnMoeRouterFused(workspace, wsSize, executor, stream));
     CHECK_ACL(aclrtSynchronizeStream(stream));
 
-    // ---- 可选：kernel 耗时测量（M5 预采集；事件计时，含 3 次预热）----
+    // ---- Optional: kernel latency measurement (M5 pre-collection; event timing with 3 warmup runs) ----
     if (benchIters > 0) {
         for (int i = 0; i < 3; ++i) {
             CHECK_ACLNN(aclnnMoeRouterFused(workspace, wsSize, executor, stream));
@@ -340,14 +340,14 @@ int main(int argc, char **argv)
         aclrtDestroyEvent(evStop);
     }
 
-    // ---- 取回结果 ----
+    // ---- Retrieve results ----
     std::vector<int32_t> idxOut(outElems);
     std::vector<uint16_t> wtOut(outElems);
     CHECK_ACL(aclrtMemcpy(idxOut.data(), idxOut.size() * sizeof(int32_t), idxDev,
         idxOut.size() * sizeof(int32_t), ACL_MEMCPY_DEVICE_TO_HOST));
     CHECK_ACL(aclrtMemcpy(wtOut.data(), wtOut.size() * 2, wtDev, wtOut.size() * 2, ACL_MEMCPY_DEVICE_TO_HOST));
 
-    // ---- 可选：导出内核输出供离线逐行分析 ----
+    // ---- Optional: dump kernel outputs for offline row-by-row analysis ----
     if (!dumpPrefix.empty()) {
         std::ofstream fIdx(dumpPrefix + "_idx.bin", std::ios::binary);
         std::ofstream fWt(dumpPrefix + "_wt.bin", std::ios::binary);
@@ -356,7 +356,7 @@ int main(int argc, char **argv)
         std::printf("[dump] %s_idx.bin / %s_wt.bin written\n", dumpPrefix.c_str(), dumpPrefix.c_str());
     }
 
-    // ---- 对比 ----
+    // ---- Compare ----
     int64_t idxMatch = 0;
     int64_t idxTieDiff = 0;
     int64_t idxRealDiff = 0;
@@ -369,7 +369,7 @@ int main(int argc, char **argv)
             ++idxMatch;
         } else {
             if (std::fabs(wk - refWt[i]) < 1e-4) {
-                ++idxTieDiff;  // 近似并列导致 top-k 顺序翻转
+                ++idxTieDiff;  // Near-tie causing top-k order flip
             } else {
                 ++idxRealDiff;
             }
@@ -397,7 +397,7 @@ int main(int argc, char **argv)
         std::printf("FAIL\n");
     }
 
-    // ---- 清理 ----
+    // ---- Cleanup ----
     aclDestroyTensor(xT);
     aclDestroyTensor(wT);
     aclDestroyTensor(idxT);

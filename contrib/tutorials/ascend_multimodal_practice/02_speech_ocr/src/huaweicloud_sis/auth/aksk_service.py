@@ -10,8 +10,8 @@ from huaweicloud_sis.utils.logger_utils import logger
 
 def get_signed_headers(ak, sk, url, headers, params, http_method):
     """
-        根据ak和sk以及请求信息获取加密头部
-    @:return 加密的头部
+        Obtain signed headers based on ak, sk, and request information.
+    @:return signed headers
     """
     sig = signer.Signer()
     sig.Key = ak
@@ -29,15 +29,15 @@ def get_signed_headers(ak, sk, url, headers, params, http_method):
 
 def aksk_connect(ak, sk, url, headers, params, http_method, config=None):
     """
-        根据url，返回json
+        Return JSON response for the given URL.
     :param ak:  ak
     :param sk:  sk
-    :param url: 完整请求url
-    :param headers: 请求header，dict
-    :param params:  请求参数， dict
-    :param http_method: 请求方法，'POST' or 'GET', 其他会报错
-    :param config: SisConfig(), 配置超时和代理
-    :return: http返回结果转化为json
+    :param url: full request URL
+    :param headers: request headers, dict
+    :param params:  request parameters, dict
+    :param http_method: HTTP method, 'POST' or 'GET'; others will raise an error
+    :param config: SisConfig(), configures timeouts and proxy
+    :return: HTTP response parsed as JSON
     """
     sis_config = config
     if sis_config is None:

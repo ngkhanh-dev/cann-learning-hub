@@ -1,9 +1,9 @@
-综合实践题 3 参考答案：设计交通标志检测的 yaml 配置（迁移训练）
+Comprehensive Practice 3 Reference Answer: Designing the YAML Configuration for Traffic Sign Detection (Transfer Learning)
 
-# ===== 完整可运行版本 =====
-# Step 1: 用 %%writefile 写 traffic.yaml（在 Jupyter cell 中执行）
+# ===== Complete Runnable Version =====
+# Step 1: Write traffic.yaml using %%writefile (execute inside a Jupyter cell)
 
-# 取消下方注释执行（%%writefile 必须在 cell 第一行）：
+# Uncomment below to execute (%%writefile must be on the first line of the cell):
 # %%writefile traffic.yaml
 # path: ./traffic_signs/
 # train: images/train
@@ -14,7 +14,7 @@
 #   1: speed_limit
 #   2: crosswalk
 
-# 手动创建等价写法（如果 %%writefile 不便使用）：
+# Equivalent manual creation approach (if %%writefile is inconvenient):
 traffic_yaml_content = """path: ./traffic_signs/
 train: images/train
 val: images/val
@@ -26,9 +26,9 @@ names:
 """
 with open("traffic.yaml", "w") as f:
     f.write(traffic_yaml_content)
-print("✅ traffic.yaml 已写入")
+print("✅ traffic.yaml written successfully")
 
-# Step 2: 训练代码
+# Step 2: Training code
 from ultralytics import YOLO
 
 model = YOLO("yolov10n.pt")
@@ -37,15 +37,15 @@ model.train(
     epochs=30,
     imgsz=640,
     batch=16,
-    patience=10,          # 开启早停
+    patience=10,          # Enable early stopping
     save=True,
     project="traffic_detect",
     name="run1"
 )
 
-# 关键点：
-# - path 用相对路径，指向数据集根目录
-# - train/val 是相对 path 的子路径（images/train 而不是 traffic_signs/images/train）
-# - names 用 0/1/2 的数字键，对应标注文件里的类别编号
-# - batch=16 需要足够显存，OOM 时调小到 8 或 4
-# - 3 类用 yolov10n 即可，类别多或难度大可升级到 yolov10s
+# Key points:
+# - path uses a relative path pointing to the dataset root directory
+# - train/val are subpaths relative to path (images/train rather than traffic_signs/images/train)
+# - names uses integer keys 0/1/2 corresponding to the class IDs in the annotation files
+# - batch=16 requires sufficient device memory; reduce to 8 or 4 if OOM occurs
+# - yolov10n is sufficient for 3 classes; upgrade to yolov10s for more classes or higher task difficulty

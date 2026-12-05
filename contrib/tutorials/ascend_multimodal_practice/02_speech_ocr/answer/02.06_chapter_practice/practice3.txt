@@ -1,27 +1,27 @@
-综合实践题 3 参考答案：概念题
+Comprehensive Practice Exercise 3 Reference Solution: Conceptual Questions
 
-题 1 (ASR)：
-ASR = Automatic Speech Recognition（自动语音识别）。
-作用：将语音信号（音频）转换为文本。
-华为云 SIS 对应 API：一句话识别（SASR / AsrCustomizationClient.get_short_response）
-和实时语音识别（RASR）。本课程用的是 SASR。
+Question 1 (ASR):
+ASR = Automatic Speech Recognition.
+Function: Converts speech signals (audio) into text.
+Corresponding Huawei Cloud SIS APIs: Short Audio Sentence Recognition (SASR / AsrCustomizationClient.get_short_response)
+and Real-time Automatic Speech Recognition (RASR). This course uses SASR.
 
-题 2 (TTS)：
-TTS = Text-to-Speech（文本转语音 / 语音合成）。
-作用：将文本转换为自然语音音频。
-华为云 SIS 对应 API：语音合成（TtsCustomizationClient.get_ttsc_response）。
-本课程封装成了 tts_synthesize 函数。
+Question 2 (TTS):
+TTS = Text-to-Speech (speech synthesis).
+Function: Converts text into natural-sounding speech audio.
+Corresponding Huawei Cloud SIS API: Speech Synthesis (TtsCustomizationClient.get_ttsc_response).
+In this course, it is wrapped into the tts_synthesize function.
 
-题 3 (声音复刻三步骤)：
-Step 1 注册音色：上传参考音频（≥5 秒，≥16kHz，内容清晰），调用
-       VcsClient.register_voice()，得到 voice_name。
-Step 2 查询确认：等待异步处理完成（几秒到几十秒），可调用查询接口确认状态。
-Step 3 使用音色合成：用 VcsStreamClient + 注册的 voice_name 进行流式语音合成，
-       合成出的语音带参考音频的音色。支持 ONLY（单段）和 MULTI（连续多段）模式。
+Question 3 (Three Steps of Voice Cloning):
+Step 1 Register Voice: Upload reference audio (>= 5 seconds, >= 16 kHz, clear speech) and call
+       VcsClient.register_voice() to obtain voice_name.
+Step 2 Query & Confirm: Wait for asynchronous processing to complete (several seconds to tens of seconds), and optionally call the query API to confirm status.
+Step 3 Synthesize with Voice: Use VcsStreamClient + the registered voice_name for streaming speech synthesis;
+       the synthesized speech carries the timbre of the reference audio. Supports ONLY (single-segment) and MULTI (continuous multi-segment) modes.
 
-题 4 (采样率/位深)：
-- 采样率（Sample Rate）：每秒采样次数，影响音频的【频率范围/音质细节】。
-  采样率越高，能还原的声音频率范围越广（如 16kHz 够语音，44.1kHz 才能还原音乐）。
-- 位深（Bit Depth）：每个采样点用多少 bit 存储，影响音频的【动态范围/振幅精度】。
-  位深越大，能记录的声音强弱差异越细腻（16bit 约 6.5 万级，8bit 仅 256 级）。
-华为云 SIS 要求 16kHz + 16bit，这是电话级音质，平衡了识别准确率和数据量。
+Question 4 (Sample Rate / Bit Depth):
+- Sample Rate: The number of samples taken per second, affecting the audio's [frequency range / tonal detail].
+  A higher sample rate captures a wider range of sound frequencies (e.g., 16 kHz suffices for speech, while 44.1 kHz is needed to faithfully reproduce music).
+- Bit Depth: The number of bits used to store each sample, affecting the audio's [dynamic range / amplitude resolution].
+  A larger bit depth captures finer variations in sound intensity (16-bit provides ~65,536 levels, whereas 8-bit provides only 256 levels).
+Huawei Cloud SIS requires 16 kHz + 16-bit, which corresponds to wideband telephony quality, balancing recognition accuracy and data volume.

@@ -4,14 +4,14 @@ val: D:\tools\Python\YOLOv11\AgriSpec-2025\training\dataset\images\val
 
 names:
   0: apple
-  1: avocado      # 原先是 pomegranate
-  2: banana       # 原先是 persimmon
-  3: lemon        # 原先是 mandarin
-  4: mandarin     # 原先是 lemon
-  5: mango        # 原先是 avocado
-  6: pear         # 原先是 strawberry
-  7: persimmon    # 原先是 mango
-  8: pomegranate  # 原先是 pear
-  9: strawberry   # 原先是 banana
+  1: avocado      # originally pomegranate
+  2: banana       # originally persimmon
+  3: lemon        # originally mandarin
+  4: mandarin     # originally lemon
+  5: mango        # originally avocado
+  6: pear         # originally strawberry
+  7: persimmon    # originally mango
+  8: pomegranate  # originally pear
+  9: strawberry   # originally banana
 
 nc: 10

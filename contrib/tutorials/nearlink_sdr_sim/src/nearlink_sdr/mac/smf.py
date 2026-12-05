@@ -1,11 +1,11 @@
-"""系统管理帧编解码 -- TXS-10002-2025 标准 6.6
+"""System Management Frame (SMF) Encoding/Decoding -- TXS-10002-2025 Standard 6.6
 
-实现系统管理帧 (System Management Frame) 的完整编解码:
-- SMFHeader: 系统管理帧数据包头 (分段指示 + 信令编号)
-- ScheduleSignaling: 系统管理帧调度信令 (6.6.2.1)
-- LinkSignaling: 链路信令 (6.6.2.2)
-- OffsetSignaling: 偏移信令 (6.6.2.3)
-- SystemManagementFrame: 完整系统管理帧组装与解析
+Implements complete encoding and decoding of the System Management Frame (SMF):
+- SMFHeader: SMF packet header (segment indication + signaling number)
+- ScheduleSignaling: SMF schedule signaling (6.6.2.1)
+- LinkSignaling: link signaling (6.6.2.2)
+- OffsetSignaling: offset signaling (6.6.2.3)
+- SystemManagementFrame: complete SMF assembly and parsing
 """
 
 from __future__ import annotations
@@ -32,27 +32,27 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 
 # ---------------------------------------------------------------------------
-# 枚举定义
+# Enumerations
 # ---------------------------------------------------------------------------
 
 
 class SegmentIndication(IntEnum):
-    """分段指示 (6.6.2)"""
-    COMPLETE = 0       # 不分段的完整数据包
-    FIRST = 1          # 分段的首个系统管理包
-    MIDDLE = 2         # 分段的中间数据包
-    LAST = 3           # 分段的最后一个数据包
+    """Segment indication (6.6.2)"""
+    COMPLETE = 0       # Unsegmented complete packet
+    FIRST = 1          # First packet of a segmented SMF
+    MIDDLE = 2         # Middle packet of a segmented SMF
+    LAST = 3           # Last packet of a segmented SMF
 
 
 class SMFSignalingType(IntEnum):
-    """信令类型 (6.6.2)"""
-    SCHEDULE = 0       # 系统管理帧调度信令
-    LINK = 1           # 链路信令
-    OFFSET = 2         # 偏移信令 (标准中称"扩展参数信令")
+    """Signaling type (6.6.2)"""
+    SCHEDULE = 0       # SMF schedule signaling
+    LINK = 1           # Link signaling
+    OFFSET = 2         # Offset signaling ("extended parameter signaling" in standard)
 
 
 class FrameTypeConfig(IntEnum):
-    """无线帧类型配置 (6.6.2.1, 表17)"""
+    """Radio frame type configuration (6.6.2.1, Table 17)"""
     FT1 = 0
     FT2 = 1
     FT3_M0 = 2
@@ -70,32 +70,32 @@ class FrameTypeConfig(IntEnum):
 
 
 class ScheduleSlotLength(IntEnum):
-    """调度时隙长度 (6.6.2.2)"""
+    """Scheduling time slot length (6.6.2.2)"""
     US_25 = 0
     US_50 = 1
     US_75 = 2
     US_100 = 3
-    US_125 = 4    # 默认值
+    US_125 = 4    # Default
 
 
 class OffsetUnit(IntEnum):
-    """偏移量单位 (6.6.2.3)"""
+    """Offset unit (6.6.2.3)"""
     US_25 = 0
     US_300 = 1
 
 
 # ---------------------------------------------------------------------------
-# 6.6.2 系统管理帧数据包头
+# 6.6.2 System Management Frame Packet Header
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class SMFHeader:
-    """系统管理帧数据包头
+    """System Management Frame packet header
 
-    1 字节:
-    - 分段指示: 2 bits (高位)
-    - 信令编号: 6 bits (低位)
+    1 byte:
+    - Segment indication: 2 bits (MSB)
+    - Signaling number: 6 bits (LSB)
     """
     segment_indication: int = 0    # 0-3
     signaling_number: int = 0      # 0-63
@@ -109,7 +109,7 @@ class SMFHeader:
     @classmethod
     def unpack(cls, data: bytes) -> SMFHeader:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError("数据不足: 需要 1 字节")
+            raise ValueError("Insufficient data: expected 1 byte")
         b = data[0]
         return cls(
             segment_indication=(b >> 6) & 0x03,
@@ -118,23 +118,23 @@ class SMFHeader:
 
 
 # ---------------------------------------------------------------------------
-# 6.6.2.1 系统管理帧调度信令
+# 6.6.2.1 SMF Schedule Signaling
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class ScheduleSignaling:
-    """系统管理帧调度信令 (6.6.2.1, 表16)
+    """SMF schedule signaling (6.6.2.1, Table 16)
 
-    指示系统管理帧的间隔、带宽、频点表以及参数生效时刻。
+    Indicates SMF interval, bandwidth, frequency channel table, and parameter effective slot.
     """
-    effective_slot: int = 0       # 信令生效时隙 (4 字节, 基础时隙单位)
-    interval: int = 0             # 系统管理帧间隔 (2 字节, 基础时隙单位)
-    frame_type: int = 0           # 无线帧类型指示 (4 bits)
-    bandwidth: int = 0            # 带宽指示 (2 bits, 0=1M, 1=2M, 2=4M)
-    pilot_density: int = 0        # 导频密度指示 (2 bits)
-    channel_count: int = 0        # 可用频点个数 (1 字节)
-    channel_table: bytes = b""    # 频点表 (channel_count 字节)
+    effective_slot: int = 0       # Effective slot (4 bytes, base slot units)
+    interval: int = 0             # SMF interval (2 bytes, base slot units)
+    frame_type: int = 0           # Radio frame type indication (4 bits)
+    bandwidth: int = 0            # Bandwidth indication (2 bits, 0=1M, 1=2M, 2=4M)
+    pilot_density: int = 0        # Pilot density indication (2 bits)
+    channel_count: int = 0        # Number of available channels (1 byte)
+    channel_table: bytes = b""    # Channel table (channel_count bytes)
 
     def pack(self) -> bytes:
         buf = struct.pack(">I", self.effective_slot & 0xFFFFFFFF)
@@ -152,7 +152,7 @@ class ScheduleSignaling:
     @classmethod
     def unpack(cls, data: bytes) -> ScheduleSignaling:
         if len(data) < 8:
-            raise ValueError("调度信令数据不足: 至少需要 8 字节")
+            raise ValueError("Insufficient schedule signaling data: at least 8 bytes required")
         eff = struct.unpack(">I", data[0:4])[0]
         interval = struct.unpack(">H", data[4:6])[0]
         config = data[6]
@@ -165,24 +165,24 @@ class ScheduleSignaling:
 
 
 # ---------------------------------------------------------------------------
-# 6.6.2.2 链路信令 -- 时间资源条目
+# 6.6.2.2 Link Signaling -- Time Resource Entry
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class TimeResourceEntry:
-    """单个时间资源配置条目 (6.6.2.2)
+    """Single time resource configuration entry (6.6.2.2)
 
-    描述一个时间分片的资源分配:
-    - 偏移量       (2 字节, 调度时隙单位)
-    - 持续长度     (2 字节, 调度时隙单位)
-    - 周期间隔     (2 字节, 调度时隙单位)
-    - 重复次数     (1 字节)
+    Describes resource allocation for a single time slice:
+    - offset:       2 bytes, in scheduling slot units
+    - duration:     2 bytes, in scheduling slot units
+    - period:       2 bytes, in scheduling slot units
+    - repeat_count: 1 byte
     """
-    offset: int = 0               # 时间片偏移量
-    duration: int = 0             # 时间片持续长度
-    period: int = 0               # 时间片周期间隔
-    repeat_count: int = 0         # 重复次数
+    offset: int = 0               # Time slice offset
+    duration: int = 0             # Time slice duration
+    period: int = 0               # Time slice period interval
+    repeat_count: int = 0         # Repeat count
 
     BYTE_LENGTH = 7
 
@@ -196,26 +196,26 @@ class TimeResourceEntry:
     @classmethod
     def unpack(cls, data: bytes) -> TimeResourceEntry:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError("时间资源条目数据不足: 需要 7 字节")
+            raise ValueError("Insufficient time resource entry data: expected 7 bytes")
         off, dur, per, rep = struct.unpack(">HHHB", data[:7])
         return cls(off, dur, per, rep)
 
 
 # ---------------------------------------------------------------------------
-# 6.6.2.2 链路信令
+# 6.6.2.2 Link Signaling
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class LinkSignaling:
-    """链路信令 (6.6.2.2, 表18)
+    """Link signaling (6.6.2.2, Table 18)
 
-    描述链路的时间资源分布情况。
+    Describes the time resource distribution of a link.
     """
-    llid: int = 0                              # 逻辑链路标识 (3 字节)
-    effective_slot: int = 0                    # 信令生效时隙 (4 字节)
-    link_period_factor: int = 0                # 链路周期因子 (1 字节)
-    schedule_slot_length: int = 4              # 调度时隙长度 (3 bits, 默认 125us)
+    llid: int = 0                              # Logical Link ID (3 bytes)
+    effective_slot: int = 0                    # Effective slot (4 bytes)
+    link_period_factor: int = 0                # Link period factor (1 byte)
+    schedule_slot_length: int = 4              # Scheduling slot length (3 bits, default 125us)
     resources: list[TimeResourceEntry] = field(default_factory=list)
 
     def pack(self) -> bytes:
@@ -223,7 +223,7 @@ class LinkSignaling:
         buf = self.llid.to_bytes(3, "big")
         buf += struct.pack(">I", self.effective_slot & 0xFFFFFFFF)
         buf += bytes([self.link_period_factor & 0xFF])
-        # 时间资源配置个数 (5 bits) + 调度时隙长度 (3 bits) 合为 1 字节
+        # Combine resource count (5 bits) + scheduling slot length (3 bits) into 1 byte
         config = ((res_count & 0x1F) << 3) | (self.schedule_slot_length & 0x07)
         buf += bytes([config])
         for entry in self.resources:
@@ -233,7 +233,7 @@ class LinkSignaling:
     @classmethod
     def unpack(cls, data: bytes) -> LinkSignaling:
         if len(data) < 9:
-            raise ValueError("链路信令数据不足: 至少需要 9 字节")
+            raise ValueError("Insufficient link signaling data: at least 9 bytes required")
         llid = int.from_bytes(data[0:3], "big")
         eff = struct.unpack(">I", data[3:7])[0]
         lpf = data[7]
@@ -244,32 +244,32 @@ class LinkSignaling:
         pos = 9
         for _ in range(res_count):
             if pos + TimeResourceEntry.BYTE_LENGTH > len(data):
-                raise ValueError("时间资源条目数据截断")
+                raise ValueError("Truncated time resource entry data")
             entries.append(TimeResourceEntry.unpack(data[pos:]))
             pos += TimeResourceEntry.BYTE_LENGTH
         return cls(llid, eff, lpf, slot_len, entries)
 
 
 # ---------------------------------------------------------------------------
-# 6.6.2.3 偏移信令
+# 6.6.2.3 Offset Signaling
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class OffsetSignaling:
-    """偏移信令 (6.6.2.3, 表19)
+    """Offset signaling (6.6.2.3, Table 19)
 
-    标识链路建立和同步的偏移量信息。
+    Identifies offset information for link establishment and synchronization.
     """
-    llid: int = 0                  # 逻辑链路标识 (3 字节)
-    offset: int = 0                # 偏移量 (15 bits)
-    offset_unit: int = 0           # 偏移量单位 (1 bit, 0=25us, 1=300us)
+    llid: int = 0                  # Logical Link ID (3 bytes)
+    offset: int = 0                # Offset (15 bits)
+    offset_unit: int = 0           # Offset unit (1 bit, 0=25us, 1=300us)
 
     BYTE_LENGTH = 5
 
     def pack(self) -> bytes:
         buf = self.llid.to_bytes(3, "big")
-        # 偏移量 15 bits + 偏移量单位 1 bit => 2 字节
+        # Offset (15 bits) + offset unit (1 bit) => 2 bytes
         val = ((self.offset & 0x7FFF) << 1) | (self.offset_unit & 0x01)
         buf += struct.pack(">H", val)
         return buf
@@ -277,7 +277,7 @@ class OffsetSignaling:
     @classmethod
     def unpack(cls, data: bytes) -> OffsetSignaling:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError("偏移信令数据不足: 需要 5 字节")
+            raise ValueError("Insufficient offset signaling data: expected 5 bytes")
         llid = int.from_bytes(data[0:3], "big")
         val = struct.unpack(">H", data[3:5])[0]
         offset = (val >> 1) & 0x7FFF
@@ -286,46 +286,46 @@ class OffsetSignaling:
 
 
 # ---------------------------------------------------------------------------
-# 信令 TLV 封装
+# Signaling TLV Encapsulation
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class SMFSignalingTLV:
-    """系统管理帧的信令 TLV 结构 (类型 + 长度 + 内容)"""
-    sig_type: int = 0              # 信令类型 (1 字节)
-    content: bytes = b""           # 信令内容 (0~255 字节)
+    """SMF signaling TLV structure (type + length + content)"""
+    sig_type: int = 0              # Signaling type (1 byte)
+    content: bytes = b""           # Signaling content (0-255 bytes)
 
     def pack(self) -> bytes:
         length = len(self.content)
         if length > 255:
-            raise ValueError(f"信令内容超出最大长度: {length} > 255")
+            raise ValueError(f"Signaling content exceeds max length: {length} > 255")
         return bytes([self.sig_type & 0xFF, length & 0xFF]) + self.content
 
     @classmethod
     def unpack(cls, data: bytes) -> tuple[SMFSignalingTLV, int]:
-        """解析一个 TLV, 返回 (对象, 消耗字节数)"""
+        """Parse one TLV and return (object, bytes consumed)"""
         if len(data) < 2:
-            raise ValueError("TLV 数据不足")
+            raise ValueError("Insufficient TLV data")
         sig_type = data[0]
         length = data[1]
         if len(data) < 2 + length:
-            raise ValueError(f"TLV 内容不足: 需要 {length} 字节")
+            raise ValueError(f"Insufficient TLV content: expected {length} bytes")
         content = bytes(data[2:2 + length])
         return cls(sig_type, content), 2 + length
 
 
 # ---------------------------------------------------------------------------
-# 系统管理帧完整结构
+# Complete System Management Frame Structure
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class SystemManagementFrame:
-    """系统管理帧完整结构 (6.6.2)
+    """Complete System Management Frame structure (6.6.2)
 
-    组合 SMFHeader + 多个 SMFSignalingTLV 构成完整系统管理帧载荷。
-    提供高层便捷方法, 直接操作 ScheduleSignaling / LinkSignaling / OffsetSignaling。
+    Combines SMFHeader + multiple SMFSignalingTLVs to form the full SMF payload.
+    Provides high-level convenience methods for ScheduleSignaling / LinkSignaling / OffsetSignaling.
     """
     header: SMFHeader = field(default_factory=SMFHeader)
     signalings: list[SMFSignalingTLV] = field(default_factory=list)
@@ -339,7 +339,7 @@ class SystemManagementFrame:
     @classmethod
     def unpack(cls, data: bytes) -> SystemManagementFrame:
         if len(data) < 1:
-            raise ValueError("系统管理帧数据为空")
+            raise ValueError("System Management Frame data is empty")
         header = SMFHeader.unpack(data)
         signalings: list[SMFSignalingTLV] = []
         pos = SMFHeader.BYTE_LENGTH
@@ -351,31 +351,31 @@ class SystemManagementFrame:
             pos += consumed
         return cls(header, signalings)
 
-    # ---- 便捷构建方法 ----
+    # ---- Convenience Builder Methods ----
 
     def add_schedule(self, sig: ScheduleSignaling) -> None:
-        """添加调度信令"""
+        """Add schedule signaling"""
         self.signalings.append(SMFSignalingTLV(
             sig_type=SMFSignalingType.SCHEDULE,
             content=sig.pack(),
         ))
 
     def add_link(self, sig: LinkSignaling) -> None:
-        """添加链路信令"""
+        """Add link signaling"""
         self.signalings.append(SMFSignalingTLV(
             sig_type=SMFSignalingType.LINK,
             content=sig.pack(),
         ))
 
     def add_offset(self, sig: OffsetSignaling) -> None:
-        """添加偏移信令"""
+        """Add offset signaling"""
         self.signalings.append(SMFSignalingTLV(
             sig_type=SMFSignalingType.OFFSET,
             content=sig.pack(),
         ))
 
     def get_schedules(self) -> list[ScheduleSignaling]:
-        """提取所有调度信令"""
+        """Extract all schedule signaling entries"""
         return [
             ScheduleSignaling.unpack(tlv.content)
             for tlv in self.signalings
@@ -383,7 +383,7 @@ class SystemManagementFrame:
         ]
 
     def get_links(self) -> list[LinkSignaling]:
-        """提取所有链路信令"""
+        """Extract all link signaling entries"""
         return [
             LinkSignaling.unpack(tlv.content)
             for tlv in self.signalings
@@ -391,7 +391,7 @@ class SystemManagementFrame:
         ]
 
     def get_offsets(self) -> list[OffsetSignaling]:
-        """提取所有偏移信令"""
+        """Extract all offset signaling entries"""
         return [
             OffsetSignaling.unpack(tlv.content)
             for tlv in self.signalings
@@ -400,33 +400,33 @@ class SystemManagementFrame:
 
 
 # ---------------------------------------------------------------------------
-# 系统管理帧分段重组
+# System Management Frame Segmentation & Reassembly
 # ---------------------------------------------------------------------------
 
 
 def reassemble_smf(fragments: list[bytes]) -> SystemManagementFrame:
-    """将分段的系统管理帧数据重组为完整帧
+    """Reassemble segmented SMF fragments into a complete frame
 
-    每个 fragment 是一个完整的系统管理帧 payload (含 SMFHeader)。
-    按照分段指示规则:
-    - FIRST(1): 首段, 取其 header 的信令编号
-    - MIDDLE(2): 中间段
-    - LAST(3): 尾段
-    - COMPLETE(0): 不分段, 直接解析
+    Each fragment is a complete SMF payload (including SMFHeader).
+    Per the segment indication rules:
+    - FIRST(1): first segment, use its header's signaling number
+    - MIDDLE(2): middle segment
+    - LAST(3): last segment
+    - COMPLETE(0): unsegmented, parse directly
     """
     if not fragments:
-        raise ValueError("没有可重组的分段数据")
+        raise ValueError("No segmented data to reassemble")
 
     if len(fragments) == 1:
         return SystemManagementFrame.unpack(fragments[0])
 
-    # 多段重组: 提取首段 header, 将所有段的 TLV 数据级联
+    # Multi-segment reassembly: extract header from first fragment and concatenate TLV data from all fragments
     first_header = SMFHeader.unpack(fragments[0])
     combined_payload = b""
     for frag in fragments:
-        # 跳过每段的 1 字节 header, 只取 TLV 部分
+        # Skip the 1-byte header of each fragment, keeping only the TLV payload
         combined_payload += frag[SMFHeader.BYTE_LENGTH:]
 
-    # 用首段 header + 合并后的 TLV 数据重建
+    # Rebuild using the first fragment's header + concatenated TLV payload
     full_data = first_header.pack() + combined_payload
     return SystemManagementFrame.unpack(full_data)

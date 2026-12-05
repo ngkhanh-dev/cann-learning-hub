@@ -1,23 +1,23 @@
-练习 1 答案：B
-解析：system 角色用于定义 AI 的人设和行为规则，例如"你是一个友好的助手"、
-"用简洁的中文回答"。它会影响后续所有对话的风格。user 角色才是存储用户输入。
+Exercise 1 Answer: B
+Explanation: The system role defines the AI's persona and behavioral rules, such as "You are a friendly assistant" or
+"Answer in concise English." It influences the style of all subsequent turns in the conversation. The user role stores user input.
 
-练习 2 答案：
-工具调用（Function Calling）工作流程：
-- 用户提问 → LLM 判断是否需要工具 → 生成工具调用参数（含函数名和参数值）
-  → 执行工具（本地代码运行）→ 把工具结果返回给 LLM → LLM 总结成自然语言最终回复
+Exercise 2 Answer:
+Tool Calling (Function Calling) workflow:
+- User asks a question -> LLM determines whether a tool is needed -> Generates tool call arguments (including function name and parameter values)
+  -> Executes the tool (runs local code) -> Returns the tool output to the LLM -> LLM summarizes it into a natural-language final response
 
-练习 3 答案（代码）：翻译 Agent
+Exercise 3 Answer (Code): Translation Agent
 
     def translate_agent(user_input, target_lang='English'):
         messages = [
-            {"role": "system", "content": f"你是翻译助手，把用户输入翻译成{target_lang}，只输出译文。"},
+            {"role": "system", "content": f"You are a translation assistant. Translate the user input into {target_lang} and output only the translation."},
             {"role": "user", "content": user_input}
         ]
         return chat_with_llm(messages, temperature=0.3)
 
-    print(translate_agent("今天天气真好"))            # 默认译英文
-    print(translate_agent("今天天气真好", "日语"))     # 译日语
+    print(translate_agent("The weather is great today"))            # Translate to English by default
+    print(translate_agent("The weather is great today", "Japanese"))  # Translate to Japanese
 
-解析：翻译本质就是 LLM 的能力，这里"工具调用"其实是让 LLM 扮演翻译器。
-temperature 调低（0.3）让翻译更稳定准确，不发散。
+Explanation: Translation is inherently an LLM capability; here, "tool calling" effectively uses the LLM itself as a translator.
+Setting temperature lower (0.3) makes the translation more deterministic and accurate, without unnecessary divergence.

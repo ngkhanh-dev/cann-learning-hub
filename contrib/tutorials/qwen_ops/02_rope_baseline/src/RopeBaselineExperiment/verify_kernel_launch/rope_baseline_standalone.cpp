@@ -1,7 +1,7 @@
-// RoPE 通用版 — ACLRT_LAUNCH_KERNEL 独立验证 (Host 端)
+// RoPE Universal Version — ACLRT_LAUNCH_KERNEL Standalone Verification (Host side)
 //
-// 用法: build.sh 编译后直接运行 binary 进行正确性与性能验证
-// 需要 input/input_x.bin, input/input_cos.bin, input/input_sin.bin
+// Usage: Build with build.sh and run the binary directly for correctness and performance verification
+// Requires input/input_x.bin, input/input_cos.bin, input/input_sin.bin
 
 #include <algorithm>
 #include <chrono>
@@ -17,7 +17,7 @@
 
 #include "acl/acl.h"
 
-// ── Tiling 结构 (与 kernel 共用) ──────────────────────────────
+// ── Tiling struct (shared with kernel) ───────────────────────
 #pragma pack(push, 1)
 struct RoPeTiling {
     uint32_t totalTokens = 0;
@@ -40,7 +40,7 @@ struct RoPeTiling {
         }                                                               \
     } while (0)
 
-// ── 文件 I/O ────────────────────────────────────────────────────
+// ── File I/O ───────────────────────────────────────────────────
 inline bool ReadFile(const std::string &fn, size_t sz, void *buf, size_t bufSz) {
     if (!buf || bufSz < sz) return false;
     std::ifstream ifs(fn, std::ios::binary);
@@ -65,7 +65,7 @@ static double Median(std::vector<double> v) {
     return (n & 1U) ? v[n / 2U] : 0.5 * (v[n / 2U - 1U] + v[n / 2U]);
 }
 
-// ── 命令行参数 ───────────────────────────────────────────────────
+// ── Command-line options ───────────────────────────────────────
 struct Options {
     uint32_t totalTokens = 128, headDim = 64, blockDim = 8;
     uint32_t warmup = 10, repeat = 50, rounds = 5;

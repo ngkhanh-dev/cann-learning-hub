@@ -1,7 +1,7 @@
-"""伪随机比特序列发生器 -- TXS-10002-2025 标准 8.3.5 / 14.1
+"""Pseudo-Random Binary Sequence (PRBS) generator -- TXS-10002-2025 Standard 8.3.5 / 14.1
 
-PRBS11: x^11 + x^2 + 1, 周期 2047, 用于测试有用信号数据。
-PRBS17: x^17 + x^3 + 1, 周期 131071, 用于测试干扰信号数据。
+PRBS11: x^11 + x^2 + 1, period 2047, used for testing wanted signal data.
+PRBS17: x^17 + x^3 + 1, period 131071, used for testing interfering signal data.
 """
 
 from __future__ import annotations
@@ -18,19 +18,19 @@ from numpy.typing import NDArray
 
 def _lfsr_generate(state: list[int], tap_a: int, tap_b: int,
                    length: int) -> NDArray[np.uint8]:
-    """通用 LFSR 序列生成。
+    """Generic LFSR sequence generation.
 
-    结构: 左移 LFSR, 输出端为最高位 stage, 反馈: stage[tap_a] XOR stage[tap_b] → stage[0]。
+    Structure: left-shifting LFSR, output at MSB stage, feedback: stage[tap_a] XOR stage[tap_b] → stage[0].
 
-    :param state: 初始状态, state[0] 为输入端, state[-1] 为输出端。
+    :param state: Initial state, where state[0] is the input stage and state[-1] is the output stage.
     :type state: list[int]
-    :param tap_a: 反馈抓头位置 (stage 编号)。
+    :param tap_a: Feedback tap position (stage index).
     :type tap_a: int
-    :param tap_b: 反馈抓头位置 (stage 编号)。
+    :param tap_b: Feedback tap position (stage index).
     :type tap_b: int
-    :param length: 生成序列长度。
+    :param length: Length of generated sequence.
     :type length: int
-    :returns: 输出比特序列。
+    :returns: Output bit sequence.
     :rtype: NDArray[np.uint8]
     """
     n = len(state)
@@ -46,15 +46,15 @@ def _lfsr_generate(state: list[int], tap_a: int, tap_b: int,
 
 
 def prbs11(length: int, seed: int = 0x7FF) -> NDArray[np.uint8]:
-    """PRBS11 序列生成。
+    """PRBS11 sequence generation.
 
-    多项式 x^11 + x^2 + 1。输出端 stage 10, 反馈 stage[10] XOR stage[1] → stage[0]。
+    Polynomial x^11 + x^2 + 1. Output stage 10, feedback stage[10] XOR stage[1] → stage[0].
 
-    :param length: 输出比特数。
+    :param length: Number of output bits.
     :type length: int
-    :param seed: 11 位初始种子 (默认全 1)。
+    :param seed: 11-bit initial seed (default all 1s).
     :type seed: int
-    :returns: PRBS11 序列。
+    :returns: PRBS11 sequence.
     :rtype: NDArray[np.uint8]
     """
     state = [(seed >> i) & 1 for i in range(11)]
@@ -62,15 +62,15 @@ def prbs11(length: int, seed: int = 0x7FF) -> NDArray[np.uint8]:
 
 
 def prbs17(length: int, seed: int = 0x1FFFF) -> NDArray[np.uint8]:
-    """PRBS17 序列生成。
+    """PRBS17 sequence generation.
 
-    多项式 x^17 + x^3 + 1。输出端 stage 16, 反馈 stage[16] XOR stage[2] → stage[0]。
+    Polynomial x^17 + x^3 + 1. Output stage 16, feedback stage[16] XOR stage[2] → stage[0].
 
-    :param length: 输出比特数。
+    :param length: Number of output bits.
     :type length: int
-    :param seed: 17 位初始种子 (默认全 1)。
+    :param seed: 17-bit initial seed (default all 1s).
     :type seed: int
-    :returns: PRBS17 序列。
+    :returns: PRBS17 sequence.
     :rtype: NDArray[np.uint8]
     """
     state = [(seed >> i) & 1 for i in range(17)]

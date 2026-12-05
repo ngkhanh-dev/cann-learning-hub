@@ -1,12 +1,12 @@
-// RoPE 通用版 kernel 编译入口 (外部 cos/sin 版本)
-// 职责: 包含 rope_baseline_kernel.h, 提供 extern "C" kernel 入口
+// RoPE universal version kernel compilation entry point (external cos/sin version)
+// Responsibility: include rope_baseline_kernel.h and provide the extern "C" kernel entry point
 #include "rope_baseline_kernel.h"
 
 extern "C" __global__ __aicore__ void rope_baseline_kernel(
     GM_ADDR input, GM_ADDR cos_in, GM_ADDR sin_in, GM_ADDR output,
     GM_ADDR workspace, GM_ADDR tiling)
 {
-    // GM → 栈 拷贝 tiling
+    // Copy tiling from GM to stack
     RoPeTiling t;
     const __gm__ uint32_t *src = reinterpret_cast<const __gm__ uint32_t *>(tiling);
     uint32_t *dst = reinterpret_cast<uint32_t *>(&t);
@@ -22,7 +22,7 @@ extern "C" __global__ __aicore__ void rope_baseline_kernel(
 }
 
 #ifndef ASCENDC_CPU_DEBUG
-// extern "C" — 供 Python ctypes 直调
+// extern "C" — for direct invocation via Python ctypes
 extern "C" void rope_baseline_kernel_do(
     uint32_t blockDim, void *stream,
     uint8_t *input, uint8_t *cos_in, uint8_t *sin_in, uint8_t *output,

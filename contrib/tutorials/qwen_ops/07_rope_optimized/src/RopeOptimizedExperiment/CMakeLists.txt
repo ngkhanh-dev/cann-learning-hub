@@ -16,7 +16,7 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Debug/Release" FORCE)
 endif()
 
-# ── ascendc_kernel_cmake 发现 ──────────────────────────────────
+# ── ascendc_kernel_cmake discovery ─────────────────────────────
 if(EXISTS ${ASCEND_CANN_PACKAGE_PATH}/aarch64-linux/tikcpp/ascendc_kernel_cmake)
     set(ASCENDC_CMAKE_DIR ${ASCEND_CANN_PACKAGE_PATH}/aarch64-linux/tikcpp/ascendc_kernel_cmake)
 elseif(EXISTS ${ASCEND_CANN_PACKAGE_PATH}/x86_64-linux/tikcpp/ascendc_kernel_cmake)
@@ -30,11 +30,11 @@ else()
 endif()
 include(${ASCENDC_CMAKE_DIR}/ascendc.cmake)
 
-# ── 内核编译 (device 端, ascendc_library 管理) ─────────────────
+# ── Kernel compilation (Device side, managed by ascendc_library) ──
 set(KERNEL_FILES ${CMAKE_CURRENT_SOURCE_DIR}/op_kernel/rope_baseline_kernel.cpp)
 ascendc_library(rope_kernels_npu SHARED ${KERNEL_FILES})
 
-# CANN 8.x HCC 头注入
+# CANN 8.x HCC header injection
 set(_HCC_CXX_ROOT "${ASCEND_CANN_PACKAGE_PATH}/tools/hcc/aarch64-target-linux-gnu/include/c++/7.3.0")
 if(EXISTS "${_HCC_CXX_ROOT}")
     ascendc_include_directories(rope_kernels_npu PRIVATE
@@ -45,7 +45,7 @@ endif()
 ascendc_include_directories(rope_kernels_npu PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/op_kernel)
 
-# ── 独立验证可执行文件 (host 端, 纯 C++ 无 ASC 依赖) ──────────
+# ── Standalone verification executable (Host side, pure C++, no ASC dependency) ──
 add_executable(rope_baseline_standalone
     ${CMAKE_CURRENT_SOURCE_DIR}/verify_kernel_launch/rope_baseline_standalone.cpp)
 target_compile_options(rope_baseline_standalone PRIVATE
@@ -57,9 +57,9 @@ target_link_libraries(rope_baseline_standalone PRIVATE
     ascendcl rope_kernels_npu dl)
 
 # ═══════════════════════════════════════════════════════════════
-#  PyTorch TORCH_LIBRARY 算子注册 (.so)
+#  PyTorch TORCH_LIBRARY operator registration (.so)
 # ═══════════════════════════════════════════════════════════════
-# 定位 libtorch (pip-installed PyTorch)
+# Locate libtorch (pip-installed PyTorch)
 execute_process(
     COMMAND ${CMAKE_COMMAND} -E env TORCH_DEVICE_BACKEND_AUTOLOAD=0 python3 -c
         "import torch; print(torch.utils.cmake_prefix_path, end='')"
@@ -68,7 +68,7 @@ execute_process(
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 if(_torch_find_ret EQUAL 0 AND EXISTS "${TORCH_CMAKE_PREFIX}")
-    # 手动定位 libtorch (不用 find_package(Torch) — 它绑定了 CUDA 依赖)
+    # Manually locate libtorch (avoid find_package(Torch) — it pulls in CUDA dependencies)
     execute_process(
         COMMAND ${CMAKE_COMMAND} -E env TORCH_DEVICE_BACKEND_AUTOLOAD=0 python3 -c
             "import torch; print(torch.__path__[0], end='')"
@@ -78,7 +78,7 @@ if(_torch_find_ret EQUAL 0 AND EXISTS "${TORCH_CMAKE_PREFIX}")
     set(TORCH_INCLUDE "${TORCH_PATH}/include")
     set(TORCH_LIB_DIR "${TORCH_PATH}/lib")
 
-    # .asc → C++: 强制 g++ 按 C++ 编译 (扩展名非标准)
+    # .asc → C++: force g++ to compile as C++ (non-standard extension)
     set(_ASC_SRC ${CMAKE_CURRENT_SOURCE_DIR}/torch_extension/rope_basline_torch.asc)
     set_source_files_properties(${_ASC_SRC} PROPERTIES LANGUAGE CXX)
 
@@ -86,7 +86,7 @@ if(_torch_find_ret EQUAL 0 AND EXISTS "${TORCH_CMAKE_PREFIX}")
 
     target_compile_options(rope_torch_register PRIVATE
         -O2 -std=c++17 -D_GLIBCXX_USE_CXX11_ABI=1
-        -x c++)    # 强制 .asc 按 C++ 编译
+        -x c++)    # Force .asc to be compiled as C++
 
     target_include_directories(rope_torch_register PRIVATE
         ${CMAKE_BINARY_DIR}
@@ -101,8 +101,8 @@ if(_torch_find_ret EQUAL 0 AND EXISTS "${TORCH_CMAKE_PREFIX}")
         ascendcl
         rope_kernels_npu)
 
-    # RPATH: ascendc.cmake 内部 CMAKE_SKIP_RPATH=TRUE 禁了 CMake RPATH。
-    #          绕过它, 用 patchelf 在 install 后直接注入 RUNPATH。
+    # RPATH: ascendc.cmake sets CMAKE_SKIP_RPATH=TRUE internally, disabling CMake RPATH.
+    #        Work around it by injecting RUNPATH directly with patchelf after install.
     find_program(PATCHELF_EXE patchelf)
     if(PATCHELF_EXE)
         install(CODE "execute_process(COMMAND ${PATCHELF_EXE}

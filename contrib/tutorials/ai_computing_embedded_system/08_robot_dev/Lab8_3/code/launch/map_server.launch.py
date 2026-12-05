@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# 对应 ROS1：crobot_navigation/launch/navigation.launch 中的地图部分
+# Corresponds to ROS1: map section in crobot_navigation/launch/navigation.launch
 #   <arg name="map_name" default="map" />
 #   <arg name="map_file" default="$(find crobot_navigation)/maps/$(arg map_name).yaml"/>
 #   <node pkg="map_server" name="map_server" type="map_server" args="$(arg map_file)" />
-# 说明：/virtual_wall/map_name 在 ROS1 中于同一 launch 内设置；ROS2 将在完整 navigation.launch 中
-#       向 virtual_wall 节点传入 map_name 参数，此处仅启动 map_server。
+# Note: /virtual_wall/map_name is set in the same launch file in ROS1; in ROS2, the map_name parameter
+#       will be passed to the virtual_wall node in the full navigation.launch, while this file only starts map_server.
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -41,6 +41,6 @@ def _launch_map_server(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map_name', default_value='map',
-                             description='地图名（不含 .yaml），对应 maps/<map_name>.yaml'),
+                             description='Map name (without .yaml), corresponding to maps/<map_name>.yaml'),
         OpaqueFunction(function=_launch_map_server),
     ])

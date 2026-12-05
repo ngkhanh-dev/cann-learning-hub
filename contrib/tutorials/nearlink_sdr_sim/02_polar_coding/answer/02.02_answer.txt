@@ -1,4 +1,4 @@
-1. B — Polar 码通过信道极化将 N 个子信道分化为极好和极差两类，信息位放在 K 个好信道上，冻结位填在其余 N-K 个差信道上。
-2. B — 冻结位填入收发双方已知的固定值（通常为 0），占据极化后的差信道位置，不承载任何信息。
-3. B — f 操作从右向左逐层计算 LLR，g 操作结合左侧已解码比特的判决结果修正后续位置的 LLR，是 SC 解码蝶形递推的两个核心操作。
-4. A — 码率 R=K/N<1 使每信息比特分配的 SNR 降低（噪声方差中有 1/R 因子），且 SC 解码的贪心特性导致前序错误沿蝶形结构传播，在低 SNR 下 Polar BER 反高于无编码。
+1. B — Polar codes exploit channel polarization to split N subchannels into extremely reliable and extremely unreliable classes; information bits are placed on the K good subchannels, while frozen bits are placed on the remaining N - K bad subchannels.
+2. B — Frozen bits are filled with fixed values known to both the transmitter and receiver (typically 0), occupying the polarized bad subchannel positions and carrying no information.
+3. B — The f operation computes LLRs layer-by-layer from right to left, while the g operation uses the hard-decision results of previously decoded bits on the left to update LLRs at subsequent positions; these are the two core operations of the SC decoding butterfly recursion.
+4. A — A code rate R = K / N < 1 reduces the SNR allocated per information bit (due to a 1/R factor in the noise variance), and the greedy nature of SC decoding causes earlier errors to propagate through the butterfly structure, resulting in higher Polar BER than uncoded transmission at low SNR.

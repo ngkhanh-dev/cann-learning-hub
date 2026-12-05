@@ -1,8 +1,8 @@
-// ============================== 参考答案 ==============================
-//   本文件是 op_host/cube_matmul_custom.cpp 的完整实现，TODO 1 已补全。
-//   Host 仅构造进程内的 Tiling 信息；Kernel 边界传递 GM 指针和基础整数参数。
-//   建议先独立完成后再对照阅读。
-// ====================================================================
+// ============================== Reference Answer ==============================
+//   This file is the complete implementation of op_host/cube_matmul_custom.cpp, with TODO 1 completed.
+//   The Host only constructs in-process tiling metadata; GM pointers and primitive integer parameters are passed across the kernel boundary.
+//   It is recommended to complete this independently first before comparing against the reference.
+// ==============================================================================
 
 #include "experiment_config.h"
 
@@ -32,10 +32,11 @@ inline bool BuildCubeMatmulCustomTiling(uint32_t M, uint32_t N, uint32_t K,
         return false;
     }
 
-    // ---------------- 答案 TODO 1：计算 M/N/K 方向的 Tile 数量 ----------------
-    // baseM/baseN/baseK 分别切分 M/N/K。一个输出 Tile 对应 C 的一个 (mTile, nTile)
-    // 区域，K 方向的 Tile 在同一输出区域内累加归约，不是独立输出任务，
-    // 因此下面的 outputTileCount = mTiles * nTiles，不乘 kTiles。
+    // ---------------- Answer TODO 1: Compute tile counts along M/N/K ----------------
+    // baseM/baseN/baseK partition M/N/K respectively. One output tile corresponds to an
+    // (mTile, nTile) region of C; tiles along K accumulate and reduce within the same output
+    // region rather than forming independent output tasks. Therefore, outputTileCount below
+    // is mTiles * nTiles, without multiplying by kTiles.
     const uint32_t mTiles = M / LAB_BASE_M;
     const uint32_t nTiles = N / LAB_BASE_N;
     const uint32_t kTiles = K / LAB_BASE_K;

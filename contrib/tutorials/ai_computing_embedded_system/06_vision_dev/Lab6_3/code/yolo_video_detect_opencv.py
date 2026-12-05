@@ -1,24 +1,24 @@
 # -*- coding: utf-8 -*-
 """
-yolo_video_detect_opencv.py - 昇腾香橙派视频 YOLO 目标检测 (OpenCV 纯 CPU 路径)
-============================================================================
-运行环境: 昇腾香橙派 AIPro (Ascend 310B4 NPU)
-依赖: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
+yolo_video_detect_opencv.py - Ascend Orange Pi Video YOLO Object Detection (OpenCV Pure CPU Path)
+====================================================================================================
+Runtime Environment: Ascend Orange Pi AIPro (Ascend 310B4 NPU)
+Dependencies: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
 
-功能:
-  1. 使用 OpenCV VideoCapture 读取视频帧
-  2. 逐帧使用 OpenCV letterbox 缩放 (CPU)
-  3. 使用纯 OM 模型推理 (float32 输入, 无 AIPP)
-  4. YOLOv8 后处理 (解码 + NMS)
-  5. 绘制检测结果，合成结果视频保存到 output/
+Features:
+  1. Read video frames using OpenCV VideoCapture
+  2. Frame-by-frame OpenCV letterbox resizing (CPU)
+  3. Run pure OM model inference (float32 input, no AIPP)
+  4. YOLOv8 postprocessing (decoding + NMS)
+  5. Draw detection results and write annotated video to output/
 
-用途: 与 yolo_video_detect.py (DVPP+AIPP) 对比，验证硬件加速效果
+Purpose: Compare against yolo_video_detect.py (DVPP+AIPP) to verify hardware acceleration gains.
 
-用法:
+Usage:
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
-  python3 yolo_video_detect_opencv.py [视频路径]
+  python3 yolo_video_detect_opencv.py [video_path]
 
-  默认视频: ../images/dog.mp4
+  Default video: ../images/dog.mp4
 """
 
 import os
@@ -35,7 +35,7 @@ from yolo_postprocess import (
 try:
     import acl
 except ImportError:
-    print("[ERROR] 无法导入 acl 模块，请先加载 CANN 环境:")
+    print("[ERROR] Failed to import acl module. Please source the CANN environment first:")
     print("  source /usr/local/Ascend/ascend-toolkit/set_env.sh")
     sys.exit(1)
 
@@ -54,15 +54,15 @@ NUM_CLASSES = 80
 
 class OpenCVVideoDetector:
     """
-    OpenCV + 纯 OM 视频 YOLO 检测器 (无 DVPP, 无 AIPP)
+    OpenCV + Pure OM Video YOLO Detector (no DVPP, no AIPP)
 
-    逐帧处理流程:
-      视频帧(BGR) -> letterbox缩放(CPU) -> BGR->RGB(CPU) -> 归一化/255(CPU)
-      -> HWC->CHW(CPU) -> float32 -> 纯OM推理 -> YOLO后处理 -> 绘制结果
+    Frame-by-Frame Processing Pipeline:
+      Video frame (BGR) -> letterbox resize (CPU) -> BGR->RGB (CPU) -> normalize /255 (CPU)
+      -> HWC->CHW (CPU) -> float32 -> pure OM inference -> YOLO postprocessing -> Draw results
 
-    对比说明:
-      - 预处理全在 CPU, 输入为 float32 (4字节)
-      - vs DVPP+AIPP: 预处理在 NPU 硬件, 输入为 uint8 (1字节)
+    Comparison Notes:
+      - Full CPU preprocessing, float32 input (4 bytes)
+      - vs. DVPP+AIPP: Hardware preprocessing on NPU, uint8 input (1 byte)
     """
 
     def __init__(self, model_path, device_id=0):
@@ -77,7 +77,7 @@ class OpenCVVideoDetector:
         acl.rt.set_device(self.device_id)
         self.context, _ = acl.rt.create_context(self.device_id)
         self.stream, _ = acl.rt.create_stream()
-        print(f"[OK] ACL 初始化成功")
+        print(f"[OK] ACL initialized successfully")
 
     def _load_model(self):
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
@@ -114,22 +114,22 @@ class OpenCVVideoDetector:
             acl.mdl.add_dataset_buffer(self.out_dataset, buf)
             self.output_devs.append(dev)
             self.out_bufs.append(buf)
-        print(f"[OK] 纯 OM 模型加载成功: {self.model_path}")
+        print(f"[OK] Pure OM model loaded successfully: {self.model_path}")
 
     def detect_frame(self, frame):
-        """OpenCV 预处理 + 纯 OM 推理"""
+        """OpenCV preprocessing + pure OM inference"""
         orig_h, orig_w = frame.shape[:2]
 
         # letterbox (CPU)
         img640, ratio, (dw, dh) = letterbox(frame, (INPUT_SIZE, INPUT_SIZE))
 
-        # BGR->RGB + 归一化 + HWC->CHW + float32 (全 CPU)
+        # BGR->RGB + normalization + HWC->CHW + float32 (full CPU)
         rgb = cv2.cvtColor(img640, cv2.COLOR_BGR2RGB)
         normalized = rgb.astype(np.float32) / 255.0
         chw = normalized.transpose(2, 0, 1).reshape(1, 3, INPUT_SIZE, INPUT_SIZE)
         input_data = np.ascontiguousarray(chw)
 
-        # 纯 OM 推理
+        # Pure OM inference
         acl.rt.memcpy(self.input_dev, self.input_size,
                       input_data.ctypes.data, self.input_size,
                       ACL_MEMCPY_HOST_TO_DEVICE)
@@ -137,7 +137,7 @@ class OpenCVVideoDetector:
         assert ret == 0
         acl.rt.synchronize_stream(self.stream)
 
-        # 后处理 (读取所有输出)
+        # Postprocessing (read all outputs)
         all_outputs = []
         for i in range(self.num_outputs):
             out_np = np.zeros(self.output_sizes[i], dtype=np.uint8)
@@ -174,19 +174,19 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print("=" * 60)
-    print("  昇腾香橙派视频 YOLO 目标检测 (OpenCV 纯 CPU 路径)")
-    print("  硬件: Ascend 310B4 NPU (仅推理用 NPU, 预处理全 CPU)")
+    print("  Ascend Orange Pi Video YOLO Object Detection (OpenCV Pure CPU Path)")
+    print("  Hardware: Ascend 310B4 NPU (NPU for inference only, full CPU preprocessing)")
     print("=" * 60)
 
     cap = cv2.VideoCapture(VIDEO_PATH)
     if not cap.isOpened():
-        raise FileNotFoundError(f"无法打开视频: {VIDEO_PATH}")
+        raise FileNotFoundError(f"Failed to open video: {VIDEO_PATH}")
     fps = cap.get(cv2.CAP_PROP_FPS)
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     orig_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     orig_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    print(f"视频: {VIDEO_PATH}")
-    print(f"  帧数: {total}, 分辨率: {orig_w}x{orig_h}, 帧率: {fps:.1f} fps")
+    print(f"Video: {VIDEO_PATH}")
+    print(f"  Frames: {total}, Resolution: {orig_w}x{orig_h}, Frame rate: {fps:.1f} fps")
 
     detector = OpenCVVideoDetector(MODEL_PATH)
 
@@ -197,7 +197,7 @@ def main():
 
     frame_idx = 0
     total_time = 0
-    print("\n开始逐帧检测...")
+    print("\nStarting frame-by-frame detection...")
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -217,7 +217,7 @@ def main():
 
         if frame_idx % 50 == 0 or frame_idx == total:
             print(f"  Frame {frame_idx}/{total}: {infer_ms:.2f} ms, "
-                  f"{len(detections)} 个目标, {cur_fps:.1f} fps")
+                  f"{len(detections)} objects, {cur_fps:.1f} fps")
 
     cap.release()
     writer.release()
@@ -225,11 +225,11 @@ def main():
     avg_ms = total_time / frame_idx if frame_idx > 0 else 0
     avg_fps = frame_idx / (total_time / 1000) if total_time > 0 else 0
     print(f"\n{'=' * 60}")
-    print(f"  视频检测完成！")
-    print(f"  总帧数: {frame_idx}")
-    print(f"  平均耗时: {avg_ms:.2f} ms/帧")
-    print(f"  平均帧率: {avg_fps:.1f} fps")
-    print(f"  结果视频: {result_path} ({os.path.getsize(result_path)//1024} KB)")
+    print(f"  Video detection complete!")
+    print(f"  Total frames:    {frame_idx}")
+    print(f"  Average latency: {avg_ms:.2f} ms/frame")
+    print(f"  Average FPS:     {avg_fps:.1f} fps")
+    print(f"  Output video:    {result_path} ({os.path.getsize(result_path)//1024} KB)")
     print(f"{'=' * 60}")
 
     detector.cleanup()

@@ -5,13 +5,13 @@
 #include "torch_npu/csrc/core/npu/NPUStream.h"
 #include "../op_kernel/rope_optimized_tiling.h"
 
-// extern 声明 kernel 入口（kernel 侧为 extern "C"，此处需保持一致）
+// extern declaration for kernel entry points (must match extern "C" on the kernel side)
 extern "C" {
-// FP32 入口
+// FP32 entry point
 void rope_optimized_kernel(uint32_t blockDim, void *l2Ctrl, aclrtStream stream,
                            uint8_t *x, uint8_t *cos, uint8_t *sin,
                            uint8_t *output, uint8_t *tiling);
-// FP16 入口
+// FP16 entry point
 void rope_optimized_kernel_fp16(uint32_t blockDim, void *l2Ctrl, aclrtStream stream,
                                 uint8_t *x, uint8_t *cos, uint8_t *sin,
                                 uint8_t *output, uint8_t *tiling);
@@ -21,7 +21,7 @@ namespace ascend_kernel {
 
 at::Tensor rope_optimized_torch(const at::Tensor& x, const at::Tensor& cos, const at::Tensor& sin)
 {
-    // 参数校验
+    // Parameter validation
     TORCH_CHECK(x.scalar_type() == at::kFloat || x.scalar_type() == at::kHalf,
                 "only FP32/FP16 supported");
     TORCH_CHECK(x.scalar_type() == cos.scalar_type(), "x and cos must have the same dtype");
@@ -49,21 +49,21 @@ at::Tensor rope_optimized_torch(const at::Tensor& x, const at::Tensor& cos, cons
     TORCH_CHECK(totalElements > 0, "input tensors must not be empty");
     TORCH_CHECK(D % 2 == 0, "D must be even for rotate_half");
 
-    // stream(true) 在返回 ACL stream 前会清 queue，确保与之前 NPU 操作的正确同步
+    // stream(true) drains the queue before returning the ACL stream, ensuring proper synchronization with prior NPU operations
     auto aclStream = c10_npu::getCurrentNPUStream().stream(true);
 
-    // 查询核数
+    // Query core count
     int32_t deviceId = -1;
     aclrtGetDevice(&deviceId);
     int64_t availableCoreNum = 0;
     auto ret = aclrtGetDeviceInfo(deviceId, ACL_DEV_ATTR_VECTOR_CORE_NUM, &availableCoreNum);
     TORCH_CHECK(ret == ACL_SUCCESS && availableCoreNum > 0, "failed to get NPU core count");
 
-    // dtype 标识
+    // dtype identifier
     int32_t dtypeFlag = (x.scalar_type() == at::kFloat) ? DTYPE_FLOAT : DTYPE_HALF;
     int32_t elemBytes = (dtypeFlag == DTYPE_FLOAT) ? 4 : 2;
 
-    // Tiling 计算（baseRows/remainRows 负载均衡 + sTile 动态计算）
+    // Tiling computation (baseRows/remainRows load balancing + dynamic sTile calculation)
     RopeOptimizedTilingData tiling;
     tiling.B = B;
     tiling.S = S;
@@ -72,13 +72,13 @@ at::Tensor rope_optimized_torch(const at::Tensor& x, const at::Tensor& cos, cons
     tiling.BH = B * H;
     tiling.dtype = dtypeFlag;
 
-    // 多核切分：baseRows/remainRows 负载均衡策略
+    // Multi-core tiling: baseRows/remainRows load-balancing strategy
     tiling.coreNum = (int32_t)std::min((int64_t)tiling.BH, (int64_t)availableCoreNum);
     tiling.baseRows = (int32_t)(tiling.BH / tiling.coreNum);
     tiling.remainRows = (int32_t)(tiling.BH % tiling.coreNum);
     tiling.blockNum = tiling.coreNum;
 
-    // UB 切分：单缓冲，bufferNum=6（4 TQue + 2 TBuf）
+    // UB tiling: single buffering, bufferNum=6 (4 TQue + 2 TBuf)
     int32_t totalBufferNum = 6;
     int64_t maxElemNum = UB_SIZE / ((int64_t)totalBufferNum * elemBytes);
     int64_t maxSTile = maxElemNum / D;
@@ -94,14 +94,14 @@ at::Tensor rope_optimized_torch(const at::Tensor& x, const at::Tensor& cos, cons
 
     uint32_t blockNum = (uint32_t)tiling.blockNum;
 
-    // Tiling 数据搬到 device
+    // Transfer tiling data to device
     at::Tensor tilingTensor = at::empty(
         {static_cast<int64_t>(sizeof(RopeOptimizedTilingData))},
         x.options().dtype(at::kByte));
     aclrtMemcpy(tilingTensor.mutable_data_ptr(), sizeof(RopeOptimizedTilingData),
         &tiling, sizeof(RopeOptimizedTilingData), ACL_MEMCPY_HOST_TO_DEVICE);
 
-    // 根据 dtype 选择 kernel 入口
+    // Select kernel entry point based on dtype
     if (dtypeFlag == DTYPE_FLOAT) {
         rope_optimized_kernel(blockNum, nullptr, aclStream,
             reinterpret_cast<uint8_t*>(x.mutable_data_ptr()),

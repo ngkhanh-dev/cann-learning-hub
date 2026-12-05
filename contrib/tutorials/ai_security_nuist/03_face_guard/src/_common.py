@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""共享工具：设备选择、NPU 兼容、模型加载、固定潜变量、样本生成。
+"""Shared utilities: device selection, NPU compatibility, model loading, fixed latent vectors, and sample generation.
 
-设备优先级：NPU (torch_npu) > CUDA > CPU。
-NPU 模式下导入 torch_npu.contrib.transfer_to_npu，把旧 GAN Zoo 中的
-.cuda() / torch.cuda.* 映射到 NPU，必须在加载模型代码之前完成。
+Device priority: NPU (torch_npu) > CUDA > CPU.
+In NPU mode, torch_npu.contrib.transfer_to_npu is imported to map .cuda() / torch.cuda.*
+calls in the legacy GAN Zoo to NPU, which must be done before loading model code.
 """
 
 from __future__ import annotations
@@ -16,25 +16,25 @@ import torch
 from PIL import Image
 from torchvision.utils import save_image
 
-# src/ 目录（本文件所在目录）；项目根 = src/ 的上一级
+# src/ directory (directory of this file); project root = parent of src/
 SRC_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SRC_DIR.parent
 
-# 代码与资产均在 src/ 下；实验产出 answer/ 与 images/ 在项目根
+# Code and assets are under src/; experiment outputs answer/ and images/ are at the project root
 REPO_DIR = SRC_DIR / "code" / "pytorch_GAN_zoo"
 DATA_DIR = SRC_DIR / "data" / "aigibench_128"
 CKPT_PATH = SRC_DIR / "pretrained" / "celebaCropped_s5_i83000-2b0acc76.pth"
 OUTPUT_DIR = PROJECT_DIR / "answer"
 FIXED_Z_PATH = SRC_DIR / "fixed_latent" / "fixed_z.pt"
 
-# 默认实验参数（执行文档）
+# Default experiment parameters (execution configuration)
 DEFAULT_BATCH_SIZE = 4
 DEFAULT_LR = 1e-5
 DEFAULT_TOTAL_STEPS = 2000
 DEFAULT_SAVE_EVERY = 250
 DEFAULT_SAMPLE_EVERY = 250
-DEFAULT_NUM_FIXED = 16          # 固定潜变量数量
-DEFAULT_NROW = 4                # 网格列数
+DEFAULT_NUM_FIXED = 16          # Number of fixed latent vectors
+DEFAULT_NROW = 4                # Number of grid columns
 
 
 def log(msg: str) -> None:
@@ -42,14 +42,14 @@ def log(msg: str) -> None:
 
 
 def setup_device() -> dict:
-    """选择设备并完成必要的环境初始化。返回 {mode, useGPU, device}。
+    """Select the compute device and perform necessary environment initialization. Returns {mode, useGPU, device}.
 
     mode: 'npu' | 'cuda' | 'cpu'
     """
     # ---- NPU ----
     try:
         import torch_npu  # noqa: F401
-        import torch_npu.contrib.transfer_to_npu  # noqa: F401  # 必须在加载模型前
+        import torch_npu.contrib.transfer_to_npu  # noqa: F401  # Must be imported before loading the model
         if torch.npu.is_available():
             torch.npu.set_device(0)
             dev = torch.device("npu:0")
@@ -72,7 +72,7 @@ def setup_device() -> dict:
 
 
 def load_pgans(base_lr: float = DEFAULT_LR, useGPU: bool = False) -> "ProgressiveGAN":
-    """从本地 GAN Zoo 仓库构建 PGAN 并加载预训练 checkpoint。"""
+    """Build PGAN from the local GAN Zoo repository and load the pretrained checkpoint."""
     if not REPO_DIR.exists():
         raise FileNotFoundError(f"GAN Zoo repo not found: {REPO_DIR}")
     if not CKPT_PATH.exists():
@@ -96,7 +96,7 @@ def load_pgans(base_lr: float = DEFAULT_LR, useGPU: bool = False) -> "Progressiv
 
 
 def get_or_create_fixed_z(model, n: int = DEFAULT_NUM_FIXED) -> torch.Tensor:
-    """复用 fixed_latent/fixed_z.pt，不存在则用模型 buildNoiseData 生成并保存。"""
+    """Reuse fixed_latent/fixed_z.pt, or generate and save it via model.buildNoiseData if absent."""
     FIXED_Z_PATH.parent.mkdir(parents=True, exist_ok=True)
     if FIXED_Z_PATH.exists():
         z = torch.load(FIXED_Z_PATH, map_location="cpu", weights_only=False)
@@ -111,7 +111,7 @@ def get_or_create_fixed_z(model, n: int = DEFAULT_NUM_FIXED) -> torch.Tensor:
 
 @torch.no_grad()
 def generate_grid(model, fixed_z: torch.Tensor, out_path: Path, nrow: int = DEFAULT_NROW) -> None:
-    """用平均生成器 (getAvG) 生成并保存网格 PNG。PGAN 输出 [-1,1]。"""
+    """Generate and save an image grid PNG using the averaged generator (getAvG). PGAN outputs are in [-1, 1]."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     model.netG.eval()
     images = model.test(fixed_z, getAvG=True, toCPU=True)
@@ -121,7 +121,7 @@ def generate_grid(model, fixed_z: torch.Tensor, out_path: Path, nrow: int = DEFA
 
 
 def save_checkpoint(model, out_path: Path) -> None:
-    """用 GAN Zoo 的 getStateDict() 保存（含 netG/netD/avgG/config）。"""
+    """Save checkpoint using GAN Zoo's getStateDict() (includes netG/netD/avgG/config)."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(model.getStateDict(), out_path)
     log(f"saved checkpoint -> {out_path}")

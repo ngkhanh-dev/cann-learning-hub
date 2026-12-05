@@ -302,7 +302,7 @@ for matrix in "${MATRICES[@]}"; do
 done
 
 {
-  printf '# Dis-GMRES 全矩阵多卡实测结果\n\n'
+  printf '# Dis-GMRES Full-Matrix Multi-NPU Measured Results\n\n'
   printf '> Matrix data and GMRES parameters are identical across runs. Time unit: ms. Only rows with `status=pass` and `backend=ACL + HCCL` are valid Ascend results.\n\n'
   printf '| Matrix | NPU | Threads/rank | Single baseline | Distributed total | HCCL communication | SpMV | Speedup | Error | Status |\n'
   printf '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n'

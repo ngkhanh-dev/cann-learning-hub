@@ -1,8 +1,8 @@
 # ============================================================================
-# PyTorch 通路测试脚本 - rope_optimized
+# PyTorch Path Test Script - rope_optimized
 # ============================================================================
 #
-# 测试 torch.ops.npu.rope_optimized(x, cos, sin) 与 golden 的精度对比
+# Verifies precision of torch.ops.npu.rope_optimized(x, cos, sin) against golden reference
 
 import sys
 import os
@@ -14,20 +14,20 @@ import numpy as np
 
 from golden import compute_golden
 
-# 算子配置
+# Operator configuration
 SO_NAME = "librope_optimized_ops.so"
 OP_NAME = "rope_optimized"
 
 
 def gen_rope_cos_sin(S, D, dtype):
-    """生成标准 RoPE 的 cos/sin 表"""
+    """Generate standard RoPE cos/sin tables."""
     position = torch.arange(S, dtype=torch.float32).unsqueeze(1)  # [S, 1]
     div_term = torch.exp(torch.arange(0, D, 2, dtype=torch.float32) * (-math.log(10000.0) / D))
     angles = position * div_term  # [S, D/2]
 
     cos = torch.zeros(S, D, dtype=dtype)
     sin = torch.zeros(S, D, dtype=dtype)
-    # halves 布局：后半维复制前半维的取值（与 kernel 的 rotate_half 配套，见正文 11.1.1）
+    # Halves layout: second half duplicates first half values (matches kernel's rotate_half, see Section 11.1.1)
     cos[:, : D // 2] = torch.cos(angles)
     cos[:, D // 2 :] = torch.cos(angles)
     sin[:, : D // 2] = torch.sin(angles)
@@ -36,7 +36,7 @@ def gen_rope_cos_sin(S, D, dtype):
 
 
 def run_test(name, B, S, H, D, dtype):
-    """运行单个测试用例，返回 (name, passed, max_diff)"""
+    """Run a single test case and return (name, passed, max_diff)."""
     torch.manual_seed(42)
 
     dt_str = "FP32" if dtype == torch.float32 else "FP16"
@@ -58,16 +58,16 @@ def run_test(name, B, S, H, D, dtype):
 
 
 def main():
-    # 从脚本位置推断 build 目录（脚本在 scripts/ 下，build 在上级目录）
+    # Infer build directory from script location (script is under scripts/, build is in parent directory)
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
     so_path = os.path.join(project_root, "build", SO_NAME)
 
-    # 如果 project_root/build 不存在，尝试从当前目录推断
+    # If project_root/build does not exist, try inferring from current working directory
     if not os.path.exists(so_path):
         so_path = os.path.join("build", SO_NAME)
 
-    # 如果当前目录已经是 build，直接查找
+    # If current directory is already build, look up directly
     if not os.path.exists(so_path):
         so_path = SO_NAME
 
@@ -79,27 +79,27 @@ def main():
 
     results = []
 
-    # === Level 0: 小规模基础验证 ===
+    # === Level 0: Small-scale basic verification ===
     results.append(run_test("L0 basic", 2, 8, 2, 64, torch.float32))
 
-    # === Level 1: 典型场景 ===
+    # === Level 1: Typical scenarios ===
     results.append(run_test("L1 typical", 2, 128, 4, 64, torch.float32))
     results.append(run_test("L1 typical D128", 2, 128, 4, 128, torch.float32))
 
-    # === Level 2: 边界情况 ===
+    # === Level 2: Edge cases ===
     results.append(run_test("L2 minimal", 1, 1, 1, 64, torch.float32))
-    results.append(run_test("L2 zeros", 1, 8, 1, 64, torch.float32))  # cos/sin 不会为 0
+    results.append(run_test("L2 zeros", 1, 8, 1, 64, torch.float32))  # cos/sin will not be 0
 
-    # === FP16 测试 ===
+    # === FP16 tests ===
     results.append(run_test("L0 basic FP16", 2, 8, 2, 64, torch.float16))
     results.append(run_test("L1 typical FP16", 2, 128, 4, 64, torch.float16))
     results.append(run_test("L1 typical D128 FP16", 2, 128, 4, 128, torch.float16))
 
-    # === 大规模测试 ===
+    # === Large-scale tests ===
     results.append(run_test("L2 large FP32", 4, 2048, 8, 64, torch.float32))
     results.append(run_test("L2 large FP16", 4, 2048, 8, 64, torch.float16))
 
-    # 汇总
+    # Summary
     total = len(results)
     passed = sum(r[1] for r in results)
     failed = total - passed

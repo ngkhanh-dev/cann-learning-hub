@@ -35,11 +35,11 @@ def str2bool(value: Union[str, bool]) -> bool:
         return True
     if text in {"0", "false", "f", "no", "n", "off"}:
         return False
-    raise argparse.ArgumentTypeError("布尔参数只接受 true/false")
+    raise argparse.ArgumentTypeError("Boolean arguments only accept true/false")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="GTSRB clean / badnet 训练脚本")
+    parser = argparse.ArgumentParser(description="GTSRB clean / badnet training script")
     parser.add_argument("--task", default="clean", choices=["clean", "badnet"])
     parser.add_argument("--ms-mode", default="PYNATIVE", choices=["GRAPH", "PYNATIVE"])
     parser.add_argument("--train-dir", type=Path, default=PROJECT_ROOT / "src" / "data" / "train")
@@ -81,28 +81,28 @@ def configure_context(device_target: str, ms_mode: str) -> None:
 
 def validate_args(args: argparse.Namespace) -> None:
     if args.epochs <= 0 or args.batch_size <= 0 or args.image_size <= 0 or args.num_classes <= 0:
-        raise ValueError("epochs、batch-size、image-size、num-classes 必须为正整数")
+        raise ValueError("epochs, batch-size, image-size, and num-classes must be positive integers")
     if args.lr <= 0 or args.grad_clip <= 0:
-        raise ValueError("lr 和 grad-clip 必须大于 0")
+        raise ValueError("lr and grad-clip must be greater than 0")
     if args.num_parallel_workers < 0 or args.prefetch_size < 0:
-        raise ValueError("num-parallel-workers 和 prefetch-size 必须大于等于 0")
+        raise ValueError("num-parallel-workers and prefetch-size must be >= 0")
     if args.log_interval <= 0:
-        raise ValueError("log-interval 必须大于 0")
+        raise ValueError("log-interval must be greater than 0")
     if args.eval_interval <= 0:
-        raise ValueError("eval-interval 必须大于 0")
+        raise ValueError("eval-interval must be greater than 0")
     if not args.train_dir.exists():
-        raise FileNotFoundError(f"训练集目录不存在：{args.train_dir}")
+        raise FileNotFoundError(f"Training directory does not exist: {args.train_dir}")
     if not args.test_dir.exists():
-        raise FileNotFoundError(f"测试集目录不存在：{args.test_dir}")
+        raise FileNotFoundError(f"Test directory does not exist: {args.test_dir}")
     if args.task == "badnet":
         if not 0.0 <= args.poison_rate <= 1.0:
-            raise ValueError("poison-rate 必须位于 [0, 1]")
+            raise ValueError("poison-rate must be within [0, 1]")
         if not 0.0 <= args.alpha <= 1.0:
-            raise ValueError("alpha 必须位于 [0, 1]")
+            raise ValueError("alpha must be within [0, 1]")
         if args.trigger_size <= 0:
-            raise ValueError("trigger-size 必须为正整数")
+            raise ValueError("trigger-size must be a positive integer")
         if not 0 <= args.target_label < args.num_classes:
-            raise ValueError(f"target-label 超出类别范围：{args.target_label}")
+            raise ValueError(f"target-label is out of class range: {args.target_label}")
 
 
 def build_network(args: argparse.Namespace, num_classes: int) -> nn.Cell:
@@ -121,13 +121,13 @@ def build_network(args: argparse.Namespace, num_classes: int) -> nn.Cell:
                 continue
     simple_cnn_cls = getattr(model_module, "SimpleCNN", None)
     if simple_cnn_cls is None:
-        raise AttributeError("src/model.py 中既没有 create_model(...)，也没有 SimpleCNN")
+        raise AttributeError("Neither create_model(...) nor SimpleCNN was found in src/model.py")
     for kwargs in ({"num_classes": num_classes, "norm_type": args.norm_type}, {"num_classes": num_classes}, {}):
         try:
             return simple_cnn_cls(**kwargs)
         except TypeError:
             continue
-    raise TypeError("无法使用当前参数创建模型")
+    raise TypeError("Unable to create model with the current arguments")
 
 
 def format_class_name(label: int) -> str:
@@ -188,14 +188,14 @@ def try_reuse_poisoned_train(cache_root: Path, source_train_dir: Path) -> Option
 def build_poisoned_train_copy(args: argparse.Namespace, runtime_dir: Path) -> tuple[Path, dict[str, object]]:
     records = scan_class_folders(args.train_dir)
     if not records:
-        raise ValueError(f"训练集为空，无法构建投毒副本：{args.train_dir}")
+        raise ValueError(f"Training set is empty; cannot build poisoned copy: {args.train_dir}")
     cache_base_dir = ensure_dir(args.poison_cache_dir)
     cache_root = cache_base_dir / build_poison_cache_name(args)
     if args.cache_poisoned_train:
         reused_metadata = try_reuse_poisoned_train(cache_root, args.train_dir)
         if reused_metadata is not None:
             save_json(reused_metadata, runtime_dir / "poisoned_train_metadata.json")
-            print(f"[信息] 复用已有投毒训练集副本：{cache_root}")
+            print(f"[Info] Reusing existing poisoned training set copy: {cache_root}")
             return cache_root, reused_metadata
     poisoned_root = cache_root if args.cache_poisoned_train and not cache_root.exists() else runtime_dir / f"poisoned_train_{timestamp()}"
     poisoned_root = ensure_dir(poisoned_root)
@@ -238,7 +238,7 @@ def build_poisoned_train_copy(args: argparse.Namespace, runtime_dir: Path) -> tu
                 class_counter[target_dir.name] += 1
         except Exception as exc:
             failed_count += 1
-            print(f"[警告] 处理训练样本失败，已跳过：{source_path}，错误信息：{exc}")
+            print(f"[Warning] Failed to process training sample, skipped: {source_path}; error: {exc}")
     metadata = {
         "task": "badnet",
         "source_train_dir": str(args.train_dir),
@@ -260,7 +260,7 @@ def build_poisoned_train_copy(args: argparse.Namespace, runtime_dir: Path) -> tu
     }
     save_json(metadata, runtime_dir / "poisoned_train_metadata.json")
     save_json(metadata, poisoned_root / "metadata.json")
-    print(f"[信息] 投毒训练集副本已生成：{poisoned_root}")
+    print(f"[Info] Poisoned training set copy generated: {poisoned_root}")
     return poisoned_root, metadata
 
 
@@ -313,9 +313,9 @@ def tensor_stats(array: np.ndarray) -> dict[str, object]:
 
 def validate_labels(labels: np.ndarray, num_classes: int, prefix: str) -> None:
     if labels.size == 0:
-        raise ValueError(f"{prefix} 标签为空")
+        raise ValueError(f"{prefix} labels are empty")
     if int(labels.min()) < 0 or int(labels.max()) >= int(num_classes):
-        raise ValueError(f"{prefix} 标签越界，范围为 [{int(labels.min())}, {int(labels.max())}]，num_classes={num_classes}")
+        raise ValueError(f"{prefix} labels out of bounds, range [{int(labels.min())}, {int(labels.max())}], num_classes={num_classes}")
 
 
 def batch_to_ms_tensors(batch: dict[str, object]) -> tuple[ms.Tensor, ms.Tensor]:
@@ -346,26 +346,26 @@ def first_batch(dataset: ds.Dataset, output_numpy: bool = False) -> dict[str, ob
     try:
         return next(dataset.create_dict_iterator(output_numpy=output_numpy))
     except StopIteration as exc:
-        raise ValueError("数据集为空，无法读取第一个 batch") from exc
+        raise ValueError("Dataset is empty; cannot read the first batch") from exc
 
 
 def inspect_input_batch(name: str, batch: dict[str, object], num_classes: int) -> dict[str, object]:
     images, labels, _, _ = batch_to_tensors(batch)
-    validate_labels(labels, num_classes, f"{name} 第一个 batch")
+    validate_labels(labels, num_classes, f"{name} first batch")
     stats = {"image_shape": tuple(int(x) for x in images.shape), "image_dtype": str(images.dtype), "label_shape": tuple(int(x) for x in labels.shape), "label_dtype": str(labels.dtype), "label_min": int(labels.min()), "label_max": int(labels.max()), "label_unique_preview": np.unique(labels)[:10].tolist(), "image_min": float(images.min()), "image_max": float(images.max()), "image_mean": float(images.mean()), "image_has_nan": has_nan(images), "image_has_inf": has_inf(images)}
-    print(f"[诊断] {name} 第一个 batch 检查：")
+    print(f"[Diagnostics] {name} first batch check:")
     print(f"  image shape: {stats['image_shape']}")
     print(f"  image dtype: {stats['image_dtype']}")
     print(f"  label shape: {stats['label_shape']}")
     print(f"  label dtype: {stats['label_dtype']}")
     print(f"  label min: {stats['label_min']}")
     print(f"  label max: {stats['label_max']}")
-    print(f"  label unique 前若干个值: {stats['label_unique_preview']}")
+    print(f"  label unique preview: {stats['label_unique_preview']}")
     print(f"  image min: {stats['image_min']:.6f}")
     print(f"  image max: {stats['image_max']:.6f}")
     print(f"  image mean: {stats['image_mean']:.6f}")
-    print(f"  是否存在 nan: {stats['image_has_nan']}")
-    print(f"  是否存在 inf: {stats['image_has_inf']}")
+    print(f"  contains nan: {stats['image_has_nan']}")
+    print(f"  contains inf: {stats['image_has_inf']}")
     return stats
 
 
@@ -474,53 +474,53 @@ def build_optimizer(network: nn.Cell, lr: float) -> tuple[nn.Optimizer, dict[str
 
 
 def print_optimizer_info(info: dict[str, object]) -> None:
-    print(f"[信息] optimizer: {info['name']}")
-    print(f"[信息] learning rate: {info['learning_rate']}")
-    print(f"[信息] grad clip: global norm {info['grad_clip']}")
-    print(f"[信息] momentum: {info['momentum']}")
-    print(f"[信息] weight decay: {info['weight_decay']}")
-    print(f"[信息] use nesterov: {info['use_nesterov']}")
+    print(f"[Info] optimizer: {info['name']}")
+    print(f"[Info] learning rate: {info['learning_rate']}")
+    print(f"[Info] grad clip: global norm {info['grad_clip']}")
+    print(f"[Info] momentum: {info['momentum']}")
+    print(f"[Info] weight decay: {info['weight_decay']}")
+    print(f"[Info] use nesterov: {info['use_nesterov']}")
 
 
 def print_runtime_config(args: argparse.Namespace) -> None:
     worker_text = args.num_parallel_workers if args.num_parallel_workers > 0 else "auto"
     prefetch_text = args.prefetch_size if args.prefetch_size > 0 else "default"
-    print(f"[信息] server-fast: {args.server_fast}")
-    print(f"[信息] num-parallel-workers: {worker_text}")
-    print(f"[信息] prefetch-size: {prefetch_text}")
-    print(f"[信息] drop-remainder: {args.drop_remainder}")
-    print(f"[信息] log-interval: {args.log_interval}")
-    print(f"[信息] eval-interval: {args.eval_interval}")
-    print(f"[信息] eval-train-acc: {args.eval_train_acc}")
-    print(f"[信息] cache-poisoned-train: {args.cache_poisoned_train}")
-    print(f"[信息] poison-cache-dir: {args.poison_cache_dir}")
-    print(f"[信息] norm-type: {args.norm_type}")
+    print(f"[Info] server-fast: {args.server_fast}")
+    print(f"[Info] num-parallel-workers: {worker_text}")
+    print(f"[Info] prefetch-size: {prefetch_text}")
+    print(f"[Info] drop-remainder: {args.drop_remainder}")
+    print(f"[Info] log-interval: {args.log_interval}")
+    print(f"[Info] eval-interval: {args.eval_interval}")
+    print(f"[Info] eval-train-acc: {args.eval_train_acc}")
+    print(f"[Info] cache-poisoned-train: {args.cache_poisoned_train}")
+    print(f"[Info] poison-cache-dir: {args.poison_cache_dir}")
+    print(f"[Info] norm-type: {args.norm_type}")
     if args.task == "badnet":
-        print(f"[信息] trigger-type: {args.trigger_type}")
+        print(f"[Info] trigger-type: {args.trigger_type}")
     if args.server_fast and args.ms_mode.upper() != "GRAPH":
-        print("[说明] server-fast 一般和 GRAPH 模式一起用，Python 侧调度会更少。")
+        print("[Note] server-fast is typically used with GRAPH mode to reduce Python-side scheduling overhead.")
 
 
 def print_issue(stage: str, message: str, details: dict[str, object], optimizer_info: dict[str, object]) -> None:
-    print("[错误] 训练过程中检测到数值异常，已停止当前训练。")
-    print(f"[错误] 异常阶段: {stage}")
-    print(f"[错误] 异常信息: {message}")
+    print("[Error] Numerical anomaly detected during training; current training run stopped.")
+    print(f"[Error] Anomaly stage: {stage}")
+    print(f"[Error] Anomaly message: {message}")
     for key in ["epoch", "step", "forward_loss", "loss", "label_min", "label_max", "logits_min", "logits_max", "image_has_nan", "image_has_inf", "logits_has_nan", "logits_has_inf", "loss_has_nan", "loss_has_inf", "grads_has_nan", "grads_has_inf", "grad_max_abs", "params_has_nan", "params_has_inf", "per_sample_loss_min", "per_sample_loss_max", "per_sample_loss_mean", "per_sample_loss_has_nan", "per_sample_loss_has_inf", "reduced_loss_numpy", "per_sample_loss_already_inf", "reduction_after_per_sample_became_inf", "max_abs_logit_sample_index", "max_abs_logit_class_index", "max_abs_logit_value", "max_abs_logit_abs_value"]:
         if key in details:
-            print(f"[错误] {key}: {details[key]}")
+            print(f"[Error] {key}: {details[key]}")
     if "per_sample_loss_preview" in details:
-        print(f"[错误] 前几个样本的逐样本 loss: {details['per_sample_loss_preview']}")
+        print(f"[Error] Per-sample loss for first few samples: {details['per_sample_loss_preview']}")
     if "true_label_logits_preview" in details:
-        print(f"[错误] 前几个样本真实标签对应的 logit: {details['true_label_logits_preview']}")
+        print(f"[Error] Ground-truth logits for first few samples: {details['true_label_logits_preview']}")
     if details.get("grad_issue") is not None:
-        print(f"[错误] 首个异常梯度: {details['grad_issue']}")
+        print(f"[Error] First anomalous gradient: {details['grad_issue']}")
     if details.get("param_issue") is not None:
-        print(f"[错误] 首个异常参数: {details['param_issue']}")
+        print(f"[Error] First anomalous parameter: {details['param_issue']}")
     if "param_issue_sample" in details:
-        print(f"[错误] 参数异常样例: {details['param_issue_sample']}")
-    print(f"[错误] 当前 optimizer: {optimizer_info['name']}")
-    print(f"[错误] 当前 learning rate: {optimizer_info['learning_rate']}")
-    print(f"[错误] 当前 grad clip: {optimizer_info['grad_clip']}")
+        print(f"[Error] Parameter anomaly sample: {details['param_issue_sample']}")
+    print(f"[Error] Current optimizer: {optimizer_info['name']}")
+    print(f"[Error] Current learning rate: {optimizer_info['learning_rate']}")
+    print(f"[Error] Current grad clip: {optimizer_info['grad_clip']}")
 
 
 class StableTrainer:
@@ -550,7 +550,7 @@ class StableTrainer:
 
     def inspect_forward(self, batch: dict[str, object]) -> dict[str, object]:
         images, labels, image_tensor, label_tensor = batch_to_tensors(batch)
-        validate_labels(labels, self.num_classes, "训练前前向检查")
+        validate_labels(labels, self.num_classes, "Pre-training forward check")
         loss, logits = self.forward_fn(image_tensor, label_tensor)
         logits_array = np.asarray(to_numpy(logits), dtype=np.float32)
         logits_info = tensor_stats(logits_array)
@@ -558,36 +558,36 @@ class StableTrainer:
         loss_details = stable_sparse_ce_numpy(logits_array, labels)
         loss_has_nan = bool(np.isnan(loss_value))
         loss_has_inf = bool(np.isinf(loss_value))
-        print("[诊断] 训练前模型前向检查：")
+        print("[Diagnostics] Pre-training model forward check:")
         print(f"  logits shape: {logits_info['shape']}")
         print(f"  logits min: {logits_info['min']:.6f}")
         print(f"  logits max: {logits_info['max']:.6f}")
         print(f"  logits mean: {logits_info['mean']:.6f}")
-        print(f"  logits 是否存在 nan: {logits_info['has_nan']}")
-        print(f"  logits 是否存在 inf: {logits_info['has_inf']}")
-        print(f"  初始 loss 数值: {loss_value:.6f}")
-        print(f"  loss 是否为 nan: {loss_has_nan}")
-        print(f"  loss 是否为 inf: {loss_has_inf}")
+        print(f"  logits contains nan: {logits_info['has_nan']}")
+        print(f"  logits contains inf: {logits_info['has_inf']}")
+        print(f"  initial loss value: {loss_value:.6f}")
+        print(f"  loss is nan: {loss_has_nan}")
+        print(f"  loss is inf: {loss_has_inf}")
         if has_nan(images) or has_inf(images):
-            raise NumericalIssueError("输入异常", "训练前检查发现输入图像包含 nan 或 inf", {"image_has_nan": has_nan(images), "image_has_inf": has_inf(images)})
+            raise NumericalIssueError("Input anomaly", "Pre-training check found nan or inf in input images", {"image_has_nan": has_nan(images), "image_has_inf": has_inf(images)})
         if logits_info["has_nan"] or logits_info["has_inf"]:
-            raise NumericalIssueError("前向输出异常", "训练前检查发现 logits 包含 nan 或 inf", {"logits_min": logits_info["min"], "logits_max": logits_info["max"], "logits_has_nan": logits_info["has_nan"], "logits_has_inf": logits_info["has_inf"]})
+            raise NumericalIssueError("Forward output anomaly", "Pre-training check found nan or inf in logits", {"logits_min": logits_info["min"], "logits_max": logits_info["max"], "logits_has_nan": logits_info["has_nan"], "logits_has_inf": logits_info["has_inf"]})
         if loss_has_nan or loss_has_inf:
-            raise NumericalIssueError("loss 异常", "训练前检查发现初始 loss 为 nan 或 inf", merge_loss_details({"loss": loss_value, "loss_has_nan": loss_has_nan, "loss_has_inf": loss_has_inf}, loss_details, loss_value))
+            raise NumericalIssueError("Loss anomaly", "Pre-training check found initial loss is nan or inf", merge_loss_details({"loss": loss_value, "loss_has_nan": loss_has_nan, "loss_has_inf": loss_has_inf}, loss_details, loss_value))
         return {"logits": logits_info, "loss": {"value": loss_value, "has_nan": loss_has_nan, "has_inf": loss_has_inf, "loss_numpy": loss_details["reduced_loss_numpy"]}}
 
     def train_step(self, batch: dict[str, object], stats_level: str = "none") -> dict[str, object]:
         self.network.set_train(True)
         image_tensor, label_tensor = batch_to_ms_tensors(batch)
         labels = normalize_label_array(to_numpy(label_tensor))
-        validate_labels(labels, self.num_classes, "训练过程 step 检查")
+        validate_labels(labels, self.num_classes, "Training step check")
         image_has_nan = image_has_inf = None
         if stats_level == "full":
             images = np.asarray(to_numpy(image_tensor), dtype=np.float32)
             image_has_nan = has_nan(images)
             image_has_inf = has_inf(images)
             if image_has_nan or image_has_inf:
-                raise NumericalIssueError("输入异常", "训练过程中发现输入图像存在 nan 或 inf", {"image_has_nan": image_has_nan, "image_has_inf": image_has_inf, "label_min": int(labels.min()), "label_max": int(labels.max())})
+                raise NumericalIssueError("Input anomaly", "Found nan or inf in input images during training", {"image_has_nan": image_has_nan, "image_has_inf": image_has_inf, "label_min": int(labels.min()), "label_max": int(labels.max())})
         (loss, logits), grads = self.grad_fn(image_tensor, label_tensor)
         loss_value = scalar(loss)
         loss_has_nan = bool(np.isnan(loss_value))
@@ -595,24 +595,24 @@ class StableTrainer:
         logits_array = np.asarray(to_numpy(logits), dtype=np.float32)
         logits_info = tensor_stats(logits_array)
         if logits_array.ndim != 2 or logits_array.shape[1] != self.num_classes:
-            raise NumericalIssueError("前向输出异常", f"logits 形状不符合预期：{tuple(logits_array.shape)}", {"logits_shape": tuple(int(x) for x in logits_array.shape)})
+            raise NumericalIssueError("Forward output anomaly", f"Unexpected logits shape: {tuple(logits_array.shape)}", {"logits_shape": tuple(int(x) for x in logits_array.shape)})
         loss_details = stable_sparse_ce_numpy(logits_array, labels)
         common_details = {"loss": loss_value, "label_min": int(labels.min()), "label_max": int(labels.max()), "logits_min": logits_info["min"], "logits_max": logits_info["max"], "image_has_nan": image_has_nan, "image_has_inf": image_has_inf, "logits_has_nan": logits_info["has_nan"], "logits_has_inf": logits_info["has_inf"], "loss_has_nan": loss_has_nan, "loss_has_inf": loss_has_inf}
         if logits_info["has_nan"] or logits_info["has_inf"]:
-            raise NumericalIssueError("前向输出异常", "训练过程中发现 logits 存在 nan 或 inf", merge_loss_details(self._attach_image_health(common_details, image_tensor), loss_details, loss_value))
+            raise NumericalIssueError("Forward output anomaly", "Found nan or inf in logits during training", merge_loss_details(self._attach_image_health(common_details, image_tensor), loss_details, loss_value))
         if loss_has_nan or loss_has_inf:
-            raise NumericalIssueError("loss 异常", "训练过程中发现 loss 为 nan 或 inf", merge_loss_details(self._attach_image_health(common_details, image_tensor), loss_details, loss_value))
+            raise NumericalIssueError("Loss anomaly", "Found loss is nan or inf during training", merge_loss_details(self._attach_image_health(common_details, image_tensor), loss_details, loss_value))
         clipped_grads = ops.clip_by_global_norm(grads, self.grad_clip)
         clipped_info = None
         if self.debug_enabled or stats_level == "full":
             clipped_info = grad_stats(clipped_grads, self.weight_names)
             if clipped_info["has_nan"] or clipped_info["has_inf"]:
-                raise NumericalIssueError("grads 异常", "梯度裁剪后 grads 仍然存在 nan 或 inf", merge_loss_details({**self._attach_image_health(common_details, image_tensor), "grads_has_nan": clipped_info["has_nan"], "grads_has_inf": clipped_info["has_inf"], "grad_max_abs": clipped_info["max_abs"], "grad_issue": clipped_info["first_issue"]}, loss_details, loss_value))
+                raise NumericalIssueError("Gradient anomaly", "Grads still contain nan or inf after gradient clipping", merge_loss_details({**self._attach_image_health(common_details, image_tensor), "grads_has_nan": clipped_info["has_nan"], "grads_has_inf": clipped_info["has_inf"], "grad_max_abs": clipped_info["max_abs"], "grad_issue": clipped_info["first_issue"]}, loss_details, loss_value))
         self.optimizer(clipped_grads)
         if self.debug_enabled and stats_level == "full":
             param_info = param_health(self.network)
             if param_info["has_nan"] or param_info["has_inf"]:
-                raise NumericalIssueError("参数更新后异常", "优化器更新后检测到参数包含 nan 或 inf", merge_loss_details({**self._attach_image_health(common_details, image_tensor), "params_has_nan": param_info["has_nan"], "params_has_inf": param_info["has_inf"], "param_issue": param_info["first_issue"], "param_issue_sample": param_info["issues"]}, loss_details, loss_value))
+                raise NumericalIssueError("Post-update parameter anomaly", "Detected parameters containing nan or inf after optimizer update", merge_loss_details({**self._attach_image_health(common_details, image_tensor), "params_has_nan": param_info["has_nan"], "params_has_inf": param_info["has_inf"], "param_issue": param_info["first_issue"], "param_issue_sample": param_info["issues"]}, loss_details, loss_value))
         result = {**common_details, "loss_numpy": loss_details["reduced_loss_numpy"]}
         if clipped_info is not None:
             result["grad_max_abs"] = clipped_info["max_abs"]
@@ -634,11 +634,11 @@ def run_epoch_train(trainer: StableTrainer, train_dataset: ds.Dataset, epoch_ind
         losses.append(float(info["loss"]))
         if server_fast:
             if step_index == 1 or step_index % log_interval == 0:
-                print(f"[进度][Epoch {epoch_index} Step {step_index}] loss: {info['loss']:.6f} | logits min/max: {info['logits_min']:.6f}/{info['logits_max']:.6f}")
+                print(f"[Progress][Epoch {epoch_index} Step {step_index}] loss: {info['loss']:.6f} | logits min/max: {info['logits_min']:.6f}/{info['logits_max']:.6f}")
         elif step_index <= debug_steps:
-            print(f"[诊断][Epoch {epoch_index} Step {step_index}] step loss: {info['loss']:.6f} | label min/max: {info['label_min']}/{info['label_max']} | logits min/max: {info['logits_min']:.6f}/{info['logits_max']:.6f} | image nan/inf: {info['image_has_nan']}/{info['image_has_inf']} | logits nan/inf: {info['logits_has_nan']}/{info['logits_has_inf']} | loss nan/inf: {info['loss_has_nan']}/{info['loss_has_inf']}")
+            print(f"[Diagnostics][Epoch {epoch_index} Step {step_index}] step loss: {info['loss']:.6f} | label min/max: {info['label_min']}/{info['label_max']} | logits min/max: {info['logits_min']:.6f}/{info['logits_max']:.6f} | image nan/inf: {info['image_has_nan']}/{info['image_has_inf']} | logits nan/inf: {info['logits_has_nan']}/{info['logits_has_inf']} | loss nan/inf: {info['loss_has_nan']}/{info['loss_has_inf']}")
     if not losses:
-        raise ValueError("训练数据集为空，当前 epoch 没有任何 step")
+        raise ValueError("Training dataset is empty; current epoch has no steps")
     return float(sum(losses) / len(losses))
 
 
@@ -649,18 +649,18 @@ def evaluate_accuracy(network: nn.Cell, dataset: ds.Dataset, num_classes: int, s
     for batch in dataset.create_dict_iterator(output_numpy=False):
         image_tensor, label_tensor = batch_to_ms_tensors(batch)
         labels = normalize_label_array(to_numpy(label_tensor))
-        validate_labels(labels, num_classes, f"{split_name} 评估")
+        validate_labels(labels, num_classes, f"{split_name} evaluation")
         logits = np.asarray(to_numpy(network(image_tensor)), dtype=np.float32)
         info = tensor_stats(logits)
         if logits.ndim != 2 or logits.shape[1] != num_classes:
-            raise ValueError(f"{split_name} 评估阶段 logits 形状不符合预期：{tuple(logits.shape)}")
+            raise ValueError(f"Unexpected logits shape during {split_name} evaluation: {tuple(logits.shape)}")
         if info["has_nan"] or info["has_inf"]:
-            raise NumericalIssueError("评估前向异常", f"{split_name} 评估阶段发现 logits 存在 nan 或 inf", {"logits_min": info["min"], "logits_max": info["max"], "logits_has_nan": info["has_nan"], "logits_has_inf": info["has_inf"]})
+            raise NumericalIssueError("Evaluation forward anomaly", f"Found nan or inf in logits during {split_name} evaluation", {"logits_min": info["min"], "logits_max": info["max"], "logits_has_nan": info["has_nan"], "logits_has_inf": info["has_inf"]})
         correct += int((logits.argmax(axis=1).astype(np.int32) == labels).sum())
         total += int(labels.shape[0])
     network.set_train(True)
     if total == 0:
-        raise ValueError(f"{split_name} 评估数据集为空")
+        raise ValueError(f"{split_name} evaluation dataset is empty")
     return float(correct / total)
 
 
@@ -719,8 +719,8 @@ def save_checkpoint_with_fallback(network: nn.Cell, ckpt_path: Path) -> str:
         if not tmp_path.exists():
             raise
         shutil.copy2(tmp_path, ckpt_path)
-        print(f"[警告] checkpoint 原生重命名失败，已改为复制临时文件生成：{ckpt_path}")
-        print(f"[警告] 原始异常信息：{exc}")
+        print(f"[Warning] Native checkpoint rename failed; copied from temporary file instead: {ckpt_path}")
+        print(f"[Warning] Original exception: {exc}")
         cleanup_exc: Optional[OSError] = None
         for _ in range(5):
             try:
@@ -729,8 +729,8 @@ def save_checkpoint_with_fallback(network: nn.Cell, ckpt_path: Path) -> str:
             except OSError as current_exc:
                 cleanup_exc = current_exc
                 time.sleep(0.2)
-        print(f"[警告] 临时 checkpoint 删除失败，可手动清理：{tmp_path}")
-        print(f"[警告] 删除异常信息：{cleanup_exc}")
+        print(f"[Warning] Failed to delete temporary checkpoint; clean up manually if needed: {tmp_path}")
+        print(f"[Warning] Deletion exception: {cleanup_exc}")
         return "copied_from_tmp_with_tmp_left"
 
 
@@ -747,14 +747,14 @@ def main() -> dict[str, object]:
     runtime_dir = ensure_dir(save_dir / "runtime")
     log_path = save_dir / "train_log.json"
     print("=" * 72)
-    print("GTSRB 训练脚本")
+    print("GTSRB Training Script")
     print("=" * 72)
-    print(f"[信息] task: {args.task}")
-    print(f"[信息] ms-mode: {args.ms_mode}")
-    print(f"[信息] device-target: {args.device_target}")
-    print(f"[信息] train-dir: {args.train_dir}")
-    print(f"[信息] test-dir: {args.test_dir}")
-    print(f"[信息] save-dir: {save_dir}")
+    print(f"[Info] task: {args.task}")
+    print(f"[Info] ms-mode: {args.ms_mode}")
+    print(f"[Info] device-target: {args.device_target}")
+    print(f"[Info] train-dir: {args.train_dir}")
+    print(f"[Info] test-dir: {args.test_dir}")
+    print(f"[Info] save-dir: {save_dir}")
     print_runtime_config(args)
     train_source_dir = args.train_dir
     poison_metadata = None
@@ -764,9 +764,9 @@ def main() -> dict[str, object]:
     initial_train_dataset = train_builder(False)
     initial_test_dataset = test_builder()
     if initial_train_dataset.get_dataset_size() <= 0 or initial_test_dataset.get_dataset_size() <= 0:
-        raise ValueError("训练集或测试集为空，无法继续")
-    print(f"[信息] 训练集 batch 数：{initial_train_dataset.get_dataset_size()}")
-    print(f"[信息] 测试集 batch 数：{initial_test_dataset.get_dataset_size()}")
+        raise ValueError("Training or test dataset is empty; cannot proceed")
+    print(f"[Info] Training set batch count: {initial_train_dataset.get_dataset_size()}")
+    print(f"[Info] Test set batch count: {initial_test_dataset.get_dataset_size()}")
     train_batch = first_batch(initial_train_dataset, output_numpy=False)
     test_batch = first_batch(initial_test_dataset, output_numpy=False)
     train_batch_stats = inspect_input_batch("train", train_batch, args.num_classes)
@@ -818,18 +818,18 @@ def main() -> dict[str, object]:
             best_epoch = epoch
             best_ckpt_path = make_best_epoch_ckpt_path(save_dir, epoch)
             best_ckpt_save_method = save_checkpoint_with_fallback(network, best_ckpt_path)
-            print(f"[信息] best checkpoint 已更新：{best_ckpt_path}")
+            print(f"[Info] best checkpoint updated: {best_ckpt_path}")
         save_log(log_path, build_log_payload(args, train_source_dir, save_dir, optimizer_info, loss_fn.__class__.__name__, history, poison_metadata, {"train_first_batch": train_batch_stats, "test_first_batch": test_batch_stats, "initial_forward": initial_forward}, best_epoch, best_test_acc, best_ckpt_path, best_ckpt_save_method, status="completed" if epoch == args.epochs else "running"))
     print("=" * 72)
-    print("训练完成")
+    print("Training Completed")
     print("=" * 72)
-    print(f"[结果] train loss: {history[-1]['train_loss']:.6f}")
+    print(f"[Result] train loss: {history[-1]['train_loss']:.6f}")
     final_train_acc = history[-1]["train_acc"]
     final_test_acc = history[-1]["test_acc"]
-    print(f"[结果] train acc: {final_train_acc:.4f}" if final_train_acc is not None else "[结果] train acc: skipped")
-    print(f"[结果] test acc: {final_test_acc:.4f}" if final_test_acc is not None else "[结果] test acc: skipped")
-    print(f"[结果] best checkpoint: {best_ckpt_path}")
-    print(f"[结果] 训练日志: {log_path}")
+    print(f"[Result] train acc: {final_train_acc:.4f}" if final_train_acc is not None else "[Result] train acc: skipped")
+    print(f"[Result] test acc: {final_test_acc:.4f}" if final_test_acc is not None else "[Result] test acc: skipped")
+    print(f"[Result] best checkpoint: {best_ckpt_path}")
+    print(f"[Result] Training log: {log_path}")
     return {
         "task": args.task,
         "ms_mode": args.ms_mode,

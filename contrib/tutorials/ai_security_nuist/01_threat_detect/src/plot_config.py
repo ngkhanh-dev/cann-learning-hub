@@ -21,7 +21,7 @@ CHANNEL_KEYS = [
     "supplemental",
 ]
 CHANNEL_ORDER = CHANNEL_KEYS
-CHANNEL_LABELS = ["包长/字节", "流时序", "交互统计", "TCP 标志", "活跃/空闲", "补充特征"]
+CHANNEL_LABELS = ["Packet Length / Bytes", "Flow Timing", "Interaction Stats", "TCP Flags", "Active / Idle", "Supplemental Features"]
 CHANNEL_COLORS = ["#4C78A8", "#72B7B2", "#54A24B", "#E45756", "#B279A2", "#F2CF5B"]
 
 

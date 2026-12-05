@@ -2,10 +2,10 @@
 
 
 class VcsStreamRequest:
-    """ 声音复刻流式合成请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Voice cloning streaming synthesis request; parameters other than required initialization arguments may be omitted to use defaults. """
     def __init__(self, text = None):
         """
-            声音复刻流式合成请求初始化
+            Initialize the voice cloning streaming synthesis request.
         """
         self._text = text
         self._command = 'START'

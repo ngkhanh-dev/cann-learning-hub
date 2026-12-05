@@ -1,17 +1,11 @@
-练习 1 答案：C
-解析：等效 batch_size = per_device_train_batch_size × gradient_accumulation_steps
-= 4 × 5 = 20。梯度累积的本质是：连续做 5 次前向+反向（梯度累加但不更新参数），
-第 5 次才更新一次，等效于一次性处理 20 条样本。
+Exercise 1 Answer: C
+Explanation: Effective batch_size = per_device_train_batch_size × gradient_accumulation_steps
+= 4 × 5 = 20. The essence of gradient accumulation is performing 5 consecutive forward + backward passes (accumulating gradients without updating parameters) and updating parameters once on the 5th step, which is equivalent to processing 20 samples at once.
 
-练习 2 答案：
-切片应为 outputs[:, inputs['input_ids'].shape[1]:]
-其中 inputs['input_ids'].shape[1] 是输入 prompt 的 token 长度。
-model.generate 返回的是 [输入 + 新生成] 的完整序列，需要去掉前面的输入部分，
-只保留模型新生成的内容。
+Exercise 2 Answer:
+The slice should be outputs[:, inputs['input_ids'].shape[1]:]
+where inputs['input_ids'].shape[1] is the token length of the input prompt.
+model.generate returns the full sequence [input + newly generated tokens], so the leading input portion must be stripped to retain only the newly generated content.
 
-练习 3 答案：
-全量微调时所有参数都在更新，学习率太大会破坏预训练学到的通用知识，所以
-通常用较小的学习率（如 2e-5）。而 LoRA 冻结了原始权重，只有少量新增的低秩
-矩阵 A、B 在更新——这些矩阵是随机初始化的，需要更大幅度的更新才能学到东西，
-所以通常用比全量微调大 5-10 倍的学习率（本实验用 1e-4）。学习率太小会导致
-LoRA 分支几乎不更新，训练效果差。
+Exercise 3 Answer:
+In full fine-tuning, all parameters are updated; too large a learning rate would destroy the general knowledge learned during pretraining, so a smaller learning rate (such as 2e-5) is typically used. In contrast, LoRA freezes the original weights and updates only the small set of newly added low-rank matrices A and B—these matrices are randomly initialized and require larger updates to learn effectively, so a learning rate 5–10× larger than full fine-tuning (1e-4 in this experiment) is usually used. Too small a learning rate would cause the LoRA branch to barely update, resulting in poor training performance.

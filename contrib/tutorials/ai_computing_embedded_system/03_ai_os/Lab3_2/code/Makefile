@@ -1,12 +1,12 @@
-# Makefile —— GPIO 驱动与 SPI 回环检测程序编译脚本
+# Makefile -- Build script for GPIO driver and SPI loopback test programs
 #
-# 使用方法（在香橙派开发板上，进入 code/ 目录）：
-#   make            # 编译全部程序
-#   make gpio       # 仅编译 GPIO 驱动测试程序
-#   make spi        # 仅编译 SPI 回环检测程序
-#   make clean      # 清理编译产物
+# Usage (on the Orange Pi development board, inside the code/ directory):
+#   make            # Build all programs
+#   make gpio       # Build only the GPIO driver test program
+#   make spi        # Build only the SPI loopback test program
+#   make clean      # Clean build artifacts
 #
-# 依赖：需先安装 wiringOP（见实验说明任务二）
+# Dependency: wiringOP must be installed first (see Lab Instructions, Task 2)
 
 CC      = gcc
 CFLAGS  = -Wall -O2

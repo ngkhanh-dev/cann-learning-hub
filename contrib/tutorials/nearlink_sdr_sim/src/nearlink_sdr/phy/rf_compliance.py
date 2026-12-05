@@ -1,13 +1,13 @@
-"""射频合规参数与校验 — 标准第 8 章。
+"""RF compliance parameters and validation -- Standard Chapter 8.
 
-实现 TXS-10002-2025 标准中 8.2-8.4 定义的窄带/UWB 射频指标:
-  - 8.2.1  输出功率等级
-  - 8.2.2  调制精度 (GFSK 频偏 / PSK EVM / 频率容限 / 时钟精度)
-  - 8.2.3  无用发射 (GFSK/PSK 频段内杂散)
-  - 8.3.1  接收灵敏度与最大输入电平
-  - 8.3.2  接收机选择性
-  - 8.3.4  RSSI 精度
-  - 8.4    UWB 射频 (信道、频谱模板、频率容限、均方根误差)
+Implements the narrowband/UWB RF metrics defined in TXS-10002-2025 Sections 8.2-8.4:
+  - 8.2.1  Output power classes
+  - 8.2.2  Modulation accuracy (GFSK frequency deviation / PSK EVM / frequency tolerance / clock accuracy)
+  - 8.2.3  Unwanted emissions (GFSK/PSK in-band spurious emissions)
+  - 8.3.1  Receiver sensitivity and maximum input level
+  - 8.3.2  Receiver selectivity
+  - 8.3.4  RSSI accuracy
+  - 8.4    UWB RF (channels, spectrum mask, frequency tolerance, NRMSE)
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ import numpy as np
 
 
 # ---------------------------------------------------------------------------
-# 8.2.1 输出功率等级 (表 52)
+# 8.2.1 Output power classes (Table 52)
 # ---------------------------------------------------------------------------
 class PowerClass(IntEnum):
     CLASS_0 = 0   # Pmax > 20 dBm
@@ -97,7 +97,7 @@ _POWER_CLASS_LOWER = {
 
 
 def classify_power(pmax_dbm: float) -> PowerClass:
-    """根据最大输出功率确定功率等级。"""
+    """Determine the power class based on maximum output power."""
     for cls in PowerClass:
         lo = _POWER_CLASS_LOWER[cls]
         hi = _POWER_CLASS_UPPER[cls]
@@ -109,27 +109,27 @@ def classify_power(pmax_dbm: float) -> PowerClass:
 
 
 def validate_power_step(prev_dbm: float, curr_dbm: float) -> bool:
-    """校验相邻发射功率差是否不大于 8 dB (8.2.1)。"""
+    """Validate that adjacent transmit power levels differ by no more than 8 dB (8.2.1)."""
     return abs(curr_dbm - prev_dbm) <= 8.0
 
 
 # ---------------------------------------------------------------------------
-# 8.2.2.1 GFSK 频率偏差 (表 + 文字)
+# 8.2.2.1 GFSK frequency deviation (Table + Text)
 # ---------------------------------------------------------------------------
 @dataclass
 class GFSKFreqDevSpec:
-    """GFSK 调制频偏规范 — 针对单个符号速率。"""
+    """GFSK modulation frequency deviation specification -- for a single symbol rate."""
     symbol_rate_msps: float
     symbol_interval_us: float
-    min_deviation_khz: float       # 任意序列最小频偏
-    fd1_min_khz: float             # 11110000 序列 fd1 下限
-    fd1_max_khz: float             # 11110000 序列 fd1 上限
-    fd2_min_khz: float             # 10101010 序列 fd2 下限
-    fd2_fd1_ratio_min: float = 0.8  # fd2/fd1 均值比最小值
-    zero_crossing_margin: float = 0.125  # 过零误差 < ±1/8 符号周期
+    min_deviation_khz: float       # Minimum frequency deviation for any sequence
+    fd1_min_khz: float             # Lower limit of fd1 for 11110000 sequence
+    fd1_max_khz: float             # Upper limit of fd1 for 11110000 sequence
+    fd2_min_khz: float             # Lower limit of fd2 for 10101010 sequence
+    fd2_fd1_ratio_min: float = 0.8  # Minimum ratio of mean fd2/fd1
+    zero_crossing_margin: float = 0.125  # Zero-crossing error < ±1/8 symbol period
 
 
-# 标准表中 7 种符号速率的规范
+# Specifications for the 7 symbol rates in the standard table
 GFSK_FREQ_DEV_SPECS: dict[float, GFSKFreqDevSpec] = {
     0.1: GFSKFreqDevSpec(
         0.1, 10.0, 18.5, 22.5, 27.5, 18.5),
@@ -150,12 +150,12 @@ GFSK_FREQ_DEV_SPECS: dict[float, GFSKFreqDevSpec] = {
 
 @dataclass
 class GFSKFreqDevResult:
-    """GFSK 频偏校验结果。"""
-    min_ok: bool            # 任意序列最小频偏是否达标
-    fd1_ok: bool            # fd1 是否在 [fd1_min, fd1_max]
-    fd2_ok: bool            # fd2 是否 >= fd2_min
-    ratio_ok: bool          # fd2/fd1 >= 0.8
-    zero_crossing_ok: bool  # 过零误差是否合规
+    """GFSK frequency deviation check result."""
+    min_ok: bool            # Whether minimum frequency deviation for any sequence meets spec
+    fd1_ok: bool            # Whether fd1 is within [fd1_min, fd1_max]
+    fd2_ok: bool            # Whether fd2 >= fd2_min
+    ratio_ok: bool          # Whether fd2/fd1 >= 0.8
+    zero_crossing_ok: bool  # Whether zero-crossing error is compliant
 
     @property
     def passed(self) -> bool:
@@ -170,10 +170,10 @@ def check_gfsk_freq_dev(
     fd2_khz: float,
     max_zero_crossing_error: float = 0.0,
 ) -> GFSKFreqDevResult:
-    """校验 GFSK 频率偏差是否满足标准 8.2.2.1。"""
+    """Check whether GFSK frequency deviation satisfies Standard 8.2.2.1."""
     spec = GFSK_FREQ_DEV_SPECS.get(symbol_rate_msps)
     if spec is None:
-        raise ValueError(f"不支持的符号速率: {symbol_rate_msps} Msps")
+        raise ValueError(f"Unsupported symbol rate: {symbol_rate_msps} Msps")
 
     return GFSKFreqDevResult(
         min_ok=min_deviation_khz >= spec.min_deviation_khz,
@@ -186,7 +186,7 @@ def check_gfsk_freq_dev(
 
 
 # ---------------------------------------------------------------------------
-# 8.2.2.2 PSK EVM (表 53)
+# 8.2.2.2 PSK EVM (Table 53)
 # ---------------------------------------------------------------------------
 class PSKModulation(IntEnum):
     PI2_BPSK = 0
@@ -196,7 +196,7 @@ class PSKModulation(IntEnum):
 
 @dataclass
 class EVMLimit:
-    """EVM 限值。"""
+    """EVM limits."""
     rms_pct: float
     pct99: float
     peak_pct: float
@@ -215,7 +215,7 @@ def check_evm(
     pct99_evm_pct: float,
     peak_evm_pct: float,
 ) -> bool:
-    """校验 PSK EVM 是否满足表 53 限值。"""
+    """Check whether PSK EVM meets Table 53 limits."""
     lim = PSK_EVM_LIMITS[mod]
     return (rms_evm_pct <= lim.rms_pct
             and pct99_evm_pct <= lim.pct99
@@ -223,7 +223,7 @@ def check_evm(
 
 
 # ---------------------------------------------------------------------------
-# 8.2.2.3 频率容限 (表 54/55)
+# 8.2.2.3 Frequency tolerance (Table 54/55)
 # ---------------------------------------------------------------------------
 class FreqBand(IntEnum):
     BAND_2400 = 0
@@ -234,20 +234,20 @@ class FreqBand(IntEnum):
 
 @dataclass
 class FreqToleranceSpec:
-    """频率容限规范。"""
+    """Frequency tolerance specification."""
     freq_offset_khz: float
     freq_drift_khz: float
     drift_rate_hz_per_us: float
 
 
-# 表 54: 2400 MHz
+# Table 54: 2400 MHz
 FREQ_TOLERANCE_2400: dict[str, FreqToleranceSpec] = {
     "GFSK": FreqToleranceSpec(150.0, 50.0, 400.0),
     "BPSK/QPSK": FreqToleranceSpec(48.0, 10.0, 34.0),
     "8PSK": FreqToleranceSpec(48.0, 10.0, 11.0),
 }
 
-# 表 55: 5100/5800 MHz
+# Table 55: 5100/5800 MHz
 FREQ_TOLERANCE_5G: dict[str, FreqToleranceSpec] = {
     "GFSK": FreqToleranceSpec(175.0, 100.0, 400.0),
     "BPSK/QPSK": FreqToleranceSpec(120.0, 20.0, 34.0),
@@ -266,14 +266,14 @@ def check_freq_tolerance(
     drift_rate_hz_per_us: float,
     carrier_freq_mhz: float = 0.0,
 ) -> bool:
-    """校验频率容限是否满足 8.2.2.3。
+    """Check whether frequency tolerance satisfies 8.2.2.3.
 
-    :param band: 频段类型。
-    :param mod_type: 调制类型 ("GFSK", "BPSK/QPSK", "8PSK")。
-    :param freq_offset_khz: 初始频率偏差 (kHz)。
-    :param freq_drift_khz: 频率漂移 (kHz)。
-    :param drift_rate_hz_per_us: 频率漂移率 (Hz/us)。
-    :param carrier_freq_mhz: 载波频率 (MHz), sub-1GHz 时用于 ppm 校验。
+    :param band: Frequency band type.
+    :param mod_type: Modulation type ("GFSK", "BPSK/QPSK", "8PSK").
+    :param freq_offset_khz: Initial frequency offset (kHz).
+    :param freq_drift_khz: Frequency drift (kHz).
+    :param drift_rate_hz_per_us: Frequency drift rate (Hz/us).
+    :param carrier_freq_mhz: Carrier frequency (MHz), used for ppm check in sub-1GHz.
     """
     if band == FreqBand.SUB_1G:
         if carrier_freq_mhz <= 0:
@@ -286,7 +286,7 @@ def check_freq_tolerance(
              else FREQ_TOLERANCE_5G)
     spec = table.get(mod_type)
     if spec is None:
-        raise ValueError(f"不支持的调制类型: {mod_type}")
+        raise ValueError(f"Unsupported modulation type: {mod_type}")
 
     return (abs(freq_offset_khz) <= spec.freq_offset_khz
             and abs(freq_drift_khz) <= spec.freq_drift_khz
@@ -294,7 +294,7 @@ def check_freq_tolerance(
 
 
 # ---------------------------------------------------------------------------
-# 8.2.2.4 / 8.2.2.5 时钟精度
+# 8.2.2.4 / 8.2.2.5 Clock accuracy
 # ---------------------------------------------------------------------------
 ACTIVE_CLOCK_PPM = 20.0
 ACTIVE_CLOCK_JITTER_US = 2.0
@@ -307,14 +307,14 @@ def check_clock_accuracy(
     jitter_us: float,
     is_sleep: bool = False,
 ) -> bool:
-    """校验时钟精度 (8.2.2.4 / 8.2.2.5)。"""
+    """Check clock accuracy (8.2.2.4 / 8.2.2.5)."""
     max_ppm = SLEEP_CLOCK_PPM if is_sleep else ACTIVE_CLOCK_PPM
     max_jitter = SLEEP_CLOCK_JITTER_US if is_sleep else ACTIVE_CLOCK_JITTER_US
     return ppm <= max_ppm and jitter_us <= max_jitter
 
 
 # ---------------------------------------------------------------------------
-# 8.2.3 无用发射 — GFSK 频段内杂散 (表 56/57)
+# 8.2.3 Unwanted emissions -- GFSK in-band spurious (Table 56/57)
 # ---------------------------------------------------------------------------
 class ChannelBandwidth(IntEnum):
     BW_100K = 100
@@ -330,10 +330,10 @@ def gfsk_inband_spurious_limit_dbm(
     bw: ChannelBandwidth,
     k_offset_mhz: float,
 ) -> float:
-    """计算 GFSK 频段内杂散限值 (dBm)。
+    """Compute GFSK in-band spurious emission limit (dBm).
 
-    对宽信道 (1/2/4 MHz, 表56) 返回 dBm/MHz;
-    对窄信道 (100-500 kHz, 表57) 返回 dBm/100kHz。
+    Returns dBm/MHz for wide channels (1/2/4 MHz, Table 56);
+    returns dBm/100kHz for narrow channels (100-500 kHz, Table 57).
     """
     abs_k = abs(k_offset_mhz)
 
@@ -354,7 +354,7 @@ def gfsk_inband_spurious_limit_dbm(
             return -23.0
         return -30.0
 
-    # 窄信道 (100/125/250/500 kHz, 表57)
+    # Narrow channels (100/125/250/500 kHz, Table 57)
     bw_mhz = bw / 1000.0
     first_adj = {100: 0.2, 125: 0.25, 250: 0.5, 500: 1.0}
     f1 = first_adj.get(int(bw), bw_mhz)
@@ -365,19 +365,19 @@ def gfsk_inband_spurious_limit_dbm(
 
 
 # ---------------------------------------------------------------------------
-# 8.2.3.2 PSK 频谱模板 (表 58/59)
+# 8.2.3.2 PSK spectrum mask (Table 58/59)
 # ---------------------------------------------------------------------------
 @dataclass
 class PSKSpectrumMask:
-    """PSK 发射频谱模板中各参考偏移频率 (MHz)。"""
+    """Reference frequency offsets (MHz) in the PSK transmit spectrum mask."""
     bw: ChannelBandwidth
     f1_mhz: float
     f2_mhz: float
-    f3_mhz: float | None = None  # 窄信道仅有 f1/f2/f3
-    f4_mhz: float | None = None  # 宽信道有 f4
+    f3_mhz: float | None = None  # Narrow channels only have f1/f2/f3
+    f4_mhz: float | None = None  # Wide channels have f4
 
 
-# 表 58 — 宽信道
+# Table 58 -- Wide channels
 PSK_SPECTRUM_MASK_WIDE: dict[ChannelBandwidth, PSKSpectrumMask] = {
     ChannelBandwidth.BW_1M: PSKSpectrumMask(
         ChannelBandwidth.BW_1M, 1.0, 1.5, None, 2.5),
@@ -387,7 +387,7 @@ PSK_SPECTRUM_MASK_WIDE: dict[ChannelBandwidth, PSKSpectrumMask] = {
         ChannelBandwidth.BW_4M, 4.0, 6.5, 9.5, 10.5),
 }
 
-# 表 59 — 窄信道
+# Table 59 -- Narrow channels
 PSK_SPECTRUM_MASK_NARROW: dict[ChannelBandwidth, PSKSpectrumMask] = {
     ChannelBandwidth.BW_100K: PSKSpectrumMask(
         ChannelBandwidth.BW_100K, 0.1, 0.15, 0.25),
@@ -401,26 +401,26 @@ PSK_SPECTRUM_MASK_NARROW: dict[ChannelBandwidth, PSKSpectrumMask] = {
 
 
 def get_psk_spectrum_mask(bw: ChannelBandwidth) -> PSKSpectrumMask:
-    """获取指定带宽的 PSK 频谱模板。"""
+    """Get the PSK spectrum mask for the specified bandwidth."""
     if bw in PSK_SPECTRUM_MASK_WIDE:
         return PSK_SPECTRUM_MASK_WIDE[bw]
     if bw in PSK_SPECTRUM_MASK_NARROW:
         return PSK_SPECTRUM_MASK_NARROW[bw]
-    raise ValueError(f"不支持的信道带宽: {bw}")
+    raise ValueError(f"Unsupported channel bandwidth: {bw}")
 
 
 # ---------------------------------------------------------------------------
-# 8.3.1.1 参考灵敏度 (表 60/61)
+# 8.3.1.1 Reference sensitivity (Table 60/61)
 # ---------------------------------------------------------------------------
 _BW_KEYS = [100, 125, 250, 500, 1000, 2000, 4000]
 
-# 表 60 — GFSK 灵敏度 (dBm)
+# Table 60 -- GFSK sensitivity (dBm)
 GFSK_SENSITIVITY: dict[int, float] = {
     100: -79.9, 125: -79.0, 250: -76.0, 500: -73.0,
     1000: -70.0, 2000: -67.0, 4000: -64.0,
 }
 
-# 表 61 — PSK 灵敏度 (dBm), 按 (MCS, bw_khz) 索引
+# Table 61 -- PSK sensitivity (dBm), indexed by (MCS, bw_khz)
 PSK_SENSITIVITY: dict[tuple[int, int], float] = {}
 _PSK_ROWS = [
     (0, [-90.9, -90.0, -87.0, -84.0, -81.0, -78.0, -75.0]),
@@ -446,39 +446,39 @@ def reference_sensitivity(
     bw_khz: int,
     mcs: int | None = None,
 ) -> float:
-    """返回参考灵敏度 (dBm)。
+    """Return the reference sensitivity (dBm).
 
-    :param bw_khz: 信道带宽 (kHz)。
-    :param mcs: MCS 索引。None 时返回 GFSK 灵敏度。
+    :param bw_khz: Channel bandwidth (kHz).
+    :param mcs: MCS index. Returns GFSK sensitivity when None.
     """
     if mcs is None:
         val = GFSK_SENSITIVITY.get(bw_khz)
         if val is None:
-            raise ValueError(f"不支持的 GFSK 带宽: {bw_khz}kHz")
+            raise ValueError(f"Unsupported GFSK bandwidth: {bw_khz}kHz")
         return val
     key = (mcs, bw_khz)
     val = PSK_SENSITIVITY.get(key)
     if val is None:
-        raise ValueError(f"不支持的 PSK 灵敏度查询: MCS={mcs}, BW={bw_khz}kHz")
+        raise ValueError(f"Unsupported PSK sensitivity query: MCS={mcs}, BW={bw_khz}kHz")
     return val
 
 
-# 8.3.1.2 最大输入电平
+# 8.3.1.2 Maximum input level
 MAX_INPUT_LEVEL_DBM = -10.0
 
 
 # ---------------------------------------------------------------------------
-# 8.3.2.1 接收机选择性 (表 62/63)
+# 8.3.2.1 Receiver selectivity (Table 62/63)
 # ---------------------------------------------------------------------------
 @dataclass
 class SelectivityEntry:
-    """接收机选择性要求条目。"""
-    signal_level_offset_db: float  # 相对于参考灵敏度的偏移
+    """Receiver selectivity requirement entry."""
+    signal_level_offset_db: float  # Offset relative to reference sensitivity
     interferer_level_dbm: float
     freq_offset_type: str  # "0", "f1", "f2", "f3+", "image", "image_f1"
 
 
-# 表 62
+# Table 62
 SELECTIVITY_TABLE: list[SelectivityEntry] = [
     SelectivityEntry(3.0, -88.0, "0"),
     SelectivityEntry(3.0, -82.0, "f1"),
@@ -488,7 +488,7 @@ SELECTIVITY_TABLE: list[SelectivityEntry] = [
     SelectivityEntry(3.0, -52.0, "image_f1"),
 ]
 
-# 表 63 — 干扰信号频率偏移 (MHz)
+# Table 63 -- Interferer frequency offset (MHz)
 SELECTIVITY_FREQ_OFFSET: dict[int, tuple[float, float, float]] = {
     100: (0.1, 0.2, 0.3),
     125: (0.125, 0.25, 0.375),
@@ -503,19 +503,19 @@ SELECTIVITY_FREQ_OFFSET: dict[int, tuple[float, float, float]] = {
 def selectivity_freq_offsets(
     bw_khz: int,
 ) -> tuple[float, float, float]:
-    """返回指定带宽的 f1/f2/f3 频率偏移 (MHz)。"""
+    """Return f1/f2/f3 frequency offsets (MHz) for the specified bandwidth."""
     val = SELECTIVITY_FREQ_OFFSET.get(bw_khz)
     if val is None:
-        raise ValueError(f"不支持的选择性带宽: {bw_khz}kHz")
+        raise ValueError(f"Unsupported selectivity bandwidth: {bw_khz}kHz")
     return val
 
 
 # ---------------------------------------------------------------------------
-# 8.3.2.2 频段外选择性 (表 64/65/66)
+# 8.3.2.2 Out-of-band selectivity (Table 64/65/66)
 # ---------------------------------------------------------------------------
 @dataclass
 class OutOfBandEntry:
-    """频段外选择性要求条目。"""
+    """Out-of-band selectivity requirement entry."""
     freq_range: tuple[float, float]  # (start_mhz, end_mhz)
     interferer_level_dbm: float
     step_mhz: float
@@ -543,13 +543,13 @@ OOB_5G: list[OutOfBandEntry] = [
 
 
 # ---------------------------------------------------------------------------
-# 8.3.2.3 干扰互调 (表 67)
+# 8.3.2.3 Intermodulation interference (Table 67)
 # ---------------------------------------------------------------------------
 @dataclass
 class IntermodEntry:
-    """接收机干扰互调要求。"""
+    """Receiver intermodulation interference requirement."""
     bw_khz: int
-    signal_offset_db: float            # 有用信号相对灵敏度偏移
+    signal_offset_db: float            # Wanted signal offset relative to sensitivity
     interferer_level_dbm: float
     n_values: tuple[int, ...]          # |f2-f1| = n * bw_mhz
 
@@ -561,7 +561,7 @@ INTERMOD_TABLE: list[IntermodEntry] = [
 
 
 # ---------------------------------------------------------------------------
-# 8.3.4 RSSI 测量精度
+# 8.3.4 RSSI measurement accuracy
 # ---------------------------------------------------------------------------
 RSSI_ACCURACY_DB = 6.0
 RSSI_SIGNAL_OFFSET_DB = 6.0
@@ -572,40 +572,40 @@ def check_rssi_accuracy(
     actual_level_dbm: float,
     ref_sensitivity_dbm: float,
 ) -> bool:
-    """校验 RSSI 测量精度 (8.3.4)。
+    """Check RSSI measurement accuracy (8.3.4).
 
-    在参考灵敏度 +6 dB 处, 误差应不大于 ±6 dB。
+    At reference sensitivity +6 dB, the error must be within ±6 dB.
     """
     expected_level = ref_sensitivity_dbm + RSSI_SIGNAL_OFFSET_DB
     if actual_level_dbm < expected_level - 0.5:
-        return True  # 不在测试条件范围内
+        return True  # Outside test condition range
     return abs(measured_rssi_dbm - actual_level_dbm) <= RSSI_ACCURACY_DB
 
 
 # ---------------------------------------------------------------------------
-# 8.4 UWB 射频要求
+# 8.4 UWB RF requirements
 # ---------------------------------------------------------------------------
 def uwb_channel_center_freq_mhz(nc: int) -> float:
-    """计算 UWB 物理信道中心频率 (MHz)。
+    """Compute UWB physical channel center frequency (MHz).
 
     fc = 499.2 + Nc * 124.8  (Nc in 0..79)
-    特殊信道: 125 -> 7542.6, 126 -> 18041.8, 127 -> 8541.0
+    Special channels: 125 -> 7542.6, 126 -> 18041.8, 127 -> 8541.0
     """
     special = {125: 7542.6, 126: 18041.8, 127: 8541.0}
     if nc in special:
         return special[nc]
     if 0 <= nc <= 79:
         return 499.2 + nc * 124.8
-    raise ValueError(f"UWB 物理信道号超出范围: {nc}")
+    raise ValueError(f"UWB physical channel number out of range: {nc}")
 
 
 @dataclass
 class UWBSpectrumMask:
-    """UWB 频谱模板参数 (8.4.3)。"""
+    """UWB spectrum mask parameters (8.4.3)."""
     pulse_width_ns: float  # Tp
 
     def transition_band_hz(self) -> tuple[float, float]:
-        """过渡带范围 [0.65/Tp, 0.8/Tp] Hz。"""
+        """Transition band range [0.65/Tp, 0.8/Tp] Hz."""
         tp_s = self.pulse_width_ns * 1e-9
         return (0.65 / tp_s, 0.8 / tp_s)
 
@@ -614,10 +614,10 @@ class UWBSpectrumMask:
         freq_offset_hz: float,
         psd_db_relative: float,
     ) -> bool:
-        """校验 PSD 是否满足频谱模板要求。
+        """Check whether PSD meets the spectrum mask requirements.
 
-        - |f-fc| in [0.65/Tp, 0.8/Tp]: 低于峰值 10 dB
-        - |f-fc| > 0.8/Tp: 低于峰值 18 dB
+        - |f-fc| in [0.65/Tp, 0.8/Tp]: 10 dB below peak
+        - |f-fc| > 0.8/Tp: 18 dB below peak
         """
         tp_s = self.pulse_width_ns * 1e-9
         abs_offset = abs(freq_offset_hz)
@@ -631,11 +631,11 @@ class UWBSpectrumMask:
         return psd_db_relative <= -18.0
 
 
-# 8.4.4 UWB 频率容限与时钟偏差
+# 8.4.4 UWB frequency tolerance and clock deviation
 UWB_FREQ_TOLERANCE_PPM = 20.0
 UWB_CLOCK_TOLERANCE_PPM = 20.0
 
-# 8.4.5 UWB 均方根误差
+# 8.4.5 UWB normalized root-mean-square error
 UWB_MAX_NRMSE_PCT = 25.0
 UWB_MAX_NRMSE_DIFF_DB = 2.0
 
@@ -644,16 +644,16 @@ def check_uwb_nrmse(
     sync_nrmse_pct: float,
     meas_nrmse_pct: float,
 ) -> bool:
-    """校验 UWB 标准化均方根误差 (8.4.5)。
+    """Check UWB normalized root-mean-square error (8.4.5).
 
-    同步信号和测量信号 NRMSE 均不超过 25%,
-    且两者差值不超过 ±2 dB。
+    Both sync signal and measurement signal NRMSE must not exceed 25%,
+    and their difference must be within ±2 dB.
     """
     if sync_nrmse_pct > UWB_MAX_NRMSE_PCT:
         return False
     if meas_nrmse_pct > UWB_MAX_NRMSE_PCT:
         return False
-    # 差值以 dB 表示: 20*log10(ratio)
+    # Difference expressed in dB: 20*log10(ratio)
     if sync_nrmse_pct <= 0 or meas_nrmse_pct <= 0:
         return False
     ratio_db = 20.0 * np.log10(sync_nrmse_pct / meas_nrmse_pct)
@@ -661,26 +661,26 @@ def check_uwb_nrmse(
 
 
 # ---------------------------------------------------------------------------
-# 8.3.3 接收机杂散发射
+# 8.3.3 Receiver spurious emissions
 # ---------------------------------------------------------------------------
 def check_rx_spurious_emission(
     spurious_dbm: float,
     limit_dbm: float = -57.0,
 ) -> bool:
-    """校验接收机杂散发射 (8.3.3)。
+    """Check receiver spurious emissions (8.3.3).
 
-    标准要求接收机杂散发射应符合国家频谱法规。
-    默认限值 -57 dBm (30 MHz ~ 1 GHz 频段, GB/T 9254.1 限值)。
+    The standard requires receiver spurious emissions to comply with national spectrum regulations.
+    Default limit is -57 dBm (30 MHz - 1 GHz band, GB/T 9254.1 limit).
     """
     return spurious_dbm <= limit_dbm
 
 
 # ---------------------------------------------------------------------------
-# 综合校验报告
+# Comprehensive compliance report
 # ---------------------------------------------------------------------------
 @dataclass
 class RFComplianceReport:
-    """射频合规综合报告。"""
+    """Comprehensive RF compliance report."""
     power_class: PowerClass | None = None
     power_step_ok: bool | None = None
     gfsk_dev: GFSKFreqDevResult | None = None
@@ -697,7 +697,7 @@ class RFComplianceReport:
 
     @property
     def passed(self) -> bool:
-        """全部已检项均通过时返回 True。"""
+        """Return True when all evaluated checks pass."""
         checks = [
             self.power_step_ok,
             self.gfsk_dev.passed if self.gfsk_dev else None,

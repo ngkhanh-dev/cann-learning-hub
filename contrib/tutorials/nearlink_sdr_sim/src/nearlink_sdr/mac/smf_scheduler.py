@@ -1,10 +1,10 @@
-"""系统管理帧发送调度 — TXS-10002-2025 标准 6.6.3。
+"""System Management Frame (SMF) Transmission Scheduling — TXS-10002-2025 Standard 6.6.3.
 
-实现系统管理帧的自身调度逻辑:
-  - 6.6.3.1.1  通过接入启动调度: 从接入基本信息提取 SMF 配置参数
-  - 6.6.3.1.2  通过广播启动调度: 从扩展广播帧提取 SMF 配置参数
-  - SMF 周期性发送计划
-  - SMF 帧构建 (含调度信令 + 链路信令 + 偏移信令)
+Implements SMF self-scheduling logic:
+  - 6.6.3.1.1  Start scheduling via access: extract SMF configuration parameters from basic access info
+  - 6.6.3.1.2  Start scheduling via broadcast: extract SMF configuration parameters from extended broadcast frames
+  - Periodic SMF transmission schedule
+  - SMF frame construction (including schedule signaling + link signaling + offset signaling)
 """
 
 from __future__ import annotations
@@ -37,35 +37,36 @@ log = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# SMF 调度来源
+# SMF Scheduling Activation Source
 # ---------------------------------------------------------------------------
 class SMFActivationSource(IntEnum):
-    """SMF 调度激活来源 (6.6.3.1)。"""
-    ACCESS = 0        # 通过接入启动 (6.6.3.1.1)
-    BROADCAST = 1     # 通过广播启动 (6.6.3.1.2)
+    """SMF scheduling activation source (6.6.3.1)."""
+    ACCESS = 0        # Activated via access (6.6.3.1.1)
+    BROADCAST = 1     # Activated via broadcast (6.6.3.1.2)
 
 
 # ---------------------------------------------------------------------------
-# SMF 调度配置
+# SMF Scheduling Configuration
 # ---------------------------------------------------------------------------
 @dataclass
 class SMFScheduleParams:
-    """SMF 调度全量参数, 从接入或广播过程提取。
+    """Full SMF scheduling parameters extracted from access or broadcast procedures.
 
-    通过接入启动时, 这些参数来自接入请求/响应帧中的接入基本信息;
-    通过广播启动时, 来自扩展广播帧中启动系统管理帧信息 (7.1.4.7)。
+    When activated via access, these parameters come from basic access info in
+    access request/response frames; when activated via broadcast, they come from
+    the SMF activation info in extended broadcast frames (7.1.4.7).
     """
     source: SMFActivationSource = SMFActivationSource.ACCESS
-    baseline_slot: int = 0       # 系统管理帧基线时隙 / 起始时隙
-    offset_us: int = 0           # 启动系统管理帧的时间偏移量 (us)
-    interval: int = 800          # 系统管理帧间隔 (基础时隙单位)
-    llid: int = 0x000001         # 系统管理帧逻辑链路标识
-    access_addr: int = 0         # 接入地址 (广播模式特有)
-    frame_type: int = 0          # 无线帧类型 (4 bits)
-    bandwidth: int = 0           # 带宽指示 (0=1M, 1=2M, 2=4M)
-    pilot_density: int = 0       # 导频密度 (0=4:1, 1=8:1, 2=16:1, 3=无)
-    channel_count: int = 3       # 可用频点个数
-    channel_table: bytes = b"\x00\x01\x02"  # 跳频表
+    baseline_slot: int = 0       # SMF baseline slot / start slot
+    offset_us: int = 0           # Time offset to start SMF (us)
+    interval: int = 800          # SMF interval (base slot units)
+    llid: int = 0x000001         # SMF logical link identifier
+    access_addr: int = 0         # Access address (broadcast mode only)
+    frame_type: int = 0          # Radio frame type (4 bits)
+    bandwidth: int = 0           # Bandwidth indication (0=1M, 1=2M, 2=4M)
+    pilot_density: int = 0       # Pilot density (0=4:1, 1=8:1, 2=16:1, 3=none)
+    channel_count: int = 3       # Number of available channels
+    channel_table: bytes = b"\x00\x01\x02"  # Frequency-hopping channel table
 
 
 def smf_params_from_access(
@@ -79,7 +80,7 @@ def smf_params_from_access(
     smf_channel_count: int,
     smf_channel_table: bytes,
 ) -> SMFScheduleParams:
-    """从接入基本信息中提取 SMF 调度参数 (6.6.3.1.1)。"""
+    """Extract SMF scheduling parameters from basic access info (6.6.3.1.1)."""
     return SMFScheduleParams(
         source=SMFActivationSource.ACCESS,
         baseline_slot=smf_baseline_slot,
@@ -105,7 +106,7 @@ def smf_params_from_broadcast(
     channel_count: int,
     channel_table: bytes,
 ) -> SMFScheduleParams:
-    """从扩展广播帧的系统管理帧信息中提取 SMF 调度参数 (6.6.3.1.2)。"""
+    """Extract SMF scheduling parameters from SMF info in an extended broadcast frame (6.6.3.1.2)."""
     return SMFScheduleParams(
         source=SMFActivationSource.BROADCAST,
         baseline_slot=baseline_slot,
@@ -121,47 +122,47 @@ def smf_params_from_broadcast(
 
 
 # ---------------------------------------------------------------------------
-# SMF 发送计划
+# SMF Transmission Plan
 # ---------------------------------------------------------------------------
 @dataclass
 class SMFTransmission:
-    """一次 SMF 发送实例。"""
-    slot: int                   # 绝对时隙号
-    channel_index: int          # 频点索引 (channel_table 中的位置)
+    """A single SMF transmission instance."""
+    slot: int                   # Absolute slot number
+    channel_index: int          # Channel index (position in channel_table)
     frame: SystemManagementFrame | None = None
 
 
 @dataclass
 class SMFTransmitScheduler:
-    """SMF 发送调度器。
+    """SMF transmit scheduler.
 
-    管理 SMF 的周期性发送计划:
-    1. 根据参数计算各 SMF 的发送时隙
-    2. 按跳频表轮换频点
-    3. 构建包含调度/链路/偏移信令的 SMF 帧
+    Manages the periodic SMF transmission plan:
+    1. Computes the transmit slot for each SMF from parameters
+    2. Rotates channels according to the hopping table
+    3. Builds SMF frames containing schedule, link, and offset signaling
     """
     params: SMFScheduleParams = field(default_factory=SMFScheduleParams)
-    _next_seq: int = 0     # 信令编号计数
-    _hop_index: int = 0    # 频点轮换索引
+    _next_seq: int = 0     # Signaling sequence number counter
+    _hop_index: int = 0    # Channel rotation index
 
-    # 已注册的链路信令 (link_id -> LinkSignaling)
+    # Registered link signaling entries (link_id -> LinkSignaling)
     _links: dict[int, LinkSignaling] = field(default_factory=dict)
-    # 已注册的偏移信令 (link_id -> OffsetSignaling)
+    # Registered offset signaling entries (link_id -> OffsetSignaling)
     _offsets: dict[int, OffsetSignaling] = field(default_factory=dict)
-    # 上次发送时隙
+    # Last transmit slot
     _last_tx_slot: int = -1
-    # 调度信令更新标记
+    # Schedule signaling dirty flag
     _schedule_dirty: bool = True
 
     def configure(self, params: SMFScheduleParams) -> None:
-        """配置 SMF 参数。"""
+        """Configure SMF parameters."""
         self.params = params
         self._schedule_dirty = True
         self._hop_index = 0
         self._next_seq = 0
         self._last_tx_slot = -1
         log.info(
-            "SMF 调度配置: source=%s, baseline=%d, interval=%d, "
+            "SMF schedule configured: source=%s, baseline=%d, interval=%d, "
             "frame_type=%d, bw=%d, channels=%d",
             params.source.name, params.baseline_slot,
             params.interval, params.frame_type,
@@ -169,23 +170,23 @@ class SMFTransmitScheduler:
         )
 
     def register_link(self, sig: LinkSignaling) -> None:
-        """注册链路信令, 下次 SMF 帧将携带该信令。"""
+        """Register link signaling to be carried in the next SMF frame."""
         self._links[sig.llid] = sig
         self._schedule_dirty = True
 
     def unregister_link(self, llid: int) -> None:
-        """移除链路信令。"""
+        """Remove link signaling."""
         self._links.pop(llid, None)
         self._offsets.pop(llid, None)
         self._schedule_dirty = True
 
     def register_offset(self, sig: OffsetSignaling) -> None:
-        """注册偏移信令。"""
+        """Register offset signaling."""
         self._offsets[sig.llid] = sig
         self._schedule_dirty = True
 
     def next_smf_slot(self, current_slot: int) -> int:
-        """计算从 current_slot 开始的下一个 SMF 发送时隙。"""
+        """Compute the next SMF transmit slot starting from current_slot."""
         interval = self.params.interval
         if interval <= 0:
             return current_slot
@@ -200,7 +201,7 @@ class SMFTransmitScheduler:
     def smf_slot_sequence(
         self, start_slot: int, count: int,
     ) -> list[int]:
-        """生成 count 个连续 SMF 发送时隙。"""
+        """Generate count consecutive SMF transmit slots."""
         slots: list[int] = []
         current = start_slot
         for _ in range(count):
@@ -210,7 +211,7 @@ class SMFTransmitScheduler:
         return slots
 
     def _next_channel(self) -> int:
-        """按轮换获取下一个频点索引。"""
+        """Get next channel index via round-robin rotation."""
         if self.params.channel_count <= 0:
             return 0
         idx = self._hop_index % self.params.channel_count
@@ -218,7 +219,7 @@ class SMFTransmitScheduler:
         return idx
 
     def _alloc_seq(self) -> int:
-        """分配信令编号 (0-63 循环)。"""
+        """Allocate signaling sequence number (wraps modulo 64)."""
         seq = self._next_seq % 64
         self._next_seq += 1
         return seq
@@ -227,11 +228,11 @@ class SMFTransmitScheduler:
         self,
         include_schedule: bool = True,
     ) -> SystemManagementFrame:
-        """构建一个 SMF 帧。
+        """Build an SMF frame.
 
-        :param include_schedule: 是否包含调度信令 (通常首帧或参数变更时携带)。
+        :param include_schedule: Whether to include schedule signaling (typically on the first frame or when parameters change).
 
-        :returns: 包含当前所有已注册信令的 SystemManagementFrame。
+        :returns: SystemManagementFrame containing all currently registered signaling entries.
         """
         frame = SystemManagementFrame(
             header=SMFHeader(
@@ -264,9 +265,9 @@ class SMFTransmitScheduler:
     def schedule_transmission(
         self, current_slot: int,
     ) -> SMFTransmission:
-        """计划下一次 SMF 发送。
+        """Schedule the next SMF transmission.
 
-        返回包含目标时隙、频点索引和帧内容的发送实例。
+        Returns a transmission instance containing the target slot, channel index, and frame content.
         """
         slot = self.next_smf_slot(current_slot)
         ch = self._next_channel()
@@ -291,9 +292,9 @@ class SMFTransmitScheduler:
         new_channel_table: bytes | None = None,
         effective_slot: int | None = None,
     ) -> ScheduleSignaling:
-        """更新 SMF 调度参数, 返回新的调度信令。
+        """Update SMF scheduling parameters and return the new schedule signaling.
 
-        参数变更将在 effective_slot 指定的时隙生效。
+        Parameter changes take effect at the slot specified by effective_slot.
         """
         if new_interval is not None:
             self.params.interval = new_interval
@@ -328,14 +329,14 @@ class SMFTransmitScheduler:
         base_slot_us: int = 125,
         unit: int = OffsetUnit.US_25,
     ) -> OffsetSignaling:
-        """计算从 SMF 起始点到链路起始点的偏移量 (6.6.2.3)。
+        """Compute the offset from the SMF start point to the link start point (6.6.2.3).
 
-        :param smf_start_slot: SMF 起始时隙。
-        :param link_first_slot: 链路第一个起始时隙。
-        :param base_slot_us: 基础时隙长度 (us)。
-        :param unit: 偏移量单位。
+        :param smf_start_slot: SMF start slot.
+        :param link_first_slot: First start slot of the link.
+        :param base_slot_us: Base slot duration (us).
+        :param unit: Offset unit.
 
-        :returns: OffsetSignaling 实例。
+        :returns: OffsetSignaling instance.
         """
         delta_us = (link_first_slot - smf_start_slot) * base_slot_us
         unit_us = 25 if unit == OffsetUnit.US_25 else 300

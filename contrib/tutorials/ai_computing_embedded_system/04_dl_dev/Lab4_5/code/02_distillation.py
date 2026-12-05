@@ -1,22 +1,22 @@
 """
-02_distillation.py - 知识蒸馏：用大模型训练小模型
-实验4.5 昇腾香橙派部署深度学习网络实验
+02_distillation.py - Knowledge Distillation: Training a Compact Model with a Large Model
+Lab 4.5 Deep Learning Network Deployment on Ascend Orange Pi
 
-本脚本对应 lab4.4 的知识蒸馏内容。
-教师网络: MobileNetV2（参数多，精度高）
-学生网络: 小型自定义CNN（参数少，推理快，适合香橙派）
+This script corresponds to the knowledge distillation section of Lab 4.4.
+Teacher network: MobileNetV2 (higher parameter count, higher accuracy)
+Student network: Compact custom CNN (fewer parameters, faster inference, suited for Orange Pi)
 
-蒸馏核心思想:
-- 教师输出包含"暗知识"（类间关系信息）
-- 温度软化(T>1)使分布平滑，暴露暗知识
-- 蒸馏损失 = α·硬标签损失 + (1-α)·T²·软标签损失
+Core concepts of knowledge distillation:
+- Teacher logits encode "dark knowledge" (inter-class relational information)
+- Temperature scaling (T > 1) softens the probability distribution, exposing dark knowledge
+- Distillation loss = alpha * hard_loss + (1 - alpha) * T^2 * soft_loss
 
-运行方式:
+Usage:
     python 02_distillation.py
 
-输出:
-    models/teacher_mobilenetv2.pth  - 教师模型
-    models/student_distilled.pth    - 蒸馏后的学生模型
+Output:
+    models/teacher_mobilenetv2.pth  - Teacher model
+    models/student_distilled.pth    - Distilled student model
 """
 
 import os
@@ -30,13 +30,13 @@ from utils import (get_device, get_dataloaders, count_parameters,
 
 
 # ============================================================
-# 学生网络定义（小型CNN，适合香橙派部署）
+# Student Network Definition (Compact CNN for Orange Pi Deployment)
 # ============================================================
 class StudentCNN(nn.Module):
-    """小型学生网络，用于猫狗分类
+    """Compact student network for cat-vs-dog classification.
 
-    结构: Conv(3→16) → Conv(16→32) → Pool → Conv(32→64) → Pool → FC
-    参数量约 0.2M，远小于 MobileNetV2 的 3.5M
+    Architecture: Conv(3->16) -> Conv(16->32) -> Pool -> Conv(32->64) -> Pool -> FC
+    ~0.2M parameters, substantially smaller than MobileNetV2 (~3.5M).
     """
 
     def __init__(self, num_classes=2):
@@ -68,20 +68,20 @@ class StudentCNN(nn.Module):
 
 
 # ============================================================
-# 蒸馏损失函数
+# Distillation Loss Function
 # ============================================================
 def distillation_loss(student_logits, teacher_logits, labels,
                       T=4.0, alpha=0.5):
-    """知识蒸馏损失函数（来自 lab4.4）
+    """Knowledge distillation loss function (from Lab 4.4).
 
-    L = α · L_hard + (1 - α) · T² · L_soft
+    L = alpha * L_hard + (1 - alpha) * T^2 * L_soft
 
     Args:
-        student_logits: 学生网络输出 logits
-        teacher_logits: 教师网络输出 logits（已 detach）
-        labels: 真实标签
-        T: 蒸馏温度（越大分布越平滑，常用 2~10）
-        alpha: 硬损失权重（0~1，常用 0.5）
+        student_logits: Output logits from the student network.
+        teacher_logits: Output logits from the teacher network (detached).
+        labels: Ground-truth labels.
+        T: Distillation temperature (higher values produce softer distributions; typically 2-10).
+        alpha: Weight for the hard-label loss (0-1; typically 0.5).
     Returns:
         total_loss, hard_loss, soft_loss
     """
@@ -97,22 +97,22 @@ def distillation_loss(student_logits, teacher_logits, labels,
 
 
 # ============================================================
-# 蒸馏训练函数
+# Distillation Training Loop
 # ============================================================
 def distill_train(teacher, student, train_loader, test_loader, device,
                   num_epochs=5, lr=0.001, T=4.0, alpha=0.5):
-    """蒸馏训练学生网络
+    """Train the student network via knowledge distillation.
 
-    关键步骤:
-    1. 教师设为 eval()，只做推理
-    2. 学生设为 train()，正常前向+反向
-    3. 每个 batch: 学生前向 + 教师前向(no_grad) + 蒸馏损失 + 反传
+    Key steps:
+    1. Set the teacher to eval() mode for inference only.
+    2. Set the student to train() mode for standard forward and backward passes.
+    3. Per batch: student forward + teacher forward (no_grad) + distillation loss + backward.
     """
     optimizer = torch.optim.Adam(student.parameters(), lr=lr)
     criterion = nn.CrossEntropyLoss()
 
     teacher.eval()
-    print(f"\n开始蒸馏训练 (T={T}, alpha={alpha})...")
+    print(f"\nStarting distillation training (T={T}, alpha={alpha})...")
 
     for epoch in range(num_epochs):
         student.train()
@@ -152,61 +152,61 @@ def distill_train(teacher, student, train_loader, test_loader, device,
 
 def main():
     print("=" * 60)
-    print("步骤2: 知识蒸馏 - 用MobileNetV2训练小型StudentCNN")
+    print("Step 2: Knowledge Distillation - Train Compact StudentCNN with MobileNetV2")
     print("=" * 60)
 
     device, has_npu = get_device()
-    print(f"计算设备: {device}")
+    print(f"Compute device: {device}")
 
     train_loader, test_loader, _, _ = get_dataloaders(
         image_dir='./images', augment_times=50, batch_size=16)
 
-    # --- 教师网络: MobileNetV2 ---
+    # --- Teacher network: MobileNetV2 ---
     teacher = mobilenet_v2(weights=MobileNet_V2_Weights.IMAGENET1K_V2)
     teacher.classifier[1] = nn.Linear(teacher.classifier[1].in_features, 2)
     teacher = teacher.to(device)
 
-    print("\n训练教师网络 (MobileNetV2)...")
+    print("\nTraining teacher network (MobileNetV2)...")
     train_model(teacher, train_loader, test_loader, device,
                 num_epochs=5, learning_rate=0.001, model_name='Teacher')
 
     teacher_acc = evaluate_model(teacher, test_loader, device)
     teacher_params = count_parameters(teacher)
-    print(f"教师准确率: {teacher_acc*100:.1f}%, 参数量: {teacher_params:,}")
+    print(f"Teacher accuracy: {teacher_acc*100:.1f}%, Parameters: {teacher_params:,}")
 
-    # --- 学生网络: StudentCNN ---
+    # --- Student network: StudentCNN ---
     student = StudentCNN(num_classes=2).to(device)
     student_params = count_parameters(student)
-    print(f"\n学生网络参数量: {student_params:,}")
-    print(f"参数压缩比: 教师/学生 = {teacher_params/student_params:.1f}x")
+    print(f"\nStudent network parameters: {student_params:,}")
+    print(f"Parameter compression ratio: Teacher/Student = {teacher_params/student_params:.1f}x")
 
-    # --- 蒸馏训练 ---
+    # --- Distillation training ---
     student = distill_train(teacher, student, train_loader, test_loader,
                             device, num_epochs=5, lr=0.001, T=4.0, alpha=0.5)
 
     distill_acc = evaluate_model(student, test_loader, device)
 
-    # --- 基线对比: 无蒸馏训练 ---
-    print("\n训练基线学生网络 (无蒸馏)...")
+    # --- Baseline comparison: training without distillation ---
+    print("\nTraining baseline student network (without distillation)...")
     student_baseline = StudentCNN(num_classes=2).to(device)
     train_model(student_baseline, train_loader, test_loader, device,
                 num_epochs=5, learning_rate=0.001, model_name='Student-Baseline')
     baseline_acc = evaluate_model(student_baseline, test_loader, device)
 
-    # --- 对比结果 ---
+    # --- Comparison results ---
     print("\n" + "=" * 50)
-    print("蒸馏对比结果:")
-    print(f"  教师准确率:        {teacher_acc*100:.1f}%")
-    print(f"  学生(蒸馏)准确率: {distill_acc*100:.1f}%")
-    print(f"  学生(基线)准确率: {baseline_acc*100:.1f}%")
-    print(f"  蒸馏收益:          {(distill_acc-baseline_acc)*100:+.1f}%")
+    print("Distillation Comparison Results:")
+    print(f"  Teacher accuracy:           {teacher_acc*100:.1f}%")
+    print(f"  Student (distilled) acc:    {distill_acc*100:.1f}%")
+    print(f"  Student (baseline) acc:     {baseline_acc*100:.1f}%")
+    print(f"  Distillation gain:          {(distill_acc-baseline_acc)*100:+.1f}%")
     print("=" * 50)
 
-    # --- 保存模型 ---
+    # --- Save models ---
     os.makedirs('./models', exist_ok=True)
     torch.save(teacher.state_dict(), './models/teacher_mobilenetv2.pth')
     torch.save(student.state_dict(), './models/student_distilled.pth')
-    print("模型已保存到 ./models/")
+    print("Models saved to ./models/")
 
     return teacher, student
 

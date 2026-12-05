@@ -367,11 +367,11 @@ index fdb123b..ecf693f 100644
 +        pImpl->flashOutBuf, bnsdQShape, 4, ACL_FLOAT16, "flash_o_bnsd"));
 +
 +    int64_t bnsdKvShape[4] = {1, numKvHeads, maxSeqLen, headSize};
-+    // 所有权契约：aclCreateTensorList 成功后会接管其中 Tensor 的所有权，
-+    // 之后只能通过 aclDestroyTensorList 释放，不能再单独 aclDestroyTensor。
-+    // 因此 kT/vT 用裸句柄创建（不用 ScopedAclTensor 包装），避免列表销毁后
-+    // 再次 aclDestroyTensor 造成重复释放；列表创建失败时所有权尚未转移，
-+    // 由失败分支显式释放裸句柄。
++    // Ownership contract: aclCreateTensorList takes ownership of its aclTensors
++    // upon success, after which only aclDestroyTensorList may free them (never
++    // aclDestroyTensor). kT/vT thus use raw handles (not ScopedAclTensor) to
++    // avoid double-free after list destruction; on list-creation failure,
++    // ownership has not transferred, so the failure branch frees them explicitly.
 +    aclTensor* kT = CreateCheckedTensorFromDevice(
 +        pImpl->flashKeyCache + layerBase, bnsdKvShape, 4, ACL_FLOAT16, "flash_k_bnsd");
 +    aclTensor* vT = CreateCheckedTensorFromDevice(
@@ -858,7 +858,7 @@ index 3633b01..6174859 100644
 @@ -66,10 +67,10 @@ public:
          float* rmsFinalWeight;
          float* wcls;
-     } w; // 模型权重信息
+     } w; // Model weight metadata
 -    CModel(); 
 -    virtual ~CModel() ; 
 -    

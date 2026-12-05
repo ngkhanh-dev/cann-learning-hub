@@ -1,7 +1,8 @@
-"""SLE 节点实体 -- 统一收发接口。
+"""SLE Node Entity -- Unified Transceiver Interface.
 
-将 MAC/PHY 各模块整合为单一 SLE 节点, 提供完整的链路生命周期管理
-和数据收发能力。支持仿真模式和 USRP 硬件模式。
+Integrates MAC/PHY modules into a single SLE node, providing complete link
+lifecycle management and data transmission/reception capabilities. Supports both
+simulation mode and USRP hardware mode.
 """
 
 from __future__ import annotations
@@ -94,46 +95,46 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-# ── 节点配置 ──
+# ── Node Configuration ──
 
 
 class NodeRole(IntEnum):
-    """节点初始角色偏好。"""
+    """Initial node role preference."""
     AUTO = 0
     G_NODE = 1
     T_NODE = 2
 
 
 class TransportMode(IntEnum):
-    """传输模式。"""
+    """Transport mode."""
     SIMULATION = auto()
     USRP = auto()
 
 
 @dataclass
 class NodeConfig:
-    """SLE 节点配置。
+    """SLE node configuration.
 
-    :ivar address: 6 字节设备地址。
-    :ivar role: 角色偏好 (AUTO/G_NODE/T_NODE)。
-    :ivar frame_type: 帧类型 (1-4)。
-    :ivar mcs_index: MCS 索引 (0-12)。
-    :ivar bandwidth_mhz: 信道带宽 (1/2/4 MHz)。
-    :ivar pilot_interval: 导频插入间隔 (0/4/8/16)。
-    :ivar max_pdu: 最大 PDU 长度 (字节)。
-    :ivar max_retransmit: 最大重传次数。
-    :ivar enable_encryption: 是否启用加密。
-    :ivar transport: 传输模式。
-    :ivar band: 频段标识。
-    :ivar hop_param2: 跳频参数 2 (0 表示自动从地址派生)。
-    :ivar blocked_channels: 被阻塞的信道号集合。
-    :ivar tx_power_dbm: 初始发射功率 (dBm)。
-    :ivar max_power_dbm: 最大发射功率。
-    :ivar min_power_dbm: 最小发射功率。
-    :ivar channel_config: 仿真模式下的信道模型配置 (None 表示理想信道)。
-    :ivar sdr_config: SDR 硬件配置 (transport=USRP 时使用, 支持 mock/uhd/pluto 后端)。
-    :ivar usrp_config: (已废弃) USRP 配置, 保留向后兼容; 优先使用 sdr_config。
-    :ivar smf_enabled: 是否启用系统管理帧调度。
+    :ivar address: 6-byte device address.
+    :ivar role: Role preference (AUTO/G_NODE/T_NODE).
+    :ivar frame_type: Frame type (1-4).
+    :ivar mcs_index: MCS index (0-12).
+    :ivar bandwidth_mhz: Channel bandwidth (1/2/4 MHz).
+    :ivar pilot_interval: Pilot insertion interval (0/4/8/16).
+    :ivar max_pdu: Maximum PDU length (bytes).
+    :ivar max_retransmit: Maximum number of retransmissions.
+    :ivar enable_encryption: Whether to enable encryption.
+    :ivar transport: Transport mode.
+    :ivar band: Frequency band identifier.
+    :ivar hop_param2: Frequency-hopping parameter 2 (0 means derive automatically from address).
+    :ivar blocked_channels: Set of blocked channel numbers.
+    :ivar tx_power_dbm: Initial transmit power (dBm).
+    :ivar max_power_dbm: Maximum transmit power.
+    :ivar min_power_dbm: Minimum transmit power.
+    :ivar channel_config: Channel model configuration in simulation mode (None indicates an ideal channel).
+    :ivar sdr_config: SDR hardware configuration (used when transport=USRP; supports mock/uhd/pluto backends).
+    :ivar usrp_config: (Deprecated) USRP configuration, retained for backward compatibility; prefer sdr_config.
+    :ivar smf_enabled: Whether to enable System Management Frame (SMF) scheduling.
     """
     address: bytes = b"\x00" * 6
     role: NodeRole = NodeRole.AUTO
@@ -157,11 +158,11 @@ class NodeConfig:
     smf_enabled: bool = False
 
 
-# ── 节点状态 ──
+# ── Node State ──
 
 
 class NodeState(IntEnum):
-    """节点高层状态, 简化自 LinkState。"""
+    """High-level node state, simplified from LinkState."""
     IDLE = 0
     ADVERTISING = auto()
     SCANNING = auto()
@@ -171,11 +172,11 @@ class NodeState(IntEnum):
     DISCONNECTED = auto()
 
 
-# ── 节点回调 ──
+# ── Node Callbacks ──
 
 
 class NodeCallback:
-    """节点事件回调, 子类可覆盖。"""
+    """Node event callbacks; subclasses may override."""
 
     def on_state_changed(self, old: NodeState, new: NodeState) -> None:
         pass
@@ -199,12 +200,12 @@ class NodeCallback:
         pass
 
 
-# ── 收发结果 ──
+# ── Tx/Rx Results ──
 
 
 @dataclass
 class TxResult:
-    """发射结果。"""
+    """Transmission result."""
     iq: np.ndarray | None
     mac_bytes: bytes | None
     decision: TxDecision
@@ -214,34 +215,35 @@ class TxResult:
 
 @dataclass
 class RxResult:
-    """接收结果。"""
+    """Reception result."""
     data: bytes | None
     success: bool
     decrypted: bool = False
 
 
-# ── SLE 节点实体 ──
+# ── SLE Node Entity ──
 
 
 @dataclass
 class SleNode:
-    """SparkLink SLE 节点实体。
+    """SparkLink SLE node entity.
 
-    整合链路管理、安全、QoS、PHY 流水线、跳频、功率控制、
-    时序调度、接入流程、信道模型为统一收发接口。
+    Integrates link management, security, QoS, PHY pipeline, frequency hopping,
+    power control, timing scheduling, access procedures, and channel modeling
+    into a unified transceiver interface.
 
-    用法::
+    Usage::
 
         node = SleNode(NodeConfig(address=b"\\x01\\x02\\x03\\x04\\x05\\x06"))
         node.send(b"hello", Priority.NORMAL)
         tx_result = node.transmit()
-        # ... 通过信道传输 tx_result.iq ...
+        # ... transmit tx_result.iq over the channel ...
         rx_result = node.receive(rx_iq, n_bytes)
     """
     config: NodeConfig = field(default_factory=NodeConfig)
     callback: NodeCallback = field(default_factory=NodeCallback)
 
-    # 内部组件 (延迟初始化)
+    # Internal components (lazy-initialized)
     _link_mgr: LinkManager = field(init=False, repr=False)
     _qos: QosManager = field(init=False, repr=False)
     _tx_config: TxConfig = field(init=False, repr=False)
@@ -252,22 +254,22 @@ class SleNode:
     _tx_count: int = field(init=False, default=0)
     _rx_count: int = field(init=False, default=0)
 
-    # 跳频管理
+    # Frequency-hopping management
     _freq_table: FreqTable = field(init=False, repr=False)
     _hop_param2: int = field(init=False, default=0)
 
-    # 功率控制
+    # Power control
     _power_ctrl: PowerController = field(init=False, repr=False)
 
-    # 时序调度
+    # Timing scheduling
     _scheduler: ScheduleManager = field(init=False, repr=False)
 
-    # SMF 调度
+    # SMF scheduling
     _smf_scheduler: SMFTransmitScheduler | None = field(
         init=False, default=None, repr=False,
     )
 
-    # 接入流程
+    # Access procedure
     _whitelist: AccessWhitelist = field(init=False, repr=False)
     _discovery: DiscoveryManager = field(init=False, repr=False)
     _broadcast_filter: BroadcastFilter = field(init=False, repr=False)
@@ -278,18 +280,18 @@ class SleNode:
         init=False, default=None, repr=False,
     )
 
-    # 数据链路参数
+    # Data link parameters
     _data_link_params: AsyncDataLinkParams | SyncDataLinkParams | None = field(
         init=False, default=None, repr=False,
     )
 
-    # 信道模型 (仿真模式)
+    # Channel model (simulation mode)
     _channel: ChannelModel | None = field(init=False, default=None, repr=False)
 
-    # SDR 硬件设备
+    # SDR hardware device
     _sdr_device: SDRDevice | None = field(init=False, default=None, repr=False)
 
-    # 旧版 USRP 收发器 (向后兼容)
+    # Legacy USRP transceiver (backward compatibility)
     _transceiver: SLETransceiver | None = field(
         init=False, default=None, repr=False,
     )
@@ -320,7 +322,7 @@ class SleNode:
             callback=_InternalCallback(self),
         )
 
-        # 跳频
+        # Frequency hopping
         self._freq_table = FreqTable(
             band=cfg.band,
             bandwidth_mhz=cfg.bandwidth_mhz,
@@ -330,21 +332,21 @@ class SleNode:
             cfg.hop_param2 or derive_hop_param2(int.from_bytes(cfg.address, "big"))
         )
 
-        # 功率控制
+        # Power control
         self._power_ctrl = PowerController(
             tx_power_dbm=cfg.tx_power_dbm,
             min_power_dbm=cfg.min_power_dbm,
             max_power_dbm=cfg.max_power_dbm,
         )
 
-        # 时序调度
+        # Timing scheduling
         self._scheduler = ScheduleManager()
 
-        # SMF 调度
+        # SMF scheduling
         if cfg.smf_enabled:
             self._smf_scheduler = SMFTransmitScheduler()
 
-        # 接入流程
+        # Access procedure
         self._whitelist = AccessWhitelist()
         self._discovery = DiscoveryManager(
             local_address=cfg.address,
@@ -352,22 +354,22 @@ class SleNode:
         )
         self._broadcast_filter = BroadcastFilter()
 
-        # 数据链路参数
+        # Data link parameters
         if cfg.frame_type == 2:
             self._data_link_params = AsyncDataLinkParams()
         else:
             self._data_link_params = SyncDataLinkParams()
 
-        # 信道模型 (仿真模式)
+        # Channel model (simulation mode)
         if cfg.transport == TransportMode.SIMULATION and cfg.channel_config is not None:
             self._channel = ChannelModel(config=cfg.channel_config)
 
-        # SDR 硬件
+        # SDR hardware
         if cfg.transport == TransportMode.USRP:
             if cfg.sdr_config is not None:
                 self._sdr_device = create_device(cfg.sdr_config)
             elif cfg.usrp_config is not None:
-                # 向后兼容: 旧版 USRPConfig -> SLETransceiver
+                # Backward compatibility: legacy USRPConfig -> SLETransceiver
                 device = USRPDevice(config=cfg.usrp_config, use_mock=True)
                 self._transceiver = SLETransceiver(device)
 
@@ -379,7 +381,7 @@ class SleNode:
             return 28
         return 27
 
-    # ── 生命周期管理 ──
+    # ── Lifecycle Management ──
 
     @property
     def state(self) -> NodeState:
@@ -402,7 +404,7 @@ class SleNode:
         return self._state in (NodeState.CONNECTED, NodeState.PAIRED)
 
     def start_advertising(self) -> BroadcastFrame | None:
-        """进入广播态, 构建并返回扩展广播帧。"""
+        """Enter advertising state, build and return an extended advertising frame."""
         self._link_mgr.process_event(Event(EventType.START_BROADCAST))
         self._set_state(NodeState.ADVERTISING)
 
@@ -414,7 +416,7 @@ class SleNode:
         return self._broadcaster_mgr.build_ext_adv_frame()
 
     def start_scanning(self) -> None:
-        """进入扫描态, 搜索广播节点。"""
+        """Enter scanning state to search for advertising nodes."""
         self._link_mgr.process_event(Event(EventType.START_SCAN))
         self._set_state(NodeState.SCANNING)
         self._initiator_mgr = InitiatorAccessManager(
@@ -424,11 +426,11 @@ class SleNode:
         )
 
     def on_broadcast_received(self, frame: BroadcastFrame) -> bool:
-        """处理收到的广播帧。
+        """Handle a received broadcast frame.
 
-        在扫描态时, 通过发现管理器和广播过滤器处理帧。
+        In the scanning state, processes the frame via the discovery manager and broadcast filter.
 
-        :returns: True 表示该帧包含有效的接入资源配置。
+        :returns: True if the frame contains valid access resource configuration.
         """
         if not self._broadcast_filter.match(frame):
             return False
@@ -441,15 +443,15 @@ class SleNode:
         return False
 
     def connect(self, peer_address: bytes) -> None:
-        """发起接入请求。"""
+        """Initiate an access request."""
         self._peer_address = peer_address
         self._link_mgr.process_event(Event(EventType.SEND_ACCESS_REQUEST))
         self._set_state(NodeState.CONNECTING)
 
     def accept_connection(self, peer_address: bytes, role: Role = Role.G_NODE) -> None:
-        """接受接入请求, 直接进入链接态。
+        """Accept an access request and enter the connected state directly.
 
-        接入完成后自动注册链路调度资源。
+        Automatically registers link scheduling resources after access completes.
         """
         self._peer_address = peer_address
         self._link_mgr.peer_address = peer_address
@@ -464,7 +466,7 @@ class SleNode:
         peer_address: bytes,
         is_broadcaster: bool = True,
     ) -> tuple[BroadcasterAccessManager, InitiatorAccessManager]:
-        """执行完整接入编排流程。"""
+        """Execute the full access orchestration procedure."""
         b_mgr, i_mgr = run_access_procedure(
             broadcaster_addr=self.config.address if is_broadcaster else peer_address,
             initiator_addr=peer_address if is_broadcaster else self.config.address,
@@ -478,13 +480,13 @@ class SleNode:
         return b_mgr, i_mgr
 
     def disconnect(self) -> None:
-        """断开连接。"""
+        """Disconnect the link."""
         self._link_mgr.process_event(Event(EventType.DISCONNECT_REQUEST))
         self._set_state(NodeState.DISCONNECTED)
         self._cleanup()
 
     def reset(self) -> None:
-        """重置到初始状态。"""
+        """Reset to the initial state."""
         if self._link_mgr.state in (LinkState.CONNECTED, LinkState.PAIRING):
             self._link_mgr.process_event(Event(EventType.DISCONNECT_REQUEST))
         if self._link_mgr.state != LinkState.IDLE:
@@ -493,12 +495,12 @@ class SleNode:
         self._cleanup()
         self.__post_init__()
 
-    # ── 安全配对 ──
+    # ── Security Pairing ──
 
     def start_pairing(self, peer_address: bytes) -> list:
-        """发起配对流程。
+        """Initiate the pairing procedure.
 
-        :returns: 待发送给对端的配对信令列表。
+        :returns: List of pairing signaling messages to send to the peer.
         """
         is_g = self._link_mgr.role == Role.G_NODE
         self._pairing = PairingManager(
@@ -511,9 +513,9 @@ class SleNode:
         return self._pairing.start_pairing()
 
     def process_pairing_message(self, msg: object) -> list:
-        """处理收到的配对信令。
+        """Process a received pairing signaling message.
 
-        :returns: 待发送的响应信令列表。
+        :returns: List of response signaling messages to send.
         """
         if self._pairing is None:
             return []
@@ -542,16 +544,16 @@ class SleNode:
             link_id=0,
         )
 
-    # ── 数据发送 ──
+    # ── Data Transmission ──
 
     def send(self, data: bytes, priority: Priority = Priority.NORMAL) -> bool:
-        """提交数据到发送队列。"""
+        """Submit data to the transmit queue."""
         return self._qos.submit_data(data, priority)
 
     def transmit(self) -> TxResult:
-        """从发送队列取出数据, 构建帧并生成 IQ 信号。
+        """Dequeue data from the transmit queue, construct a frame, and generate IQ samples.
 
-        自动选择当前跳频信道, 更新发射功率。
+        Automatically selects the current frequency-hopping channel and updates transmit power.
         """
         decision, item = self._qos.prepare_tx()
         if item is None:
@@ -573,21 +575,21 @@ class SleNode:
         ctrl_info = _build_ctrl_info(ctrl_fields, len(mac_bytes))
         iq = mac_to_iq(mac_bytes, self._tx_config, ctrl_info=ctrl_info)
 
-        # 跳频: 计算当前信道
+        # Frequency hopping: compute current channel
         slot = self._scheduler.slot_counter.value
         channel = data_link_hop(slot, self._hop_param2, self._freq_table)
 
-        # SDR/USRP 模式: 通过硬件发送
+        # SDR/USRP mode: transmit via hardware
         if self._sdr_device is not None:
             try:
                 self._sdr_device.transmit(iq)
             except (OSError, RuntimeError):
-                log.warning("SDR 发送失败")
+                log.warning("SDR transmission failed")
         elif self._transceiver is not None:
             try:
                 self._transceiver.transmit_iq(iq)
             except (OSError, RuntimeError):
-                log.warning("USRP 发送失败")
+                log.warning("USRP transmission failed")
 
         self._tx_count += 1
         return TxResult(
@@ -596,11 +598,11 @@ class SleNode:
         )
 
     def receive(self, iq_signal: np.ndarray, n_mac_bytes: int) -> RxResult:
-        """从 IQ 信号解码数据。
+        """Decode data from an IQ signal.
 
-        如果配置了信道模型, 会在解码前应用信道效应。
+        If a channel model is configured, channel effects are applied prior to decoding.
         """
-        # 信道模型
+        # Channel model
         if self._channel is not None:
             iq_signal = self._channel.apply_fading(iq_signal, self._tx_config.sps)
 
@@ -613,7 +615,7 @@ class SleNode:
             data = None
 
         if not rx.crc_ok:
-            # CRC 失败但帧结构完整: 仍返回数据, 供 Byte BER 逐字节比对
+            # CRC failed but frame structure is intact: still return data for byte-by-byte Byte BER comparison
             return RxResult(data=data, success=False)
 
         data = recovered.data
@@ -636,10 +638,10 @@ class SleNode:
         return RxResult(data=data, success=True, decrypted=decrypted)
 
     def process_feedback(self, crc_ok: bool) -> TxDecision:
-        """处理对端 ACK/NACK 反馈。"""
+        """Process peer ACK/NACK feedback."""
         return self._qos.on_tx_feedback(crc_ok)
 
-    # ── 跳频 ──
+    # ── Frequency Hopping ──
 
     @property
     def freq_table(self) -> FreqTable:
@@ -647,7 +649,7 @@ class SleNode:
 
     @property
     def current_channel(self) -> int:
-        """当前跳频信道号。"""
+        """Current frequency-hopping channel number."""
         return data_link_hop(
             self._scheduler.slot_counter.value,
             self._hop_param2,
@@ -655,14 +657,14 @@ class SleNode:
         )
 
     def block_channel(self, channel: int) -> None:
-        """阻塞指定信道。"""
+        """Block the specified channel."""
         self._freq_table.blocked_channels.add(channel)
 
     def unblock_channel(self, channel: int) -> None:
-        """解除信道阻塞。"""
+        """Unblock the specified channel."""
         self._freq_table.blocked_channels.discard(channel)
 
-    # ── 功率控制 ──
+    # ── Power Control ──
 
     @property
     def power_controller(self) -> PowerController:
@@ -673,24 +675,24 @@ class SleNode:
         return self._power_ctrl.tx_power_dbm
 
     def adjust_power(self, delta_db: float) -> float:
-        """调整发射功率, 返回调整后的功率值。"""
+        """Adjust transmit power and return the updated power value."""
         req = self._power_ctrl.create_request(int(delta_db))
         resp = self._power_ctrl.handle_request(req)
         self._power_ctrl.apply_response(resp)
         return self._power_ctrl.tx_power_dbm
 
-    # ── 时序调度 ──
+    # ── Timing Schedule ──
 
     @property
     def scheduler(self) -> ScheduleManager:
         return self._scheduler
 
     def advance_slot(self, n: int = 1) -> int:
-        """推进时隙计数器。"""
+        """Advance the slot counter."""
         return self._scheduler.advance_time(n)
 
     def _register_link_schedule(self, link_id: int = 0) -> None:
-        """接入完成后注册默认链路调度资源。"""
+        """Register default link scheduling resources after access completes."""
         timing = EventTimingParams()
         self._scheduler.register_link(link_id, timing)
 
@@ -701,7 +703,7 @@ class SleNode:
         return self._smf_scheduler
 
     def configure_smf(self, params: SMFScheduleParams) -> None:
-        """配置 SMF 调度参数。"""
+        """Configure SMF scheduling parameters."""
         if self._smf_scheduler is not None:
             self._smf_scheduler.configure(params)
             smf_config = SmfScheduleConfig(
@@ -711,7 +713,7 @@ class SleNode:
             )
             self._scheduler.configure_smf(smf_config)
 
-    # ── 接入白名单与发现 ──
+    # ── Access Whitelist and Discovery ──
 
     @property
     def whitelist(self) -> AccessWhitelist:
@@ -726,16 +728,16 @@ class SleNode:
         return self._discovery.discovered_devices
 
     def set_broadcast_filter(self, broadcast_filter: BroadcastFilter) -> None:
-        """设置广播帧过滤器。"""
+        """Set the broadcast frame filter."""
         self._broadcast_filter = broadcast_filter
 
-    # ── 非链接态广播 ──
+    # ── Non-Connected Broadcast ──
 
     def start_non_connected_broadcast(
         self,
         nc_config: NonConnectedBroadcastConfig | None = None,
     ) -> BroadcastFrame | None:
-        """发送非链接态广播数据帧。"""
+        """Transmit a non-connected broadcast data frame."""
         if nc_config is None:
             nc_config = NonConnectedBroadcastConfig()
         mgr = NonConnectedBroadcastManager(
@@ -744,21 +746,21 @@ class SleNode:
         )
         return mgr.build_non_connected_broadcast_frame()
 
-    # ── 信道模型 ──
+    # ── Channel Model ──
 
     @property
     def channel_model(self) -> ChannelModel | None:
         return self._channel
 
     def set_channel_model(self, config: ChannelConfig) -> None:
-        """配置仿真信道模型。"""
+        """Configure the simulation channel model."""
         self._channel = ChannelModel(config=config)
 
     def clear_channel_model(self) -> None:
-        """清除信道模型 (恢复理想信道)。"""
+        """Clear the channel model (restore ideal channel)."""
         self._channel = None
 
-    # ── SDR 硬件 ──
+    # ── SDR Hardware ──
 
     @property
     def sdr_device(self) -> SDRDevice | None:
@@ -769,56 +771,56 @@ class SleNode:
         return self._transceiver
 
     def open_transceiver(self, rx_buf_size: int = 4096) -> None:
-        """打开 SDR/USRP 硬件收发器。"""
+        """Open the SDR/USRP hardware transceiver."""
         if self._transceiver is not None:
             self._transceiver.open(rx_buf_size)
 
     def close_transceiver(self) -> None:
-        """关闭 SDR/USRP 硬件收发器。"""
+        """Close the SDR/USRP hardware transceiver."""
         if self._sdr_device is not None:
             self._sdr_device.close()
         if self._transceiver is not None:
             self._transceiver.close()
 
     def receive_iq(self, num_samps: int) -> np.ndarray | None:
-        """从 SDR/USRP 接收 IQ 采样。"""
+        """Receive IQ samples from SDR/USRP."""
         if self._sdr_device is not None:
             return self._sdr_device.receive(num_samps)
         if self._transceiver is None:
             return None
         return self._transceiver.receive_iq(num_samps)
 
-    # ── 测量 ──
+    # ── Measurement ──
 
     def generate_measurement_signal(
         self, n_measur: int = 64, security_type: int = 1,
     ) -> np.ndarray:
-        """生成窄带测量信号 (标准 6.2.4)。"""
+        """Generate narrowband measurement signal (Standard 6.2.4)."""
         return measurement_signal_1(n_measur, security_type)
 
-    # ── 数据链路参数 ──
+    # ── Data Link Parameters ──
 
     @property
     def data_link_params(self) -> AsyncDataLinkParams | SyncDataLinkParams | None:
         return self._data_link_params
 
-    # ── 信令 ──
+    # ── Signaling ──
 
     def send_signaling(self, msg: object) -> ControlFrame | None:
-        """通过链路管理器发送控制面信令。"""
+        """Send control-plane signaling via the link manager."""
         if not self.is_connected:
             return None
         return self._link_mgr.send_signaling(msg)
 
     def receive_signaling(self, msg: object) -> None:
-        """处理收到的控制面信令。"""
+        """Process received control-plane signaling."""
         self._link_mgr.process_event(Event(EventType.SIGNALING_RECEIVED, msg))
 
-    # ── 状态查询 ──
+    # ── Status Queries ──
 
     @property
     def stats(self) -> dict:
-        """返回节点统计信息。"""
+        """Return node statistics."""
         qos_fields = self._qos.get_ctrl_fields()
         return {
             "state": self._state.name,
@@ -840,12 +842,12 @@ class SleNode:
 
     @property
     def recommended_mcs(self) -> int:
-        """基于链路质量建议的 MCS 索引。"""
+        """Recommended MCS index based on link quality."""
         adj = self._qos.quality.suggest_mcs_adjustment()
         return max(0, min(12, self.config.mcs_index + adj))
 
     def update_mcs(self, mcs_index: int) -> None:
-        """更新 MCS 索引。"""
+        """Update the MCS index."""
         self.config.mcs_index = max(0, min(12, mcs_index))
         self._tx_config = TxConfig(
             frame_type=self.config.frame_type,
@@ -858,7 +860,7 @@ class SleNode:
             pilot_interval=self._tx_config.pilot_interval,
         )
 
-    # ── 内部方法 ──
+    # ── Internal Methods ──
 
     def _set_state(self, new: NodeState) -> None:
         old = self._state
@@ -875,7 +877,7 @@ class SleNode:
 
 
 class _InternalCallback(LinkManagerCallback):
-    """将 LinkManager 回调转发到 SleNode。"""
+    """Forward LinkManager callbacks to SleNode."""
 
     def __init__(self, node: SleNode) -> None:
         self._node = node
@@ -891,7 +893,7 @@ class _InternalCallback(LinkManagerCallback):
 def _build_ctrl_info(
     ctrl_fields: dict[str, int], data_length: int,
 ) -> ControlInfoA2:
-    """从 QoS 控制字段构建 A2 控制信息。"""
+    """Build A2 control information from QoS control fields."""
     return ControlInfoA2(
         packet_type=0,
         empty_packet=ctrl_fields.get("empty_packet", 0) & 1,
@@ -907,7 +909,7 @@ def _build_ctrl_info(
 def _build_ctrl_bits(
     ctrl_fields: dict[str, int], frame_type: int,
 ) -> np.ndarray:
-    """从 QoS 控制字段构建控制信息比特。"""
+    """Build control information bits from QoS control fields."""
     if frame_type == 2:
         bits = np.zeros(28, dtype=np.int8)
         bits[3] = ctrl_fields.get("tx_sn", 0) & 1

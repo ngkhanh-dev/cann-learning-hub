@@ -21,25 +21,25 @@ connect_sleep_time = 0.01
 
 
 class VcsStreamClient:
-    """ 声音复刻流式合成client """
+    """ Voice cloning streaming synthesis client """
 
     def __init__(self, user_name=None, password=None, domain_name=None, region=None, project_id=None, callback=None,
                  config=SisConfig(), service_endpoint=None, token_url=None, retry_sleep_time=1,
                  ak=None, sk=None, use_aksk=False):
         """
-            声音复刻流式合成client初始化。 推荐使用ak、sk认证方式。
-        :param user_name:           用户名，当use_aksk为false生效.
-        :param password:            密码，当use_aksk为false生效
-        :param domain_name:         账户名，一般等同用户名，当use_aksk为false生效
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目ID，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param callback:            回调类VcsStreamCallBack，用于监听websocket连接、响应、断开、错误等
-        :param service_endpoint:    终端节点，一般使用默认即可
-        :param token_url:           请求token的url，一般使用默认即可
-        :param retry_sleep_time:    当websocket连接失败重试的间隔时间，默认为1s
-        :param ak                   ak, 当 use_aksk为true生效。
-        :param sk                   sk, 当 use_aksk为true生效。
-        :param use_aksk             是否使用ak sk认证，为true表示选择ak sk认证。为false表示使用token认证。
+            Initialize the voice cloning streaming synthesis client. AK/SK authentication is recommended.
+        :param user_name:           Username; effective when use_aksk is False.
+        :param password:            Password; effective when use_aksk is False.
+        :param domain_name:         Account name (usually identical to username); effective when use_aksk is False.
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param callback:            Callback class VcsStreamCallBack for listening to WebSocket connection, response, disconnection, and error events
+        :param service_endpoint:    Service endpoint; default is typically sufficient
+        :param token_url:           Token request URL; default is typically sufficient
+        :param retry_sleep_time:    Retry interval in seconds when WebSocket connection fails; defaults to 1s
+        :param ak                   Access Key (AK); effective when use_aksk is True.
+        :param sk                   Secret Key (SK); effective when use_aksk is True.
+        :param use_aksk             Whether to use AK/SK authentication (True for AK/SK authentication, False for token authentication).
         """
         if service_endpoint is None:
             self._service_endpoint = 'wss://sis-ext.' + region + '.myhuaweicloud.com'
@@ -74,11 +74,11 @@ class VcsStreamClient:
                 raise ClientException('username or password or domain name is empty, please fill in it')
             self._token = self._get_token(user_name, password, domain_name, token_url)
 
-        # 此变量正常情况下永远为False。除非依赖库websocket-cliet变更，不再自动添加header
-        # 1. websocket的库会在请求头部自动添加host信息。而且websocket库的header格式为tuple，即 ['key1:val1', 'key2:val2']
-        # 2. apig加密的header也包含host信息。
-        # 3. 当将apig加密后的header放在websocket请求中，会形成两个host信息，且无法覆盖。导致无法通过apig鉴权，报错401。
-        # 4. 将其设置为false，可以屏蔽apig加密header里的host信息，最终形成header只有一个host，可通过鉴权。
+        # Under normal circumstances this variable should always be False, unless the websocket-client dependency changes and stops automatically adding the host header.
+        # 1. The websocket library automatically adds host info to request headers, and its header format is a list/tuple of strings, e.g. ['key1:val1', 'key2:val2'].
+        # 2. APIG-signed headers also include a host field.
+        # 3. Placing APIG-signed headers directly into a websocket request results in two non-overwritable host headers, causing APIG authentication to fail with HTTP 401.
+        # 4. Setting this to False strips the host field from APIG-signed headers so the final request contains only one host header and passes authentication.
         self._show_host_header = False
 
     def _connect(self, url, headers=None):
@@ -149,7 +149,7 @@ class VcsStreamClient:
             except Exception as e:
                 logger.warning("connect occurs exception %s" % str(e))
         if self._status != WebsocketStatus.STATE_CONNECTED:
-            error_msg = 'websocket connect failed， url is %s, status is %s' % (url, self._status)
+            error_msg = 'websocket connect failed, url is %s, status is %s' % (url, self._status)
             logger.error(error_msg)
             raise ClientException(error_msg)
 
@@ -161,7 +161,7 @@ class VcsStreamClient:
             self._close()
 
     def _send_request(self, request):
-        """ 发送合成请求 """
+        """ Send synthesis request """
         if self._check_request(request):
             self._status = WebsocketStatus.STATE_END_WAITING
             message = json.dumps(request.construct_params())
@@ -170,7 +170,7 @@ class VcsStreamClient:
             self._wait_status(wait_set, self._config.get_websocket_wait_time())
 
     def _close(self):
-        """ 服务超过20s没收到请求会自动断开 """
+        """ The server automatically disconnects if no request is received for over 20s. """
         if self._thread and self._thread.is_alive():
             self._ws.keep_running = False
             self._thread.join()
@@ -212,7 +212,7 @@ class VcsStreamClient:
 
     def _set_host_header(self, show_host_header):
         """
-            正常可访问情况下，永远不要调用这个接口。默认屏蔽，除非依赖库websocket-client变更，不再自动添加header中的host信息。
+            Never call this interface when connectivity works normally. It is masked by default unless the websocket-client dependency changes and stops automatically adding the host header.
         :return:
         """
         self._show_host_header = show_host_header
@@ -248,7 +248,7 @@ class VcsStreamClient:
             return None
         if token_url is None:
             token_url = 'https://iam.' + self._region + '.myhuaweicloud.com/v3/auth/tokens'
-        # token 缓存必须在client进行，才可以在多线程中生效。
+        # Token caching must be handled inside the client to take effect across multiple threads.
         now_time = time.time()
         token = None
         if user_name in user_dict and user_name in time_dict:

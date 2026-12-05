@@ -1,7 +1,7 @@
-"""物理层控制信息 -- TXS-10002-2025 标准 6.4
+"""Physical-layer control information -- TXS-10002-2025 Standard §6.4
 
-A 组: 无线帧类型 1 和 2, CRC12, 种子为同步序列低 12 位。
-B 组: 无线帧类型 3 和 4, CRC24B, 种子 0x555555, CRC 与 LLID 异或。
+Group A: Radio frame types 1 and 2, CRC12, seeded with the lower 12 bits of the sync sequence.
+Group B: Radio frame types 3 and 4, CRC24B, seed 0x555555, CRC XORed with LLID.
 """
 
 from __future__ import annotations
@@ -39,12 +39,12 @@ from nearlink_sdr.common.crc import (
 )
 
 # ---------------------------------------------------------------------------
-# 辅助工具
+# Helper utilities
 # ---------------------------------------------------------------------------
 
 
 def _int_to_bits(value: int, width: int) -> NDArray[np.int_]:
-    """将无符号整数转为低位在前 (LSB-first) 的比特数组。"""
+    """Convert an unsigned integer to an LSB-first bit array."""
     bits = np.zeros(width, dtype=int)
     for i in range(width):
         bits[i] = (value >> i) & 1
@@ -52,7 +52,7 @@ def _int_to_bits(value: int, width: int) -> NDArray[np.int_]:
 
 
 def _bits_to_int(bits: NDArray[np.int_]) -> int:
-    """将低位在前 (LSB-first) 的比特数组转为无符号整数。"""
+    """Convert an LSB-first bit array to an unsigned integer."""
     val = 0
     for i, b in enumerate(bits):
         val |= int(b) << i
@@ -60,7 +60,7 @@ def _bits_to_int(bits: NDArray[np.int_]) -> int:
 
 
 class ControlInfoType(IntEnum):
-    """控制信息类型编码。"""
+    """Control information type encoding."""
     A1 = 0b00001
     A2 = 0b00010
     A3 = 0b00011
@@ -76,13 +76,13 @@ class ControlInfoType(IntEnum):
 
 
 # =========================================================================
-# A 组控制信息 (帧类型 1/2)
+# Group A control information (Frame Types 1/2)
 # =========================================================================
 
 
 def _a_group_pack(info_bits: NDArray[np.int_], sync_seed: int,
                   lqi: int | None = None) -> NDArray[np.int_]:
-    """A 组通用打包: 拼接 LQI(可选) + info_bits + CRC12。"""
+    """Group A generic packing: concatenate LQI (optional) + info_bits + CRC12."""
     parts = []
     if lqi is not None:
         parts.append(_int_to_bits(lqi, 8))
@@ -93,9 +93,9 @@ def _a_group_pack(info_bits: NDArray[np.int_], sync_seed: int,
 
 def _a_group_unpack(bits: NDArray[np.int_], sync_seed: int,
                     has_lqi: bool) -> tuple[int | None, NDArray[np.int_]]:
-    """A 组通用解包: 校验 CRC12, 返回 (lqi, info_bits)。"""
+    """Group A generic unpacking: verify CRC12 and return (lqi, info_bits)."""
     if not crc_check(bits, CRC12_POLY, 12, seed=sync_seed):
-        raise ValueError("CRC12 校验失败")
+        raise ValueError("CRC12 verification failed")
     payload = bits[:-12]
     lqi = None
     if has_lqi:
@@ -105,7 +105,7 @@ def _a_group_unpack(bits: NDArray[np.int_], sync_seed: int,
 
 
 # ---------------------------------------------------------------------------
-# A1: 广播 / 发现 / 接入
+# A1: Broadcast / Discovery / Access
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -140,7 +140,7 @@ class ControlInfoA1:
 
 
 # ---------------------------------------------------------------------------
-# A2: 异步单播
+# A2: Asynchronous Unicast
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -192,7 +192,7 @@ class ControlInfoA2:
 
 
 # ---------------------------------------------------------------------------
-# A3: 同步单播
+# A3: Synchronous Unicast
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -244,7 +244,7 @@ class ControlInfoA3:
 
 
 # ---------------------------------------------------------------------------
-# A4: 组播组长 (异步 / 同步)
+# A4: Multicast Leader (Asynchronous / Synchronous)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -296,7 +296,7 @@ class ControlInfoA4:
 
 
 # ---------------------------------------------------------------------------
-# A5: 组播组员
+# A5: Multicast Member
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -348,7 +348,7 @@ class ControlInfoA5:
 
 
 # ---------------------------------------------------------------------------
-# A6: 同步广播
+# A6: Synchronous Broadcast
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -396,7 +396,7 @@ class ControlInfoA6:
 
 
 # ---------------------------------------------------------------------------
-# A7: 系统管理帧
+# A7: System Management Frame
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -431,33 +431,33 @@ class ControlInfoA7:
 
 
 # =========================================================================
-# B 组控制信息 (帧类型 3/4)
+# Group B control information (Frame Types 3/4)
 # =========================================================================
 
 _CRC24B_SEED = 0x555555
 
 
 def _llid_mask(llid: int) -> NDArray[np.int_]:
-    """将 LLID 扩展为 24 位掩码用于 CRC 异或。"""
+    """Expand LLID into a 24-bit mask for CRC XORing."""
     return _int_to_bits(llid & 0xFFFFFF, 24)
 
 
 def _b_group_pack(info_bits: NDArray[np.int_], llid: int) -> NDArray[np.int_]:
-    """B 组通用打包: info_bits + CRC24B (种子 0x555555, 异或 LLID)。"""
+    """Group B generic packing: info_bits + CRC24B (seed 0x555555, XORed with LLID)."""
     mask = _llid_mask(llid)
     return crc_attach(info_bits, CRC24B_POLY, 24, seed=_CRC24B_SEED, mask=mask)
 
 
 def _b_group_check(bits: NDArray[np.int_], llid: int) -> NDArray[np.int_]:
-    """B 组通用解包: 校验 CRC24B, 返回 info_bits。"""
+    """Group B generic unpacking: verify CRC24B and return info_bits."""
     mask = _llid_mask(llid)
     if not crc_check(bits, CRC24B_POLY, 24, seed=_CRC24B_SEED, mask=mask):
-        raise ValueError("CRC24B 校验失败")
+        raise ValueError("CRC24B verification failed")
     return bits[:-24]
 
 
 # ---------------------------------------------------------------------------
-# B1: 单播 / 组播 PSK
+# B1: Unicast / Multicast PSK
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -504,7 +504,7 @@ class ControlInfoB1:
 
 
 # ---------------------------------------------------------------------------
-# B2: 反馈组播组长
+# B2: Feedback Multicast Leader
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -534,7 +534,7 @@ class ControlInfoB2:
 
 
 # ---------------------------------------------------------------------------
-# B3: 同步广播 (帧类型 3/4)
+# B3: Synchronous Broadcast (Frame Types 3/4)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -577,7 +577,7 @@ class ControlInfoB3:
 
 
 # ---------------------------------------------------------------------------
-# B4: 异步广播 (帧类型 3/4)
+# B4: Asynchronous Broadcast (Frame Types 3/4)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -624,7 +624,7 @@ class ControlInfoB4:
 
 
 # ---------------------------------------------------------------------------
-# B5: 基础广播 / 发现 / 接入 (帧类型 3/4)
+# B5: Basic Broadcast / Discovery / Access (Frame Types 3/4)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -680,13 +680,13 @@ class ControlInfoB5:
 
 
 # =========================================================================
-# 帧类型 2 Polar 编码辅助
+# Frame Type 2 Polar coding helpers
 # =========================================================================
 
 def polar_encode_control(raw_bits: NDArray[np.int_], n_coded: int = 64) -> NDArray[np.int_]:
-    """对帧类型 2 的 A 组控制信息进行 Polar 编码。
+    """Polar-encode Group A control information for Frame Type 2.
 
-    输入 40 或 48 比特 (含 LQI + CRC12), 编码到 64 比特。
+    Takes 40 or 48 input bits (including LQI + CRC12) and encodes to 64 bits.
     """
     from nearlink_sdr.common.polar import PolarEncoder
 
@@ -697,9 +697,9 @@ def polar_encode_control(raw_bits: NDArray[np.int_], n_coded: int = 64) -> NDArr
 
 def polar_decode_control(coded_bits: NDArray[np.int_], k_info: int,
                          n_coded: int = 64) -> NDArray[np.int_]:
-    """对帧类型 2 的 A 组控制信息进行 Polar 解码。
+    """Polar-decode Group A control information for Frame Type 2.
 
-    输入 64 比特, 解码到 k_info 比特 (40 或 48)。
+    Takes 64 input bits and decodes to k_info bits (40 or 48).
     """
     from nearlink_sdr.common.polar import get_polar_decoder
 

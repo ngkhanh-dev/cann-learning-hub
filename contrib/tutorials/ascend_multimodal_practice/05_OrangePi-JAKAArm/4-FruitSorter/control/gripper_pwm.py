@@ -3,68 +3,68 @@ import wiringpi
 import time
 
 GRIPPER_PIN = 19
-DUTY_OPEN = 21    # 打开夹爪（参考代码值）
-DUTY_CLOSE = 27   # 闭合夹爪（参考代码值）
+DUTY_OPEN = 21    # Open gripper (reference code value)
+DUTY_CLOSE = 27   # Close gripper (reference code value)
 
 _wiringpi_initialized = False
 
 def _setup_pwm():
-    """每次操作前设置PWM（参考5.move_with_gripper.py的方式）"""
+    """Configure PWM before each operation (following 5.move_with_gripper.py)."""
     global _wiringpi_initialized
     if not _wiringpi_initialized:
         wiringpi.wiringPiSetup()
         _wiringpi_initialized = True
     
     wiringpi.pinMode(GRIPPER_PIN, 1)
-    # 初始值设为DUTY_OPEN(21)，启动时夹爪张开但不会太大
+    # Initialize to DUTY_OPEN (21) so the gripper opens on startup without over-extending
     wiringpi.softPwmCreate(GRIPPER_PIN, DUTY_OPEN, 100)
 
 def init_gripper():
-    """初始化夹爪"""
+    """Initialize gripper."""
     try:
         _setup_pwm()
-        print(f"[GRIPPER] 初始化成功")
+        print(f"[GRIPPER] Initialization succeeded")
     except Exception as e:
-        print(f"[GRIPPER] 初始化失败: {e}")
+        print(f"[GRIPPER] Initialization failed: {e}")
 
 def open_gripper():
-    """打开夹爪"""
-    print(f"[GRIPPER] 打开夹爪 (PWM={DUTY_OPEN})")
+    """Open gripper."""
+    print(f"[GRIPPER] Opening gripper (PWM={DUTY_OPEN})")
     try:
         _setup_pwm()
         wiringpi.softPwmWrite(GRIPPER_PIN, DUTY_OPEN)
         return True
     except Exception as e:
-        print(f"[GRIPPER] 打开失败: {e}")
+        print(f"[GRIPPER] Open failed: {e}")
         return False
 
 def close_gripper():
-    """闭合夹爪"""
-    print(f"[GRIPPER] 闭合夹爪 (PWM={DUTY_CLOSE})")
+    """Close gripper."""
+    print(f"[GRIPPER] Closing gripper (PWM={DUTY_CLOSE})")
     try:
         _setup_pwm()
         wiringpi.softPwmWrite(GRIPPER_PIN, DUTY_CLOSE)
         return True
     except Exception as e:
-        print(f"[GRIPPER] 闭合失败: {e}")
+        print(f"[GRIPPER] Close failed: {e}")
         return False
 
 def test_gripper():
-    """测试夹爪"""
-    print("测试夹爪...")
+    """Test gripper."""
+    print("Testing gripper...")
     
-    print("1. 打开夹爪")
+    print("1. Opening gripper")
     open_gripper()
     time.sleep(1)
     
-    print("2. 闭合夹爪")
+    print("2. Closing gripper")
     close_gripper()
     time.sleep(1)
     
-    print("3. 再次打开")
+    print("3. Opening again")
     open_gripper()
     
-    print("测试完成")
+    print("Test completed")
 
 if __name__ == "__main__":
     test_gripper()

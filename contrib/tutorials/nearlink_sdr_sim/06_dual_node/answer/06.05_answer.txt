@@ -1,7 +1,7 @@
 1  g_msgs = g.start_pairing(t_addr)
 2  t_msgs = t.start_pairing(g_addr)
 3  g.process_feedback(success)
-4  补全说明：
-5    第1行：G 节点发起 ECDH 配对，返回待发送的配对信令列表；
-6    第2行：T 节点初始化响应方配对管理器，准备处理 G 的配对请求；
-7    第3行：将加密帧的 CRC 结果传入 LinkQualityTracker，驱动 MCS 自适应。
+4  Completion Notes:
+5    Line 1: The G-node initiates ECDH pairing and returns the list of pairing signaling messages to send;
+6    Line 2: The T-node initializes the responder pairing manager in preparation for handling G's pairing request;
+7    Line 3: Pass the encrypted frame's CRC result to LinkQualityTracker to drive MCS adaptation.

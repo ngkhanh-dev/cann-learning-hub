@@ -1,33 +1,33 @@
-综合实践题 2 参考答案：LoRA 超参与可训练参数分析
+Comprehensive Practice 2 Reference Answer: Analysis of LoRA Hyperparameters and Trainable Parameters
 
-运行题目给出的循环代码后，会得到类似如下的输出（具体数值取决于 transformers/peft 版本）：
+Running the loop code provided in the problem produces output similar to the following (exact numbers depend on transformers/peft versions):
 
-  配置 A (r=4, 4 层):   trainable params: ~4,685,824  || all params: ~1,780,000,000  || trainable%: ~0.2632%
-  配置 B (r=8, 4 层):   trainable params: ~9,371,648  || all params: ~1,780,000,000  || trainable%: ~0.5264%
-  配置 C (r=8, 7 层):   trainable params: ~9,232,384  || all params: ~1,780,000,000  || trainable%: ~0.5168%
+  Config A (r=4, 4 layers):   trainable params: ~4,685,824  || all params: ~1,780,000,000  || trainable%: ~0.2632%
+  Config B (r=8, 4 layers):   trainable params: ~9,371,648  || all params: ~1,780,000,000  || trainable%: ~0.5264%
+  Config C (r=8, 7 layers):   trainable params: ~9,232,384  || all params: ~1,780,000,000  || trainable%: ~0.5168%
 
-# 说明：配置 A 的数值会因为 attention 4 层 + r=4 而约为配置 B 的一半。
+# Note: The parameter count of Config A is roughly half of Config B due to 4 attention layers + r=4.
 
-分析：
+Analysis:
 
-1. 从 A → B（r 从 4 翻倍到 8，层数不变）：
-   可训练参数几乎精确翻倍（468 万 → 937 万）。
-   原因：每个目标层新增的 LoRA 参数量 = r × (d_in + d_out)，
-   r 翻倍时每个层的参数量线性翻倍，总参数量也随之翻倍。
-   这验证了"r 翻倍则参数翻倍"的线性关系。
+1. From A → B (r doubled from 4 to 8, number of layers unchanged):
+   Trainable parameters almost exactly double (4.68M → 9.37M).
+   Reason: The number of added LoRA parameters per target layer = r × (d_in + d_out).
+   When r doubles, the parameter count of each layer scales linearly by 2×, so the total parameter count doubles as well.
+   This verifies the linear relationship that doubling r doubles the parameter count.
 
-2. 从 B → C（层数从 4 增加到 7，r 不变）：
-   参数量从 937 万降到 923 万——反而略降！
-   原因：attention 层（q/k/v/o_proj）的维度是 1536→1536，
-   而 MLP 层（gate_proj/up_proj）维度是 1536→4096、down_proj 是 4096→1536。
-   虽然 C 多了 3 层，但每层贡献的参数 = r×(d_in+d_out)。
-   实际上 gate/up/down 的维度组合在 r=8 时，
-   每层 LoRA 参数 = 8×(1536+4096) + 8×(1536+4096) + 8×(4096+1536)
-   但 attention 4 层每层 = 8×(1536+1536) = 24576，4 层共 98304。
-   （具体数值会因模型实际维度略有差异，重点是理解层数和维度共同决定参数量。）
-   结论：target_modules 的选择不仅看层数，更要看每层的输入输出维度。
+2. From B → C (layers increased from 4 to 7, r unchanged):
+   The parameter count drops from 9.37M to 9.23M—it actually decreases slightly!
+   Reason: Attention layers (q/k/v/o_proj) have dimensions 1536→1536,
+   whereas MLP layers (gate_proj/up_proj) have dimensions 1536→4096 and down_proj has 4096→1536.
+   Although C has 3 more layers, the parameters contributed per layer = r×(d_in+d_out).
+   Specifically, for the gate/up/down dimension combinations at r=8,
+   LoRA parameters per MLP block = 8×(1536+4096) + 8×(1536+4096) + 8×(4096+1536),
+   whereas the 4 attention layers each have = 8×(1536+1536) = 24576, totaling 98304 across 4 layers.
+   (Exact numbers vary slightly with actual model dimensions; the key insight is that layer count and dimensions jointly determine parameter count.)
+   Conclusion: Selecting target_modules depends not only on the number of layers, but also on the input and output dimensions of each layer.
 
-3. 实践建议：
-   - 显存紧张 → 配置 A（只 attention 4 层 + 小 r）；
-   - 追求效果 → 配置 C（7 层覆盖 attention + MLP）；
-   - 平衡选择 → 配置 B。
+3. Practical Recommendations:
+   - Tight device memory → Config A (only 4 attention layers + small r);
+   - Best performance → Config C (7 layers covering both attention + MLP);
+   - Balanced trade-off → Config B.

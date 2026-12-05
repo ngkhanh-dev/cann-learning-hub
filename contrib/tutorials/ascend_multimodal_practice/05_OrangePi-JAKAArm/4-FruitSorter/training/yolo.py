@@ -1,6 +1,6 @@
 import os
 
-# 关键：解决 OpenMP 冲突
+# Critical: resolve OpenMP conflict
 os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
 
 from ultralytics import YOLO
@@ -9,19 +9,19 @@ def main():
     model = YOLO("yolo11n.pt")
 
     model.train(
-        data="dataset.yaml",  # 使用修正后的yaml
+        data="dataset.yaml",  # Use corrected yaml
         epochs=100,
         imgsz=640,
         batch=8,
         workers=0,
         name="fruit_yolo11n_corrected",
         patience=50,
-        # 清空缓存，重新读取数据
+        # Clear cache and reload data
         cache=False,
     )
     
-    print("\n训练完成！")
-    print("现在标签映射是正确的：")
+    print("\nTraining complete!")
+    print("Label mapping is now correct:")
     print("  0: apple")
     print("  1: avocado")
     print("  2: banana")

@@ -11,7 +11,7 @@ def _mode_to_context(ms_mode: str):
         return context.GRAPH_MODE
     if normalized == "PYNATIVE":
         return context.PYNATIVE_MODE
-    raise ValueError("ms_mode 只能是 GRAPH 或 PYNATIVE")
+    raise ValueError("ms_mode must be 'GRAPH' or 'PYNATIVE'")
 
 
 def _try_configure(target: str, ms_mode: str) -> None:
@@ -51,7 +51,7 @@ def configure_mindspore_device(
     try:
         import mindspore as ms
     except ImportError as exc:
-        message = f"SKIP_REASON=当前 Python 环境无法导入 MindSpore：{exc}"
+        message = f"SKIP_REASON=Unable to import MindSpore in the current Python environment: {exc}"
         print(message)
         raise ImportError(message) from exc
 
@@ -60,22 +60,22 @@ def configure_mindspore_device(
     for index, target in enumerate(candidates):
         try:
             _try_configure(target, ms_mode)
-            print(f"MindSpore 版本：{getattr(ms, '__version__', 'unknown')}")
-            print(f"MindSpore 运行模式：{str(ms_mode).upper().strip()}")
-            print(f"实际 device target：{target}")
+            print(f"MindSpore version: {getattr(ms, '__version__', 'unknown')}")
+            print(f"MindSpore execution mode: {str(ms_mode).upper().strip()}")
+            print(f"Actual device target: {target}")
             if str(preferred).lower() == "auto" and target != "Ascend":
-                print("中文说明：Ascend 当前不可用，已自动 fallback 到可用设备。")
+                print("Note: Ascend is currently unavailable; automatically falling back to an available device.")
             elif str(preferred).lower() != "auto" and target.upper() == "CPU" and str(preferred).upper() != "CPU":
-                print(f"中文说明：指定设备 {preferred} 不可用，已自动 fallback 到 CPU。")
+                print(f"Note: Specified device {preferred} is unavailable; automatically falling back to CPU.")
             return target
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{target}: {exc}")
             has_next_device = index < len(candidates) - 1
             if target != "CPU" and has_next_device:
-                print(f"中文说明：{target} 不可用，继续尝试下一个设备。")
+                print(f"Note: {target} is unavailable; trying the next device.")
             elif target != "CPU":
-                print(f"中文说明：{target} 不可用，且当前配置禁止 CPU fallback。")
+                print(f"Note: {target} is unavailable, and CPU fallback is disabled by the current configuration.")
 
     detail = "\n".join(errors)
     attempted = "/".join(candidates)
-    raise RuntimeError(f"MindSpore 设备配置失败，已尝试 {attempted}。\n{detail}")
+    raise RuntimeError(f"MindSpore device configuration failed after attempting {attempted}.\n{detail}")

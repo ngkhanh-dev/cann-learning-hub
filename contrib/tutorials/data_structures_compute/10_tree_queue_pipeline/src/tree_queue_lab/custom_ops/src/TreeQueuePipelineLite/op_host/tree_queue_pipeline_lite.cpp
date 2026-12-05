@@ -1,9 +1,9 @@
 /*
- * TreeQueuePipelineLite — 910B 教学版 Host/Tiling 实现
+ * TreeQueuePipelineLite — 910B pedagogical Host/Tiling implementation
  *
- * parent 和 order 的依赖控制由 Host 侧的 Python/reference 实现完成。
- * 设备侧负责按 order 模拟两个缓冲槽和两个 Compute lane 的三阶段时序，
- * 并输出每个任务的 CopyOut 完成时间及依赖校验结果。
+ * Dependency control for parent and order is handled by the Host-side Python/reference implementation.
+ * The Device side simulates the three-stage timing of two buffer slots and two Compute lanes according to order,
+ * and outputs each task's CopyOut completion time and the dependency verification result.
  */
 #include "tree_queue_pipeline_lite_tiling.h"
 #include "register/op_def_registry.h"
@@ -21,8 +21,8 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     const gert::StorageShape *parentShape = context->GetInputShape(0);
     uint32_t taskCount = static_cast<uint32_t>(parentShape->GetStorageShape().GetShapeSize());
 
-    // 调度存在跨任务依赖，使用一个 control block 保持时序确定；
-    // 910B 的 Compute lane 并行度在 kernel 内用 COMPUTE_LANES 表示。
+    // Scheduling has cross-task dependencies, so use one control block to keep timing deterministic;
+    // Compute lane parallelism on 910B is represented inside the kernel via COMPUTE_LANES.
     context->SetBlockDim(BLOCK_DIM);
     tiling.set_taskCount(taskCount);
     tiling.set_queueDepth(QUEUE_DEPTH);

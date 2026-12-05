@@ -1,22 +1,22 @@
 """
-04_quantize_model.py - 静态训练后量化（Static PTQ）
-实验4.5 昇腾香橙派部署深度学习网络实验
+04_quantize_model.py - Static Post-Training Quantization (Static PTQ)
+Lab 4.5: Deep Learning Network Deployment on Ascend Orange Pi
 
-本脚本对应 lab4.2 的模型量化内容。
-对裁剪后的模型进行静态 PTQ 量化，将 FP32 权重压缩为 INT8。
+This script corresponds to the model quantization section in Lab 4.2.
+It applies Static PTQ to the pruned model, compressing FP32 weights into INT8.
 
-静态 PTQ 三步流程（来自 lab4.2）:
-1. prepare: 插入 Observer 观测器
-2. calibration: 用校准数据统计激活值范围
-3. convert: 替换为量化模块，权重转为 INT8
+Three-step Static PTQ workflow (from Lab 4.2):
+1. prepare: insert Observer modules
+2. calibration: collect activation range statistics using calibration data
+3. convert: replace modules with quantized counterparts and convert weights to INT8
 
-量化效果: 模型体积约降为 1/4 (FP32 4字节 -> INT8 1字节)
+Quantization effect: model size shrinks to roughly 1/4 (FP32 4 bytes -> INT8 1 byte)
 
-运行方式:
+Usage:
     python 04_quantize_model.py
 
-输出:
-    models/student_quantized.pth  - INT8 量化模型
+Output:
+    models/student_quantized.pth  - INT8 quantized model
 """
 
 import os
@@ -30,20 +30,21 @@ from distillation_helper import load_student_model, load_pruned_model
 
 
 def model_size_bytes(model):
-    """统计模型 state_dict 的字节大小"""
+    """Compute the size in bytes of the model's state_dict."""
     buf = io.BytesIO()
     torch.save(model.state_dict(), buf)
     return buf.getbuffer().nbytes
 
 
 class _QuantWrapper(nn.Module):
-    """为不含 QuantStub 的模型补上输入/输出量化节点 (eager PTQ 必需)
+    """Add input/output quantization stubs for models without QuantStub (required for eager PTQ).
 
-    PyTorch eager 模式静态量化要求模型输入处有 QuantStub、输出处有
-    DeQuantStub，否则 convert 后首个量化算子会收到 float32 张量而报
-    "quantized::conv2d ... CPU backend" 错误。未 prepare 时这两个节点
-    为恒等映射，不影响前向结果；prepare/convert 后会被替换为真正的
-    Quantize/DeQuantize 算子。
+    PyTorch eager mode static quantization requires a QuantStub at the model input
+    and a DeQuantStub at the output; otherwise, after convert, the first quantized
+    operator receives a float32 tensor and raises a "quantized::conv2d ... CPU backend"
+    error. Before prepare, these two nodes act as identity mappings and do not affect
+    forward results; after prepare/convert, they are replaced by actual Quantize/DeQuantize
+    operators.
     """
 
     def __init__(self, model):
@@ -60,20 +61,20 @@ class _QuantWrapper(nn.Module):
 
 
 def quantize_static(model, calibration_loader, engine='qnnpack'):
-    """静态 PTQ 量化
+    """Static PTQ quantization.
 
-    步骤:
-    1. 设置 qconfig (量化配置)
-    2. prepare: 插入 Observer
-    3. 校准: 前向传播让 Observer 统计激活范围
-    4. convert: 转换为 INT8 量化模型
+    Steps:
+    1. Set qconfig (quantization configuration)
+    2. prepare: insert Observers
+    3. Calibration: run forward passes so Observers collect activation ranges
+    4. convert: convert to an INT8 quantized model
 
     Args:
-        model: FP32 模型
-        calibration_loader: 校准数据 DataLoader
-        engine: 量化后端 ('qnnpack' for ARM, 'fbgemm' for x86)
+        model: FP32 model
+        calibration_loader: DataLoader providing calibration data
+        engine: Quantization backend ('qnnpack' for ARM, 'fbgemm' for x86)
     Returns:
-        量化后的 INT8 模型
+        Quantized INT8 model
     """
     model = model.cpu().eval()
     model = _QuantWrapper(model)
@@ -81,72 +82,72 @@ def quantize_static(model, calibration_loader, engine='qnnpack'):
     torch.backends.quantized.engine = engine
     model.qconfig = torch.quantization.get_default_qconfig(engine)
 
-    # 步骤1: prepare - 插入 Observer
+    # Step 1: prepare - insert Observers
     torch.quantization.prepare(model, inplace=True)
-    print("prepare 完成: Observer 已插入")
+    print("prepare completed: Observers inserted")
 
-    # 步骤2: 校准 - 用数据前向传播统计激活范围
-    print("开始校准...")
+    # Step 2: calibration - run forward passes to collect activation range statistics
+    print("Starting calibration...")
     with torch.no_grad():
         for i, (images, _) in enumerate(calibration_loader):
             model(images)
             if i >= 5:
                 break
-    print(f"校准完成 ({min(i+1, 6)} 批次)")
+    print(f"Calibration completed ({min(i+1, 6)} batches)")
 
-    # 步骤3: convert - 转换为 INT8 模型
+    # Step 3: convert - convert to INT8 model
     torch.quantization.convert(model, inplace=True)
-    print("convert 完成: 模型已量化为 INT8")
+    print("convert completed: model quantized to INT8")
 
     return model
 
 
 def main():
     print("=" * 60)
-    print("步骤4: 静态训练后量化 (Static PTQ)")
+    print("Step 4: Static Post-Training Quantization (Static PTQ)")
     print("=" * 60)
 
-    # 量化在 CPU 上进行
+    # Quantization runs on CPU
     device = torch.device('cpu')
-    print(f"量化设备: {device} (PyTorch eager量化仅支持CPU)")
+    print(f"Quantization device: {device} (PyTorch eager quantization only supports CPU)")
 
-    # 选择量化后端
+    # Select quantization backend
     engine = setup_quant_engine()
-    print(f"量化后端: {engine}")
+    print(f"Quantization backend: {engine}")
 
     train_loader, test_loader, _, _ = get_dataloaders(
         image_dir='./images', augment_times=50, batch_size=16)
 
-    # 加载裁剪后的模型
+    # Load the pruned model
     model = load_pruned_model(device)
     model = model.cpu().eval()
 
-    # 量化前
+    # Before quantization
     size_before = get_model_size_mb(model)
     acc_before = evaluate_model(model, test_loader, device)
-    print(f"\n量化前 (FP32): 大小={size_before:.2f} MB, 准确率={acc_before*100:.1f}%")
+    print(f"\nBefore quantization (FP32): Size={size_before:.2f} MB, Accuracy={acc_before*100:.1f}%")
 
-    # 执行静态量化
-    print("\n执行静态 PTQ 量化...")
+    # Run static quantization
+    print("\nRunning static PTQ quantization...")
     model_quantized = quantize_static(model, train_loader, engine=engine)
 
-    # 量化后
+    # After quantization
     size_after = get_model_size_mb(model_quantized)
     acc_after = evaluate_model(model_quantized, test_loader, device)
-    print(f"\n量化后 (INT8): 大小={size_after:.2f} MB, 准确率={acc_after*100:.1f}%")
+    print(f"\nAfter quantization (INT8): Size={size_after:.2f} MB, Accuracy={acc_after*100:.1f}%")
 
-    # 保存
+    # Save
     os.makedirs('./models', exist_ok=True)
     torch.save(model_quantized.state_dict(), './models/student_quantized.pth')
-    print(f"量化模型已保存到 ./models/student_quantized.pth")
+    print(f"Quantized model saved to ./models/student_quantized.pth")
 
-    # 总结
+    # Summary
     print("\n" + "=" * 50)
-    print("量化结果总结:")
-    print(f"  量化前 (FP32): {size_before:.2f} MB, 准确率={acc_before*100:.1f}%")
-    print(f"  量化后 (INT8): {size_after:.2f} MB, 准确率={acc_after*100:.1f}%")
-    print(f"  体积压缩比:    {size_before/size_after:.2f}x")
-    print(f"  精度变化:       {(acc_after-acc_before)*100:+.1f}%")
+    print("Quantization Summary:")
+    print(f"  Before quantization (FP32): {size_before:.2f} MB, Accuracy={acc_before*100:.1f}%")
+    print(f"  After quantization (INT8):  {size_after:.2f} MB, Accuracy={acc_after*100:.1f}%")
+    print(f"  Compression ratio:          {size_before/size_after:.2f}x")
+    print(f"  Accuracy delta:             {(acc_after-acc_before)*100:+.1f}%")
     print("=" * 50)
 
     return model_quantized

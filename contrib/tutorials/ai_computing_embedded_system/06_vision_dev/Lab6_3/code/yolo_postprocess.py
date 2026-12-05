@@ -1,26 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-yolo_postprocess.py - YOLOv8 后处理工具模块
+yolo_postprocess.py - YOLOv8 Postprocessing Utility Module
 ============================================================
-功能:
-  1. letterbox 预处理 (保持宽高比缩放 + 灰色填充)
-  2. YOLOv8 输出解码 (anchor-free 解码)
-  3. NMS 非极大值抑制
-  4. 检测框坐标还原到原图
-  5. 检测结果可视化绘制
+Features:
+  1. letterbox preprocessing (aspect-ratio-preserving resize + gray padding)
+  2. YOLOv8 output decoding (anchor-free decoding)
+  3. Non-Maximum Suppression (NMS)
+  4. Rescaling bounding boxes back to original image coordinates
+  5. Detection visualization rendering
 
-在昇腾香橙派上，该模块被以下脚本调用:
-  - yolo_image_detect.py       (DVPP+AIPP 图片检测)
-  - yolo_image_detect_opencv.py (OpenCV 图片检测)
-  - yolo_video_detect.py       (DVPP+AIPP 视频检测)
-  - yolo_video_detect_opencv.py (OpenCV 视频检测)
-  - yolo_usb_camera_detect.py  (USB 摄像头实时检测)
+On Ascend Orange Pi, this module is invoked by the following scripts:
+  - yolo_image_detect.py        (DVPP+AIPP image detection)
+  - yolo_image_detect_opencv.py (OpenCV image detection)
+  - yolo_video_detect.py        (DVPP+AIPP video detection)
+  - yolo_video_detect_opencv.py (OpenCV video detection)
+  - yolo_usb_camera_detect.py   (USB camera real-time detection)
 """
 
 import numpy as np
 import cv2
 
-# COCO 80 类别名称
+# COCO 80 class names
 COCO_NAMES = [
     'person', 'bicycle', 'car', 'motorcycle', 'airplane', 'bus', 'train', 'truck',
     'boat', 'traffic light', 'fire hydrant', 'stop sign', 'parking meter', 'bench',
@@ -36,31 +36,31 @@ COCO_NAMES = [
     'toothbrush'
 ]
 
-# 不同类别使用不同颜色 (BGR 格式)
+# Use distinct colors for different classes (BGR format)
 _COLORS = np.random.randint(0, 255, size=(80, 3), dtype=np.uint8)
 
 
 def letterbox(img, new_shape=(640, 640), color=(114, 114, 114)):
     """
-    letterbox 预处理: 保持宽高比缩放，多余部分用灰色填充
-    这是 YOLO 系列标准预处理方式
+    letterbox preprocessing: resize while preserving aspect ratio and pad excess area with gray.
+    This is the standard preprocessing method for the YOLO family.
 
-    参数:
-        img: 输入图像 (BGR, HWC)
-        new_shape: 目标尺寸 (w, h)
-        color: 填充颜色
+    Args:
+        img: Input image (BGR, HWC)
+        new_shape: Target size (w, h)
+        color: Padding color
 
-    返回:
-        img640: letterbox 后的 640x640 图像
-        ratio: 缩放比例
-        (dw, dh): 宽高填充量
+    Returns:
+        img640: 640x640 image after letterbox
+        ratio: Scaling factor
+        (dw, dh): Horizontal and vertical padding sizes
     """
     h, w = img.shape[:2]
     target_w, target_h = new_shape
     ratio = min(target_w / w, target_h / h)
     new_w, new_h = int(w * ratio), int(h * ratio)
     resized = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
-    # 创建目标画布并居中放置
+    # Create target canvas and center the resized image
     canvas = np.full((target_h, target_w, 3), color, dtype=np.uint8)
     dw, dh = (target_w - new_w) // 2, (target_h - new_h) // 2
     canvas[dh:dh + new_h, dw:dw + new_w] = resized
@@ -74,16 +74,16 @@ def sigmoid(x):
 def yolov8_decode_raw(outputs, conf_thres=0.25, iou_thres=0.45,
                        num_classes=80, reg_max=16, top_k=1000):
     """
-    YOLOv8 原始 9 输出后处理 (含 DFL 解码)
+    YOLOv8 raw 9-output postprocessing (including DFL decoding).
 
-    模型输出 3 个尺度, 每个尺度 3 个输出:
-      outputs[3*i+0]: [1, 4*reg_max, H, W]  框回归 (DFL 原始)
-      outputs[3*i+1]: [1, num_classes, H, W] 类别分数 (已 sigmoid)
-      outputs[3*i+2]: [1, 1, H, W]          忽略
+    The model outputs 3 scales, with 3 outputs per scale:
+      outputs[3*i+0]: [1, 4*reg_max, H, W]  box regression (raw DFL)
+      outputs[3*i+1]: [1, num_classes, H, W] class scores (sigmoid applied)
+      outputs[3*i+2]: [1, 1, H, W]          ignored
 
-    strides = [8, 16, 32] (对应 80x80, 40x40, 20x20)
+    strides = [8, 16, 32] (corresponding to 80x80, 40x40, 20x20)
 
-    返回: detections list of [x1, y1, x2, y2, score, class_id]
+    Returns: detections list of [x1, y1, x2, y2, score, class_id]
     """
     strides = [8, 16, 32]
     all_boxes = []
@@ -98,7 +98,7 @@ def yolov8_decode_raw(outputs, conf_thres=0.25, iou_thres=0.45,
 
         _, C, H, W = box_raw.shape
 
-        # DFL 解码: [1, 64, H, W] -> [1, 4, 16, H, W] -> softmax(dim=2) -> 加权求和 -> [1, 4, H, W]
+        # DFL decoding: [1, 64, H, W] -> [1, 4, 16, H, W] -> softmax(dim=2) -> weighted sum -> [1, 4, H, W]
         box = box_raw.reshape(1, 4, reg_max, H, W)
         box = box - box.max(axis=2, keepdims=True)
         box = np.exp(box)
@@ -106,23 +106,23 @@ def yolov8_decode_raw(outputs, conf_thres=0.25, iou_thres=0.45,
         proj = np.arange(reg_max, dtype=np.float32)
         box = (box * proj[None, None, :, None, None]).sum(axis=2)  # [1, 4, H, W]
 
-        # 生成网格坐标
+        # Generate grid coordinates
         grid_y, grid_x = np.meshgrid(np.arange(H, dtype=np.float32),
                                      np.arange(W, dtype=np.float32),
                                      indexing='ij')
 
-        # 解码为 xyxy
+        # Decode to xyxy
         x1 = (grid_x - box[0, 0]) * stride
         y1 = (grid_y - box[0, 1]) * stride
         x2 = (grid_x + box[0, 2]) * stride
         y2 = (grid_y + box[0, 3]) * stride
 
-        # 类别分数: [1, 80, H, W] -> [H*W, 80]
+        # Class scores: [1, 80, H, W] -> [H*W, 80]
         cls_flat = cls[0].transpose(1, 2, 0).reshape(H * W, num_classes)
         class_ids = np.argmax(cls_flat, axis=1)
         max_scores = np.max(cls_flat, axis=1)
 
-        # 置信度过滤
+        # Confidence filtering
         mask = max_scores > conf_thres
         if not mask.any():
             continue
@@ -140,15 +140,15 @@ def yolov8_decode_raw(outputs, conf_thres=0.25, iou_thres=0.45,
     scores = np.concatenate(all_scores)
     class_ids = np.concatenate(all_class_ids)
 
-    print(f"  [debug] 过阈值({conf_thres}): {len(boxes)}", flush=True)
+    print(f"  [debug] Above threshold ({conf_thres}): {len(boxes)}", flush=True)
 
-    # top-k 截断
+    # top-k truncation
     if len(boxes) > top_k:
         top_idx = np.argsort(scores)[::-1][:top_k]
         boxes = boxes[top_idx]
         scores = scores[top_idx]
         class_ids = class_ids[top_idx]
-        print(f"  [debug] top-{top_k} 截断后: {len(boxes)}", flush=True)
+        print(f"  [debug] After top-{top_k} truncation: {len(boxes)}", flush=True)
 
     # NMS
     detections = []
@@ -168,64 +168,64 @@ def yolov8_decode_raw(outputs, conf_thres=0.25, iou_thres=0.45,
 
 def yolov8_decode(output, conf_thres=0.25, iou_thres=0.45, num_classes=80, apply_sigmoid=False, top_k=1000):
     """
-    YOLOv8 输出后处理: 解码检测框 + NMS
+    YOLOv8 output postprocessing: box decoding + NMS.
 
-    支持的输出格式:
-      - [1, 84, 8400] (cx, cy, w, h, 80类置信度) 标准 YOLOv8
-      - [1, C, H, W]  (cx, cy, w, h, 类别置信度) 4D 空间输出
-      - 经转置后: [1, 8400, 84]
+    Supported output formats:
+      - [1, 84, 8400] (cx, cy, w, h, 80 class confidences) standard YOLOv8
+      - [1, C, H, W]  (cx, cy, w, h, class confidences) 4D spatial output
+      - Transposed: [1, 8400, 84]
 
-    参数:
-        output: 模型输出 numpy 数组
-        conf_thres: 置信度阈值
-        iou_thres: NMS IoU 阈值
-        num_classes: 类别数
-        apply_sigmoid: 对类别置信度施加 sigmoid (模型未内置 sigmoid 时使用)
-        top_k: NMS 前最大候选框数量 (防止 O(N²) NMS 卡死)
+    Args:
+        output: Model output NumPy array
+        conf_thres: Confidence threshold
+        iou_thres: NMS IoU threshold
+        num_classes: Number of classes
+        apply_sigmoid: Apply sigmoid to class confidences (when sigmoid is not built into the model)
+        top_k: Maximum number of candidate boxes before NMS (prevents O(N²) NMS stall)
 
-    返回:
+    Returns:
         detections: list of [x1, y1, x2, y2, score, class_id]
     """
-    # 处理 4D 输出 [1, C, H, W] -> [1, C, H*W]
+    # Handle 4D output [1, C, H, W] -> [1, C, H*W]
     if output.ndim == 4:
         output = output.reshape(output.shape[0], output.shape[1], -1)
-    # 统一输出形状到 (N, 4+num_classes)
+    # Normalize output shape to (N, 4+num_classes)
     if output.ndim == 3:
         output = output[0]
     expected_c = 4 + num_classes
     if output.shape[0] == expected_c and output.shape[1] != expected_c:
         output = output.T  # (C, N) -> (N, C)
 
-    # 前 4 列是 cx, cy, w, h; 后 num_classes 列是类别置信度
+    # First 4 columns are cx, cy, w, h; remaining num_classes columns are class confidences
     boxes = output[:, :4]
     scores = output[:, 4:4 + num_classes]
 
     if apply_sigmoid:
-        print(f"  [debug] sigmoid前 score: min={scores.min():.4f} max={scores.max():.4f} mean={scores.mean():.4f}", flush=True)
+        print(f"  [debug] Pre-sigmoid score: min={scores.min():.4f} max={scores.max():.4f} mean={scores.mean():.4f}", flush=True)
         scores = sigmoid(scores)
 
-    # 取每个检测框的最大类别置信度
+    # Take the maximum class confidence for each detection box
     class_ids = np.argmax(scores, axis=1)
     max_scores = np.max(scores, axis=1)
 
-    # 置信度过滤
+    # Confidence filtering
     mask = max_scores > conf_thres
     boxes = boxes[mask]
     max_scores = max_scores[mask]
     class_ids = class_ids[mask]
 
-    print(f"  [debug] 总网格点: {output.shape[0]}, 过阈值({conf_thres}): {len(boxes)}", flush=True)
+    print(f"  [debug] Total grid points: {output.shape[0]}, above threshold ({conf_thres}): {len(boxes)}", flush=True)
 
     if len(boxes) == 0:
         return []
 
-    # top-k 截断: 按 score 降序取前 top_k 个, 防止 NMS 过慢
+    # top-k truncation: take top_k boxes sorted by descending score to avoid slow NMS
     if len(boxes) > top_k:
         top_idx = np.argsort(max_scores)[::-1][:top_k]
         boxes = boxes[top_idx]
         max_scores = max_scores[top_idx]
         class_ids = class_ids[top_idx]
-        print(f"  [debug] top-{top_k} 截断后: {len(boxes)}", flush=True)
+        print(f"  [debug] After top-{top_k} truncation: {len(boxes)}", flush=True)
 
     # cxcywh -> xyxy
     xyxy = np.zeros_like(boxes)
@@ -234,7 +234,7 @@ def yolov8_decode(output, conf_thres=0.25, iou_thres=0.45, num_classes=80, apply
     xyxy[:, 2] = boxes[:, 0] + boxes[:, 2] / 2  # x2
     xyxy[:, 3] = boxes[:, 1] + boxes[:, 3] / 2  # y2
 
-    # NMS (按类别分别做)
+    # NMS (per class)
     detections = []
     for cls_id in np.unique(class_ids):
         cls_mask = class_ids == cls_id
@@ -252,15 +252,15 @@ def yolov8_decode(output, conf_thres=0.25, iou_thres=0.45, num_classes=80, apply
 
 def nms(boxes, scores, iou_thres):
     """
-    非极大值抑制 (NMS): 去除重叠的冗余检测框
+    Non-Maximum Suppression (NMS): remove overlapping redundant bounding boxes.
 
-    参数:
-        boxes: (N, 4) xyxy 格式
-        scores: (N,) 置信度
-        iou_thres: IoU 阈值
+    Args:
+        boxes: (N, 4) in xyxy format
+        scores: (N,) confidence scores
+        iou_thres: IoU threshold
 
-    返回:
-        keep: 保留的索引列表
+    Returns:
+        keep: List of retained indices
     """
     x1 = boxes[:, 0]
     y1 = boxes[:, 1]
@@ -288,16 +288,16 @@ def nms(boxes, scores, iou_thres):
 
 def scale_boxes(detections, ratio, dw, dh, orig_w, orig_h):
     """
-    将 640x640 坐标系下的检测框还原到原图坐标系
+    Rescale bounding boxes from the 640x640 coordinate system back to the original image coordinate system.
 
-    参数:
-        detections: yolov8_decode 输出
-        ratio: letterbox 缩放比例
-        dw, dh: letterbox 填充量
-        orig_w, orig_h: 原图宽高
+    Args:
+        detections: Output of yolov8_decode
+        ratio: letterbox scaling factor
+        dw, dh: letterbox padding offsets
+        orig_w, orig_h: Original image width and height
 
-    返回:
-        scaled: list of [x1, y1, x2, y2, score, class_id] (原图坐标)
+    Returns:
+        scaled: list of [x1, y1, x2, y2, score, class_id] (original image coordinates)
     """
     scaled = []
     for det in detections:
@@ -315,16 +315,16 @@ def scale_boxes(detections, ratio, dw, dh, orig_w, orig_h):
 
 def draw_detections(img, detections, class_names=COCO_NAMES, line_width=2):
     """
-    在图像上绘制检测结果 (检测框 + 类别标签 + 置信度)
+    Draw detection results on the image (bounding box + class label + confidence).
 
-    参数:
-        img: 输入图像 (BGR)
+    Args:
+        img: Input image (BGR)
         detections: list of [x1, y1, x2, y2, score, class_id]
-        class_names: 类别名称列表
-        line_width: 框线宽度
+        class_names: List of class names
+        line_width: Bounding box line thickness
 
-    返回:
-        img: 绘制后的图像
+    Returns:
+        img: Image with annotations drawn
     """
     for det in detections:
         x1, y1, x2, y2, score, cls_id = det
@@ -339,5 +339,5 @@ def draw_detections(img, detections, class_names=COCO_NAMES, line_width=2):
 
 
 def align_up(size, align):
-    """DVPP 对齐函数: 向上取整到 align 的倍数"""
+    """DVPP alignment helper: round up to the nearest multiple of align"""
     return (size + align - 1) // align * align

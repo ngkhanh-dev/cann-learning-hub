@@ -1,47 +1,47 @@
 """
-思考题 5 参考答案：若 NPU 负载始终为 0% 而 CPU 满载，应如何排查？
+Review Question 5 Reference Answer: How should you troubleshoot if NPU utilization stays at 0% while the CPU is at full load?
 
-排查步骤：
-    1. 检查环境变量是否正确配置
-       - 执行 echo $ASCEND_TOOLKIT_HOME 确认路径
-       - 执行 source set_env.sh 重新配置
+Troubleshooting Steps:
+    1. Check whether environment variables are configured properly
+       - Run `echo $ASCEND_TOOLKIT_HOME` to verify the path
+       - Run `source set_env.sh` to reconfigure
 
-    2. 检查模型是否成功加载到 NPU
-       - 确认代码中使用了 .npu() 将模型和数据搬到 NPU
-       - 检查 torch.npu.is_available() 返回 True
+    2. Check whether the model is successfully loaded onto the NPU
+       - Verify that `.npu()` is used in the code to transfer the model and data to the NPU
+       - Verify that `torch.npu.is_available()` returns True
 
-    3. 检查是否存在 CPU fallback
-       - 某些算子可能不支持 NPU，会自动回退到 CPU 执行
-       - 查看日志中是否有 fallback 警告信息
+    3. Check for CPU fallback
+       - Certain operators may not be supported on the NPU and automatically fall back to CPU execution
+       - Check the logs for fallback warning messages
 
-    4. 使用 npu-smi info 监控 NPU 状态
-       - 观察 AICore(%) 是否有变化
-       - 观察 Memory-Usage 是否有显存占用
+    4. Use `npu-smi info` to monitor NPU status
+       - Observe whether AICore(%) changes
+       - Observe whether Memory-Usage shows device memory consumption
 
-    5. 检查 CANN 版本与芯片型号是否匹配
-       - 确认 SOC_VERSION 设置正确
+    5. Check whether the CANN version matches the chip model
+       - Verify that SOC_VERSION is set correctly
 """
 
 import subprocess
 
-print("思考题 5 答案：NPU 负载为 0% 的排查步骤")
+print("Review Question 5 Answer: Troubleshooting steps when NPU utilization is 0%")
 print()
 
 steps = [
-    "1. 检查环境变量: echo $ASCEND_TOOLKIT_HOME",
-    "2. 检查 NPU 可用性: python3 -c \"import torch_npu; print(torch.npu.is_available())\"",
-    "3. 检查模型设备: 确认使用了 .npu() 搬运模型和数据",
-    "4. 监控 NPU 状态: npu-smi info",
-    "5. 检查 CANN 版本与芯片型号匹配",
+    "1. Check environment variables: echo $ASCEND_TOOLKIT_HOME",
+    "2. Check NPU availability: python3 -c \"import torch_npu; print(torch.npu.is_available())\"",
+    "3. Check model device: verify .npu() is used to transfer the model and data",
+    "4. Monitor NPU status: npu-smi info",
+    "5. Verify compatibility between the CANN version and chip model",
 ]
 
 for step in steps:
     print(f"  {step}")
 
 print()
-print("当前 NPU 状态：")
+print("Current NPU status:")
 try:
     result = subprocess.run(['npu-smi', 'info'], capture_output=True, text=True, timeout=5)
     print(result.stdout)
 except Exception as e:
-    print(f"  无法获取 NPU 信息: {e}")
+    print(f"  Unable to retrieve NPU information: {e}")

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""moe_router_fused 正确性回归测试（M4）
+"""moe_router_fused correctness regression test (M4)
 
-遍历 data/case_*/ 用例，逐个调用 C++ aclnn 测试程序（src/custom_op/test/run.sh），
-解析其 [idx]/[wt] 统计行与 PASS/FAIL 结论，汇总输出。
+Iterates over data/case_*/ cases, invokes the C++ aclnn test program (src/custom_op/test/run.sh)
+for each case, parses its [idx]/[wt] statistics and PASS/FAIL result, and prints a summary.
 
-用法:
-    python3 tools/test_moe_router.py                 # 全部用例
+Usage:
+    python3 tools/test_moe_router.py                 # All cases
     python3 tools/test_moe_router.py --case case_128_512_16_2
-    python3 tools/test_moe_router.py --device 0 --repeats 3   # 每用例重复 3 次（确定性检查）
+    python3 tools/test_moe_router.py --device 0 --repeats 3   # Repeat each case 3 times (determinism check)
 
-前置条件:
-    - 已 source $ASCEND_HOME_PATH/set_env.sh
-    - 已执行 src/custom_op/build.sh 生成算子包
-退出码: 全部 PASS 返回 0，否则 1。
+Prerequisites:
+    - $ASCEND_HOME_PATH/set_env.sh has been sourced
+    - src/custom_op/build.sh has been executed to generate the operator package
+Exit code: 0 if all PASS, otherwise 1.
 """
 
 import argparse
@@ -31,14 +31,14 @@ TILING_RE = re.compile(r"blockDim=(\d+) rowsPerCore=(\d+)")
 
 
 def run_case(case_dir: Path, device: int) -> dict:
-    """运行单个用例，解析测试程序输出。"""
+    """Run a single test case and parse the test program output."""
     proc = subprocess.run(
         ["bash", str(RUN_SH), str(case_dir), "--device", str(device)],
         capture_output=True, text=True, timeout=600,
     )
     out = proc.stdout + proc.stderr
-    # 以测试程序退出码为准（main.cpp: PASS 返回 0，FAIL 返回 1）；
-    # 不用 endswith("PASS")——stderr 的 tiling 日志可能排在输出末尾
+    # Rely on the test program's exit code (main.cpp: returns 0 for PASS, 1 for FAIL);
+    # avoid endswith("PASS") since stderr tiling logs may appear at the end of the output
     info = {"name": case_dir.name, "pass": proc.returncode == 0, "raw": out}
     m = TILING_RE.search(out)
     if m:
@@ -56,19 +56,19 @@ def run_case(case_dir: Path, device: int) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="moe_router_fused accuracy regression")
-    ap.add_argument("--case", help="只跑指定用例名（如 case_128_512_16_2）")
+    ap.add_argument("--case", help="Run only the specified case name (e.g. case_128_512_16_2)")
     ap.add_argument("--device", type=int, default=0)
-    ap.add_argument("--repeats", type=int, default=1, help="每用例重复次数（确定性检查）")
+    ap.add_argument("--repeats", type=int, default=1, help="Number of repetitions per case (determinism check)")
     args = ap.parse_args()
 
     if not DATA_DIR.is_dir():
-        print(f"[FATAL] 未找到数据目录 {DATA_DIR}，请先运行 tools/gen_test_data.py", file=sys.stderr)
+        print(f"[FATAL] Data directory {DATA_DIR} not found; please run tools/gen_test_data.py first", file=sys.stderr)
         return 2
     cases = sorted(DATA_DIR.glob("case_*"))
     if args.case:
         cases = [c for c in cases if c.name == args.case]
     if not cases:
-        print("[FATAL] 没有匹配的用例", file=sys.stderr)
+        print("[FATAL] No matching test cases found", file=sys.stderr)
         return 2
 
     print(f"{'case':<24} {'tiling':<18} {'idx':<16} {'wt_max_abs':<12} result")

@@ -1,25 +1,25 @@
-综合实践题 2 参考答案：训练超参对比设计
+Comprehensive Practice 2 Reference Answer: Training Hyperparameter Comparison Design
 
-(a) 30分钟训练配置：
-- --steps: 5000-10000（30分钟约能跑5000-10000步，视GPU性能）
-- --batch_size: 8（默认即可，显存紧张改4）
-- --save_freq: 2000（30分钟内保存2-3个checkpoint，防止中断丢失）
-- --log_freq: 50（频繁记录loss便于观察）
-注意：30分钟训练效果有限，仅用于验证流程，不追求高成功率。
+(a) 30-Minute Training Configuration:
+- --steps: 5000-10000 (approximately 5,000-10,000 steps can run in 30 minutes, depending on GPU performance)
+- --batch_size: 8 (default is fine; change to 4 if VRAM is tight)
+- --save_freq: 2000 (save 2-3 checkpoints within 30 minutes to prevent loss on interruption)
+- --log_freq: 50 (log loss frequently for easy monitoring)
+Note: Training effectiveness in 30 minutes is limited; this is only for pipeline verification, not for achieving a high success rate.
 
-(b) 动作抖动原因 + 改善方法：
-原因：ACT一次预测一段动作序列，但如果 chunk_size 太小或训练不充分，
-相邻推理周期的动作块拼接处会不连续。
-改善：
-1. 增大动作块长度（chunk_size），让单次预测覆盖更长序列；
-2. 用 temporal ensemble（时间集成）：对重叠的动作块做加权平均；
-3. 增加训练步数，让模型学到更平滑的动作；
-4. 推理时降低控制频率，减少动作切换次数。
+(b) Causes of Action Jitter + Mitigation Methods:
+Cause: ACT predicts an action sequence at once, but if chunk_size is too small or training is insufficient,
+discontinuities arise at the boundaries where action chunks from adjacent inference cycles are stitched together.
+Mitigation:
+1. Increase the action chunk length (chunk_size) so a single prediction covers a longer sequence;
+2. Use temporal ensembling: compute a weighted average over overlapping action chunks;
+3. Increase the number of training steps so the model learns smoother actions;
+4. Lower the control frequency during inference to reduce the number of action transitions.
 
-(c) 离线好但真机差的原因：
-1. 分布偏移（Distribution Shift）：训练数据是遥操的，真机自主执行时动作偏差会累积，
-   导致后续观察偏离训练分布，模型见到的画面越来越陌生，性能下降；
-2. 物理误差：机械臂的机械间隙、摩擦、控制延迟，导致执行的动作与预测不一致；
-3. 观察差异：真机摄像头角度、光照与训练时不同；
-4. 因果混淆：训练时人主导，模型可能学到了"跟随人"而非"自主决策"。
-这是模仿学习最经典的难题——covert / overt distribution shift。
+(c) Reasons for Good Offline Performance but Poor Real-Robot Performance:
+1. Distribution Shift: Training data is collected via teleoperation. During autonomous execution on the real robot, action errors accumulate,
+   causing subsequent observations to drift away from the training distribution; the model encounters increasingly unfamiliar visual inputs and performance degrades;
+2. Physical Errors: Mechanical backlash, friction, and control latency on the robot arm cause executed actions to differ from predicted ones;
+3. Observation Differences: Real-robot camera angles and lighting differ from those during training;
+4. Causal Confusion: During training, the human operator is in control, so the model may learn to "follow the human" rather than make autonomous decisions.
+This is the most classic challenge in imitation learning—covert / overt distribution shift.

@@ -1,34 +1,34 @@
 #!/bin/bash
 
-# 1. 连接无线网络（学创中心WiFi）
+# 1. Connect to wireless network (Student Innovation Center Wi-Fi)
 # nmcli dev wifi connect "sic-guest" password ""
 sudo nmcli connection modify "sic-guest" ipv4.route-metric 50
 sudo nmcli connection down "sic-guest" && sudo nmcli connection up "sic-guest"
 
-# 2. 修改lightdm.conf文件
+# 2. Modify lightdm.conf
 LIGHTDM_CONF="/etc/lightdm/lightdm.conf"
 AUTOLOGIN_LINE="autologin-user=HwHiAiUser"
 
 if [ -f "$LIGHTDM_CONF" ]; then
-    # 检查是否已存在该配置
+    # Check whether the setting already exists
     if ! grep -q "^$AUTOLOGIN_LINE" "$LIGHTDM_CONF"; then
-        echo "在$LIGHTDM_CONF中添加自动登录配置..."
+        echo "Adding auto-login configuration to $LIGHTDM_CONF..."
         echo -e "\n$AUTOLOGIN_LINE" | sudo tee -a "$LIGHTDM_CONF" > /dev/null
     else
-        echo "$LIGHTDM_CONF中已存在自动登录配置"
+        echo "Auto-login configuration already exists in $LIGHTDM_CONF"
     fi
 else
-    echo "警告：$LIGHTDM_CONF文件不存在！"
+    echo "Warning: $LIGHTDM_CONF does not exist!"
 fi
 
-# 3. 修改sleep.conf文件
+# 3. Modify sleep.conf
 SLEEP_CONF="/etc/systemd/sleep.conf"
 TEMP_FILE=$(mktemp)
 
 if [ -f "$SLEEP_CONF" ]; then
-    echo "修改$SLEEP_CONF中的休眠设置..."
+    echo "Updating sleep settings in $SLEEP_CONF..."
     
-    # 处理文件内容
+    # Process file contents
     while IFS= read -r line; do
         case "$line" in
             "#AllowSuspend=yes")
@@ -46,16 +46,16 @@ if [ -f "$SLEEP_CONF" ]; then
         esac
     done < "$SLEEP_CONF"
     
-    # 替换原文件
+    # Replace original file
     sudo mv "$TEMP_FILE" "$SLEEP_CONF"
     sudo chmod 644 "$SLEEP_CONF"
 else
-    echo "警告：$SLEEP_CONF文件不存在！"
+    echo "Warning: $SLEEP_CONF does not exist!"
     rm -f "$TEMP_FILE"
 fi
 
-# 4. 添加git镜像加速
+# 4. Add Git mirror acceleration
 echo -e '\n[url "https://githubfast.com/"]\n  insteadOf = https://github.com/' >> ~/.gitconfig
 
-# 5. 安装 pygame
+# 5. Install pygame
 pip install pygame playsound -i https://pypi.tuna.tsinghua.edu.cn/simple

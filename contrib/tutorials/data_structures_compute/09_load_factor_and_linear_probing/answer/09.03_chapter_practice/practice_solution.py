@@ -39,7 +39,7 @@ def compute_tiling(query_count, available_cores, query_tile=128):
     block_num = min(query_count, available_cores)
     queries_per_core = (query_count + block_num - 1) // block_num
     tiles_per_core = (queries_per_core + query_tile - 1) // query_tile
-    # ceil(Q / block_num) 可能使末尾若干启动核没有任务，因此不能用block_num - 1 定位尾块。tail_queries 专指最后一个实际活跃核的 valid_len。
+    # ceil(Q / block_num) may leave trailing launched cores with no tasks, so block_num - 1 cannot be used to locate the tail block. tail_queries specifically refers to the valid_len of the last actually active core.
     active_blocks = (query_count + queries_per_core - 1) // queries_per_core
     tail_queries = query_count - queries_per_core * (active_blocks - 1)
     return block_num, queries_per_core, tiles_per_core, tail_queries

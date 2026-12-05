@@ -7,39 +7,39 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
-# 标准算子工程版 msSanitizer 示例。
-# LAB05_OPERATOR_FAULT_MODE 选择故障；LAB05_ENABLE_SANITIZER 控制 Kernel 插桩。
-# 故障模式通过 configure_file 写入构建目录，源码树保持不变。
+# Standard operator project version of the msSanitizer example.
+# LAB05_OPERATOR_FAULT_MODE selects the fault; LAB05_ENABLE_SANITIZER controls kernel instrumentation.
+# The fault mode is written to the build directory via configure_file, leaving the source tree unchanged.
 
 cmake_minimum_required(VERSION 3.16.0)
 project(operator_project_sanitizer)
 
-# 默认同时生成 910B 与 A3 系列(ascend910_93，Ascend910_9362 对应此标识)的算子产物；
-# 如需仅编某一平台，可在配置阶段用 -DASCEND_COMPUTE_UNIT=<单元> 覆盖。
+# By default, generate operator artifacts for both 910B and A3 series (ascend910_93; Ascend910_9362 maps to this identifier);
+# to build for a single platform only, override at configure time with -DASCEND_COMPUTE_UNIT=<unit>.
 set(ASCEND_COMPUTE_UNIT "ascend910b;ascend910_93" CACHE STRING
-    "目标计算单元列表，默认 ascend910b 与 ascend910_93")
+    "Target compute unit list, defaulting to ascend910b and ascend910_93")
 find_package(ASC REQUIRED)
 
-# 该案例在 Release 下进行 sanitizer 检测。
+# This example performs sanitizer checks under the Release build type.
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
 endif()
 
 set(package_name customize)
 
-# 选择一种故障模式。
+# Select one fault mode.
 set(LAB05_OPERATOR_FAULT_MODE "baseline" CACHE STRING
-    "Lab05 算子故障模式：baseline / memcheck / racecheck / initcheck / synccheck")
+    "Lab05 operator fault mode: baseline / memcheck / racecheck / initcheck / synccheck")
 set_property(CACHE LAB05_OPERATOR_FAULT_MODE PROPERTY STRINGS
     baseline memcheck racecheck initcheck synccheck)
 set(LAB05_ALLOWED_FAULT_MODES baseline memcheck racecheck initcheck synccheck)
 if(NOT LAB05_OPERATOR_FAULT_MODE IN_LIST LAB05_ALLOWED_FAULT_MODES)
     message(FATAL_ERROR
-        "LAB05_OPERATOR_FAULT_MODE 只能是 baseline、memcheck、racecheck、initcheck 或 synccheck，"
-        "实际为 '${LAB05_OPERATOR_FAULT_MODE}'")
+        "LAB05_OPERATOR_FAULT_MODE must be one of baseline, memcheck, racecheck, initcheck, or synccheck, "
+        "got '${LAB05_OPERATOR_FAULT_MODE}'")
 endif()
 
-# 将所选模式转换为模板需要的 0/1 字面量。
+# Convert the selected mode into 0/1 literals required by the template.
 foreach(mode IN ITEMS MEMCHECK RACECHECK INITCHECK SYNCCHECK)
     string(TOLOWER "${mode}" mode_lower)
     if(LAB05_OPERATOR_FAULT_MODE STREQUAL "${mode_lower}")
@@ -55,20 +55,20 @@ message(STATUS
     "synccheck=${LAB05_FAULT_MODE_SYNCCHECK_LITERAL} "
     "(mode=${LAB05_OPERATOR_FAULT_MODE})")
 
-# 控制 Kernel 侧 msSanitizer 插桩。
+# Control kernel-side msSanitizer instrumentation.
 set(LAB05_ENABLE_SANITIZER "ON" CACHE BOOL
-    "Lab05：是否启用 Kernel 侧 msSanitizer 插桩(-sanitizer)，由 op_kernel/CMakeLists.txt 的两级兼容分支落实")
+    "Lab05: whether to enable kernel-side msSanitizer instrumentation (-sanitizer), implemented by the two-tier compatibility branch in op_kernel/CMakeLists.txt")
 if(LAB05_ENABLE_SANITIZER)
-    message(STATUS "LAB05_ENABLE_SANITIZER=ON：将在 op_kernel/CMakeLists.txt 中启用 msSanitizer 插桩")
+    message(STATUS "LAB05_ENABLE_SANITIZER=ON: msSanitizer instrumentation will be enabled in op_kernel/CMakeLists.txt")
 else()
-    message(STATUS "LAB05_ENABLE_SANITIZER=OFF：不启用 msSanitizer 插桩")
+    message(STATUS "LAB05_ENABLE_SANITIZER=OFF: msSanitizer instrumentation disabled")
 endif()
 
-# 故障模式必须配合插桩，避免假阴性。
+# Fault modes must be paired with instrumentation to avoid false negatives.
 if(NOT LAB05_OPERATOR_FAULT_MODE STREQUAL "baseline" AND NOT LAB05_ENABLE_SANITIZER)
     message(FATAL_ERROR
-        "LAB05_OPERATOR_FAULT_MODE=${LAB05_OPERATOR_FAULT_MODE} 必须配合 "
-        "LAB05_ENABLE_SANITIZER=ON：无插桩会产生假阴性，配置阶段直接拒绝。")
+        "LAB05_OPERATOR_FAULT_MODE=${LAB05_OPERATOR_FAULT_MODE} must be paired with "
+        "LAB05_ENABLE_SANITIZER=ON: running without instrumentation causes false negatives; rejected at configure time.")
 endif()
 
 message(STATUS "LAB05_OPERATOR_FAULT_MODE=${LAB05_OPERATOR_FAULT_MODE}")

@@ -28,7 +28,7 @@ void Crobot_Control::init() {
   node_->declare_parameter<std::string>("port_name", port_name);
   node_->get_parameter("port_name", port_name);
 
-  // Nav2 发布 /cmd_vel 为 RELIABLE + VOLATILE；订阅端显式相同 QoS（durability 勿用 TRANSIENT_LOCAL）
+  // Nav2 publishes /cmd_vel with RELIABLE + VOLATILE; explicitly match this QoS on the subscriber (do not use TRANSIENT_LOCAL durability)
   rclcpp::QoS cmd_vel_qos(rclcpp::KeepLast(10));
   cmd_vel_qos.reliable();
   cmd_vel_qos.durability(rclcpp::DurabilityPolicy::Volatile);

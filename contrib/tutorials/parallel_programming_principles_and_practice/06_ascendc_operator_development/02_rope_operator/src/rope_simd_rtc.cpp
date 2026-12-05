@@ -1,10 +1,10 @@
-// RoPE SIMD RTC Host（Ascend 910B3 / CANN 9.0）。
-// 关键链路：aclrtcCompileProg -> aclrtBinaryLoadFromData ->
-// aclrtBinaryGetFunction -> aclrtLaunchKernelWithConfig -> stream sync。
-// Host 把 [12,64] interleaved 输入拆成 even/odd pair-planar 布局，设备输出再与
-// position={0,1,20,95} 的 CPU reference 比较。RTC 编译、Kernel 和 reference
-// 分开计时；stdout 最终只输出一行 ROPE_RESULT。
-// 用法：rope_simd_rtc --kernel <kernel.cpp> [--warmup N] [--repeat N]
+// RoPE SIMD RTC Host (Ascend 910B3 / CANN 9.0).
+// Key pipeline: aclrtcCompileProg -> aclrtBinaryLoadFromData ->
+// aclrtBinaryGetFunction -> aclrtLaunchKernelWithConfig -> stream sync.
+// Host splits [12,64] interleaved input into an even/odd pair-planar layout, and device
+// output is compared against the CPU reference at position={0,1,20,95}. RTC compilation,
+// kernel execution, and reference are timed separately; stdout prints only a single ROPE_RESULT line.
+// Usage: rope_simd_rtc --kernel <kernel.cpp> [--warmup N] [--repeat N]
 
 #include <algorithm>
 #include <chrono>
@@ -23,12 +23,12 @@
 #include "acl/acl_rt_compile.h"
 
 // ---------------------------------------------------------------------------
-// 常量与教学契约（pair-planar：12 heads x 32 pairs = 384 连续 pair）
+// Constants and tutorial contract (pair-planar: 12 heads x 32 pairs = 384 contiguous pairs)
 // ---------------------------------------------------------------------------
 static constexpr int32_t kTotalPairs = 384;
 static constexpr int32_t kHeads = 12;
 static constexpr int32_t kPairsPerHead = 32;
-static constexpr int32_t kDim = 2 * kPairsPerHead;  // 每 head 维数 64（32 对）
+static constexpr int32_t kDim = 2 * kPairsPerHead;  // 64 dimensions per head (32 pairs)
 static constexpr int32_t kTotalDim = kHeads * kDim; // interleaved [12,64] = 768
 static constexpr float kDefaultTolerance = 1e-5f;
 static constexpr int kDefaultWarmup = 2;
@@ -36,7 +36,7 @@ static constexpr int kDefaultRepeat = 5;
 static const std::vector<int32_t> kPositions = {0, 1, 20, 95};
 
 // ---------------------------------------------------------------------------
-// 错误处理：结构化异常式（KISS），所有失败最终进入统一释放段。
+// Error handling: structured-exception style (KISS); all failures jump to the unified cleanup path.
 // ---------------------------------------------------------------------------
 struct RopeFailure {
     const char* point;
@@ -58,11 +58,11 @@ struct RopeFailure {
     } while (0)
 
 // ---------------------------------------------------------------------------
-// 数据生成与 CPU reference
+// Data generation and CPU reference
 // ---------------------------------------------------------------------------
 
-// 输入链：先生成确定性 interleaved [12,64] FP32 输入，再 split 为
-// pair-planar 连续 even/odd 数组；cos/sin 按 head 复制。
+// Input pipeline: generate deterministic interleaved [12,64] FP32 input, then split into
+// contiguous pair-planar even/odd arrays; cos/sin are replicated across heads.
 static void GenCase(int32_t pos, std::vector<float>& xInterleaved,
                     std::vector<float>& xEven, std::vector<float>& xOdd,
                     std::vector<float>& cos, std::vector<float>& sin)
@@ -71,7 +71,7 @@ static void GenCase(int32_t pos, std::vector<float>& xInterleaved,
     for (int32_t k = 0; k < kTotalDim; ++k) {
         xInterleaved[k] = static_cast<float>(((k * 37 + 11) % 100) - 50) / 100.0f;
     }
-    // interleaved -> pair-planar split（Host 完成布局转换）
+    // interleaved -> pair-planar split (layout conversion performed on Host)
     xEven.resize(kTotalPairs);
     xOdd.resize(kTotalPairs);
     for (int32_t h = 0; h < kHeads; ++h) {
@@ -92,7 +92,7 @@ static void GenCase(int32_t pos, std::vector<float>& xInterleaved,
     }
 }
 
-// CPU reference：double 精度实现同一 pair-planar 语义。
+// CPU reference: implements the same pair-planar semantics in double precision.
 static void ReferenceRope(const std::vector<float>& xEven, const std::vector<float>& xOdd,
                           const std::vector<float>& cos, const std::vector<float>& sin,
                           std::vector<double>& refEven, std::vector<double>& refOdd)
@@ -107,7 +107,7 @@ static void ReferenceRope(const std::vector<float>& xEven, const std::vector<flo
     }
 }
 
-// pair-planar even/odd -> interleaved 布局重排（double reference 版）。
+// pair-planar even/odd -> interleaved layout reorder (double reference version).
 static void ReassembleInterleaved(const std::vector<double>& refEven,
                                   const std::vector<double>& refOdd,
                                   std::vector<double>& refInterleaved)
@@ -121,7 +121,7 @@ static void ReassembleInterleaved(const std::vector<double>& refEven,
     }
 }
 
-// pair-planar even/odd -> interleaved 布局重排（float 设备输出版）。
+// pair-planar even/odd -> interleaved layout reorder (float device output version).
 static void ReassembleInterleaved(const float* devEven, const float* devOdd,
                                   std::vector<float>& devInterleaved)
 {
@@ -134,7 +134,7 @@ static void ReassembleInterleaved(const float* devEven, const float* devOdd,
     }
 }
 
-// 设备 float 输出与 double reference 的最大绝对误差（interleaved 布局逐元素）。
+// Maximum absolute numerical error between device float output and double reference (element-wise in interleaved layout).
 static float MaxAbsError(const std::vector<double>& ref, const float* dev, int32_t n)
 {
     double maxErr = 0.0;
@@ -147,7 +147,7 @@ static float MaxAbsError(const std::vector<double>& ref, const float* dev, int32
     return static_cast<float>(maxErr);
 }
 
-// 亚微秒精度：duration<double, micro> 保留小数微秒，不做整数截断。
+// Sub-microsecond precision: duration<double, micro> retains fractional microseconds without integer truncation.
 static std::chrono::duration<double, std::micro> NowUs()
 {
     return std::chrono::duration_cast<std::chrono::duration<double, std::micro>>(
@@ -155,7 +155,7 @@ static std::chrono::duration<double, std::micro> NowUs()
 }
 
 // ---------------------------------------------------------------------------
-// 参数解析
+// Argument parsing
 // ---------------------------------------------------------------------------
 static bool ParseArgs(int argc, char* argv[], std::string& kernelPath, int& warmup, int& repeat)
 {
@@ -187,7 +187,7 @@ static bool ReadFileToString(const std::string& path, std::string& out)
 }
 
 // ---------------------------------------------------------------------------
-// 主流程
+// Main workflow
 // ---------------------------------------------------------------------------
 struct RopeState {
     std::string kernelPath;

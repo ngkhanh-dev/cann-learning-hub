@@ -8,17 +8,17 @@ from huaweicloud_sis.auth import aksk_service
 
 
 class FlashLasrClient:
-    """ 录音文件极速版 client """
+    """ Flash Long Audio Speech Recognition (LASR) client """
 
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         """
-            录音文件极速版client初始化
-        :param ak:                  ak
-        :param sk:                  sk
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目id，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param service_endpoint:    终端节点，可不填使用默认即可
-        :param sis_config:          配置信息，包括超时、代理等，可不填使用默认即可。
+            Initialize the Flash LASR client.
+        :param ak:                  Access Key (AK)
+        :param sk:                  Secret Key (SK)
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param service_endpoint:    Service endpoint; optional, uses default if omitted
+        :param sis_config:          Configuration options including timeouts, proxies, etc.; optional, uses default if omitted.
         """
         self._ak = ak
         self._sk = sk
@@ -35,9 +35,9 @@ class FlashLasrClient:
 
     def get_flash_lasr_result(self, request, headers=None):
         """
-            录音文件极速版接口
-        :param request: 录音文件极速版请求
-        :return: 响应结果，返回为json格式
+            Flash LASR API
+        :param request: Flash LASR request
+        :return: Response result in JSON format
         """
         if not isinstance(request, FlashLasrRequest):
             error_msg = 'the parameter in flash lasr should be FlashLasrRequest class'

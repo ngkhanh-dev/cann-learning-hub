@@ -5,7 +5,7 @@ RoPE single-op correctness:
   - torch.ops.qwen_rope_custom_opt.rope_compact vs NumPy golden
   - torch.ops.qwen_rope_custom_opt.rope_qk_compact vs NumPy golden
 
-用法:
+Usage:
   python tests/test_torch_op.py
 """
 
@@ -20,11 +20,11 @@ import torch
 
 
 # ═══════════════════════════════════════════════════════════════
-#  NumPy Reference (对标 PyTorch apply_rotary_pos_emb)
+#  NumPy Reference (aligned with PyTorch apply_rotary_pos_emb)
 # ═══════════════════════════════════════════════════════════════
 
 def rope_reference(x: np.ndarray, cos: np.ndarray, sin: np.ndarray) -> np.ndarray:
-    """y = x * cos + rotate_half(x) * sin  (float64 golden, 输出 float32)"""
+    """y = x * cos + rotate_half(x) * sin  (float64 golden, outputs float32)"""
     x = x.astype(np.float64)
     cos = cos.astype(np.float64)
     sin = sin.astype(np.float64)
@@ -36,7 +36,7 @@ def rope_reference(x: np.ndarray, cos: np.ndarray, sin: np.ndarray) -> np.ndarra
 
 
 def make_cos_sin(seq_len: int, head_dim: int, base: float = 1e6):
-    """生成 Qwen2.5 格式 cos/sin 表: [seq_len, head_dim]"""
+    """Generate Qwen2.5-format cos/sin table: [seq_len, head_dim]"""
     inv_freq = 1.0 / (base ** (np.arange(0, head_dim, 2, dtype=np.float64) / head_dim))
     freqs = np.outer(np.arange(seq_len, dtype=np.float64), inv_freq)
     emb = np.concatenate([freqs, freqs], axis=-1).astype(np.float32)

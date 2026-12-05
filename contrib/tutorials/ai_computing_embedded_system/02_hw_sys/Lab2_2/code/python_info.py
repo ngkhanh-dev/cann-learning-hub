@@ -1,20 +1,20 @@
 """
-Python 版本信息
-功能：获取 Python 解释器的版本号和路径，确认当前使用的 Python 环境
-适用平台：香橙派 AIpro（昇腾 310B4）
-运行方式：python3 code/python_info.py
+Python Version Information
+Function: Retrieve the Python interpreter version and path to verify the active Python environment
+Target Platform: Orange Pi AIpro (Ascend 310B4)
+Usage: python3 code/python_info.py
 """
 
 import sys
 import platform
 
 print("=" * 60)
-print("Python 环境信息")
+print("Python Environment Info")
 print("=" * 60)
-print(f"  Python 版本   : {sys.version}")
-print(f"  Python 路径   : {sys.executable}")
-print(f"  平台标识      : {sys.platform}")
-print(f"  机器架构      : {platform.machine()}")
-print(f"  处理器型号    : {platform.processor()}")
-print(f"  操作系统      : {platform.platform()}")
-print(f"  字节序        : {sys.byteorder}")
+print(f"  Python Version   : {sys.version}")
+print(f"  Python Path      : {sys.executable}")
+print(f"  Platform ID      : {sys.platform}")
+print(f"  Machine Arch     : {platform.machine()}")
+print(f"  Processor        : {platform.processor()}")
+print(f"  Operating System : {platform.platform()}")
+print(f"  Byte Order       : {sys.byteorder}")

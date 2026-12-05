@@ -10,7 +10,7 @@ from huaweicloud_sis.utils.logger_utils import logger
 
 
 class TtsCustomizationClient:
-    """ 语音合成client """
+    """ Speech synthesis (TTS) client """
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         self._ak = ak
         self._sk = sk
@@ -27,9 +27,9 @@ class TtsCustomizationClient:
 
     def get_ttsc_response(self, request, headers=None):
         """
-            语音合成接口
-        :param request: 语音合成请求，TtsCustomRequest
-        :return: 请求结果，json格式
+            Speech synthesis API
+        :param request: Speech synthesis request (TtsCustomRequest)
+        :return: Request result in JSON format
         """
         if not isinstance(request, TtsCustomRequest):
             logger.error('the parameter in \'get_ttsc_response(request)\' should be TtsCustomRequest class')

@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 
-# 与模板 add_custom_template/op_host/CMakeLists.txt 保持一致，仅随本工程打包名复用 package_name。
+# Kept consistent with the template add_custom_template/op_host/CMakeLists.txt, only reusing package_name for this project's package name.
 
 file(GLOB host_ops_srcs
 	./*.cpp

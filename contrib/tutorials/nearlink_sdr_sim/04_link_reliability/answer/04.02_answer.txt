@@ -1,4 +1,4 @@
-1. B — HARQ Chase Combining 的核心是重传相同的帧，接收端将多次接收合并，通过分集增益提升等效 SNR，不改变码率和调制方式。
-2. B — LinkQualityTracker 的 FER 阈值为：FER < 1% 且 MCS 未达上限时建议升 MCS，FER > 10% 且 MCS 未达下限时建议降 MCS，1% ≤ FER ≤ 10% 保持当前。
-3. B — 高低双水位的设计是为了避免缓冲区在单一门槛附近频繁振荡（类似施密特触发器的迟滞效应），减少系统的反复暂停/恢复开销。
-4. B — 窗口太小容易对单帧的随机波动做出过激反应（过冲），窗口太大则历史数据过多导致对信道变化的响应迟钝，需要在灵敏度和稳定性之间权衡。
+1. B — The core of HARQ Chase Combining is retransmitting the identical frame; the receiver combines multiple receptions to increase effective SNR via diversity gain without changing the code rate or modulation scheme.
+2. B — The FER thresholds of LinkQualityTracker are: recommend increasing MCS when FER < 1% and MCS is below the upper limit, recommend decreasing MCS when FER > 10% and MCS is above the lower limit, and maintain the current MCS when 1% ≤ FER ≤ 10%.
+3. B — The dual high/low watermark design prevents the buffer from oscillating frequently near a single threshold (analogous to the hysteresis effect of a Schmitt trigger), reducing repeated pause/resume overhead in the system.
+4. B — A window that is too small tends to overreact to random single-frame fluctuations (overshoot), whereas a window that is too large retains excessive historical data and responds sluggishly to channel variations; a trade-off between sensitivity and stability is required.

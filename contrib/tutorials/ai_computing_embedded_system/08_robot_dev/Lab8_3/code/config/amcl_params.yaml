@@ -1,58 +1,58 @@
 # Parameters:
-# ROS参数可以使用三种类型来配置amcl节点：verall filter, laser model, 和 odometery model。
+# Three categories of ROS parameters can be used to configure the amcl node: overall filter, laser model, and odometry model.
 
-# Overall filter 参数
-# ~min_particles (int, default: 100) :允许的最少粒子数。
-# ~max_particles (int, default: 5000) :允许的最多粒子数。
-# ~kld_err (double, default: 0.01) :实际分布与估计分布之间的最大误差。
-# ~kld_z (double, default: 0.99) :Upper standard normal quantile for (1 - p), where p is the probability that the error on the estimated distrubition will be less than kld_err.
-# ~update_min_d (double, default: 0.2 meters) :执行更新过滤器操作之前需要进行平移运动。
-# ~update_min_a (double, default: π/6.0 radians) :执行更新滤波器操作之前需要进行旋转运动。
-# ~resample_interval (int, default: 2) :重新采样前需要的滤波器到更新次数。
-# ~transform_tolerance (double, default: 0.1 seconds) :Time with which to post-date the transform that is published, to indicate that this transform is valid into the future.
-# ~recovery_alpha_slow (double, default: 0.0 (disabled)) :slow average weight滤波器的指数衰减率，用于决定何时通过添加随机位姿进行恢复。建议设置为0.001。Exponential decay rate for the slow average weight filter, used in deciding when to recover by adding random poses. A good value might be 0.001.
-# ~recovery_alpha_fast (double, default: 0.0 (disabled)) :fast average weight滤波器的指数衰减率，用于决定何时通过添加随机位姿进行恢复。建议设置为0.1。Exponential decay rate for the fast average weight filter, used in deciding when to recover by adding random poses. A good value might be 0.1.
-# ~initial_pose_x (double, default: 0.0 meters) :初始位姿mean（x），用于初始化高斯分布的滤波器。
-# ~initial_pose_y (double, default: 0.0 meters) :初始位姿mean（y），用于初始化高斯分布的滤波器。
-# ~initial_pose_a (double, default: 0.0 radians) :初始位姿mean（yaw），用于初始化高斯分布的滤波器。
-# ~initial_cov_xx (double, default: 0.5*0.5 meters) :初始位姿covariance (x*x) ，用于初始化高斯分布的滤波器。
-# ~initial_cov_yy (double, default: 0.5*0.5 meters) :初始位姿covariance (y*y) ，用于初始化高斯分布的滤波器。
-# ~initial_cov_aa (double, default: (π/12) :初始位姿covariance (yaw*yaw) ，用于初始化高斯分布的滤波器。
-# ~gui_publish_rate (double, default: -1.0 Hz) :指定最大可用多大速率(Hz)扫描并发布用于可视化的路径。若设置为-1.0，则表示为禁用。
-# ~save_pose_rate (double, default: 0.5 Hz) :指定在 ~initial_pose_* and ~initial_cov_*变量存储的上次预估的位姿和协方差到参数服务器的最大速率 (Hz)。保存的位姿会在后面初始化滤波器时候使用。若设置为-1.0，则表示为禁用。
-# ~use_map_topic (bool, default: false) :若为true，AMCL将订阅地图话题，而不是进行服务调用来获取其地图。New in navigation 1.4.2.
-# ~first_map_only (bool, default: false) :若为true，AMCL将使用订阅到的第一个地图，不会使用每次更新获取的新地图。New in navigation 1.4.2.
+# Overall filter parameters
+# ~min_particles (int, default: 100) : Minimum allowed number of particles.
+# ~max_particles (int, default: 5000) : Maximum allowed number of particles.
+# ~kld_err (double, default: 0.01) : Maximum error between the true distribution and the estimated distribution.
+# ~kld_z (double, default: 0.99) : Upper standard normal quantile for (1 - p), where p is the probability that the error on the estimated distribution will be less than kld_err.
+# ~update_min_d (double, default: 0.2 meters) : Translational movement required before performing a filter update.
+# ~update_min_a (double, default: π/6.0 radians) : Rotational movement required before performing a filter update.
+# ~resample_interval (int, default: 2) : Number of filter updates required before resampling.
+# ~transform_tolerance (double, default: 0.1 seconds) : Time with which to post-date the transform that is published, to indicate that this transform is valid into the future.
+# ~recovery_alpha_slow (double, default: 0.0 (disabled)) : Exponential decay rate for the slow average weight filter, used in deciding when to recover by adding random poses. A good value might be 0.001.
+# ~recovery_alpha_fast (double, default: 0.0 (disabled)) : Exponential decay rate for the fast average weight filter, used in deciding when to recover by adding random poses. A good value might be 0.1.
+# ~initial_pose_x (double, default: 0.0 meters) : Initial pose mean (x), used to initialize filter with Gaussian distribution.
+# ~initial_pose_y (double, default: 0.0 meters) : Initial pose mean (y), used to initialize filter with Gaussian distribution.
+# ~initial_pose_a (double, default: 0.0 radians) : Initial pose mean (yaw), used to initialize filter with Gaussian distribution.
+# ~initial_cov_xx (double, default: 0.5*0.5 meters) : Initial pose covariance (x*x), used to initialize filter with Gaussian distribution.
+# ~initial_cov_yy (double, default: 0.5*0.5 meters) : Initial pose covariance (y*y), used to initialize filter with Gaussian distribution.
+# ~initial_cov_aa (double, default: (π/12) : Initial pose covariance (yaw*yaw), used to initialize filter with Gaussian distribution.
+# ~gui_publish_rate (double, default: -1.0 Hz) : Maximum rate (Hz) at which scans and paths are published for visualization, -1.0 to disable.
+# ~save_pose_rate (double, default: 0.5 Hz) : Maximum rate (Hz) at which to store the last estimated pose and covariance to the parameter server, in the variables ~initial_pose_* and ~initial_cov_*. This saved pose will be used on subsequent runs to initialize the filter. -1.0 to disable.
+# ~use_map_topic (bool, default: false) : When set to true, AMCL will subscribe to the map topic rather than making a service call to receive its map. New in navigation 1.4.2.
+# ~first_map_only (bool, default: false) : When set to true, AMCL will only use the first map it subscribes to, rather than updating each time a new one is received. New in navigation 1.4.2.
 
-# Laser model 参数
-# 注意：无论使用什么混合权重，权重加总应该等于1。beam model使用了所有的4种权重: z_hit, z_short, z_max, 和 z_rand。likelihood_field model仅仅使用了2种: z_hit 和 z_rand。
-# ~laser_min_range (double, default: -1.0) :指定最小的扫描范围。若设置为-1.0，则表示使用已报告的激光的最小范围。
-# ~laser_max_range (double, default: -1.0) :指定最大的扫描范围。若设置为-1.0，则表示使用已报告的激光的最大范围。
-# ~laser_max_beams (int, default: 30) :在更新滤波器时，每次扫描中使用多少个均匀分布的beam。
-# ~laser_z_hit (double, default: 0.95) :模型的z_hit部分的混合权重。
-# ~laser_z_short (double, default: 0.1) :模型的z_short部分的混合权重。
-# ~laser_z_max (double, default: 0.05) :模型的z_max部分的混合权重。
-# ~laser_z_rand (double, default: 0.05) :模型的z_rand部分的混合权重。
-# ~laser_sigma_hit (double, default: 0.2 meters) :在z_hit部分模型中使用的高斯模型的标准差。
-# ~laser_lambda_short (double, default: 0.1) :模型中z_short部分的指数衰减参数。
-# ~laser_likelihood_max_dist (double, default: 2.0 meters) :在地图上进行障碍物膨胀的最大距离，用于likelihood_field模型。
-# ~laser_model_type (string, default: "likelihood_field") :需要用到哪种模型， either beam, likelihood_field, or likelihood_field_prob (same as likelihood_field but incorporates the beamskip feature, if enabled). 。
+# Laser model parameters
+# Note: Regardless of which mixture weights are used, they should sum to 1. The beam model uses all 4 weights: z_hit, z_short, z_max, and z_rand. The likelihood_field model uses only 2: z_hit and z_rand.
+# ~laser_min_range (double, default: -1.0) : Minimum scan range to be considered; -1.0 will cause the laser's reported minimum range to be used.
+# ~laser_max_range (double, default: -1.0) : Maximum scan range to be considered; -1.0 will cause the laser's reported maximum range to be used.
+# ~laser_max_beams (int, default: 30) : How many evenly-spaced beams in each scan to be used when updating the filter.
+# ~laser_z_hit (double, default: 0.95) : Mixture weight for the z_hit part of the model.
+# ~laser_z_short (double, default: 0.1) : Mixture weight for the z_short part of the model.
+# ~laser_z_max (double, default: 0.05) : Mixture weight for the z_max part of the model.
+# ~laser_z_rand (double, default: 0.05) : Mixture weight for the z_rand part of the model.
+# ~laser_sigma_hit (double, default: 0.2 meters) : Standard deviation for Gaussian model used in z_hit part of the model.
+# ~laser_lambda_short (double, default: 0.1) : Exponential decay parameter for z_short part of model.
+# ~laser_likelihood_max_dist (double, default: 2.0 meters) : Maximum distance to do obstacle inflation on map, for use in likelihood_field model.
+# ~laser_model_type (string, default: "likelihood_field") : Which model to use, either beam, likelihood_field, or likelihood_field_prob (same as likelihood_field but incorporates the beamskip feature, if enabled).
 
-# Odometry model 参数
-# 如果~odom_model_type参数设置为“diff”，则使用《Probabilistic Robotics》p136中的sample_motion_model_odometry算法; 正如本书中所定义一样,该模型使用odom_alpha_1到odom_alpha_4的噪声参数。
-# 如果~odom_model_type参数设置为“omni”，那么使用自定义模型用于omni-directional 基座，该模型使用odom_alpha_1到odom_alpha_5的噪声参数。前4个参数类似于“diff”模型，第5个参数用于捕获机器人在垂直于前进方向的位移（没有旋转）趋势。
-# ~odom_model_type (string, default: "diff") :需要使用哪个模型，either "diff", "omni", "diff-corrected" or "omni-corrected"。
-# ~odom_alpha1 (double, default: 0.2) :基于机器人运动旋转分量，来指定里程旋转估计中预期的噪声。Specifies the expected noise in odometry's rotation estimate from the rotational component of the robot's motion.
-# ~odom_alpha2 (double, default: 0.2) :基于机器人运动旋转分量，来指定里程平移估计中预期的噪声。Specifies the expected noise in odometry's rotation estimate from translational component of the robot's motion.
-# ~odom_alpha3 (double, default: 0.2) :基于机器人运动平移分量，来指定里程平移估计中预期的噪声。Specifies the expected noise in odometry's translation estimate from the translational component of the robot's motion.
-# ~odom_alpha4 (double, default: 0.2) :基于机器人运动平移分量，来指定里程旋转估计中预期的噪声。Specifies the expected noise in odometry's translation estimate from the rotational component of the robot's motion.
-# ~odom_alpha5 (double, default: 0.2) :Translation-related noise parameter (only used if model is "omni").
-# ~odom_frame_id (string, default: "odom") :里程计使用的坐标系。
-# ~base_frame_id (string, default: "base_link") :移动基座使用的坐标系。
-# ~global_frame_id (string, default: "map") :由定位系统发布的坐标系的名称。
-# ~tf_broadcast (bool, default: true) :但若设置为false，则可防止amcl在全局坐标系和里程计坐标系之间发布tf变换。
+# Odometry model parameters
+# If ~odom_model_type is set to "diff", the sample_motion_model_odometry algorithm from Probabilistic Robotics (p. 136) is used; as defined in the book, this model uses noise parameters odom_alpha_1 through odom_alpha_4.
+# If ~odom_model_type is set to "omni", a custom model for an omni-directional base is used, which employs noise parameters odom_alpha_1 through odom_alpha_5. The first four parameters are similar to the "diff" model, and the fifth parameter captures the robot's tendency to translate perpendicular to its heading (without rotation).
+# ~odom_model_type (string, default: "diff") : Which model to use, either "diff", "omni", "diff-corrected" or "omni-corrected".
+# ~odom_alpha1 (double, default: 0.2) : Specifies the expected noise in odometry's rotation estimate from the rotational component of the robot's motion.
+# ~odom_alpha2 (double, default: 0.2) : Specifies the expected noise in odometry's rotation estimate from translational component of the robot's motion.
+# ~odom_alpha3 (double, default: 0.2) : Specifies the expected noise in odometry's translation estimate from the translational component of the robot's motion.
+# ~odom_alpha4 (double, default: 0.2) : Specifies the expected noise in odometry's translation estimate from the rotational component of the robot's motion.
+# ~odom_alpha5 (double, default: 0.2) : Translation-related noise parameter (only used if model is "omni").
+# ~odom_frame_id (string, default: "odom") : Which frame to use for odometry.
+# ~base_frame_id (string, default: "base_link") : Which frame to use for the robot base.
+# ~global_frame_id (string, default: "map") : The name of the coordinate frame published by the localization system.
+# ~tf_broadcast (bool, default: true) : Set this to false to prevent amcl from publishing the transform between the global frame and the odometry frame.
 # ##############################################################################################
 
-#Overall filter 参数
+# Overall filter parameters
 min_particles: 2000  #500 #default:100
 max_particles: 5000
 kld_err: 0.05
@@ -74,7 +74,7 @@ save_pose_rate: 0.5
 use_map_topic: "false"
 first_map_only: "false"
 
-#Laser model 参数
+# Laser model parameters
 laser_min_range: -1.0
 laser_max_range: -1.0
 laser_max_beams: 60  #810 default:30
@@ -87,7 +87,7 @@ laser_lambda_short: 0.1
 laser_likelihood_max_dist: 2.0
 laser_model_type: "likelihood_field"
 
-#Odometry model 参数
+# Odometry model parameters
 odom_model_type: "diff"
 odom_alpha1: 0.2
 odom_alpha2: 0.2

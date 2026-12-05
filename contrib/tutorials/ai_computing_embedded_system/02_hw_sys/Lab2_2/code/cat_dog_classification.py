@@ -1,24 +1,24 @@
 """
-猫狗分类深度学习案例 - 预训练 ResNet18 推理
-功能：使用预训练 ResNet18 模型对 4 张图片进行猫狗分类，并可视化结果
-适用平台：香橙派 AIpro（昇腾 310B4）/ Atlas 910B3 / 通用 CPU 环境
-运行方式：python3 cat_dog_classification.py
+Cat and Dog Classification Deep Learning Case - Pre-trained ResNet18 Inference
+Function: Use a pre-trained ResNet18 model to classify 4 images as cat or dog and visualize the results
+Supported Platforms: Orange Pi AIpro (Ascend 310B4) / Atlas 910B3 / General CPU environments
+Usage: python3 cat_dog_classification.py
 
-依赖包：torch, torchvision, matplotlib, Pillow
-若未安装，建议执行：
+Dependencies: torch, torchvision, matplotlib, Pillow
+If not installed, run:
     pip install torch torchvision matplotlib Pillow
 
-说明：
-    - 使用 ImageNet 预训练的 ResNet18 模型，无需训练，直接推理
-    - ImageNet 中猫类别编号 281-285，狗类别编号 151-268
-    - 图表标签使用英文，避免中文乱码
-    - 结果保存到 output/ 目录
+Notes:
+    - Uses the ImageNet pre-trained ResNet18 model for direct inference without training
+    - In ImageNet, cat class IDs are 281-285 and dog class IDs are 151-268
+    - Plot labels use English to avoid font encoding issues
+    - Results are saved to the output/ directory
 """
 
 import os
 import sys
 
-# 确保工作目录为脚本所在目录的上一级（项目根目录）
+# Ensure the working directory is the parent directory of the script (project root)
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
 os.chdir(project_root)
@@ -31,43 +31,43 @@ import matplotlib.pyplot as plt
 
 
 def load_model():
-    """加载预训练 ResNet18 模型"""
+    """Load the pre-trained ResNet18 model."""
     print("Loading pre-trained ResNet18 model...")
     try:
         model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
     except Exception:
-        model = models.resnet18(pretrained=True)  # 兼容旧版本
+        model = models.resnet18(pretrained=True)  # Backward compatibility with older versions
     model.eval()
     print("Model loaded!\n")
     return model
 
 
 def get_transform():
-    """定义图片预处理流程"""
+    """Define the image preprocessing pipeline."""
     transform = transforms.Compose([
-        transforms.Resize(256),                    # 缩放短边至 256
-        transforms.CenterCrop(224),                # 中心裁剪为 224x224
-        transforms.ToTensor(),                     # 转为张量，归一化到 0~1
-        transforms.Normalize(mean=[0.485, 0.456, 0.406],  # 标准化
+        transforms.Resize(256),                    # Resize the shorter edge to 256
+        transforms.CenterCrop(224),                # Center-crop to 224x224
+        transforms.ToTensor(),                     # Convert to tensor and scale to [0, 1]
+        transforms.Normalize(mean=[0.485, 0.456, 0.406],  # Standardize
                              std=[0.229, 0.224, 0.225])
     ])
     return transform
 
 
 def classify_image(model, transform, image_path, image_name):
-    """对单张图片进行猫狗分类"""
-    # 打开并预处理图片
+    """Classify a single image as cat or dog."""
+    # Open and preprocess the image
     img = Image.open(image_path).convert('RGB')
-    input_tensor = transform(img).unsqueeze(0)  # 增加 batch 维度
+    input_tensor = transform(img).unsqueeze(0)  # Add batch dimension
 
-    # 模型推理
+    # Model inference
     with torch.no_grad():
         output = model(input_tensor)
     prob = torch.softmax(output, dim=1)[0]
 
-    # 计算猫和狗的置信度
-    cat_conf = prob[281:286].sum().item()   # ImageNet 猫类别: 281-285
-    dog_conf = prob[151:269].sum().item()   # ImageNet 狗类别: 151-268
+    # Compute confidence scores for cat and dog
+    cat_conf = prob[281:286].sum().item()   # ImageNet cat classes: 281-285
+    dog_conf = prob[151:269].sum().item()   # ImageNet dog classes: 151-268
     prediction = 'cat' if cat_conf > dog_conf else 'dog'
 
     result = {
@@ -84,7 +84,7 @@ def classify_image(model, transform, image_path, image_name):
 
 
 def show_images(image_files, titles):
-    """显示 4 张原始图片"""
+    """Display the 4 original images."""
     fig, axes = plt.subplots(1, 4, figsize=(16, 4))
     for ax, f, t in zip(axes, image_files, titles):
         img = Image.open(f)
@@ -98,7 +98,7 @@ def show_images(image_files, titles):
 
 
 def plot_confidence_bar(results):
-    """绘制分类置信度柱状图"""
+    """Plot a bar chart of classification confidence."""
     names = [r['name'] for r in results]
     cat_confs = [r['cat_conf'] for r in results]
     dog_confs = [r['dog_conf'] for r in results]
@@ -114,7 +114,7 @@ def plot_confidence_bar(results):
     ax.bar([i + bar_width / 2 for i in x], dog_confs, bar_width,
            label='Dog Confidence', color='steelblue')
 
-    # 在柱子上方标注预测结果
+    # Annotate predicted labels above the bars
     for i, pred in enumerate(preds):
         y_pos = max(cat_confs[i], dog_confs[i]) + 0.02
         ax.text(i, y_pos, f'-> {pred}', ha='center', fontsize=12, fontweight='bold')
@@ -134,7 +134,7 @@ def plot_confidence_bar(results):
 
 
 def plot_prediction_summary(results):
-    """在图片上标注预测结果并显示"""
+    """Annotate predictions on the images and display them."""
     fig, axes = plt.subplots(1, 4, figsize=(16, 4))
     colors = {'cat': 'orange', 'dog': 'steelblue'}
 
@@ -161,17 +161,17 @@ def main():
     print("=" * 60)
     print()
 
-    # 图片路径
+    # Image paths
     image_files = ['../../images/cat1.jpg', '../../images/cat2.jpg',
                    '../../images/dog1.jpg', '../../images/dog2.jpg']
     image_names = ['cat1', 'cat2', 'dog1', 'dog2']
 
-    # 第 1 步：查看图片
+    # Step 1: Display images
     print("--- Step 1: Display images ---")
     show_images(image_files, image_names)
     print()
 
-    # 第 2 步：加载模型并分类
+    # Step 2: Load model and classify
     print("--- Step 2: Load model and classify ---")
     model = load_model()
     transform = get_transform()
@@ -184,12 +184,12 @@ def main():
     print("\nClassification complete!")
     print()
 
-    # 第 3 步：可视化分类结果
+    # Step 3: Visualize classification results
     print("--- Step 3: Visualize results ---")
     plot_confidence_bar(results)
     print()
 
-    # 第 4 步：在图片上标注预测结果
+    # Step 4: Annotate predictions on images
     print("--- Step 4: Show predictions on images ---")
     plot_prediction_summary(results)
 

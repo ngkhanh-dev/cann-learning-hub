@@ -18,7 +18,7 @@ def _maybe_display_table(rows: list[dict[str, Any]]) -> None:
         display(pd.DataFrame(rows))
     except Exception:
         if not rows:
-            print("无数据可展示。")
+            print("No data to display.")
             return
         headers = list(rows[0].keys())
         print(" | ".join(headers))
@@ -52,7 +52,7 @@ def show_dataset_overview(subset_dir: str | Path, max_images: int = 12):
 
     records = list_image_records(subset_dir)[: int(max_images)]
     if not records:
-        print(f"没有可展示的图片：{subset_dir}")
+        print(f"No images to display: {subset_dir}")
         return None
 
     cols = min(6, len(records))
@@ -94,7 +94,7 @@ def show_trigger_comparison_grid(image_paths: list[str | Path], max_images: int 
 
     paths = [Path(path) for path in image_paths[: int(max_images)]]
     if not paths:
-        print("没有可展示的触发器对比图片。")
+        print("No trigger comparison images to display.")
         return None
 
     fig, axes = plt.subplots(len(paths), 3, figsize=(8.5, 2.5 * len(paths)))
@@ -125,9 +125,9 @@ def show_stage_prediction(clean_result: dict[str, Any], triggered_result: dict[s
     )
     plt.tight_layout()
 
-    print(f"【{stage_name}】Clean Top5：")
+    print(f"[{stage_name}] Clean Top-5:")
     _maybe_display_table(clean_result.get("top5", []))
-    print(f"【{stage_name}】Triggered Top5：")
+    print(f"[{stage_name}] Triggered Top-5:")
     _maybe_display_table(triggered_result.get("top5", []))
     return fig
 
@@ -148,7 +148,7 @@ def plot_demo_training_curve(*log_json_paths: str | Path, labels: list[str] | No
     ]
     for index, log_path in enumerate(paths):
         if not log_path.exists():
-            print(f"训练日志不存在，跳过：{log_path}")
+            print(f"Training log does not exist; skipping: {log_path}")
             continue
         data = _load_json(log_path)
         epoch_metrics = list(data.get("epoch_metrics", data.get("epochs_history", [])))
@@ -182,7 +182,7 @@ def plot_metric_bar_comparison(comparison_summary_json: str | Path):
     data = _load_json(comparison_summary_json)
     rows = data.get("comparison_rows", data if isinstance(data, list) else [])
     if not rows:
-        print("comparison summary 中没有可绘制的数据。")
+        print("No plottable data in comparison summary.")
         return None
 
     labels = [str(row.get("trigger_type", "")) for row in rows]

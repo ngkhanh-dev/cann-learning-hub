@@ -3,14 +3,14 @@ import wave
 import os
 from aip import AipSpeech
 
-# 从环境变量读取（在 .env 中配置 BAIDU_APP_ID / BAIDU_API_KEY / BAIDU_SECRET_KEY）
+# Read from environment variables (configure BAIDU_APP_ID / BAIDU_API_KEY / BAIDU_SECRET_KEY in .env)
 APP_ID = os.getenv("BAIDU_APP_ID", "")
 API_KEY = os.getenv("BAIDU_API_KEY", "")
 SECRET_KEY = os.getenv("BAIDU_SECRET_KEY", "")
 
 if not (APP_ID and API_KEY and SECRET_KEY):
-    print("[ASR] 未配置百度语音凭据（BAIDU_APP_ID/BAIDU_API_KEY/BAIDU_SECRET_KEY），"
-          "请在 .env 中填写；或改用主方案的华为云 SIS（见 README）")
+    print("[ASR] Baidu Speech credentials (BAIDU_APP_ID/BAIDU_API_KEY/BAIDU_SECRET_KEY) are not configured; "
+          "please fill them in .env, or use the primary Huawei Cloud SIS option (see README)")
 
 class BaiduASR:
     def __init__(self):

@@ -16,8 +16,8 @@ int main(int argc, char* argv[]) {
     return -1;
   }
 
-  // 多线程 executor：定时器与 cmd_vel 订阅并行执行，避免定时器占满导致 cmd_vel 无机会执行
-  // 显式指定线程数（0=CPU 核数，可能仍不足），保证有足够线程处理 cmd_vel
+  // Multi-threaded executor: run timers and cmd_vel subscription concurrently so timers do not starve cmd_vel callbacks
+  // Explicitly specify thread count (0 = CPU core count, which may still be insufficient) to ensure enough threads for cmd_vel
   const size_t kExecutorThreads = 8;
   rclcpp::executors::MultiThreadedExecutor executor(
       rclcpp::ExecutorOptions(), kExecutorThreads);

@@ -1,22 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-yolo_image_detect.py - 昇腾香橙派图片 YOLO 目标检测 (DVPP + AIPP 硬件加速路径)
-============================================================================
-运行环境: 昇腾香橙派 AIPro (Ascend 310B4 NPU)
-依赖: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
+yolo_image_detect.py - Ascend Orange Pi Image YOLO Object Detection (DVPP + AIPP Hardware Acceleration Path)
+=============================================================================================================
+Runtime Environment: Ascend Orange Pi AIPro (Ascend 310B4 NPU)
+Dependencies: CANN Toolkit, AscendCL (acl), OpenCV, NumPy
 
-功能:
-  1. 使用 DVPP 硬件解码 JPEG 图片 -> YUV420SP
-  2. 使用 DVPP VPC 硬件缩放到 640x640
-  3. 使用 AIPP-OM 模型推理 (uint8 输入, 硬件归一化)
-  4. YOLOv8 后处理 (解码 + NMS)
-  5. 绘制检测结果并保存到 output/
+Features:
+  1. Hardware-decode JPEG image via DVPP -> YUV420SP
+  2. Hardware-resize to 640x640 via DVPP VPC
+  3. Run AIPP-OM model inference (uint8 input, hardware normalization)
+  4. YOLOv8 postprocessing (decoding + NMS)
+  5. Draw detection results and save to output/
 
-用法:
+Usage:
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
   python3 yolo_image_detect.py
 
-对比脚本: yolo_image_detect_opencv.py (纯 OpenCV + CPU 路径)
+Comparison script: yolo_image_detect_opencv.py (pure OpenCV + CPU path)
 """
 
 import os
@@ -25,37 +25,37 @@ import time
 import numpy as np
 import cv2
 
-# 导入后处理工具模块
+# Import postprocessing utility module
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from yolo_postprocess import (
     letterbox, yolov8_decode, yolov8_decode_raw, scale_boxes, draw_detections,
     COCO_NAMES, align_up
 )
 
-# === AscendCL 导入 ===
+# === AscendCL Import ===
 try:
     import acl
 except ImportError:
-    print("[ERROR] 无法导入 acl 模块，请先加载 CANN 环境:")
+    print("[ERROR] Failed to import acl module. Please source the CANN environment first:")
     print("  source /usr/local/Ascend/ascend-toolkit/set_env.sh")
     sys.exit(1)
 
-# === 常量 ===
+# === Constants ===
 ACL_SUCCESS = 0
 ACL_MEM_MALLOC_NORMAL_ONLY = 2
 ACL_MEMCPY_HOST_TO_DEVICE = 1
 ACL_MEMCPY_DEVICE_TO_HOST = 2
 PIXEL_FORMAT_YUV_SEMIPLANAR_420 = 1
 
-MODEL_PATH = "../output/yolov8n_aipp.om"   # AIPP-OM 模型路径
-IMAGE_DIR = "../images"                     # 输入图片目录
-OUTPUT_DIR = "../output"                    # 输出目录
-INPUT_SIZE = 640                            # YOLO 输入尺寸 640x640
+MODEL_PATH = "../output/yolov8n_aipp.om"   # AIPP-OM model path
+IMAGE_DIR = "../images"                     # Input image directory
+OUTPUT_DIR = "../output"                    # Output directory
+INPUT_SIZE = 640                            # YOLO input dimensions 640x640
 CONF_THRES = 0.25
 IOU_THRES = 0.45
 NUM_CLASSES = 80
 
-# 测试图片列表
+# Test image list
 TEST_IMAGES = [
     "dog1.jpg", "dog2.jpg", "cat1.jpg", "cat2.jpg",
 ]
@@ -63,11 +63,11 @@ TEST_IMAGES = [
 
 class DVPPAIPPDetector:
     """
-    DVPP + AIPP YOLO 检测器
+    DVPP + AIPP YOLO Detector
 
-    处理流程:
-      JPEG/PNG -> (OpenCV转JPEG) -> DVPP硬件解码 -> DVPP VPC缩放
-      -> AIPP-OM推理(uint8输入) -> YOLO后处理 -> 绘制结果
+    Processing Pipeline:
+      JPEG/PNG -> (OpenCV to JPEG) -> DVPP hardware decoding -> DVPP VPC resizing
+      -> AIPP-OM inference (uint8 input) -> YOLO postprocessing -> Draw results
     """
 
     def __init__(self, model_path, device_id=0):
@@ -78,7 +78,7 @@ class DVPPAIPPDetector:
         self._init_dvpp()
 
     def _init_acl(self):
-        """初始化 AscendCL 框架"""
+        """Initialize AscendCL framework"""
         ret = acl.init()
         assert ret in (0, 100002), f"acl.init failed: {ret}"
         ret = acl.rt.set_device(self.device_id)
@@ -87,10 +87,10 @@ class DVPPAIPPDetector:
         assert ret == 0
         self.stream, ret = acl.rt.create_stream()
         assert ret == 0
-        print(f"[OK] ACL 初始化成功 (device {self.device_id})")
+        print(f"[OK] ACL initialized successfully (device {self.device_id})")
 
     def _load_model(self):
-        """加载 AIPP-OM 模型"""
+        """Load AIPP-OM model"""
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
         assert ret == 0, f"load model failed: {ret}"
         self.model_desc = acl.mdl.create_desc()
@@ -99,7 +99,7 @@ class DVPPAIPPDetector:
         self.input_size = acl.mdl.get_input_size_by_index(self.model_desc, 0)
         self.num_outputs = acl.mdl.get_num_outputs(self.model_desc)
 
-        # 解析每个输出的 dims
+        # Parse dims for each output
         self.output_sizes = []
         self.output_dims_list = []
         for i in range(self.num_outputs):
@@ -116,22 +116,22 @@ class DVPPAIPPDetector:
                     dims = dims[1:]
             self.output_dims_list.append(dims)
 
-        # 诊断打印
+        # Diagnostic print
         num_in = acl.mdl.get_num_inputs(self.model_desc)
-        print(f"  [diag] 输入数: {num_in}, 输出数: {self.num_outputs}")
+        print(f"  [diag] Inputs: {num_in}, Outputs: {self.num_outputs}")
         for i in range(num_in):
-            print(f"  [diag] 输入[{i}]: size={acl.mdl.get_input_size_by_index(self.model_desc, i)}, "
+            print(f"  [diag] Input[{i}]: size={acl.mdl.get_input_size_by_index(self.model_desc, i)}, "
                   f"dims={acl.mdl.get_input_dims(self.model_desc, i)}")
         for i in range(self.num_outputs):
-            print(f"  [diag] 输出[{i}]: size={self.output_sizes[i]}, dims={self.output_dims_list[i]}")
+            print(f"  [diag] Output[{i}]: size={self.output_sizes[i]}, dims={self.output_dims_list[i]}")
 
-        # 分配输入设备内存
+        # Allocate input device memory
         self.input_dev, _ = acl.rt.malloc(self.input_size, ACL_MEM_MALLOC_NORMAL_ONLY)
         self.in_dataset = acl.mdl.create_dataset()
         self.in_buf = acl.create_data_buffer(self.input_dev, self.input_size)
         acl.mdl.add_dataset_buffer(self.in_dataset, self.in_buf)
 
-        # 分配所有输出设备内存
+        # Allocate device memory for all outputs
         self.output_devs = []
         self.out_bufs = []
         self.out_dataset = acl.mdl.create_dataset()
@@ -143,42 +143,42 @@ class DVPPAIPPDetector:
             self.out_bufs.append(buf)
 
         total_out = sum(self.output_sizes)
-        print(f"[OK] 模型加载成功: {self.model_path}")
-        print(f"     输入大小: {self.input_size} bytes ({self.input_size/1024/1024:.2f} MB, uint8)")
-        print(f"     输出数: {self.num_outputs}, 总大小: {total_out} bytes")
+        print(f"[OK] Model loaded successfully: {self.model_path}")
+        print(f"     Input size: {self.input_size} bytes ({self.input_size/1024/1024:.2f} MB, uint8)")
+        print(f"     Outputs: {self.num_outputs}, Total size: {total_out} bytes")
 
     def _init_dvpp(self):
-        """初始化 DVPP 通道"""
+        """Initialize DVPP channel"""
         self.dvpp_desc = acl.media.dvpp_create_channel_desc()
         ret = acl.media.dvpp_create_channel(self.dvpp_desc)
         assert ret == 0, f"dvpp_create_channel failed: {ret}"
-        print("[OK] DVPP 通道创建成功")
+        print("[OK] DVPP channel created successfully")
 
     def _decode_jpeg(self, jpeg_data):
         """
-        DVPP 硬件 JPEG 解码: JPEG -> YUV420SP (NV12)
+        DVPP hardware JPEG decoding: JPEG -> YUV420SP (NV12)
 
-        参数:
-            jpeg_data: JPEG 文件字节流
+        Args:
+            jpeg_data: JPEG file byte stream
 
-        返回:
-            dev_yuv: Device 上的 YUV 数据指针
-            yuv_desc: 图片描述符
-            width, height: 原始图片宽高
-            decode_ms: 解码耗时
+        Returns:
+            dev_yuv: Pointer to YUV data on Device
+            yuv_desc: Picture descriptor
+            width, height: Original image width and height
+            decode_ms: Decoding latency
         """
         jpeg_ptr = acl.util.bytes_to_ptr(jpeg_data)
         width, height, _, ret = acl.media.dvpp_jpeg_get_image_info(
             jpeg_ptr, len(jpeg_data))
         assert ret == 0
 
-        # JPEG 数据拷贝到 Device
+        # Copy JPEG data to Device
         dev_jpeg, ret = acl.media.dvpp_malloc(len(jpeg_data))
         assert ret == 0
         acl.rt.memcpy(dev_jpeg, len(jpeg_data), jpeg_ptr,
                       len(jpeg_data), ACL_MEMCPY_HOST_TO_DEVICE)
 
-        # 分配 YUV 输出内存 (对齐)
+        # Allocate YUV output memory (aligned)
         aw, ah = align_up(width, 128), align_up(height, 16)
         yuv_size = (aw * ah * 3) // 2
         dev_yuv, ret = acl.media.dvpp_malloc(yuv_size)
@@ -205,16 +205,16 @@ class DVPPAIPPDetector:
 
     def _vpc_resize(self, src_desc, src_w, src_h, dst_w, dst_h):
         """
-        DVPP 硬件 VPC 缩放: YUV420SP -> YUV420SP (目标尺寸)
+        DVPP hardware VPC resizing: YUV420SP -> YUV420SP (target dimensions)
 
-        参数:
-            src_desc: 源图片描述符
-            src_w, src_h: 源宽高
-            dst_w, dst_h: 目标宽高
+        Args:
+            src_desc: Source picture descriptor
+            src_w, src_h: Source width and height
+            dst_w, dst_h: Target width and height
 
-        返回:
-            dev_out: Device 上的缩放结果
-            resize_ms: 缩放耗时
+        Returns:
+            dev_out: Resized result on Device
+            resize_ms: Resizing latency
         """
         dst_aw, dst_ah = align_up(dst_w, 16), align_up(dst_h, 2)
         dst_size = (dst_aw * dst_ah * 3) // 2
@@ -244,9 +244,9 @@ class DVPPAIPPDetector:
 
     def _yuv_to_rgb(self, dev_yuv, width, height):
         """
-        将 Device 上的 YUV420SP 数据拷贝回 Host 并转为 RGB (用于可视化)
-        注意: AIPP-OM 推理时不需要此转换，AIPP 硬件自动处理
-        此函数仅用于将 DVPP 解码结果转回 Host 做可视化绘制
+        Copy YUV420SP data on Device back to Host and convert to RGB (for visualization).
+        Note: AIPP-OM inference does not require this conversion; AIPP hardware handles it automatically.
+        This function is only used to transfer DVPP-decoded results back to Host for visualization rendering.
         """
         aw, ah = align_up(width, 128), align_up(height, 16)
         yuv_size = (aw * ah * 3) // 2
@@ -254,7 +254,7 @@ class DVPPAIPPDetector:
         acl.rt.memcpy(yuv_np.ctypes.data, yuv_size, dev_yuv,
                       yuv_size, ACL_MEMCPY_DEVICE_TO_HOST)
         # YUV420SP (NV12) -> BGR
-        # NV12 总大小 = aw * ah * 3/2, 前 ah 行为 Y, 后 ah/2 行为交错 UV
+        # NV12 total size = aw * ah * 3/2; first ah rows are Y, remaining ah/2 rows are interleaved UV
         yuv_buf = yuv_np.reshape(ah * 3 // 2, aw)
         yuv420 = yuv_buf[:height * 3 // 2, :width]
         bgr = cv2.cvtColor(yuv420, cv2.COLOR_YUV420sp2BGR)
@@ -262,54 +262,54 @@ class DVPPAIPPDetector:
 
     def detect(self, image_path):
         """
-        对单张图片执行完整检测流程:
-          1. PNG -> JPEG 转换 (DVPP 仅支持 JPEG)
-          2. DVPP 硬件解码 JPEG -> YUV420SP
-          3. DVPP VPC 硬件缩放到 640x640
-          4. YUV -> RGB 转换 + letterbox (CPU)
-          5. AIPP-OM 推理 (uint8 输入)
-          6. YOLOv8 后处理 (解码 + NMS)
-          7. 坐标还原 + 可视化
+        Run the complete detection pipeline on a single image:
+          1. PNG -> JPEG conversion (DVPP only supports JPEG)
+          2. DVPP hardware decoding: JPEG -> YUV420SP
+          3. DVPP VPC hardware resizing to 640x640
+          4. YUV -> RGB conversion + letterbox (CPU)
+          5. AIPP-OM inference (uint8 input)
+          6. YOLOv8 postprocessing (decoding + NMS)
+          7. Coordinate rescaling + visualization
 
-        参数:
-            image_path: 图片路径 (PNG/JPG)
+        Args:
+            image_path: Image path (PNG/JPG)
 
-        返回:
-            result_img: 绘制了检测框的图像
-            detections: 检测结果列表
-            timing: 各步骤耗时字典
+        Returns:
+            result_img: Image with bounding boxes drawn
+            detections: List of detection results
+            timing: Dictionary of latency for each stage
         """
         timing = {}
 
-        # Step 1: 读取图片并转为 JPEG (DVPP 要求 JPEG 输入)
+        # Step 1: Read image and encode to JPEG (DVPP requires JPEG input)
         t0 = time.time()
         orig_img = cv2.imread(image_path)
         if orig_img is None:
-            raise FileNotFoundError(f"无法读取图片: {image_path}")
+            raise FileNotFoundError(f"Failed to read image: {image_path}")
         orig_h, orig_w = orig_img.shape[:2]
-        # 编码为 JPEG
+        # Encode to JPEG
         _, jpeg_bytes = cv2.imencode('.jpg', orig_img, [cv2.IMWRITE_JPEG_QUALITY, 95])
         jpeg_data = jpeg_bytes.tobytes()
         timing['png_to_jpeg'] = (time.time() - t0) * 1000
 
-        # Step 2: DVPP 硬件 JPEG 解码
+        # Step 2: DVPP hardware JPEG decoding
         dev_yuv, yuv_desc, dec_w, dec_h, timing['dvpp_decode'] = \
             self._decode_jpeg(jpeg_data)
 
-        # Step 3: DVPP VPC 硬件缩放到 640x640
+        # Step 3: DVPP VPC hardware resizing to 640x640
         dev_resized, timing['dvpp_resize'] = \
             self._vpc_resize(yuv_desc, dec_w, dec_h, INPUT_SIZE, INPUT_SIZE)
 
-        # Step 4: YUV -> BGR -> RGB (CPU, 用于可视化原图)
-        # 注意: AIPP-OM 期望 uint8 RGB888 HWC 交错排列 (非 NCHW)
+        # Step 4: YUV -> BGR -> RGB (CPU, for visualizing original image)
+        # Note: AIPP-OM expects uint8 RGB888 HWC interleaved layout (not NCHW)
         t0 = time.time()
         bgr_img = self._yuv_to_rgb(dev_resized, INPUT_SIZE, INPUT_SIZE)
         rgb_img = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2RGB)
         input_data = np.ascontiguousarray(rgb_img.astype(np.uint8))
         timing['yuv_to_rgb'] = (time.time() - t0) * 1000
 
-        # Step 5: AIPP-OM 推理
-        print("  [step] 推理中...", end="", flush=True)
+        # Step 5: AIPP-OM inference
+        print("  [step] Running inference...", end="", flush=True)
         t0 = time.time()
         acl.rt.memcpy(self.input_dev, self.input_size,
                       input_data.ctypes.data, self.input_size,
@@ -320,8 +320,8 @@ class DVPPAIPPDetector:
         timing['inference'] = (time.time() - t0) * 1000
         print(f" {timing['inference']:.1f}ms", flush=True)
 
-        # Step 6: 拷贝所有输出回 Host 并后处理
-        print("  [step] 后处理中...", end="", flush=True)
+        # Step 6: Copy all outputs back to Host and postprocess
+        print("  [step] Postprocessing...", end="", flush=True)
         t0 = time.time()
         all_outputs = []
         for i in range(self.num_outputs):
@@ -337,10 +337,10 @@ class DVPPAIPPDetector:
             all_outputs.append(out_data)
         detections = yolov8_decode_raw(all_outputs, CONF_THRES, IOU_THRES)
         timing['postprocess'] = (time.time() - t0) * 1000
-        print(f" {timing['postprocess']:.1f}ms, 检测到 {len(detections)} 个目标", flush=True)
+        print(f" {timing['postprocess']:.1f}ms, detected {len(detections)} objects", flush=True)
 
-        # Step 7: 坐标还原到原图并绘制
-        # DVPP 直接缩放到 640x640 (非 letterbox)，需按比例还原
+        # Step 7: Rescale coordinates back to original image and draw
+        # DVPP resizes directly to 640x640 (without letterbox), so scale proportionally
         ratio_w, ratio_h = orig_w / INPUT_SIZE, orig_h / INPUT_SIZE
         scaled_dets = []
         for det in detections:
@@ -352,7 +352,7 @@ class DVPPAIPPDetector:
 
         result_img = draw_detections(orig_img.copy(), scaled_dets)
 
-        # 释放本张图片 DVPP 资源
+        # Release DVPP resources for this image
         acl.media.dvpp_free(dev_yuv)
         acl.media.dvpp_free(dev_resized)
         acl.media.dvpp_destroy_pic_desc(yuv_desc)
@@ -360,7 +360,7 @@ class DVPPAIPPDetector:
         return result_img, scaled_dets, timing
 
     def cleanup(self):
-        """释放所有资源"""
+        """Release all resources"""
         acl.destroy_data_buffer(self.in_buf)
         for buf in self.out_bufs:
             acl.destroy_data_buffer(buf)
@@ -377,59 +377,59 @@ class DVPPAIPPDetector:
         acl.rt.destroy_context(self.context)
         acl.rt.reset_device(self.device_id)
         acl.finalize()
-        print("[OK] 所有资源已释放")
+        print("[OK] All resources released")
 
 
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     print("=" * 60)
-    print("  昇腾香橙派图片 YOLO 目标检测 (DVPP + AIPP 路径)")
-    print("  硬件: Ascend 310B4 NPU")
+    print("  Ascend Orange Pi Image YOLO Object Detection (DVPP + AIPP Path)")
+    print("  Hardware: Ascend 310B4 NPU")
     print("=" * 60)
 
-    # 创建检测器
+    # Create detector
     detector = DVPPAIPPDetector(MODEL_PATH)
 
-    # 依次处理测试图片
+    # Process test images sequentially
     all_results = []
     for img_name in TEST_IMAGES:
         img_path = os.path.join(IMAGE_DIR, img_name)
         if not os.path.exists(img_path):
-            print(f"[SKIP] {img_path} 不存在")
+            print(f"[SKIP] {img_path} does not exist")
             continue
 
-        print(f"\n--- 处理: {img_name} ---")
+        print(f"\n--- Processing: {img_name} ---")
         result_img, detections, timing = detector.detect(img_path)
 
         total_ms = sum(timing.values())
-        print(f"  DVPP 解码: {timing['dvpp_decode']:.2f} ms")
-        print(f"  DVPP 缩放: {timing['dvpp_resize']:.2f} ms")
-        print(f"  推理:      {timing['inference']:.2f} ms")
-        print(f"  后处理:    {timing['postprocess']:.2f} ms")
-        print(f"  总耗时:    {total_ms:.2f} ms")
-        print(f"  检测到 {len(detections)} 个目标:")
+        print(f"  DVPP decode:  {timing['dvpp_decode']:.2f} ms")
+        print(f"  DVPP resize:  {timing['dvpp_resize']:.2f} ms")
+        print(f"  Inference:    {timing['inference']:.2f} ms")
+        print(f"  Postprocess:  {timing['postprocess']:.2f} ms")
+        print(f"  Total time:   {total_ms:.2f} ms")
+        print(f"  Detected {len(detections)} objects:")
         for det in detections:
             x1, y1, x2, y2, score, cls_id = det
             print(f"    {COCO_NAMES[cls_id]}: {score:.2f}  [{x1},{y1},{x2},{y2}]")
 
-        # 保存结果
+        # Save result
         out_path = os.path.join(OUTPUT_DIR, f"dvpp_aipp_{img_name}")
         cv2.imwrite(out_path, result_img)
-        print(f"  结果已保存: {out_path}")
+        print(f"  Result saved: {out_path}")
         all_results.append({'name': img_name, 'timing': timing,
                             'detections': detections, 'total': total_ms})
 
-    # 汇总
+    # Summary
     print("\n" + "=" * 60)
-    print("  DVPP + AIPP 图片检测汇总")
+    print("  DVPP + AIPP Image Detection Summary")
     print("=" * 60)
     for r in all_results:
-        print(f"  {r['name']}: {r['total']:.2f} ms, {len(r['detections'])} 个目标")
+        print(f"  {r['name']}: {r['total']:.2f} ms, {len(r['detections'])} objects")
     if all_results:
         avg_ms = sum(r['total'] for r in all_results) / len(all_results)
-        print(f"  平均耗时: {avg_ms:.2f} ms/张")
-    print("[OK] DVPP + AIPP 图片检测完成！")
+        print(f"  Average latency: {avg_ms:.2f} ms/image")
+    print("[OK] DVPP + AIPP image detection complete!")
 
     detector.cleanup()
 

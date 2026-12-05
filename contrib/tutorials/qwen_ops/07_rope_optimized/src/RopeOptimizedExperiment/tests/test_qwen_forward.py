@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qwen2.5 E2E — 原生 RoPE vs 自定义 NPU RoPE (per-instance patch)"""
+"""Qwen2.5 E2E — Native RoPE vs Custom NPU RoPE (per-instance patch)"""
 
 import argparse, os, shutil, subprocess, time, types
 from pathlib import Path
@@ -69,7 +69,7 @@ def require_npu_runtime():
 
 
 def patch_qwen_rope(model):
-    """per-instance 替换每个 layer 的 RoPE (参考 SwiGluBaselineExperiment)"""
+    """Replace RoPE per-instance for each layer (cf. SwiGluBaselineExperiment)."""
     require_npu_runtime()
     load_torch_ops()
     rope_qk_npu = torch.ops.qwen_rope_custom_opt.rope_qk_compact
@@ -209,11 +209,11 @@ def main():
     print(f"  num_hidden_layers={model.config.num_hidden_layers}")
     print(f"[INPUT] '{args.prompt}' → {ids.shape}")
 
-    print("\n─ 原生 RoPE ─")
+    print("\n─ Native RoPE ─")
     logits_n, dt_n = forward_timed(model, ids)
     tok_n = tokenizer.decode([torch.argmax(logits_n[0, -1]).item()])
 
-    print("\n─ 自定义 NPU Kernel ─")
+    print("\n─ Custom NPU Kernel ─")
     try:
         patch_qwen_rope(model)
         logits_c, dt_c = forward_timed(model, ids)
@@ -228,8 +228,8 @@ def main():
 
     diff = (logits_c - logits_n).abs()
     print(f"\n{'='*50}")
-    print(f"  原生 RoPE  time: {dt_n*1000:.1f} ms  |  next token: '{tok_n}'")
-    print(f"  自定义 NPU time: {dt_c*1000:.1f} ms  |  next token: '{tok_c}'")
+    print(f"  Native RoPE  time: {dt_n*1000:.1f} ms  |  next token: '{tok_n}'")
+    print(f"  Custom NPU   time: {dt_c*1000:.1f} ms  |  next token: '{tok_c}'")
     print(f"  logits max_abs_diff: {diff.max().item():.6e}")
     print(f"  logits mean_abs_diff: {diff.mean().item():.6e}")
     match = tok_n == tok_c

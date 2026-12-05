@@ -1,19 +1,19 @@
-1. K 是归约维。所有 K Tile 共同计算同一个 (mTile, nTile) 输出区域，不会生成彼此独立的输出，因此输出 Tile 数量是 mTiles * nTiles。
+1. K is the reduction dimension. All K tiles jointly compute the same (mTile, nTile) output region without producing separate outputs; therefore, the number of output tiles is mTiles * nTiles.
 
-2. 行主序映射为 mTile = outputTile / nTiles，nTile = outputTile % nTiles。每个 Core 从 GetBlockIdx() 对应的输出 Tile 开始，再以 usedCoreNum 为步长处理后续 Tile。即使输出 Tile 多于 Cube Core，也能全部覆盖。
+2. The row-major mapping is mTile = outputTile / nTiles and nTile = outputTile % nTiles. Each core starts at the output tile corresponding to GetBlockIdx() and advances by a stride of usedCoreNum to process subsequent tiles. Even when there are more output tiles than Cube Cores, all tiles are covered.
 
-3. 三个矩阵在 GM 中都使用 ND 行主序，坐标 (row, col) 的一维偏移是 row * rowStride + col。A 的偏移为 mStart * K + kStart，B 为 kStart * N + nStart，C 为 mStart * N + nStart + fragment * 16。A 的行宽是 K，B、C 的行宽是 N。
+3. All three matrices use ND row-major layout in GM, where the 1D offset for coordinates (row, col) is row * rowStride + col. The offset for A is mStart * K + kStart, for B is kStart * N + nStart, and for C is mStart * N + nStart + fragment * 16. The row stride of A is K, and the row stride of B and C is N.
 
-4. 第一块 K Tile 需要从零初始化 CO1，即 cmatrixInitVal = true。后续 K Tile 以 CO1 中已有的结果为初值继续累加，因此 cmatrixInitVal = false。代码可写为 cmatrixInitVal = (kTile == 0)。
+4. The first K tile must initialize CO1 from zero, i.e., cmatrixInitVal = true. Subsequent K tiles continue accumulating onto the existing partial results in CO1, so cmatrixInitVal = false. In code, this can be written as cmatrixInitVal = (kTile == 0).
 
-5. Cube 的 B 操作数以 ZN 形式进入 L0B。本实验使用 FRAGMENT_N = 16，与 C0 粒度匹配。按 16 列转换和计算后，LoadData、Mmad 与 Fixpipe 处理的布局和输出范围能够对应起来。
+5. Operand B of the Cube Unit enters L0B in ZN format. This lab uses FRAGMENT_N = 16, matching the C0 granularity. After transforming and computing in 16-column slices, the layouts and output ranges handled by LoadData, Mmad, and Fixpipe align consistently.
 
-6. kTiles 大于 1 时，进入稳态循环前先把 Tile 0 和 Tile 1 放入两个队列槽位。计算当前 Tile 时，下一个 Tile 已经就绪。只有一个 K Tile 时不需要填充第二个槽位。
+6. When kTiles > 1, Tile 0 and Tile 1 are placed into the two queue slots before entering the steady-state loop. While computing the current tile, the next tile is already ready. When there is only one K tile, the second slot does not need to be filled.
 
-7. 计算 kTile 时，kTile + 1 已经位于另一个队列槽位。当前槽位释放后，下一块尚未入队的数据是 kTile + 2，因此只在 kTile + 2 < kTiles 时预取。重复搬入当前 Tile 或 kTile + 1 会破坏队列中的数据顺序。
+7. While computing kTile, kTile + 1 is already in the other queue slot. After the current slot is freed, the next unqueued tile is kTile + 2, so prefetching is performed only when kTile + 2 < kTiles. Re-fetching the current tile or kTile + 1 would corrupt the data ordering in the queue.
 
-8. 读取 Sweep CSV 后先筛选 passed = True 的记录。比较 T1–T5 时固定 buffer_num，分别在 Single Buffer 和 Double Buffer 记录中按 median_us 升序或 GFLOP/s 降序排列。全部有效记录中 median_us 最小的配置最快。解释结果时还要结合 outputTileCount、kTiles、nFragments 和 Buffer 占用。
+8. After reading the sweep CSV, first filter for records with passed = True. When comparing T1–T5, fix buffer_num and sort the Single Buffer and Double Buffer records separately in ascending order of median_us or descending order of GFLOP/s. Across all valid records, the configuration with the smallest median_us is the fastest. When interpreting the results, also consider outputTileCount, kTiles, nFragments, and buffer occupancy.
 
-9. Double Buffer 不一定对每种 Tiling 都提速。固定 tiling_id 后计算 double_buffer_speedup = single_us / double_us：大于 1 表示提速，等于 1 表示持平，小于 1 表示变慢。Tile 计算量较小、搬运与计算难以重叠，或队列、同步和片上存储开销较大时，Double Buffer 的额外成本可能抵消收益。
+9. Double buffering does not necessarily accelerate every tiling configuration. With tiling_id fixed, compute double_buffer_speedup = single_us / double_us: values greater than 1 indicate speedup, equal to 1 indicate parity, and less than 1 indicate slowdown. When tile compute is small, data movement and computation cannot easily overlap, or queue, synchronization, and on-chip memory overheads are high, the extra cost of double buffering may outweigh its gains.
 
-10. 不一定。性能还取决于 Mmad 利用率、访存、并行度、同步和流水重叠。应把最快配置与 Buffer 估算表放在一起分析，不能只根据片上 Buffer 占用判断性能。
+10. Not necessarily. Performance also depends on Mmad utilization, memory access, parallelism, synchronization, and pipeline overlap. The fastest configuration should be analyzed alongside the buffer estimation table rather than judging performance solely from on-chip buffer occupancy.

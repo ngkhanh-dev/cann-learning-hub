@@ -1,17 +1,17 @@
 """
-自动环境设置：检测 CANN + 设置 LD_LIBRARY_PATH，必要时 os.execve 重启。
+Automatic environment setup: detect CANN + set LD_LIBRARY_PATH, restarting via os.execve if needed.
 
-所有 NPU 测试脚本只需在开头 import 即可：
+NPU test scripts only need to import this at the top:
     from _setup_env import auto_setup
     auto_setup()
 
-此后 CANN 环境已就绪，torch/torch_npu 可直接 import。
+Afterward, the CANN environment is ready and torch/torch_npu can be imported directly.
 
-原理：
-  1. 检查 ASCEND_HOME_PATH 是否已设置
-  2. 若未设置，搜索 CANN 安装目录，通过 subprocess 捕获 bash source 后的环境
-  3. 合并 LD_LIBRARY_PATH（包含项目的 out/lib + torch lib）
-  4. 若环境有变化，os.execve 重启当前进程（哨兵防循环）
+Mechanism:
+  1. Check whether ASCEND_HOME_PATH is already set.
+  2. If not set, search CANN installation directories and capture the environment after sourcing via bash subprocess.
+  3. Merge LD_LIBRARY_PATH (including the project's out/lib + torch lib).
+  4. If the environment changed, restart the current process via os.execve (guarded by a sentinel to prevent loops).
 """
 
 import os
@@ -24,7 +24,7 @@ _SENTINEL = "_NPU_ENV_READY"
 
 
 def _find_cann_root():
-    """搜索 CANN 安装根目录，返回 (cann_root, set_env_script) 或 (None, None)。"""
+    """Search for the CANN installation root directory and return (cann_root, set_env_script) or (None, None)."""
     candidates = [
         os.path.expanduser("~/Ascend/ascend-toolkit/latest"),
         os.path.expanduser("~/Ascend/ascend-toolkit/cann-*"),
@@ -38,7 +38,7 @@ def _find_cann_root():
             if not os.path.isdir(d):
                 continue
 
-            # 支持 set_env.sh 和 bin/setenv.bash 两种命名
+            # Support both set_env.sh and bin/setenv.bash naming conventions
             for script in ["set_env.sh", "bin/setenv.bash"]:
                 sp = os.path.join(d, script)
                 if os.path.isfile(sp):
@@ -48,7 +48,7 @@ def _find_cann_root():
 
 
 def _capture_cann_env(script_path):
-    """通过 bash source 捕获 CANN 环境变量。"""
+    """Capture CANN environment variables by sourcing the setup script in bash."""
     try:
         result = subprocess.run(
             ["bash", "-c", f"source '{script_path}' >/dev/null 2>&1 && env"],
@@ -68,7 +68,7 @@ def _capture_cann_env(script_path):
 
 
 def _find_torch_lib():
-    """获取 torch 的 lib 目录。"""
+    """Get the torch lib directory."""
     try:
         import torch
         return str(Path(torch.__path__[0]) / "lib")
@@ -77,17 +77,17 @@ def _find_torch_lib():
 
 
 def auto_setup():
-    """自动设置 CANN 环境。若环境已就绪则直接返回。"""
+    """Automatically set up the CANN environment; return immediately if already ready."""
 
     if os.environ.get(_SENTINEL) == "1":
-        return  # 哨兵：已重启过一次，不再重复
+        return  # Sentinel: already restarted once, do not repeat
 
     root = Path(__file__).resolve().parents[1]  # QwenRoPeCustomOpt/
     out_lib = str(root / "out" / "lib")
     torch_lib = _find_torch_lib()
     env_changed = False
 
-    # ── 1. CANN 环境 ──
+    # ── 1. CANN environment ──
     asc_home = os.environ.get("ASCEND_HOME_PATH", "")
     if not asc_home or not os.path.isdir(asc_home):
         cann_root, set_script = _find_cann_root()
@@ -113,7 +113,7 @@ def auto_setup():
         os.environ["LD_LIBRARY_PATH"] = ":".join(missing + list(cur_ld - {""}))
         env_changed = True
 
-    # ── 4. 若环境有变化，os.execve 重启 ──
+    # ── 4. Restart via os.execve if environment changed ──
     if env_changed:
         os.environ[_SENTINEL] = "1"
         os.execve(sys.executable, [sys.executable] + sys.argv, os.environ)

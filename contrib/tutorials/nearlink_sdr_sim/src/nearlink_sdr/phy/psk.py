@@ -16,21 +16,21 @@ from functools import lru_cache
 
 import numpy as np
 
-# TXS-10002-2025 6.2.1.2 PSK调制
-# 滚降系数 beta = 0.4
+# TXS-10002-2025 6.2.1.2 PSK modulation
+# Roll-off factor beta = 0.4
 
 SLE_RRC_BETA = 0.4
 
 
 @lru_cache(maxsize=8)
 def rrc_filter(beta: float, sps: int, span: int = 10) -> np.ndarray:
-    """生成平方根升余弦脉冲成型滤波器。
+    """Generate a root-raised-cosine (RRC) pulse-shaping filter.
 
-    :param beta: 滚降系数
-    :param sps: 每符号采样数
-    :param span: 单侧符号跨度
+    :param beta: Roll-off factor
+    :param sps: Samples per symbol
+    :param span: One-sided symbol span
 
-    :returns: 滤波器系数, 归一化使得匹配滤波后采样点增益为1
+    :returns: Filter coefficients, normalized so that matched-filtered sample gain is 1
     """
     N = 2 * span * sps + 1
     t = np.arange(-(N - 1) / 2, (N - 1) / 2 + 1) / sps
@@ -49,19 +49,19 @@ def rrc_filter(beta: float, sps: int, span: int = 10) -> np.ndarray:
             den = np.pi * ti * (1 - (4 * beta * ti) ** 2)
             h[i] = num / den
 
-    # 归一化
+    # Normalization
     h = h / np.sqrt(np.sum(h ** 2))
     return h
 
 
-# 标准中的PSK星座映射表
+# PSK constellation mapping tables in the standard
 
-# BPSK: 0->90°, 1->-90°, 偶数符号额外顺时针旋转90°
+# BPSK: 0->90°, 1->-90°, even-positioned symbols undergo an extra 90° clockwise rotation
 BPSK_MAP = {
     0: np.exp(1j * np.pi / 2),
     1: np.exp(-1j * np.pi / 2),
 }
-BPSK_ROTATION = np.exp(-1j * np.pi / 2)  # 偶数位顺时针90°
+BPSK_ROTATION = np.exp(-1j * np.pi / 2)  # 90° clockwise for even positions
 
 # QPSK: 00->45°, 01->135°, 11->-135°, 10->-45°
 QPSK_MAP = {
@@ -70,7 +70,7 @@ QPSK_MAP = {
     0b11: np.exp(-1j * 3 * np.pi / 4),
     0b10: np.exp(-1j * np.pi / 4),
 }
-QPSK_ROTATION = np.exp(-1j * np.pi / 4)  # 偶数位顺时针45°
+QPSK_ROTATION = np.exp(-1j * np.pi / 4)  # 45° clockwise for even positions
 
 # 8PSK: 000->22.5°, 001->67.5°, 011->112.5°, 010->157.5°,
 #        110->-157.5°, 111->-112.5°, 101->-67.5°, 100->-22.5°
@@ -84,9 +84,9 @@ _8PSK_MAP = {
     0b101: np.exp(-1j * np.deg2rad(67.5)),
     0b100: np.exp(-1j * np.deg2rad(22.5)),
 }
-_8PSK_ROTATION = np.exp(-1j * np.deg2rad(22.5))  # 偶数位顺时针22.5°
+_8PSK_ROTATION = np.exp(-1j * np.deg2rad(22.5))  # 22.5° clockwise for even positions
 
-# 无相位旋转BPSK: 0->0°, 1->180°
+# Unrotated BPSK: 0->0°, 1->180°
 BPSK_NOROT_MAP = {
     0: np.exp(1j * 0),
     1: np.exp(1j * np.pi),
@@ -94,9 +94,9 @@ BPSK_NOROT_MAP = {
 
 
 class PSKModulator:
-    """TXS-10002-2025 6.2.1.2 PSK调制器。
+    """TXS-10002-2025 6.2.1.2 PSK modulator.
 
-    支持 BPSK, QPSK, 8PSK 及无相位旋转BPSK。
+    Supports BPSK, QPSK, 8PSK, and unrotated BPSK.
     """
 
     def __init__(self, mod_type: str = "QPSK", sps: int = 4,
@@ -124,14 +124,14 @@ class PSKModulator:
             self._bits_per_symbol = 1
             self._rotation = None
         else:
-            raise ValueError(f"不支持的调制方式: {mod_type}")
+            raise ValueError(f"Unsupported modulation scheme: {mod_type}")
 
     @property
     def bits_per_symbol(self) -> int:
         return self._bits_per_symbol
 
     def map_symbols(self, bits: np.ndarray) -> np.ndarray:
-        """比特到星座符号的映射（含相位旋转）。"""
+        """Map bits to constellation symbols (including phase rotation)."""
         bps = self._bits_per_symbol
         n_pad = (-len(bits)) % bps
         if n_pad:
@@ -145,30 +145,30 @@ class PSKModulator:
             for b in range(bps):
                 idx = (idx << 1) | int(bits[i * bps + b])
             symbols[i] = self._map[idx]
-            # 偶数符号位额外旋转（标准中第一个符号处于奇数位，索引0为奇数位）
+            # Extra rotation for even symbol positions (in the standard, the first symbol is odd, so index 0 is odd)
             if self._rotation is not None and (i % 2 == 1):
                 symbols[i] *= self._rotation
 
         return symbols
 
     def modulate(self, bits: np.ndarray) -> np.ndarray:
-        """PSK调制并进行RRC脉冲成型。
+        """PSK modulation with RRC pulse shaping.
 
-        :returns: 复基带IQ信号
+        :returns: Complex baseband IQ signal
         """
         symbols = self.map_symbols(bits)
 
-        # 上采样
+        # Upsampling
         upsampled = np.zeros(len(symbols) * self.sps, dtype=complex)
         upsampled[::self.sps] = symbols
 
-        # RRC脉冲成型
+        # RRC pulse shaping
         signal = np.convolve(upsampled, self._rrc, mode='same')
         return signal
 
 
 class PSKDemodulator:
-    """PSK解调器（匹配滤波+最近邻判决）。"""
+    """PSK demodulator (matched filtering + nearest-neighbor decision)."""
 
     def __init__(self, mod_type: str = "QPSK", sps: int = 4,
                  beta: float = SLE_RRC_BETA, rrc_span: int = 10):
@@ -193,38 +193,38 @@ class PSKDemodulator:
             self._bits_per_symbol = 1
             self._rotation = None
         else:
-            raise ValueError(f"不支持的调制方式: {mod_type}")
+            raise ValueError(f"Unsupported modulation scheme: {mod_type}")
 
-        # 构建星座参考
+        # Build constellation reference
         self._constellation_keys = sorted(self._map.keys())
         self._constellation_vals = np.array([self._map[k] for k in self._constellation_keys])
 
     def demodulate(self, signal: np.ndarray) -> np.ndarray:
-        """PSK解调。
+        """PSK demodulation.
 
-        :param signal: 复基带IQ信号
+        :param signal: Complex baseband IQ signal
 
-        :returns: 解调后的比特序列
+        :returns: Demodulated bit sequence
         """
-        # 匹配滤波
+        # Matched filtering
         filtered = np.convolve(signal, self._rrc, mode='same')
 
-        # 降采样（取峰值点）
+        # Downsampling (sample at peak points)
         symbols = filtered[::self.sps]
 
-        # 反旋转 + 最近邻判决
+        # Derotation + nearest-neighbor decision
         bps = self._bits_per_symbol
         bits = []
         for i, sym in enumerate(symbols):
-            # 反相位旋转
+            # Reverse phase rotation
             if self._rotation is not None and (i % 2 == 1):
                 sym = sym * np.conj(self._rotation)
 
-            # 最近邻判决
+            # Nearest-neighbor decision
             distances = np.abs(sym - self._constellation_vals)
             idx = self._constellation_keys[np.argmin(distances)]
 
-            # 解码比特
+            # Decode bits
             bits.extend((idx >> b) & 1 for b in range(bps - 1, -1, -1))
 
         return np.array(bits, dtype=int)

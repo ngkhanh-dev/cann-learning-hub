@@ -1,17 +1,17 @@
-# 语音&LLMs
+# Speech & LLMs
 pyaudio
 chardet
-playsound==1.2.2          # 锁定版本，新版有兼容问题
+playsound==1.2.2          # Pinned version; newer releases have compatibility issues
 SpeechRecognition
-python-dotenv             # 读取 .env 凭证
-openai                    # 调用 SJTU 模型网关做语音意图解析
+python-dotenv             # Load .env credentials
+openai                    # Call SJTU model gateway for speech intent parsing
 
-# 华为云语音交互 SDK（ASR/TTS）
-# 注意：huaweicloud_sis 需用源码安装，不能直接 pip：
-#   cd <2.华为语音SDK/speech_llms 目录> && python setup.py install --user
-# 或下载官方包：huaweicloud-python-sdk-sis-1.8.6.tar.gz 后 python setup.py install --user
+# Huawei Cloud Speech Interaction SDK (ASR/TTS)
+# Note: huaweicloud_sis must be installed from source and cannot be installed directly via pip:
+#   cd <2. Huawei Speech SDK/speech_llms directory> && python setup.py install --user
+# Or download the official package: huaweicloud-python-sdk-sis-1.8.6.tar.gz and run python setup.py install --user
 
-# （可选，旧方案保留）百度语音 + 文心大模型
+# (Optional, legacy fallback retained) Baidu Speech + ERNIE Bot LLM
 # erniebot
 # baidu-aip
 

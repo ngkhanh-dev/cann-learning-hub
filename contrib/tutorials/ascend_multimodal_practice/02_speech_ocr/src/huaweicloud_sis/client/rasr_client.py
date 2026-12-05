@@ -23,25 +23,25 @@ websocket_wait_time = 18
 
 
 class RasrClient:
-    """ 实时语音识别client """
+    """ Real-time Automatic Speech Recognition (RASR) client """
 
     def __init__(self, user_name=None, password=None, domain_name=None, region=None, project_id=None, callback=None,
                  config=SisConfig(), service_endpoint=None, token_url=None, retry_sleep_time=1,
                  ak=None, sk=None, use_aksk=False):
         """
-            实时语音识别client初始化。 推荐使用ak、sk认证方式。
-        :param user_name:           用户名，当use_aksk为false生效.
-        :param password:            密码，当use_aksk为false生效
-        :param domain_name:         账户名，一般等同用户名，当use_aksk为false生效
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目ID，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param callback:            回调类RasrCallBack，用于监听websocket连接、响应、断开、错误等
-        :param service_endpoint:    终端节点，一般使用默认即可
-        :param token_url:           请求token的url，一般使用默认即可
-        :param retry_sleep_time:    当websocket连接失败重试的间隔时间，默认为1s
-        :param ak                   ak, 当 use_aksk为true生效。
-        :param sk                   sk, 当 use_aksk为true生效。
-        :param use_aksk             是否使用ak sk认证，为true表示选择ak sk认证。为false表示使用token认证。
+            Initialize the real-time speech recognition client. AK/SK authentication is recommended.
+        :param user_name:           Username; effective when use_aksk is False.
+        :param password:            Password; effective when use_aksk is False.
+        :param domain_name:         Account name (usually identical to username); effective when use_aksk is False.
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param callback:            Callback class RasrCallBack for listening to WebSocket connection, response, disconnection, and error events
+        :param service_endpoint:    Service endpoint; default is typically sufficient
+        :param token_url:           Token request URL; default is typically sufficient
+        :param retry_sleep_time:    Retry interval in seconds when WebSocket connection fails; defaults to 1s
+        :param ak                   Access Key (AK); effective when use_aksk is True.
+        :param sk                   Secret Key (SK); effective when use_aksk is True.
+        :param use_aksk             Whether to use AK/SK authentication (True for AK/SK authentication, False for token authentication).
         """
         if service_endpoint is None:
             self._service_endpoint = 'wss://sis-ext.' + region + '.myhuaweicloud.com'
@@ -77,11 +77,11 @@ class RasrClient:
                 raise ClientException('username or password or domain name is empty, please fill in it')
             self._token = self._get_token(user_name, password, domain_name, token_url)
 
-        # 此变量正常情况下永远为False。除非依赖库websocket-cliet变更，不再自动添加header
-        # 1. websocket的库会在请求头部自动添加host信息。而且websocket库的header格式为tuple，即 ['key1:val1', 'key2:val2']
-        # 2. apig加密的header也包含host信息。
-        # 3. 当将apig加密后的header放在websocket请求中，会形成两个host信息，且无法覆盖。导致无法通过apig鉴权，报错401。
-        # 4. 将其设置为false，可以屏蔽apig加密header里的host信息，最终形成header只有一个host，可通过鉴权。
+        # Under normal circumstances this variable should always be False, unless the websocket-client dependency changes and stops automatically adding the host header.
+        # 1. The websocket library automatically adds host info to request headers, and its header format is a list/tuple of strings, e.g. ['key1:val1', 'key2:val2'].
+        # 2. APIG-signed headers also include a host field.
+        # 3. Placing APIG-signed headers directly into a websocket request results in two non-overwritable host headers, causing APIG authentication to fail with HTTP 401.
+        # 4. Setting this to False strips the host field from APIG-signed headers so the final request contains only one host header and passes authentication.
         self._show_host_header = False
 
     def _connect(self, url, headers=None):
@@ -153,14 +153,14 @@ class RasrClient:
             except Exception as e:
                 logger.warning("connect occurs exception %s" % str(e))
         if self._status != WebsocketStatus.STATE_CONNECTED:
-            error_msg = 'websocket connect failed， url is %s, status is %s' % (url, self._status)
+            error_msg = 'websocket connect failed, url is %s, status is %s' % (url, self._status)
             logger.error(error_msg)
             raise ClientException(error_msg)
 
     def sentence_stream_connect(self, request, headers=None):
         """
-            实时语音识别单句模式
-        :param request: 实时语音识别请求
+            Real-time ASR single-sentence mode
+        :param request: Real-time ASR request
         :return: -
         """
         self._check_request(request)
@@ -176,8 +176,8 @@ class RasrClient:
 
     def continue_stream_connect(self, request, headers=None):
         """
-            实时语音识别连续模式
-        :param request:  实时语音识别请求
+            Real-time ASR continuous mode
+        :param request: Real-time ASR request
         :return: -
         """
         self._check_request(request)
@@ -187,9 +187,9 @@ class RasrClient:
 
     def short_stream_connect(self, request, headers=None):
         """
-            流式一句话模式
-        :param request: 实时语音识别请求
-        :return:  -
+            Streaming short-sentence mode
+        :param request: Real-time ASR request
+        :return: -
         """
         self._check_request(request)
         self._request = request
@@ -197,7 +197,7 @@ class RasrClient:
         self._connect(url, headers)
 
     def send_start(self):
-        """ 发送开始请求，在发送音频前一定要进行这一步，将参数配置发送给服务端 """
+        """ Send the START request to deliver configuration parameters to the server; this must be called before sending audio. """
         if not self._check_start():
             return
         message = json.dumps(self._request.construct_params())
@@ -208,10 +208,10 @@ class RasrClient:
 
     def send_audio(self, data, byte_len=4000, sleep_time=0.06):
         """
-            发送音频，按照分片发送，byte_len表示分片大小，sleep_time表示每次发送分片的睡眠时间。
-        :param data:        需要发送的数据
-        :param byte_len:    分片大小，建议[2000, 20000],不宜太小或太大
-        :param sleep_time:  每次发送分片后的睡眠时间。
+            Send audio in chunks; byte_len specifies chunk size and sleep_time specifies the sleep interval between chunks.
+        :param data:        Audio data to send
+        :param byte_len:    Chunk size; recommended [2000, 20000], neither too small nor too large
+        :param sleep_time:  Sleep duration after sending each chunk.
         :return: -
         """
         if not self._check_binary():
@@ -227,7 +227,7 @@ class RasrClient:
             time.sleep(sleep_time)
 
     def send_end(self):
-        """ 发送结束请求，告诉服务端已不需要发送任何音频 """
+        """ Send the END request to notify the server that no further audio will be transmitted. """
         if not self._check_end():
             return
         message = '{"command": "END", "cancel": "false"}'
@@ -237,7 +237,7 @@ class RasrClient:
         self._wait_status(wait_set, websocket_wait_time)
 
     def close(self):
-        """ 发送结束请求后，一定要进行这一步。否则服务端超过20s没有收到数据会自动断开，并报异常 """
+        """ Must be called after sending the END request; otherwise the server automatically disconnects after 20s of inactivity and raises an exception. """
         self._status = WebsocketStatus.STATE_CLOSE
         if self._thread and self._thread.is_alive():
             self._ws.keep_running = False
@@ -293,7 +293,7 @@ class RasrClient:
 
     def _set_host_header(self, show_host_header):
         """
-            正常可访问情况下，永远不要调用这个接口。默认屏蔽，除非依赖库websocket-client变更，不再自动添加header中的host信息。
+            Never call this interface when connectivity works normally. It is masked by default unless the websocket-client dependency changes and stops automatically adding the host header.
         :return:
         """
         self._show_host_header = show_host_header
@@ -333,7 +333,7 @@ class RasrClient:
             return None
         if token_url is None:
             token_url = 'https://iam.' + self._region + '.myhuaweicloud.com/v3/auth/tokens'
-        # token 缓存必须在client进行，才可以在多线程中生效。
+        # Token caching must be handled inside the client to take effect across multiple threads.
         now_time = time.time()
         token = None
         if user_name in user_dict and user_name in time_dict:

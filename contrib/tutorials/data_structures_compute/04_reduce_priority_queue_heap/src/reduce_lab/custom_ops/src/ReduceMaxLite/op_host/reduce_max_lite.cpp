@@ -3,20 +3,20 @@
 
 namespace optiling {
 /*
- * 【跨芯片适配说明 — BLOCK_DIM 是写死的吗？】
+ * [Cross-Chip Adaptation Note — Is BLOCK_DIM Hardcoded?]
  *
- * 当前 BLOCK_DIM=8 是硬编码的，原因是 CANN 8.0 SDK 没有动态获取核数的 API。
+ * Currently BLOCK_DIM=8 is hardcoded because CANN 8.0 SDK lacks an API to query the core count dynamically.
  *
- * 【推荐写法】在 CANN 8.2+ 中，应使用 PlatformAscendC 动态获取：
+ * [Recommended Practice] In CANN 8.2+, query it dynamically with PlatformAscendC:
  *   #include "platform/platform_infos_lite_def.h"
  *   platform_ascendc::PlatformAscendC platform(context->GetPlatformInfo());
  *   uint32_t blockDim = platform.GetCoreNumAiv();  // 310B=8, 910B=20+, A2=24, A3=24
  *   context->SetBlockDim(blockDim);
  *
- * 【核心原则】跨芯片适配的关键是：
- *   1. BLOCK_DIM / blockDim 在 Host/Tiling 侧计算，不要在 Kernel 侧硬编码
- *   2. totalLength 从输入 shape 动态计算，不要写死
- *   3. Kernel 只按 tiling 参数执行，不关心具体芯片型号
+ * [Core Principles] Keys to cross-chip adaptation:
+ *   1. Compute BLOCK_DIM / blockDim on the Host/Tiling side; do not hardcode it in the kernel
+ *   2. Compute totalLength dynamically from the input shape; do not hardcode it
+ *   3. The kernel executes strictly according to tiling parameters without caring about the specific chip model
  */
 static constexpr uint32_t BLOCK_DIM = 8;  // ⚠️ 310B=8, 910B=20+, A2=24, A3=24
 static constexpr uint32_t TILE_LEN = 1024;

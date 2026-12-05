@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# QwenRoPeCustom 环境检查脚本
+# QwenRoPeCustom environment check script
 set -euo pipefail
 
 QWEN_OPS_COURSE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"

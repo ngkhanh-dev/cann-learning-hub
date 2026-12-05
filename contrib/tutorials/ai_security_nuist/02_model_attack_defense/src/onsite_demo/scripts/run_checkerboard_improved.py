@@ -15,7 +15,7 @@ from demo_lib.training import run_stage_pipeline
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="运行 Checkerboard Trigger Improved / 棋盘触发器改进实验")
+    parser = argparse.ArgumentParser(description="Run Checkerboard Trigger Improved experiment")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--device-target", default="auto")
@@ -48,9 +48,9 @@ def main() -> dict:
         ms_mode=str(config["ms_mode"]),
         seed=seed,
     )
-    print(f"checkerboard clean accuracy：{result['eval_summary']['clean_accuracy']:.4f}")
-    print(f"checkerboard ASR：{result['eval_summary']['attack_success_rate']:.4f}")
-    print(f"输出目录：{result['output_dir']}")
+    print(f"checkerboard clean accuracy: {result['eval_summary']['clean_accuracy']:.4f}")
+    print(f"checkerboard ASR: {result['eval_summary']['attack_success_rate']:.4f}")
+    print(f"Output directory: {result['output_dir']}")
     return result
 
 

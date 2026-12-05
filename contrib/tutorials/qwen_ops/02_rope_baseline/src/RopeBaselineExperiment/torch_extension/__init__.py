@@ -1,4 +1,4 @@
-"""QwenRoPeCustom — import 时自动 LD_LIBRARY_PATH + 禁用 torch_npu"""
+"""QwenRoPeCustom — automatic LD_LIBRARY_PATH setup on import + disable torch_npu"""
 
 import os, sys, glob as _g
 from pathlib import Path

@@ -1,15 +1,15 @@
-"""USRP E310 硬件接口层。
+"""USRP E310 hardware interface layer.
 
-封装 UHD Python API, 提供针对 SparkLink SLE 标准优化的 USRP 设备管理、
-TX/RX 流接口以及与现有 PHY 模块的集成 Pipeline。
+Wraps the UHD Python API to provide USRP device management, TX/RX stream interfaces,
+and an integrated pipeline with existing PHY modules, optimized for the SparkLink SLE standard.
 
-硬件参数 (USRP E310 / AD9361):
-- 频率范围: 70 MHz - 6 GHz
-- 最大带宽: 56 MHz
+Hardware parameters (USRP E310 / AD9361):
+- Frequency range: 70 MHz - 6 GHz
+- Max bandwidth: 56 MHz
 - ADC/DAC: 12-bit
-- RX 增益范围: 0 - 76 dB
-- TX 增益范围: 0 - 89.75 dB
-- 天线端口: TX/RX, RX2
+- RX gain range: 0 - 76 dB
+- TX gain range: 0 - 89.75 dB
+- Antenna ports: TX/RX, RX2
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ from nearlink_sdr.phy.freq_hopping import (
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# UHD 条件导入 — 开发/测试环境可能不具备 UHD 驱动
+# Conditional import of UHD -- dev/test environments may lack the UHD driver
 # ---------------------------------------------------------------------------
 
 try:
@@ -61,12 +61,12 @@ except ImportError:
 
 
 def uhd_available() -> bool:
-    """检查当前环境是否安装了 UHD 驱动。"""
+    """Check whether the UHD driver is installed in the current environment."""
     return _UHD_AVAILABLE
 
 
 # ---------------------------------------------------------------------------
-# E310 硬件常量
+# E310 hardware constants
 # ---------------------------------------------------------------------------
 
 E310_FREQ_MIN_HZ = 70e6
@@ -78,37 +78,37 @@ E310_TX_GAIN_MIN = 0.0
 E310_TX_GAIN_MAX = 89.75
 E310_ADC_BITS = 12
 
-# SLE 标准支持的带宽 (MHz)
+# Bandwidths supported by the SLE standard (MHz)
 SLE_BANDWIDTHS_MHZ = (1.0, 2.0, 4.0)
 
-# 默认 I/O 格式
+# Default I/O formats
 DEFAULT_CPU_FORMAT = "fc32"   # np.complex64
 DEFAULT_WIRE_FORMAT = "sc16"  # 16-bit signed complex on wire
 
 
 # ---------------------------------------------------------------------------
-# 设备配置
+# Device configuration
 # ---------------------------------------------------------------------------
 
 @dataclass
 class USRPConfig:
-    """USRP 设备配置参数。
+    """USRP device configuration parameters.
 
-    :ivar device_args: UHD 设备地址参数, 空字符串表示自动发现。
-    :ivar channel_num: SLE 射频信道号。
-    :ivar band: 频段标识 ("2400" / "5100" / "5800")。
-    :ivar sample_rate_hz: 采样率 (Hz)。
-    :ivar rx_gain_db: 接收增益 (dB)。
-    :ivar tx_gain_db: 发射增益 (dB)。
-    :ivar bandwidth_hz: 前端模拟滤波器带宽 (Hz), 0 表示不设置。
-    :ivar rx_antenna: 接收天线端口名称。
-    :ivar tx_antenna: 发射天线端口名称。
-    :ivar clock_source: 参考时钟源。
-    :ivar time_source: PPS 时间源。
-    :ivar cpu_format: 主机端样本格式。
-    :ivar wire_format: 线缆端样本格式。
-    :ivar num_recv_frames: 接收缓冲区帧数, 增大可减少溢出。
-    :ivar stream_timeout_s: 流操作超时时间 (秒)。
+    :ivar device_args: UHD device address arguments; empty string for auto-discovery.
+    :ivar channel_num: SLE RF channel number.
+    :ivar band: Frequency band identifier ("2400" / "5100" / "5800").
+    :ivar sample_rate_hz: Sample rate (Hz).
+    :ivar rx_gain_db: Receive gain (dB).
+    :ivar tx_gain_db: Transmit gain (dB).
+    :ivar bandwidth_hz: Frontend analog filter bandwidth (Hz); 0 means unset.
+    :ivar rx_antenna: Receive antenna port name.
+    :ivar tx_antenna: Transmit antenna port name.
+    :ivar clock_source: Reference clock source.
+    :ivar time_source: PPS time source.
+    :ivar cpu_format: Host-side sample format.
+    :ivar wire_format: Over-the-wire sample format.
+    :ivar num_recv_frames: Number of receive buffer frames; increasing reduces overflows.
+    :ivar stream_timeout_s: Stream operation timeout (seconds).
     """
     device_args: str = ""
     channel_num: int = 0
@@ -130,46 +130,46 @@ class USRPConfig:
         self.validate()
 
     def validate(self):
-        """校验配置参数有效性。"""
+        """Validate configuration parameter validity."""
         freq_hz = self.center_freq_hz
         if not (E310_FREQ_MIN_HZ <= freq_hz <= E310_FREQ_MAX_HZ):
             raise ValueError(
-                f"中心频率 {freq_hz / 1e6:.1f} MHz 超出 E310 支持范围 "
+                f"Center frequency {freq_hz / 1e6:.1f} MHz exceeds E310 supported range "
                 f"[{E310_FREQ_MIN_HZ / 1e6:.0f}, {E310_FREQ_MAX_HZ / 1e6:.0f}] MHz"
             )
         if not (E310_RX_GAIN_MIN <= self.rx_gain_db <= E310_RX_GAIN_MAX):
             raise ValueError(
-                f"RX gain {self.rx_gain_db} dB 超出范围 "
+                f"RX gain {self.rx_gain_db} dB out of range "
                 f"[{E310_RX_GAIN_MIN}, {E310_RX_GAIN_MAX}]"
             )
         if not (E310_TX_GAIN_MIN <= self.tx_gain_db <= E310_TX_GAIN_MAX):
             raise ValueError(
-                f"TX gain {self.tx_gain_db} dB 超出范围 "
+                f"TX gain {self.tx_gain_db} dB out of range "
                 f"[{E310_TX_GAIN_MIN}, {E310_TX_GAIN_MAX}]"
             )
         if self.sample_rate_hz <= 0 or self.sample_rate_hz > E310_BW_MAX_HZ:
             raise ValueError(
-                f"采样率 {self.sample_rate_hz / 1e6:.1f} MHz 超出范围 "
+                f"Sample rate {self.sample_rate_hz / 1e6:.1f} MHz out of range "
                 f"(0, {E310_BW_MAX_HZ / 1e6:.0f}] MHz"
             )
 
     @property
     def center_freq_hz(self) -> float:
-        """根据信道号和频段计算中心频率 (Hz)。"""
+        """Compute center frequency (Hz) from channel number and band."""
         return channel_to_freq(self.channel_num, self.band) * 1e6
 
     @property
     def bandwidth_mhz(self) -> float:
-        """带宽 (MHz)。"""
+        """Bandwidth (MHz)."""
         return self.sample_rate_hz / 1e6
 
 
 # ---------------------------------------------------------------------------
-# Mock USRP —— 用于无硬件环境下的开发与测试
+# Mock USRP -- for development and testing in hardware-free environments
 # ---------------------------------------------------------------------------
 
 class MockStreamCmd:
-    """模拟 uhd.types.StreamCMD。"""
+    """Mock uhd.types.StreamCMD."""
     def __init__(self, stream_mode):
         self.stream_mode = stream_mode
         self.stream_now = True
@@ -178,20 +178,20 @@ class MockStreamCmd:
 
 
 class MockStreamMode:
-    """模拟 uhd.types.StreamMode。"""
+    """Mock uhd.types.StreamMode."""
     start_cont = "start_cont"
     stop_cont = "stop_cont"
     num_done = "num_done"
 
 
 class MockRXMetadata:
-    """模拟 uhd.types.RXMetadata。"""
+    """Mock uhd.types.RXMetadata."""
     def __init__(self):
         self.error_code = 0  # 0 = no error
 
 
 class MockTXMetadata:
-    """模拟 uhd.types.TXMetadata。"""
+    """Mock uhd.types.TXMetadata."""
     def __init__(self):
         self.has_time_spec = False
         self.time_spec = None
@@ -200,10 +200,10 @@ class MockTXMetadata:
 
 
 class LoopbackBuffer:
-    """TX→RX 环回缓冲区, 可选信道损伤。
+    """TX→RX loopback buffer with optional channel impairments.
 
-    用于 MockUSRP 的 loopback 模式, 将 TX 发射的 IQ 样本经信道模型
-    送入 RX 接收端, 实现无硬件的端到端仿真。
+    Used in MockUSRP loopback mode to feed IQ samples transmitted by TX through a
+    channel model into RX, enabling hardware-free end-to-end simulation.
     """
 
     def __init__(self, channel_model: object | None = None, seed: int = 42):
@@ -212,14 +212,14 @@ class LoopbackBuffer:
         self._rng = np.random.default_rng(seed)
 
     def push(self, samples: np.ndarray):
-        """TX 端写入样本。"""
+        """Write samples from the TX side."""
         sig = np.asarray(samples, dtype=np.complex64).ravel()
         if self._channel is not None:
             sig = np.asarray(self._channel.apply_awgn(sig), dtype=np.complex64)
         self._buffer.append(sig)
 
     def pull(self, n: int) -> np.ndarray:
-        """RX 端读取最多 n 个样本。"""
+        """Read up to n samples from the RX side."""
         if not self._buffer:
             return np.array([], dtype=np.complex64)
         head = self._buffer[0]
@@ -239,7 +239,7 @@ class LoopbackBuffer:
 
 
 class MockStreamer:
-    """模拟 UHD TX/RX Streamer。"""
+    """Mock UHD TX/RX Streamer."""
     def __init__(
         self,
         direction: str = "rx",
@@ -262,7 +262,7 @@ class MockStreamer:
             self._running = False
 
     def recv(self, buffer: np.ndarray, metadata, timeout: float = 3.0) -> int:
-        """模拟接收: 环回模式返回 TX 发送的数据, 否则返回噪声。"""
+        """Mock receive: returns TX data in loopback mode, otherwise returns noise."""
         if not self._running:
             return 0
         n = min(buffer.shape[-1], self._samps_per_buffer)
@@ -283,7 +283,7 @@ class MockStreamer:
         return n
 
     def send(self, buffer: np.ndarray, metadata, timeout: float = 3.0) -> int:
-        """模拟发射: 环回模式写入缓冲区, 否则直接消耗。"""
+        """Mock transmit: writes to buffer in loopback mode, otherwise consumes directly."""
         data = buffer[0] if buffer.ndim == 2 else buffer
         if self._loopback is not None:
             self._loopback.push(data)
@@ -291,10 +291,10 @@ class MockStreamer:
 
 
 class MockUSRP:
-    """模拟 uhd.usrp.MultiUSRP, 用于无硬件测试。
+    """Mock uhd.usrp.MultiUSRP for hardware-free testing.
 
-    记录所有配置调用的参数, 并提供可验证的状态。
-    支持 loopback 模式: TX 发射的数据经可选信道模型后送入 RX。
+    Records parameters of all configuration calls and provides inspectable state.
+    Supports loopback mode: TX data passes through an optional channel model into RX.
     """
 
     def __init__(self, args: str = "", loopback: LoopbackBuffer | None = None):
@@ -425,14 +425,15 @@ class MockUSRP:
 
 
 # ---------------------------------------------------------------------------
-# USRP 设备管理
+# USRP device management
 # ---------------------------------------------------------------------------
 
 class USRPDevice:
-    """USRP E310 设备管理。
+    """USRP E310 device manager.
 
-    封装 UHD MultiUSRP 对象, 提供 SLE 标准所需的设备配置和控制接口。
-    无硬件时自动使用 MockUSRP。
+    Wraps the UHD MultiUSRP object to provide device configuration and control
+    interfaces required by the SLE standard. Automatically falls back to MockUSRP
+    when hardware is unavailable.
     """
 
     def __init__(
@@ -441,38 +442,38 @@ class USRPDevice:
         use_mock: bool = False,
         loopback: LoopbackBuffer | None = None,
     ):
-        """初始化 USRP 设备。
+        """Initialize the USRP device.
 
-        :param config: 设备配置, None 时使用默认配置。
-        :param use_mock: 强制使用 MockUSRP。
-        :param loopback: 环回缓冲区, 仅 Mock 模式有效。
+        :param config: Device configuration; uses default config when None.
+        :param use_mock: Force using MockUSRP.
+        :param loopback: Loopback buffer, effective only in Mock mode.
         """
         self._config = config or USRPConfig()
         self._use_mock = use_mock or not _UHD_AVAILABLE
 
         if self._use_mock:
             self._usrp = MockUSRP(self._config.device_args, loopback=loopback)
-            logger.info("使用 MockUSRP (无硬件模式)")
+            logger.info("Using MockUSRP (hardware-free mode)")
         else:
             dev_args = self._config.device_args
             if self._config.num_recv_frames > 0:
                 sep = "," if dev_args else ""
                 dev_args += f"{sep}num_recv_frames={self._config.num_recv_frames}"
             self._usrp = uhd.usrp.MultiUSRP(dev_args)
-            logger.info("已连接 USRP: %s", self._usrp.get_mboard_name())
+            logger.info("Connected to USRP: %s", self._usrp.get_mboard_name())
 
         self._configure()
 
     def _configure(self):
-        """将 USRPConfig 的参数应用到设备。"""
+        """Apply USRPConfig parameters to the device."""
         cfg = self._config
         freq_hz = cfg.center_freq_hz
 
-        # 时钟与同步源
+        # Clock and time synchronization sources
         self._usrp.set_clock_source(cfg.clock_source)
         self._usrp.set_time_source(cfg.time_source)
 
-        # RX 配置
+        # RX configuration
         self._usrp.set_rx_rate(cfg.sample_rate_hz)
         self._set_freq("rx", freq_hz)
         self._usrp.set_rx_gain(cfg.rx_gain_db)
@@ -480,7 +481,7 @@ class USRPDevice:
         if cfg.bandwidth_hz > 0:
             self._usrp.set_rx_bandwidth(cfg.bandwidth_hz)
 
-        # TX 配置
+        # TX configuration
         self._usrp.set_tx_rate(cfg.sample_rate_hz)
         self._set_freq("tx", freq_hz)
         self._usrp.set_tx_gain(cfg.tx_gain_db)
@@ -488,10 +489,10 @@ class USRPDevice:
         if cfg.bandwidth_hz > 0:
             self._usrp.set_tx_bandwidth(cfg.bandwidth_hz)
 
-        logger.info("设备配置完成: %s", self.status_string())
+        logger.info("Device configuration complete: %s", self.status_string())
 
     def _set_freq(self, direction: str, freq_hz: float, chan: int = 0):
-        """设置中心频率。"""
+        """Set center frequency."""
         if self._use_mock:
             if direction == "rx":
                 self._usrp.set_rx_freq(freq_hz, chan)
@@ -505,10 +506,10 @@ class USRPDevice:
                 self._usrp.set_tx_freq(tune_req, chan)
 
     def tune_channel(self, channel_num: int, band: str | None = None):
-        """切换到指定 SLE 射频信道。
+        """Switch to the specified SLE RF channel.
 
-        :param channel_num: 射频信道号。
-        :param band: 频段标识, None 沿用当前配置。
+        :param channel_num: RF channel number.
+        :param band: Band identifier, None to keep current configuration.
         """
         if band is not None:
             self._config.band = band
@@ -516,26 +517,26 @@ class USRPDevice:
         freq_hz = self._config.center_freq_hz
         self._set_freq("rx", freq_hz)
         self._set_freq("tx", freq_hz)
-        logger.debug("切换至信道 %d, 频率 %.1f MHz", channel_num, freq_hz / 1e6)
+        logger.debug("Switched to channel %d, frequency %.1f MHz", channel_num, freq_hz / 1e6)
 
     def set_rx_gain(self, gain_db: float):
-        """设置 RX 增益。"""
+        """Set RX gain."""
         if not (E310_RX_GAIN_MIN <= gain_db <= E310_RX_GAIN_MAX):
-            raise ValueError(f"RX gain {gain_db} dB 超出范围")
+            raise ValueError(f"RX gain {gain_db} dB out of range")
         self._config.rx_gain_db = gain_db
         self._usrp.set_rx_gain(gain_db)
 
     def set_tx_gain(self, gain_db: float):
-        """设置 TX 增益。"""
+        """Set TX gain."""
         if not (E310_TX_GAIN_MIN <= gain_db <= E310_TX_GAIN_MAX):
-            raise ValueError(f"TX gain {gain_db} dB 超出范围")
+            raise ValueError(f"TX gain {gain_db} dB out of range")
         self._config.tx_gain_db = gain_db
         self._usrp.set_tx_gain(gain_db)
 
     def set_sample_rate(self, rate_hz: float):
-        """设置收发采样率。"""
+        """Set TX/RX sample rate."""
         if rate_hz <= 0 or rate_hz > E310_BW_MAX_HZ:
-            raise ValueError(f"采样率 {rate_hz / 1e6:.1f} MHz 超出范围")
+            raise ValueError(f"Sample rate {rate_hz / 1e6:.1f} MHz out of range")
         self._config.sample_rate_hz = rate_hz
         self._usrp.set_rx_rate(rate_hz)
         self._usrp.set_tx_rate(rate_hz)
@@ -546,7 +547,7 @@ class USRPDevice:
 
     @property
     def usrp(self):
-        """获取底层 UHD/Mock 设备对象。"""
+        """Return the underlying UHD/Mock device object."""
         return self._usrp
 
     @property
@@ -554,7 +555,7 @@ class USRPDevice:
         return self._use_mock
 
     def status_string(self) -> str:
-        """返回可读的设备状态摘要。"""
+        """Return a human-readable device status summary."""
         cfg = self._config
         return (
             f"[{'Mock' if self._use_mock else 'HW'}] "
@@ -566,13 +567,13 @@ class USRPDevice:
 
 
 # ---------------------------------------------------------------------------
-# TX 发射流
+# TX transmit stream
 # ---------------------------------------------------------------------------
 
 class TXStream:
-    """USRP 发射流接口。
+    """USRP transmit stream interface.
 
-    管理 TX streamer 的生命周期, 提供帧级发射方法。
+    Manages the lifecycle of the TX streamer and provides frame-level transmission methods.
     """
 
     def __init__(self, device: USRPDevice):
@@ -581,7 +582,7 @@ class TXStream:
         self._metadata = None
 
     def open(self):
-        """创建 TX streamer。"""
+        """Create TX streamer."""
         if self._device.is_mock:
             stream_args = "fc32"
         else:
@@ -595,17 +596,17 @@ class TXStream:
             self._metadata = MockTXMetadata()
         else:
             self._metadata = uhd.types.TXMetadata()
-        logger.debug("TX streamer 已创建")
+        logger.debug("TX streamer created")
 
     def send(self, samples: np.ndarray) -> int:
-        """发射一帧 IQ 样本。
+        """Transmit one frame of IQ samples.
 
-        :param samples: 复基带样本, dtype=complex64, shape (N,)。
+        :param samples: Complex baseband samples, dtype=complex64, shape (N,).
 
-        :returns: 实际发射的样本数。
+        :returns: Actual number of transmitted samples.
         """
         if self._streamer is None:
-            raise RuntimeError("TX streamer 未打开, 请先调用 open()")
+            raise RuntimeError("TX streamer is not open; please call open() first")
 
         samples = np.ascontiguousarray(samples.astype(np.complex64))
         self._metadata.start_of_burst = True
@@ -617,15 +618,15 @@ class TXStream:
         return n_sent
 
     def send_continuous(self, samples: np.ndarray, num_repeats: int = 1) -> int:
-        """连续发射, 重复指定次数。
+        """Transmit continuously, repeating the specified number of times.
 
-        :param samples: 单帧 IQ 样本。
-        :param num_repeats: 重复次数。
+        :param samples: Single-frame IQ samples.
+        :param num_repeats: Number of repetitions.
 
-        :returns: 总发射样本数。
+        :returns: Total number of transmitted samples.
         """
         if self._streamer is None:
-            raise RuntimeError("TX streamer 未打开, 请先调用 open()")
+            raise RuntimeError("TX streamer is not open; please call open() first")
 
         samples = np.ascontiguousarray(samples.astype(np.complex64))
         total = 0
@@ -639,20 +640,20 @@ class TXStream:
         return total
 
     def close(self):
-        """关闭 TX streamer。"""
+        """Close TX streamer."""
         self._streamer = None
         self._metadata = None
-        logger.debug("TX streamer 已关闭")
+        logger.debug("TX streamer closed")
 
 
 # ---------------------------------------------------------------------------
-# RX 接收流
+# RX receive stream
 # ---------------------------------------------------------------------------
 
 class RXStream:
-    """USRP 接收流接口。
+    """USRP receive stream interface.
 
-    管理 RX streamer 的生命周期, 提供定量接收和连续接收方法。
+    Manages the lifecycle of the RX streamer and provides fixed-count and continuous receive methods.
     """
 
     def __init__(self, device: USRPDevice):
@@ -663,9 +664,9 @@ class RXStream:
         self._running = False
 
     def open(self, samps_per_buffer: int = 1000):
-        """创建 RX streamer 并分配接收缓冲区。
+        """Create RX streamer and allocate receive buffer.
 
-        :param samps_per_buffer: 每次 recv 调用的缓冲区大小。
+        :param samps_per_buffer: Buffer size per recv call.
         """
         if self._device.is_mock:
             stream_args = "fc32"
@@ -683,19 +684,19 @@ class RXStream:
         max_samps = self._streamer.get_max_num_samps()
         buf_size = min(samps_per_buffer, max_samps)
         self._recv_buffer = np.zeros((1, buf_size), dtype=np.complex64)
-        logger.debug("RX streamer 已创建, 缓冲区 %d 样本", buf_size)
+        logger.debug("RX streamer created, buffer %d samples", buf_size)
 
     def recv_num_samps(self, num_samps: int) -> np.ndarray:
-        """接收指定数量的样本。
+        """Receive the specified number of samples.
 
-        :param num_samps: 要接收的样本数。
+        :param num_samps: Number of samples to receive.
 
-        :returns: 复基带样本数组, shape (num_samps,), dtype=complex64。
+        :returns: Complex baseband sample array, shape (num_samps,), dtype=complex64.
         """
         if self._streamer is None:
-            raise RuntimeError("RX streamer 未打开, 请先调用 open()")
+            raise RuntimeError("RX streamer is not open; please call open() first")
 
-        # 开始连续流
+        # Start continuous stream
         if self._device.is_mock:
             stream_cmd = MockStreamCmd(MockStreamMode.start_cont)
         else:
@@ -717,7 +718,7 @@ class RXStream:
             samples[collected:collected + n_copy] = self._recv_buffer[0, :n_copy]
             collected += n_copy
 
-        # 停止流
+        # Stop stream
         if self._device.is_mock:
             stop_cmd = MockStreamCmd(MockStreamMode.stop_cont)
         else:
@@ -727,9 +728,9 @@ class RXStream:
         return samples[:collected]
 
     def start_continuous(self):
-        """启动连续接收模式。"""
+        """Start continuous receive mode."""
         if self._streamer is None:
-            raise RuntimeError("RX streamer 未打开, 请先调用 open()")
+            raise RuntimeError("RX streamer is not open; please call open() first")
         if self._device.is_mock:
             stream_cmd = MockStreamCmd(MockStreamMode.start_cont)
         else:
@@ -739,12 +740,12 @@ class RXStream:
         self._running = True
 
     def recv_once(self) -> np.ndarray:
-        """在连续模式下接收一个缓冲区的样本。
+        """Receive one buffer of samples in continuous mode.
 
-        :returns: 接收到的样本, 长度可能小于缓冲区大小。
+        :returns: Received samples; length may be smaller than buffer size.
         """
         if not self._running:
-            raise RuntimeError("连续接收未启动, 请先调用 start_continuous()")
+            raise RuntimeError("Continuous receive is not started; please call start_continuous() first")
         n = self._streamer.recv(
             self._recv_buffer, self._metadata,
             self._device.config.stream_timeout_s,
@@ -752,7 +753,7 @@ class RXStream:
         return self._recv_buffer[0, :n].copy()
 
     def stop_continuous(self):
-        """停止连续接收。"""
+        """Stop continuous receive."""
         if self._running:
             if self._device.is_mock:
                 stop_cmd = MockStreamCmd(MockStreamMode.stop_cont)
@@ -762,23 +763,23 @@ class RXStream:
             self._running = False
 
     def close(self):
-        """关闭 RX streamer。"""
+        """Close RX streamer."""
         self.stop_continuous()
         self._streamer = None
         self._metadata = None
         self._recv_buffer = None
-        logger.debug("RX streamer 已关闭")
+        logger.debug("RX streamer closed")
 
 
 # ---------------------------------------------------------------------------
-# SLE 收发 Pipeline
+# SLE transceiver Pipeline
 # ---------------------------------------------------------------------------
 
 class SLETransceiver:
-    """SparkLink SLE 实时收发 Pipeline。
+    """SparkLink SLE real-time transceiver Pipeline.
 
-    将 USRP 设备与 PHY 调制/解调模块集成, 提供帧级收发功能。
-    支持跳频操作。
+    Integrates the USRP device with PHY modulation/demodulation modules to provide
+    frame-level transmit and receive capabilities. Supports frequency hopping.
     """
 
     def __init__(self, device: USRPDevice):
@@ -788,32 +789,32 @@ class SLETransceiver:
         self._is_open = False
 
     def open(self, rx_buf_size: int = 1000):
-        """初始化收发流。"""
+        """Initialize TX/RX streams."""
         self._tx_stream.open()
         self._rx_stream.open(samps_per_buffer=rx_buf_size)
         self._is_open = True
-        logger.info("SLE 收发 Pipeline 已就绪")
+        logger.info("SLE transceiver Pipeline is ready")
 
     def transmit_iq(self, iq_samples: np.ndarray) -> int:
-        """发射预调制的 IQ 样本。
+        """Transmit pre-modulated IQ samples.
 
-        :param iq_samples: 复基带信号。
+        :param iq_samples: Complex baseband signal.
 
-        :returns: 实际发射的样本数。
+        :returns: Actual number of transmitted samples.
         """
         if not self._is_open:
-            raise RuntimeError("Pipeline 未打开")
+            raise RuntimeError("Pipeline is not open")
         return self._tx_stream.send(iq_samples)
 
     def receive_iq(self, num_samps: int) -> np.ndarray:
-        """接收指定数量的 IQ 样本。
+        """Receive the specified number of IQ samples.
 
-        :param num_samps: 要接收的样本数。
+        :param num_samps: Number of samples to receive.
 
-        :returns: 接收到的复基带信号。
+        :returns: Received complex baseband signal.
         """
         if not self._is_open:
-            raise RuntimeError("Pipeline 未打开")
+            raise RuntimeError("Pipeline is not open")
         return self._rx_stream.recv_num_samps(num_samps)
 
     def transmit_frame(
@@ -821,12 +822,12 @@ class SLETransceiver:
         frame_bits: np.ndarray,
         modulate_fn: Callable[[np.ndarray], np.ndarray],
     ) -> int:
-        """调制并发射一帧。
+        """Modulate and transmit a frame.
 
-        :param frame_bits: 帧比特序列。
-        :param modulate_fn: 调制函数, 接收比特数组, 返回 IQ 样本。
+        :param frame_bits: Frame bit sequence.
+        :param modulate_fn: Modulation function taking a bit array and returning IQ samples.
 
-        :returns: 实际发射的样本数。
+        :returns: Actual number of transmitted samples.
         """
         iq = modulate_fn(frame_bits)
         return self.transmit_iq(iq)
@@ -836,12 +837,12 @@ class SLETransceiver:
         num_samps: int,
         demodulate_fn: Callable[[np.ndarray], np.ndarray],
     ) -> np.ndarray:
-        """接收并解调一帧。
+        """Receive and demodulate a frame.
 
-        :param num_samps: 接收样本数。
-        :param demodulate_fn: 解调函数, 接收 IQ 样本, 返回比特数组。
+        :param num_samps: Number of samples to receive.
+        :param demodulate_fn: Demodulation function taking IQ samples and returning a bit array.
 
-        :returns: 解调后的比特序列。
+        :returns: Demodulated bit sequence.
         """
         iq = self.receive_iq(num_samps)
         return demodulate_fn(iq)
@@ -852,13 +853,13 @@ class SLETransceiver:
         iq_samples: np.ndarray,
         band: str | None = None,
     ) -> int:
-        """跳频后发射。
+        """Frequency hop and transmit.
 
-        :param channel_num: 目标信道号。
-        :param iq_samples: 要发射的 IQ 样本。
-        :param band: 频段标识, None 沿用当前配置。
+        :param channel_num: Target channel number.
+        :param iq_samples: IQ samples to transmit.
+        :param band: Band identifier, None to keep current configuration.
 
-        :returns: 实际发射的样本数。
+        :returns: Actual number of transmitted samples.
         """
         self._device.tune_channel(channel_num, band)
         return self.transmit_iq(iq_samples)
@@ -869,23 +870,23 @@ class SLETransceiver:
         num_samps: int,
         band: str | None = None,
     ) -> np.ndarray:
-        """跳频后接收。
+        """Frequency hop and receive.
 
-        :param channel_num: 目标信道号。
-        :param num_samps: 接收样本数。
-        :param band: 频段标识, None 沿用当前配置。
+        :param channel_num: Target channel number.
+        :param num_samps: Number of samples to receive.
+        :param band: Band identifier, None to keep current configuration.
 
-        :returns: 接收到的 IQ 样本。
+        :returns: Received IQ samples.
         """
         self._device.tune_channel(channel_num, band)
         return self.receive_iq(num_samps)
 
     def close(self):
-        """关闭所有收发流。"""
+        """Close all TX/RX streams."""
         self._tx_stream.close()
         self._rx_stream.close()
         self._is_open = False
-        logger.info("SLE 收发 Pipeline 已关闭")
+        logger.info("SLE transceiver Pipeline closed")
 
     @property
     def device(self) -> USRPDevice:

@@ -1,17 +1,17 @@
 /*
  * ============================================================
- * ReduceMaxLite — 最大值规约算子 Kernel（教学版）
+ * ReduceMaxLite — Max-Reduction Operator Kernel (Instructional Version)
  * ============================================================
  *
- * 【与 ReduceSumLite 的区别】
- * 唯一区别：规约操作从 "+" 变成 "max"，单位元从 0 变成 -inf
- * 这展示了如何通过修改规约操作来实现不同的规约算子
+ * [Differences from ReduceSumLite]
+ * The only difference: the reduction operation changes from "+" to "max", and the identity element changes from 0 to -inf.
+ * This demonstrates how modifying the reduction operation yields different reduction operators.
  *
- * 【教学目标】
- * 1. 理解"规约操作"的抽象：任何二元结合运算都可以用同样的多核切分框架
- * 2. 理解单位元（identity element）的概念
- *    - 求和：identity = 0  (x + 0 = x)
- *    - 最大值：identity = -∞ (max(x, -∞) = x)
+ * [Learning Objectives]
+ * 1. Understand the "reduction operation" abstraction: any associative binary operation can share the same multi-core tiling framework
+ * 2. Understand the concept of the identity element:
+ *    - Sum: identity = 0  (x + 0 = x)
+ *    - Max: identity = -inf (max(x, -inf) = x)
  */
 #include "reduce_max_lite_tiling.h"
 #include "kernel_operator.h"
@@ -43,8 +43,8 @@ public:
         uint32_t end = start + blockLength;
         if (end > totalLength) end = totalLength;
 
-        // 单位元：-1e30f（近似 -∞）
-        // 任何实数 x 都满足 max(x, -1e30f) = x
+        // Identity element: -1e30f (approximating -inf)
+        // For any real number x, max(x, -1e30f) = x
         float localMax = -1e30f;
         for (uint32_t t = 0; t < tileNum; ++t) {
             uint32_t tileStart = start + t * tileLength;
@@ -53,7 +53,7 @@ public:
             if (tileStart + validLen > end) validLen = end - tileStart;
             for (uint32_t i = 0; i < validLen; ++i) {
                 float v = static_cast<float>(xGm.GetValue(tileStart + i));
-                // 规约操作：max（对比 ReduceSumLite 的 +）
+                // Reduction operation: max (compare with + in ReduceSumLite)
                 if (v > localMax) localMax = v;
             }
         }

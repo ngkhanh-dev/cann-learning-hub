@@ -1,4 +1,4 @@
-默认运行命令：
+Default run commands:
 python3 scripts/gen_data.py --num_nodes 31 --seed 10
 python3 scripts/run_lab.py --data_dir data --output data/output.json
 python3 scripts/verify_results.py data/output.json

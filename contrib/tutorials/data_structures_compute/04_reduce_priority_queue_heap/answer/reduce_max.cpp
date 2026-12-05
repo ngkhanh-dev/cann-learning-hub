@@ -1,10 +1,10 @@
 /*
- * ReduceMaxLite — ReduceMax 扩展实践参考答案
+ * ReduceMaxLite — Reference Solution for ReduceMax Extension Practice
  *
- * 与 ReduceSum 的区别：
- *   - 规约操作：max(a,b) 替代 a+b
- *   - 单位元：-1e30f（近似 -∞）替代 0.0f
- *   - 其余完全相同
+ * Differences from ReduceSum:
+ *   - Reduction operation: max(a, b) instead of a + b
+ *   - Identity element: -1e30f (approximating -inf) instead of 0.0f
+ *   - Everything else is identical
  */
 #include "reduce_max_lite_tiling.h"
 #include "kernel_operator.h"
@@ -36,7 +36,7 @@ public:
         uint32_t end = start + blockLength;
         if (end > totalLength) end = totalLength;
 
-        // 【关键区别】单位元为 -inf，而非 0
+        // [Key Difference] Identity element is -inf rather than 0
         float localMax = -1e30f;
         for (uint32_t t = 0; t < tileNum; ++t) {
             uint32_t tileStart = start + t * tileLength;
@@ -45,7 +45,7 @@ public:
             if (tileStart + validLen > end) validLen = end - tileStart;
             for (uint32_t i = 0; i < validLen; ++i) {
                 float v = static_cast<float>(xGm.GetValue(tileStart + i));
-                // 【关键区别】比较取最大值，而非累加
+                // [Key Difference] Take the maximum via comparison instead of accumulating
                 if (v > localMax) localMax = v;
             }
         }

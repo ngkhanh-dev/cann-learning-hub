@@ -8,7 +8,7 @@
 namespace optiling {
 static ge::graphStatus TilingFunc(gert::TilingContext* context)
 {
-    // ---------- 1. 从输入 shape 读取序列长度 S 与头维度 D ----------
+    // ---------- 1. Read sequence length S and head dimension D from input shape ----------
     const gert::StorageShape* qShape = context->GetInputShape(0);
     int32_t seqLen = qShape->GetStorageShape().GetDim(0);
     int32_t dim = qShape->GetStorageShape().GetDim(1);
@@ -18,7 +18,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     tiling->dim = static_cast<uint32_t>(dim);
     tiling->scale = 1.0f / std::sqrt(static_cast<float>(dim));
 
-    // ---------- 2. 多核执行：按行切分（纯向量核，行间无依赖）----------
+    // ---------- 2. Multi-core execution: partition by row (vector-only cores, no inter-row dependencies) ----------
     auto ubPlatform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     uint32_t aivCoreNum = ubPlatform.GetCoreNumAiv();
     uint32_t blockDim = aivCoreNum > 0 ? aivCoreNum : ubPlatform.GetCoreNum();
@@ -27,12 +27,12 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     }
     context->SetBlockDim(blockDim);
 
-    // ---------- 3. 工作空间 ----------
-    // 本算子不使用 workspace（中间结果分批暂存于输出缓冲）
+    // ---------- 3. Workspace ----------
+    // This operator does not use workspace (intermediate results are staged in batches in the output buffer)
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = 0;
 
-    // BISECT: 打印核数与 UB 大小
+    // BISECT: Print core count and UB size
     uint64_t ubSize = 0;
     ubPlatform.GetCoreMemSize(platform_ascendc::CoreMemType::UB, ubSize);
     fprintf(stderr, "[DEBUG] UB size=%llu AIV cores=%u blockDim=%u\n",

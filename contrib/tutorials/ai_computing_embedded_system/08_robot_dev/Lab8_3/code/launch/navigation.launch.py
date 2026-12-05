@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# 对应 ROS1：crobot_navigation/launch/navigation.launch
-# 整机 + 地图 + AMCL + 规划（bringup + map_server + amcl + move_base 等价）
+# Corresponds to ROS1: crobot_navigation/launch/navigation.launch
+# Full robot + map + AMCL + planner (equivalent to bringup + map_server + amcl + move_base)
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -93,7 +93,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('map_name', default_value='map',
-                             description='地图名（不含 .yaml）'),
+                             description='Map name (without .yaml)'),
         DeclareLaunchArgument('robot_model', default_value='edu_robot'),
         DeclareLaunchArgument('base_port', default_value='/dev/smart_car'),
         DeclareLaunchArgument('robot_base', default_value='2wd'),

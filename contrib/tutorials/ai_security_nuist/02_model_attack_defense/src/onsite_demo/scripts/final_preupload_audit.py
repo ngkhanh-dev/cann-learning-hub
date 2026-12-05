@@ -53,8 +53,8 @@ FORMAL_FILES = [
     "src/assets/results/detection/detection_complete_report.md",
 ]
 
-BANNED_CLAIMS = ("防御成功", "模型已修复", "后门已消除")
-NEGATION_HINTS = ("不代表", "不意味着", "不是", "不声称", "不等价于")
+BANNED_CLAIMS = ("defense succeeded", "model repaired", "backdoor eliminated")
+NEGATION_HINTS = ("does not represent", "does not imply", "is not", "does not claim", "is not equivalent to")
 SECTION_TOKENS = (
     "cloud_live",
     "NOTEBOOK_DEFAULT_EPOCHS = 10",
@@ -218,7 +218,13 @@ def main() -> dict[str, Any]:
     )
     notebook_text_concise = all(
         token in notebook_text
-        for token in ("#### 讲解", "#### 图像注释", "实验4结果解读", "实验5结果解读", "## 结论")
+        for token in (
+            "#### Explanation",
+            "#### Figure Notes",
+            "Experiment 4 Result Interpretation",
+            "Experiment 5 Result Interpretation",
+            "## Conclusion",
+        )
     )
 
     ipywidgets_primary_present = all(

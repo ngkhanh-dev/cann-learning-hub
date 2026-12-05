@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-第一阶段：用预训练 ProGAN 直接生成基线结果。
+Phase 1: Generate baseline results directly from pretrained ProGAN.
 
-加载 celebaCropped 128×128 预训练权重，固定 16 个潜变量，
-生成 outputs/baseline/baseline_grid.png，并保存 fixed_latent/fixed_z.pt
-供后续微调对比使用。
+Loads celebaCropped 128×128 pretrained weights, fixes 16 latent vectors,
+generates outputs/baseline/baseline_grid.png, and saves fixed_latent/fixed_z.pt
+for subsequent fine-tuning comparison.
 
-设备自适应：NPU > CUDA > CPU。本地无 NPU 时可在 CPU 上烟测。
+Device-adaptive: NPU > CUDA > CPU. Can be smoke-tested on CPU locally when no NPU is available.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# 确保能 import 同目录下的 _common
+# Ensure _common in the same directory can be imported
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import (  # noqa: E402
     PROJECT_DIR,
@@ -38,7 +38,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     generate_grid(model, fixed_z, out_dir / "baseline_grid.png", nrow=DEFAULT_NROW)
 
-    # 同时保存一份微调前的完整 checkpoint（step_0000）
+    # Also save a full pre-fine-tuning checkpoint (step_0000)
     step0 = OUTPUT_DIR / "step_0000"
     step0.mkdir(parents=True, exist_ok=True)
     torch_save_step0(model, step0 / "progan_finetuned.pth")

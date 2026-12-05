@@ -2,13 +2,13 @@
 from huaweicloud_sis.bean.rasr_request import RasrRequest
 
 class AsrCustomShortRequest:
-    """ 一句话识别请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Short audio sentence recognition request; except for required initialization parameters, all other parameters are optional and use defaults. """
     def __init__(self, audio_format, model_property, data):
         """
-            一句话识别请求初始化
-        :param audio_format:    音频格式，详见api文档
-        :param model_property:  language_sampleRate_domain, 如chinese_8k_common, 详见api文档
-        :param data:            音频转化后的base64字符串
+            Initialize short audio sentence recognition request.
+        :param audio_format:    audio format; see API documentation for details
+        :param model_property:  language_sampleRate_domain, e.g., chinese_8k_common; see API documentation for details
+        :param data:            base64-encoded string converted from audio
         """
         self._audio_format = audio_format
         self._property = model_property
@@ -57,13 +57,13 @@ class AsrCustomShortRequest:
 
 
 class AsrCustomLongRequest:
-    """ 录音文件识别请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Audio file transcription request; except for required initialization parameters, all other parameters are optional and use defaults. """
     def __init__(self, audio_format, model_property, data_url):
         """
-            录音文件识别初始化
-        :param audio_format:   音频格式，详见api文档
-        :param model_property: 属性字符串，language_sampleRate_domain, 详见api文档
-        :param data_url:       音频的obs链接
+            Initialize audio file transcription request.
+        :param audio_format:   audio format; see API documentation for details
+        :param model_property: property string, language_sampleRate_domain; see API documentation for details
+        :param data_url:       OBS URL of the audio file
         """
         self._audio_format = audio_format
         self._property = model_property

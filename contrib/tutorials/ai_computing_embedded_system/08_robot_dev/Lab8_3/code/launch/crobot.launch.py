@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ROS2 整机启动：机器人模型 + 底盘控制 + 雷达
+# ROS2 full-robot bringup: robot model + chassis control + LiDAR
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -49,15 +49,15 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_model', default_value='edu_robot',
-                             description='URDF 模型名（不含 .urdf）'),
+                             description='URDF model name (without .urdf)'),
         DeclareLaunchArgument('base_port', default_value='/dev/smart_car',
-                             description='底盘串口'),
+                             description='Chassis serial port'),
         DeclareLaunchArgument('robot_base', default_value='2wd',
-                             description='底盘类型: 2wd, 3wo, 4mec'),
+                             description='Chassis type: 2wd, 3wo, 4mec'),
         DeclareLaunchArgument('laser_port', default_value='/dev/lidar',
-                             description='雷达串口'),
+                             description='LiDAR serial port'),
         DeclareLaunchArgument('lidar_name', default_value='N10',
-                             description='雷达型号: N10, M10 等'),
+                             description='LiDAR model: N10, M10, etc.'),
         description_launch,
         control_launch,
         lidar_launch,

@@ -1,20 +1,18 @@
-练习 1 答案：B
-解析：best.pt 是训练过程中验证集 mAP 最高的权重，泛化能力最好，推理时应该用它。
-last.pt 是最后一轮的权重，可能已过拟合（验证指标不如中途某轮）；yolov10n.pt 是
-原始预训练权重，没经过水果训练，识别不了水果。所以选 B。
+Exercise 1 Answer: B
+Explanation: best.pt stores the weights from the epoch that achieved the highest validation mAP during training, offering the strongest generalization performance and should therefore be used for inference. last.pt stores the weights from the final epoch, which may have overfitted (performing worse on validation than an earlier epoch); yolov10n.pt is the original pretrained checkpoint without fruit-specific fine-tuning and cannot recognize fruit classes. Thus, B is correct.
 
-练习 2 答案：
-- 对角线越亮说明分类越准（真实类别与预测类别一致的比例高）
-- mAP 越接近 1 说明模型越好
-（mAP@0.5 通常 0.8 以上算不错，0.9 以上算优秀）
+Exercise 2 Answer:
+- A brighter diagonal indicates higher classification accuracy (a higher proportion of predictions matching the true classes)
+- A mAP closer to 1 indicates a better-performing model
+(In practice, mAP@0.5 above 0.8 is generally considered solid, and above 0.9 is excellent.)
 
-练习 3 答案：
-"柠檬"被误判为"芒果"的改进方案（任选 2 个以上）：
-1. 增加数据量：补充更多柠檬图片，特别是与芒果同框的难例样本，让模型学会区分；
-2. 数据增强：开启 mosaic、mixup、颜色抖动等增强，提升模型对颜色细微差异的鲁棒性；
-3. 检查标注质量：人工复查柠檬/芒果的标注，确保没有标错（错误标注会严重误导模型）；
-4. 换更大模型：从 yolov10n 升级到 yolov10s 或 yolov10m，更大模型对小类间差异更敏感；
-5. 增加训练轮次：当前可能欠拟合，适当增加 epochs（配合早停）；
-6. 调整 imgsz：增大训练图像尺寸（如 640→1280），让模型看到更多细节；
-7. 针对性采样：在训练集里增加柠檬的比例，平衡类别分布。
-最常见且有效的是方案 1（加数据）+ 方案 3（检查标注）。
+Exercise 3 Answer:
+Mitigation strategies for "Lemon" being misclassified as "Mango" (choose any 2 or more):
+1. Increase dataset size: Collect more lemon images, especially hard examples featuring both lemons and mangoes in the same frame, so the model learns to distinguish them;
+2. Apply data augmentation: Enable mosaic, mixup, color jittering, and similar augmentations to improve robustness against subtle color differences;
+3. Audit annotation quality: Manually review lemon and mango labels to ensure there are no mislabeled boxes (incorrect annotations severely mislead the model);
+4. Upgrade to a larger model: Switch from yolov10n to yolov10s or yolov10m, as larger models are more sensitive to fine-grained inter-class differences;
+5. Increase training epochs: The model may currently be underfitting; extend epochs (paired with early stopping);
+6. Increase imgsz: Use a higher input resolution during training (e.g., 640→1280) so the model captures finer visual details;
+7. Targeted sampling: Increase the proportion of lemon samples in the training set to balance class distribution.
+The most common and effective combination is Strategy 1 (add data) + Strategy 3 (audit labels).

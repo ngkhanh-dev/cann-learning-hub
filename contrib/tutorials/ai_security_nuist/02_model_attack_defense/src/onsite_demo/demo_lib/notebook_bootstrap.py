@@ -61,8 +61,8 @@ def _widget_fallback_markdown():
     from IPython.display import Markdown
 
     return Markdown(
-        "当前环境没有可用的 ipywidgets，下面切换到普通 cell 兜底展示。"
-        "安装 `ipywidgets` 和 `jupyterlab_widgets` 后重开 notebook 可恢复交互。"
+        "`ipywidgets` is not available in the current environment; falling back to standard cell display. "
+        "Install `ipywidgets` and `jupyterlab_widgets` and reopen the notebook to restore interactivity."
     )
 
 

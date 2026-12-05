@@ -9,36 +9,37 @@
  */
 
 /**
- * moe_router_fused: MoE Router 4 合 1 融合算子（单 kernel，纯标量实现）
+ * moe_router_fused: 4-in-1 MoE Router fused operator (single kernel, pure scalar implementation)
  *
- *   scores = x @ w_gate   [N,D] x [D,E] -> [N,E]   逐行标量点积（FP16 输入 / FP32 累加）
- *   p      = softmax(scores)                       逐行标量（max/FastExp/sum）
- *   (v,i)  = topk(p, K)                            K 轮 max（选择问题，K<=E<=32）
- *   w      = v / sum(v)                            标量 renorm 后转 FP16 写回
+ *   scores = x @ w_gate   [N,D] x [D,E] -> [N,E]   row-wise scalar dot product (FP16 input / FP32 accumulation)
+ *   p      = softmax(scores)                       row-wise scalar (max/FastExp/sum)
+ *   (v,i)  = topk(p, K)                            K rounds of max (selection problem, K<=E<=32)
+ *   w      = v / sum(v)                            scalar renorm followed by cast to FP16 for write-back
  *
- * 设计与同级章节 08_engineering_deployment_and_perf_analysis 的 attention_custom 完全同构：
- * 只用「标量 GM 访问 + UB 普通数组」这一最朴素、最稳定的 API 子集——
- *   - GlobalTensor GetValue/SetValue 直接标量读写 GM；不用 DataCopy/MTE、不用
- *     TPipe/TQue、不用任何向量指令、不申请 workspace；
- *   - 多核按 token 行「连续块」切分（core c 负责 [c*rowsPerCore, (c+1)*rowsPerCore)，
- *     尾核收尾），行间无共享状态。注意：不能用跨步行进切分（row += blockDim）——
- *     标量 GM 写经 L2（line=64B），多核并发写同一 line 会丢失部分写（910B 实测），
- *     连续块 + 64B 对齐边界可保证每条 line 只被一个核写入（详见 Process() 注释）；
- *   - 中间结果（scores/softmax/topk 暂存）全部留在 UB 普通数组（类成员），不落 GM。
+ * Design is completely isomorphic to attention_custom in sibling Chapter 08 (08_engineering_deployment_and_perf_analysis),
+ * using only the simplest and most stable API subset ("scalar GM access + plain UB arrays"):
+ *   - GlobalTensor GetValue/SetValue for direct scalar reads/writes to GM; no DataCopy/MTE, no
+ *     TPipe/TQue, no vector instructions, and no workspace allocation;
+ *   - Multi-core partitioning by contiguous blocks of token rows (core c processes [c*rowsPerCore, (c+1)*rowsPerCore),
+ *     with the tail core handling the remainder), with no shared state across rows. Note: strided partitioning
+ *     (row += blockDim) must NOT be used — scalar GM writes go through L2 (line = 64B), and concurrent
+ *     multi-core writes to the same cache line lose partial writes (observed on Ascend 910B);
+ *     contiguous blocks with 64B-aligned boundaries guarantee each cache line is written by only one core (see Process() comments);
+ *   - Intermediate results (scores/softmax/topk buffers) all remain in plain UB arrays (class members) without spilling to GM.
  *
- * 为什么选纯标量（本环境 910B + CANN 9.0.0 实测）：
- *   1. 向量 Cast 不支持 BF16<->FP32，接口采用 FP16；
- *   2. SyncAll() 被归为 AIC 通道指令，触发 MIX 编译模式，向量指令在 AIC 侧为
- *      空操作且双任务竞写输出；
- *   3. reduce 族指令（vcadd/vpadd/vcgadd）不产出结果，高阶库 ReduceSum 挂起；
- *   4. 「循环内标量读取 + 向量指令混用」存在编译器缺陷（08 章纯标量实现即为
- *      规避该缺陷而作）：向量写入的数据经标量 GetValue 回读会命中竞态/读零。
- *   纯标量路线（0 向量指令、0 队列协议）整体绕开上述失效面，同构实现已在
- *   08 章 attention_custom 上验证可用。
+ * Rationale for pure scalar execution (observed on Ascend 910B + CANN 9.0.0):
+ *   1. Vector Cast does not support BF16<->FP32, so the interface uses FP16;
+ *   2. SyncAll() is classified as an AIC-channel instruction and triggers MIX compilation mode, where vector instructions
+ *      become no-ops on the AIC side and dual tasks race on output writes;
+ *   3. reduce-family instructions (vcadd/vpadd/vcgadd) produce no output, and the high-level ReduceSum hangs;
+ *   4. Mixing "in-loop scalar reads + vector instructions" triggers a compiler bug (Chapter 08's pure scalar implementation
+ *      was written specifically to work around this bug): data written by vector instructions hits a race / reads zero when read back via scalar GetValue.
+ *   The pure scalar path (0 vector instructions, 0 queue protocols) bypasses all of the above failure modes, and this
+ *   isomorphic design has already been verified on Chapter 08's attention_custom.
  *
- * 性能形态说明：逐行 O(D*E) 次标量 GM 读 + 标量 FMA，计算吞吐受标量流水限制；
- * 融合收益体现在中间张量（scores/gate/topk_scores）零 GM 往返与 4 次发射合 1 次。
- * 定量实测与归因见 docs/design.md 及实验报告。
+ * Performance profile: row-wise O(D*E) scalar GM reads + scalar FMAs, so compute throughput is bound by the scalar pipeline;
+ * the fusion benefit comes from zero GM round-trips for intermediate tensors (scores/gate/topk_scores) and coalescing 4 launches into 1.
+ * Quantitative measurements and attribution are detailed in docs/design.md and the experiment report.
  */
 
 #include <cstdint>
@@ -48,7 +49,7 @@
 using namespace AscendC;
 
 namespace {
-// 快速指数近似（与 08 章 attention_custom 同款，softmax 输入范围约 [-20, 0]）
+// Fast exponential approximation (same as Chapter 08 attention_custom; softmax input range is approximately [-20, 0])
 __aicore__ inline float FastExp(float x)
 {
     if (x < -20.0f) x = -20.0f;
@@ -56,9 +57,9 @@ __aicore__ inline float FastExp(float x)
     float y = x * 1.4426950408889634f;  // log2(e)
     int yi = static_cast<int>(y);
     float yf = y - static_cast<float>(yi);
-    // 2^yf 多项式（yf ∈ [0,1)）
+    // 2^yf polynomial (yf in [0, 1))
     float p = 1.0f + yf * (0.69314718056f + yf * (0.240226507f + yf * (0.05550410866f + yf * 0.009618129107f)));
-    // 2^yi 位操作
+    // 2^yi bit manipulation
     union {
         uint32_t u;
         float f;
@@ -67,7 +68,7 @@ __aicore__ inline float FastExp(float x)
     return p * bits.f;
 }
 
-// scores/topk 标量数组上限（host 侧约束 E <= 32）
+// Upper bound of the scalar scores/topk arrays (host enforces E <= 32)
 constexpr uint32_t kMaxE = 32;
 }  // namespace
 
@@ -79,20 +80,20 @@ public:
     __aicore__ inline void Process();
 
     GlobalTensor<half> xGlobal;           // x [N, D]
-    GlobalTensor<half> wGlobal;           // w_gate [D, E]（E 为含 padding 的第二维）
+    GlobalTensor<half> wGlobal;           // w_gate [D, E] (E is the second dimension including padding)
     GlobalTensor<int32_t> idxGlobal;      // topk_idx [N, K]
     GlobalTensor<half> wtGlobal;          // topk_weights [N, K]
 
     uint32_t N;
     uint32_t D;
-    uint32_t E;       // w_gate 第二维（含 padding 列，决定 GM 行距）
-    uint32_t realE;   // 真实专家数（<= E，仅 [0, realE) 参与 softmax/topk）
+    uint32_t E;       // Second dimension of w_gate (including padding columns, determines GM row stride)
+    uint32_t realE;   // Actual number of experts (<= E, only [0, realE) participate in softmax/topk)
     uint32_t K;
     uint32_t blockDim;
     uint32_t rowsPerCore;
 
 private:
-    // UB 普通数组（类成员，与 08 章 scoresRow 同用法；合计 < 0.5KB，栈帧无压力）
+    // Plain UB arrays (class members, same pattern as scoresRow in Chapter 08; < 0.5 KB total, no stack-frame pressure)
     float scoresRow[kMaxE];
     float topkVal[kMaxE];
     int32_t topkIdxArr[kMaxE];
@@ -117,17 +118,17 @@ __aicore__ inline void KernelMoeRouterFused::Init(GM_ADDR x, GM_ADDR wGate, GM_A
 
 __aicore__ inline void KernelMoeRouterFused::Process()
 {
-    // 连续块切分（非跨步行进）：每核负责连续行区间 [n0, n1)。
-    // 原因（910B 实测）：标量 GM 写经 L2 缓存，cache line 64B；多核并发写
-    // 同一 line 会非确定性地丢失部分写（核间无写一致性）。跨步行进切分下
-    // 各核输出行按 K*(4+2)B 粒度交错，必然共享 line；改为连续块切分并使
-    // 块边界落在 64B 对齐处（host 侧按 R_align = 64/gcd(2K,64) 行对齐），
-    // 保证每条 cache line 只被一个核写入。
+    // Contiguous-block partitioning (non-strided): each core handles a contiguous row interval [n0, n1).
+    // Reason (measured on Ascend 910B): scalar GM writes go through the L2 cache with a 64B cache line;
+    // concurrent multi-core writes to the same cache line non-deterministically lose partial writes (no inter-core write coherency).
+    // Under strided partitioning, output rows from different cores interleave at K*(4+2)B granularity and inevitably share cache lines;
+    // contiguous-block partitioning with 64B-aligned block boundaries (host aligns by R_align = 64/gcd(2K, 64) rows)
+    // guarantees that each cache line is written by only a single core.
     const uint32_t coreId = static_cast<uint32_t>(GetBlockIdx());
     const uint32_t n0 = coreId * rowsPerCore;
     const uint32_t n1 = (coreId == blockDim - 1) ? N : (n0 + rowsPerCore);
     for (uint32_t n = n0; n < n1; ++n) {
-        // ---- 1) scores[n,e] = Σ_d x[n,d] * w_gate[d,e]（标量点积，顺带求行内 max）----
+        // ---- 1) scores[n,e] = sum_d x[n,d] * w_gate[d,e] (scalar dot product, tracking row max) ----
         float rowMax = -1.0e30f;
         for (uint32_t e = 0; e < realE; ++e) {
             float acc = 0.0f;
@@ -139,7 +140,7 @@ __aicore__ inline void KernelMoeRouterFused::Process()
             if (acc > rowMax) rowMax = acc;
         }
 
-        // ---- 2) 逐行 softmax（先减行内 max 防溢出）----
+        // ---- 2) Row-wise softmax (subtract row max first to prevent overflow) ----
         float rowSum = 0.0f;
         for (uint32_t e = 0; e < realE; ++e) {
             float v = FastExp(scoresRow[e] - rowMax);
@@ -151,7 +152,7 @@ __aicore__ inline void KernelMoeRouterFused::Process()
             scoresRow[e] *= invSum;
         }
 
-        // ---- 3) TopK：K 轮 max（严格大于保留最小索引，与参考实现的并列处理一致）----
+        // ---- 3) TopK: K rounds of max (strictly-greater comparison preserves smallest index, matching reference tie handling) ----
         for (uint32_t k = 0; k < K; ++k) {
             float best = -1.0e30f;
             int32_t bestIdx = 0;
@@ -163,10 +164,10 @@ __aicore__ inline void KernelMoeRouterFused::Process()
             }
             topkVal[k] = best;
             topkIdxArr[k] = bestIdx;
-            scoresRow[bestIdx] = -1.0e30f;  // 屏蔽已选专家
+            scoresRow[bestIdx] = -1.0e30f;  // Mask out the selected expert
         }
 
-        // ---- 4) renorm 并写回 GM（仅 N*K 个标量，融合后无中间张量落 GM）----
+        // ---- 4) Renormalize and write back to GM (only N*K scalars; no intermediate tensors spill to GM after fusion) ----
         float sumK = 0.0f;
         for (uint32_t k = 0; k < K; ++k) {
             sumK += topkVal[k];

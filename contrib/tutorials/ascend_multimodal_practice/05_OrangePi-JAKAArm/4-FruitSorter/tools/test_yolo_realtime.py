@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-实时测试YOLO模型识别准确率
-按Q退出
+Real-time YOLO model recognition accuracy test
+Press Q to quit
 """
 import cv2
 import numpy as np
@@ -58,16 +58,16 @@ def draw_box(img, box, score, class_id, class_name):
 
 
 def test_with_custom_detector():
-    """使用自定义检测器测试"""
+    """Test using the custom detector."""
     print("\nUsing custom YOLO detector")
     
-    # 初始化检测器 (使用OM模型)
+    # Initialize detector (using OM model)
     detector = YoloDetector("models/best-fruits.om")
     if not detector.is_ready():
         print("Detector failed to initialize")
         return
     
-    # 打开摄像头
+    # Open camera
     cap = cv2.VideoCapture('/dev/video0', cv2.CAP_V4L2)
     if not cap.isOpened():
         print("Failed to open camera")
@@ -88,15 +88,15 @@ def test_with_custom_detector():
         
         frame_count += 1
         
-        # 运行检测
+        # Run detection
         start_time = time.time()
         detections = detector.detect(frame)
         inference_time = (time.time() - start_time) * 1000
         
-        # 创建显示图像
+        # Create display image
         display = frame.copy()
         
-        # 绘制检测结果
+        # Draw detection results
         for det in detections:
             cx, cy = det['bbox'][:2]
             w, h = det['width'], det['height']
@@ -104,23 +104,23 @@ def test_with_custom_detector():
             class_name = det['class']
             class_id = det['class_id']
             
-            # 计算边界框坐标
+            # Compute bounding box coordinates
             xmin = int(cx - w / 2)
             ymin = int(cy - h / 2)
             xmax = int(cx + w / 2)
             ymax = int(cy + h / 2)
             
-            # 绘制边界框和标签
+            # Draw bounding box and label
             draw_box(display, [xmin, ymin, xmax, ymax], conf, class_id, class_name)
         
-        # 显示信息
+        # Display info
         fps_text = f"FPS: {1000/inference_time:.1f}" if inference_time > 0 else "FPS: --"
         cv2.putText(display, fps_text, (10, 30),
                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
         cv2.putText(display, f"Detections: {len(detections)}", (10, 60),
                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
         
-        # 显示
+        # Show
         cv2.imshow("Custom YOLO Detection", display)
         
         key = cv2.waitKey(1) & 0xFF

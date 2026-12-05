@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""生成注意力算子测试数据：q/k/v（float16）与 torch 参考输出 ref（float16）。
+"""Generate test data for the attention operator: q/k/v (float16) and PyTorch reference output ref (float16).
 
-用法：python3 gen_data.py [seq_len ...] [--dim 64] [--seed 42]
-默认生成 512/1024/2048/4096 四个序列长度的数据到 <lab>/data/。
+Usage: python3 gen_data.py [seq_len ...] [--dim 64] [--seed 42]
+Generates data for four sequence lengths (512/1024/2048/4096) into <lab>/data/ by default.
 """
 import argparse
 import os
@@ -40,7 +40,7 @@ def main():
         k = torch.randn(seq_len, args.dim, dtype=torch.float32) * 0.5
         v = torch.randn(seq_len, args.dim, dtype=torch.float32) * 0.5
 
-        # torch 参考：QK^T -> scale -> softmax -> AV（fp32 计算，输出转 fp16）
+        # PyTorch reference: QK^T -> scale -> softmax -> AV (computed in fp32, output cast to fp16)
         scores = q @ k.transpose(-2, -1) * (1.0 / (args.dim ** 0.5))
         p = torch.softmax(scores, dim=-1)
         ref = p @ v
@@ -51,13 +51,13 @@ def main():
         write_bin(os.path.join(out_dir, "v.bin"), v.half())
         write_bin(os.path.join(out_dir, "ref.bin"), ref.half())
 
-        # 顺带保存中间结果参考，便于精度分析
+        # Also save intermediate reference results to facilitate precision analysis
         np.save(os.path.join(out_dir, "ref_fp32.npy"), ref.numpy())
         np.save(os.path.join(out_dir, "scores_fp32.npy"), scores.numpy())
 
-        print(f"seq_len={seq_len}: q/k/v/ref half 已生成 -> {out_dir}")
+        print(f"seq_len={seq_len}: q/k/v/ref half generated -> {out_dir}")
 
-    print("全部数据生成完成")
+    print("All data generation completed")
 
 
 if __name__ == "__main__":

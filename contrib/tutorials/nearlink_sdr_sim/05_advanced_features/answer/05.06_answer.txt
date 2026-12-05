@@ -1,7 +1,7 @@
 1  h_hop = ch.get_channel_taps(len(iq))[0, :]
 2  tracker.record(rx.crc_ok)
 3  tracker.apply_suggestion()
-4  补全说明：
-5    第1行：获取与整帧 IQ 等长的 Rayleigh 信道系数数组，模拟跳频分集；
-6    第2行：将本帧 CRC 结果写入 LinkQualityTracker 的滑动窗口；
-7    第3行：根据窗口 FER 决策并应用 MCS 调整（FER<1% 升，>10% 降）。
+4  Completion Notes:
+5    Line 1: Obtain a Rayleigh channel tap coefficient array matching the full-frame IQ length to simulate frequency-hopping diversity;
+6    Line 2: Record the current frame's CRC result into the LinkQualityTracker sliding window;
+7    Line 3: Decide and apply MCS adaptation based on the window FER (increase when FER < 1%, decrease when > 10%).

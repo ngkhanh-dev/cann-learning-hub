@@ -1,20 +1,20 @@
-练习 1 答案：B
-解析：OCR (Optical Character Recognition，光学字符识别) 的作用是从图片中提取文字。
-A 是文字渲染（与 OCR 相反）；C 是翻译；D 是图像压缩。
+Exercise 1 Answer: B
+Explanation: OCR (Optical Character Recognition) extracts text from images.
+A is text rendering (the opposite of OCR); C is translation; D is image compression.
 
-练习 2 答案：
-- 调用华为云 OCR API 时，图片需要先 Base64 编码（base64.b64encode）后传入请求
-- 返回结果中，words_result 字段存放识别出的文字行列表
-（每行包含 words 文字内容和 location 位置坐标）
+Exercise 2 Answer:
+- When calling the Huawei Cloud OCR API, the image must first be Base64-encoded (base64.b64encode) before passing it into the request
+- In the returned result, the words_result field stores the list of recognized text lines
+(Each line contains words for the text content and location for bounding coordinates)
 
-练习 3 答案（代码）：
+Exercise 3 Answer (Code):
 
     result = ocr_general_text("ocr_test.png")
     total_chars = 0
     for item in result.words_result:
         total_chars += len(item.words)
-    print(f"识别到 {len(result.words_result)} 行文字")
-    print(f"总字符数: {total_chars}")
+    print(f"Recognized {len(result.words_result)} lines of text")
+    print(f"Total characters: {total_chars}")
 
-解析：words_result 是列表，每个元素代表一行，item.words 是该行文字。
-累加所有行 words 的长度即为总字符数。
+Explanation: words_result is a list where each element represents one line, and item.words is the text of that line.
+Summing the lengths of words across all lines yields the total character count.

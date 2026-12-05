@@ -8,14 +8,14 @@ from huaweicloud_sis.utils.logger_utils import logger
 
 def get_token(user_name, password, domain_name, region, url=None, config=SisConfig()):
     """
-        获取token
-    :param user_name:   用户名
-    :param password:    密码
-    :param domain_name: 账户名，一般等同用户名
-    :param region:      区域，如cn-north-4
-    :param url:         请求token的url，可使用默认值
-    :param config       配置信息
-    :return:            请求的token
+        Obtain authentication token.
+    :param user_name:   username
+    :param password:    password
+    :param domain_name: account name, generally identical to user_name
+    :param region:      region, e.g. cn-north-4
+    :param url:         URL for token request; default value can be used
+    :param config       configuration object
+    :return:            requested token
     """
     if url is None:
         url = 'https://iam.' + region + '.myhuaweicloud.com/v3/auth/tokens'

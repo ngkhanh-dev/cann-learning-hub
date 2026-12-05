@@ -11,16 +11,16 @@ import json
 
 
 class VcsClient:
-    """ 声音复刻client，可用于注册声音、查询已注册声音、使用已注册声音合成 """
+    """ Voice cloning client for registering voices, querying registered voices, and synthesizing speech with registered voices. """
     def __init__(self, ak, sk, region, project_id, service_endpoint=None, sis_config=None):
         """
-            声音复刻client初始化
-        :param ak:                  ak
-        :param sk:                  sk
-        :param region:              区域，如cn-north-4
-        :param project_id:          项目id，可参考https://support.huaweicloud.com/api-sis/sis_03_0008.html
-        :param service_endpoint:    终端节点，可不填使用默认即可
-        :param sis_config:          配置信息，包括超时、代理等，可不填使用默认即可。
+            Initialize the voice cloning client.
+        :param ak:                  Access Key (AK)
+        :param sk:                  Secret Key (SK)
+        :param region:              Region, e.g., cn-north-4
+        :param project_id:          Project ID; see https://support.huaweicloud.com/api-sis/sis_03_0008.html
+        :param service_endpoint:    Service endpoint; optional, uses default if omitted
+        :param sis_config:          Configuration options including timeouts, proxies, etc.; optional, uses default if omitted.
         """
         self._ak = ak
         self._sk = sk
@@ -37,8 +37,8 @@ class VcsClient:
 
     def register_voice(self, request):
         """
-            注册声音
-        :param request: vcs注册请求
+            Register a voice.
+        :param request: VCS registration request
         :return: 
         """
         if not isinstance(request, RegisterVoiceRequest):
@@ -52,8 +52,8 @@ class VcsClient:
 
     def synthesis(self, request):
         """
-            合成
-        :param request: vcs合成请求
+            Synthesize speech.
+        :param request: VCS synthesis request
         :return: 
         """
         if not isinstance(request, VcsSynthesisRequest):
@@ -77,7 +77,7 @@ class VcsClient:
 
     def query_voice_name(self, limit = 10, offset = 0):
         """
-            查询声色列表
+            Query the list of available voices.
         """
         currentPageLimit = limit
         currentPageOffset = offset

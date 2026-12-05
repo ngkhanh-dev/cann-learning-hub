@@ -2,11 +2,11 @@
 
 
 class RegisterVoiceRequest:
-    """ 声音复刻注册请求，除了初始化必选参数外，其他参数均可不配置使用默认 """
+    """ Voice cloning registration request; parameters other than required initialization arguments may be omitted to use defaults. """
     def __init__(self, data, voice_name):
         """
-            声音复刻注册请求初始化
-        :param text: 需要合成的文本
+            Initialize the voice cloning registration request.
+        :param text: Text to be synthesized
         """
         self._data = data
         self._voice_name = voice_name

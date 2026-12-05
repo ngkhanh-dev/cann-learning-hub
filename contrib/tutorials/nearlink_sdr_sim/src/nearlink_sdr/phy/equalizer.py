@@ -1,7 +1,8 @@
-"""TXS-10002-2025 均衡器: ZF / MMSE 频域与时域均衡。
+"""TXS-10002-2025 Equalizer: ZF / MMSE frequency-domain and time-domain equalization.
 
-对于 SparkLink SLE 的 PSK 调制 (帧类型 2-4),接收端需要
-信道均衡来对抗多径衰落引起的符号间干扰 (ISI)。
+For SparkLink SLE PSK modulation (frame types 2-4), the receiver requires
+channel equalization to mitigate inter-symbol interference (ISI) caused by
+multipath fading.
 """
 
 
@@ -18,16 +19,16 @@ import numpy as np
 
 
 def equalize_zf(rx_signal: np.ndarray, channel_freq: np.ndarray) -> np.ndarray:
-    """零强制 (ZF) 频域均衡。
+    """Zero-Forcing (ZF) frequency-domain equalization.
 
-    :param rx_signal: 接收信号 (时域)。
-    :param channel_freq: 信道频率响应 H[k], 长度等于 rx_signal 的 FFT 长度。
+    :param rx_signal: Received signal (time domain).
+    :param channel_freq: Channel frequency response H[k], length equal to FFT length of rx_signal.
 
-    :returns: 均衡后的时域信号。
+    :returns: Equalized time-domain signal.
     """
     n = len(rx_signal)
     rx_freq = np.fft.fft(rx_signal, n)
-    # 避免除零
+    # Avoid division by zero
     h_safe = np.where(np.abs(channel_freq[:n]) > 1e-10, channel_freq[:n], 1e-10)
     eq_freq = rx_freq / h_safe
     return np.fft.ifft(eq_freq, n)
@@ -38,15 +39,15 @@ def equalize_mmse_freq(
     channel_freq: np.ndarray,
     noise_var: float,
 ) -> np.ndarray:
-    """MMSE 频域均衡。
+    """MMSE frequency-domain equalization.
 
     H_mmse[k] = conj(H[k]) / (|H[k]|^2 + sigma^2)
 
-    :param rx_signal: 接收信号 (时域)。
-    :param channel_freq: 信道频率响应 H[k]。
-    :param noise_var: 噪声方差 sigma^2。
+    :param rx_signal: Received signal (time domain).
+    :param channel_freq: Channel frequency response H[k].
+    :param noise_var: Noise variance sigma^2.
 
-    :returns: 均衡后的时域信号。
+    :returns: Equalized time-domain signal.
     """
     n = len(rx_signal)
     rx_freq = np.fft.fft(rx_signal, n)
@@ -61,15 +62,15 @@ def estimate_channel_freq(
     tx_known: np.ndarray,
     n_fft: int | None = None,
 ) -> np.ndarray:
-    """基于已知训练序列的频域信道估计 (LS)。
+    """Frequency-domain channel estimation (LS) based on a known training sequence.
 
     H_est[k] = Y[k] / X[k]
 
-    :param rx_signal: 接收到的训练序列。
-    :param tx_known: 已知的发送训练序列。
-    :param n_fft: FFT 长度, 默认为信号长度。
+    :param rx_signal: Received training sequence.
+    :param tx_known: Known transmitted training sequence.
+    :param n_fft: FFT length, defaults to the signal length.
 
-    :returns: 估计的信道频率响应。
+    :returns: Estimated channel frequency response.
     """
     if n_fft is None:
         n_fft = max(len(rx_signal), len(tx_known))
@@ -77,7 +78,7 @@ def estimate_channel_freq(
     rx_freq = np.fft.fft(rx_signal, n_fft)
     tx_freq = np.fft.fft(tx_known, n_fft)
 
-    # LS 估计, 避免除零
+    # LS estimation, avoiding division by zero
     tx_safe = np.where(np.abs(tx_freq) > 1e-10, tx_freq, 1e-10)
     h_est = rx_freq / tx_safe
 
@@ -90,28 +91,28 @@ def equalize_mmse_time(
     noise_var: float,
     n_taps_eq: int = 11,
 ) -> np.ndarray:
-    """MMSE 时域均衡器 (FIR Wiener 滤波器)。
+    """MMSE time-domain equalizer (FIR Wiener filter).
 
-    计算 MMSE 最优 FIR 滤波器系数:
+    Computes the MMSE-optimal FIR filter coefficients:
         w = R^{-1} p
-    其中 R = h自相关 + 噪声, p = h与期望延迟的互相关。
+    where R = autocorrelation of h + noise, and p = cross-correlation between h and desired delay.
 
-    :param rx_signal: 接收信号。
-    :param channel_taps: 信道冲激响应 h[0], h[1], ..., h[L-1]。
-    :param noise_var: 噪声方差。
-    :param n_taps_eq: 均衡器 FIR 长度。
+    :param rx_signal: Received signal.
+    :param channel_taps: Channel impulse response h[0], h[1], ..., h[L-1].
+    :param noise_var: Noise variance.
+    :param n_taps_eq: Equalizer FIR tap length.
 
-    :returns: 均衡后的信号。
+    :returns: Equalized signal.
     """
     h = np.asarray(channel_taps, dtype=complex).flatten()
     l_h = len(h)
     l_eq = n_taps_eq
 
-    # 自相关: r_hh[k] = sum_l h[l] * conj(h[l-k])
+    # Autocorrelation: r_hh[k] = sum_l h[l] * conj(h[l-k])
     r_hh = np.correlate(h, h, mode='full')
     center_rh = l_h - 1
 
-    # 构造 Toeplitz R 矩阵
+    # Construct Toeplitz matrix R
     R = np.zeros((l_eq, l_eq), dtype=complex)
     for i in range(l_eq):
         for j in range(l_eq):
@@ -121,20 +122,20 @@ def equalize_mmse_time(
                 R[i, j] = r_hh[idx]
     R += noise_var * np.eye(l_eq)
 
-    # 最优延迟 (mode='same' 引入的组延迟补偿)
+    # Optimal delay (group delay compensation introduced by mode='same')
     delay = (l_eq - 1) // 2
 
-    # 互相关向量 p[i] = conj(h[delay - i])
+    # Cross-correlation vector p[i] = conj(h[delay - i])
     p = np.zeros(l_eq, dtype=complex)
     for i in range(l_eq):
         k = delay - i
         if 0 <= k < l_h:
             p[i] = np.conj(h[k])
 
-    # 求解 Wiener-Hopf 方程
+    # Solve Wiener-Hopf equation
     w = np.linalg.solve(R, p)
 
-    # 应用 FIR 滤波
+    # Apply FIR filtering
     return np.convolve(rx_signal, w, mode='same')
 
 
@@ -144,14 +145,14 @@ def equalize_1tap(
     noise_var: float = 0.0,
     method: str = "mmse",
 ) -> np.ndarray:
-    """逐符号 1-tap 均衡 (平坦衰落信道)。
+    """Per-symbol 1-tap equalization (flat-fading channel).
 
-    :param rx_symbols: 接收符号。
-    :param h_coeffs: 每个符号的信道系数 (与 rx_symbols 等长)。
-    :param noise_var: 噪声方差, 仅 MMSE 使用。
-    :param method: "zf" 或 "mmse"。
+    :param rx_symbols: Received symbols.
+    :param h_coeffs: Per-symbol channel coefficients (same length as rx_symbols).
+    :param noise_var: Noise variance, used only for MMSE.
+    :param method: "zf" or "mmse".
 
-    :returns: 均衡后的符号。
+    :returns: Equalized symbols.
     """
     h = np.asarray(h_coeffs, dtype=complex)
     if method == "zf":

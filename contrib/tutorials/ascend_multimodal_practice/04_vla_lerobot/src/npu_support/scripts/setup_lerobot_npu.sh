@@ -1,36 +1,36 @@
 #!/bin/bash
 # ============================================================================
-# LeRobot 昇腾 NPU 环境准备脚本（实验4 真机数据版）
+# LeRobot Ascend NPU Environment Setup Script (Lab 4 Real-Robot Data Edition)
 #
-# 本脚本基于 CANN 官方样例 cann-recipes-embodied-intelligence 的 setup.sh 改编：
-#   - clone lerobot 到 src/npu_support/lerobot（而非三级工作区）
-#   - checkout 到官方验证过的固定 commit
-#   - 应用 NPU 训练补丁（让 LeRobot 支持 ascend 设备）
-#   - 安装 ACT 训练依赖（去掉了仿真用的 gym-aloha，真机不需要）
-#   - 复用当前环境的 torch / torch_npu（不硬编码下载链接）
+# Adapted from setup.sh in the official CANN sample cann-recipes-embodied-intelligence:
+#   - Clones lerobot into src/npu_support/lerobot (instead of a three-level workspace)
+#   - Checks out the officially verified pinned commit
+#   - Applies the NPU training patch (enabling the ascend device in LeRobot)
+#   - Installs ACT training dependencies (omits gym-aloha simulation package, unnecessary for real-robot data)
+#   - Reuses torch / torch_npu from the active environment (no hardcoded download URLs)
 #
-# 前置条件：
-#   1. 已激活 CANNLab 的 CANN 环境（含 mindspore 或 torch_npu）
-#   2. 已 source CANN 环境变量：source /usr/local/Ascend/ascend-toolkit/set_env.sh
+# Prerequisites:
+#   1. CANNLab CANN environment is activated (with mindspore or torch_npu)
+#   2. CANN environment variables are sourced: source /usr/local/Ascend/ascend-toolkit/set_env.sh
 #
-# 用法：
+# Usage:
 #   bash src/npu_support/scripts/setup_lerobot_npu.sh
-#   bash src/npu_support/scripts/setup_lerobot_npu.sh --skip-torch-check   # 跳过torch检查
+#   bash src/npu_support/scripts/setup_lerobot_npu.sh --skip-torch-check   # Skip torch check
 # ============================================================================
 set -euo pipefail
 
-# ===== 路径 =====
+# ===== Paths =====
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"                # 04_vla_lerobot/src
 LEROBOT_ROOT="$SRC_ROOT/npu_support/lerobot"
 PATCH_PATH="$SCRIPT_DIR/../patches/lerobot_ascend_train_common.patch"
 
-# 官方验证过的 lerobot commit（补丁基于此 commit 编写）
+# Officially verified lerobot commit (the patch is authored against this commit)
 LEROBOT_COMMIT="58f70b6bd370864139a3795ac3497a9eae8c42d5"
 
 SKIP_TORCH_CHECK=false
 
-# ===== ACT 训练依赖（去掉 gym-aloha 仿真包，真机不需要）=====
+# ===== ACT training dependencies (gym-aloha simulation package omitted for real-robot data) =====
 BASE_DEPS=(
     "datasets>=4.0.0,<4.2.0"
     "diffusers>=0.27.2,<0.36.0"
@@ -52,43 +52,43 @@ BASE_DEPS=(
     "deepdiff>=7.0.1,<9.0.0"
     "imageio[ffmpeg]>=2.34.0,<3.0.0"
     "termcolor>=2.4.0,<4.0.0"
-    "torchcodec>=0.1.0"          # 视频解码（真机mp4也需要）
+    "torchcodec>=0.1.0"          # Video decoding (also required for real-robot mp4 files)
 )
 
-# ===== 参数解析 =====
+# ===== Argument parsing =====
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --skip-torch-check) SKIP_TORCH_CHECK=true; shift ;;
         -h|--help)
-            echo "用法: $0 [--skip-torch-check]"
-            echo "  --skip-torch-check  跳过末尾的 torch/torch_npu 导入校验"
+            echo "Usage: $0 [--skip-torch-check]"
+            echo "  --skip-torch-check  Skip the torch/torch_npu import verification at the end"
             exit 0 ;;
-        *) echo "未知参数: $1"; exit 1 ;;
+        *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
 
-command -v git >/dev/null 2>&1 || { echo "错误：需要 git"; exit 1; }
-command -v python >/dev/null 2>&1 || { echo "错误：需要 python"; exit 1; }
-command -v pip >/dev/null 2>&1 || { echo "错误：需要 pip"; exit 1; }
+command -v git >/dev/null 2>&1 || { echo "Error: git is required"; exit 1; }
+command -v python >/dev/null 2>&1 || { echo "Error: python is required"; exit 1; }
+command -v pip >/dev/null 2>&1 || { echo "Error: pip is required"; exit 1; }
 
 mkdir -p "$SRC_ROOT/npu_support"
 
-# ===== 1. 获取 lerobot 源码（固定 commit 58f70b6b）=====
-# GitHub 在 CANNLab 不稳定，改用本课程 GitCode 仓库的 lerobot-source 分支
-# （lerobot 源码已预先上传到 gcw_rz2GAHA1/cann-learning-hub-zy 的 lerobot-source 分支）
+# ===== 1. Fetch lerobot source (pinned commit 58f70b6b) =====
+# GitHub can be unstable on CANNLab, so fetch from the lerobot-source branch of this course's GitCode repo
+# (lerobot source has been pre-uploaded to the lerobot-source branch of gcw_rz2GAHA1/cann-learning-hub-zy)
 GITCODE_LEROBOT_URL="https://gitcode.com/gcw_rz2GAHA1/cann-learning-hub-zy.git"
 LEROBOT_BRANCH="lerobot-source"
-# lerobot 源码在仓库中的路径（sparse checkout 用）
+# Path of lerobot source within the repo (for sparse checkout)
 LEROBOT_REPO_PATH="contrib/tutorials/ascend_multimodal_practice/04_vla_lerobot/src/npu_support/lerobot"
 
 cd "$SRC_ROOT/npu_support"
 
 if [[ -d "$LEROBOT_ROOT/src/lerobot" ]]; then
-    echo "[INFO] lerobot 源码已存在: $LEROBOT_ROOT"
+    echo "[INFO] lerobot source already exists: $LEROBOT_ROOT"
 else
-    echo "[INFO] 从 GitCode 下载 lerobot 源码（commit $LEROBOT_COMMIT）"
-    echo "[INFO] 用 sparse checkout 只拉 lerobot 目录（约 3MB，GitCode 网络稳定）"
-    # 临时目录做 sparse checkout
+    echo "[INFO] Downloading lerobot source from GitCode (commit $LEROBOT_COMMIT)"
+    echo "[INFO] Using sparse checkout to fetch only the lerobot directory (~3MB, stable network on GitCode)"
+    # Use a temporary directory for sparse checkout
     TMP_CLONE=$(mktemp -d)
     cd "$TMP_CLONE"
     git init -q
@@ -96,79 +96,79 @@ else
     git config core.sparseCheckout true
     echo "$LEROBOT_REPO_PATH" > .git/info/sparse-checkout
     if ! timeout 180 git fetch origin "$LEROBOT_BRANCH" --depth=1 2>&1; then
-        echo "[ERROR] 从 GitCode 拉取失败，请检查网络"
+        echo "[ERROR] Failed to fetch from GitCode; please check network connectivity"
         rm -rf "$TMP_CLONE"
         exit 1
     fi
     git checkout -q "$LEROBOT_BRANCH"
-    # 复制到目标位置
+    # Copy to target location
     mkdir -p "$LEROBOT_ROOT"
     cp -R "$LEROBOT_REPO_PATH"/* "$LEROBOT_ROOT"/ 2>/dev/null
     cp -R "$LEROBOT_REPO_PATH"/.[!.]* "$LEROBOT_ROOT"/ 2>/dev/null || true
     cd "$SRC_ROOT/npu_support"
     rm -rf "$TMP_CLONE"
-    echo "[INFO] ✅ lerobot 源码已下载到 $LEROBOT_ROOT"
+    echo "[INFO] ✅ lerobot source downloaded to $LEROBOT_ROOT"
 fi
 
-# ===== 2. 应用 NPU 补丁 =====
-# 进入 lerobot 目录应用补丁（补丁路径是相对 lerobot 根目录的）
+# ===== 2. Apply NPU patch =====
+# Enter lerobot directory to apply patch (patch paths are relative to lerobot root)
 cd "$LEROBOT_ROOT"
 if [[ ! -f "$PATCH_PATH" ]]; then
-    echo "[ERROR] 补丁文件不存在: $PATCH_PATH"
+    echo "[ERROR] Patch file does not exist: $PATCH_PATH"
     exit 1
 fi
-# 用 patch 命令（不依赖 .git，比 git apply 更通用）
-# 先检查是否已应用过（patch --dry-run 反向测试）
+# Use patch command (does not rely on .git; more portable than git apply)
+# Check first whether it has already been applied (reverse dry-run)
 if patch --dry-run -R -p1 < "$PATCH_PATH" >/dev/null 2>&1; then
-    echo "[INFO] 补丁已应用过，跳过: $(basename "$PATCH_PATH")"
+    echo "[INFO] Patch already applied, skipping: $(basename "$PATCH_PATH")"
 elif patch --dry-run -p1 < "$PATCH_PATH" >/dev/null 2>&1; then
-    echo "[INFO] 应用 NPU 补丁: $(basename "$PATCH_PATH")"
+    echo "[INFO] Applying NPU patch: $(basename "$PATCH_PATH")"
     patch -p1 < "$PATCH_PATH"
 else
-    echo "[ERROR] 补丁无法干净应用。请确认 lerobot 源码完整且未被修改。"
+    echo "[ERROR] Patch cannot be applied cleanly. Please ensure lerobot source is intact and unmodified."
     exit 1
 fi
 
-# ===== 3. 安装训练依赖（不改动已有的 torch/torch_npu）=====
+# ===== 3. Install training dependencies (without modifying existing torch/torch_npu) =====
 cd "$LEROBOT_ROOT"
-echo "[INFO] 安装 ACT 训练依赖（保留当前 torch 栈不变）"
+echo "[INFO] Installing ACT training dependencies (preserving current torch stack)"
 pip install "${BASE_DEPS[@]}"
 pip install -e . --no-deps
 
-# ===== 4. 校验 torch / torch_npu =====
+# ===== 4. Verify torch / torch_npu =====
 if [[ "$SKIP_TORCH_CHECK" == true ]]; then
-    echo "[WARN] 按要求跳过 torch/torch_npu 校验"
+    echo "[WARN] Skipping torch/torch_npu verification as requested"
 elif python -c "import torch, torch_npu" >/dev/null 2>&1; then
-    echo "[INFO] ✅ torch / torch_npu 可用"
+    echo "[INFO] ✅ torch / torch_npu available"
 else
     cat >&2 <<MSG
-[ERROR] torch / torch_npu 仍不可用。
+[ERROR] torch / torch_npu is still unavailable.
 
-本脚本不硬编码 torch_npu 下载链接，因为有效 wheel 组合依赖宿主机架构、CANN 版本和 Ascend 软件栈。
+This script does not hardcode torch_npu download URLs because valid wheel combinations depend on host architecture, CANN version, and the Ascend software stack.
 
-两种解决方式：
-  1. 先激活一个已验证可用的 Ascend 训练环境（CANNLab 的 cann_py311 内核通常已预装），再重跑本脚本。
-  2. 手动安装匹配的 torch / torch_npu wheel 后重跑：
+Two ways to resolve this:
+  1. Activate a verified Ascend training environment first (CANNLab's cann_py311 kernel usually has it pre-installed), then re-run this script.
+  2. Manually install matching torch / torch_npu wheels and re-run:
      pip install /path/to/torch.whl /path/to/torch_npu.whl
 
-确认无误后可加 --skip-torch-check 跳过本检查。
+Once confirmed working, you may pass --skip-torch-check to skip this check.
 MSG
     exit 1
 fi
 
 cat <<MSG
 
-[SUCCESS] ✅ LeRobot 昇腾 NPU 训练环境已就绪。
+[SUCCESS] ✅ LeRobot Ascend NPU training environment is ready.
 
-lerobot 路径: $LEROBOT_ROOT
-固定 commit:  $LEROBOT_COMMIT
-补丁文件:     $PATCH_PATH
-Python:       $(python -V 2>&1)
+lerobot path:   $LEROBOT_ROOT
+Pinned commit:  $LEROBOT_COMMIT
+Patch file:     $PATCH_PATH
+Python:         $(python -V 2>&1)
 
-下一步：
-  1. 若机器无外网，提前缓存 resnet18 权重（见 SETUP_NPU.md）
-  2. 运行 smoke 测试验证链路：
+Next steps:
+  1. If the machine has no internet access, pre-cache resnet18 weights (see SETUP_NPU.md)
+  2. Run the smoke test to verify the pipeline:
      bash src/npu_support/scripts/run_train_npu.sh act_so101_smoke
-  3. smoke 通过后运行完整训练：
+  3. After the smoke test passes, run full training:
      bash src/npu_support/scripts/run_train_npu.sh act_so101
 MSG

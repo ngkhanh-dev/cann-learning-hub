@@ -1,9 +1,10 @@
-"""MAC-PHY 集成适配层。
+"""MAC-PHY integration adaptation layer.
 
-将 MAC 层帧对象与 PHY 层发射/接收流水线打通，
-提供字节级到比特级的转换和完整的发收链路。
+Bridges MAC-layer frame objects with the PHY-layer TX/RX pipeline, providing
+byte-to-bit conversion and a complete transmit/receive chain.
 
-QoS 集成: QosLink 类封装了带 ARQ/HARQ/流控的端到端数据链路。
+QoS integration: The QosLink class encapsulates an end-to-end data link with
+ARQ/HARQ/flow control.
 """
 
 from __future__ import annotations
@@ -48,16 +49,16 @@ from nearlink_sdr.phy.rx_pipeline import rx_chain
 from nearlink_sdr.phy.tx_pipeline import TxConfig, tx_chain
 
 # -----------------------------------------------------------------------
-# 字节 / 比特转换
+# Byte / bit conversion
 # -----------------------------------------------------------------------
 
 def bytes_to_bits(data: bytes) -> np.ndarray:
-    """字节序列 → 比特数组 (MSB first)。"""
+    """Byte sequence -> bit array (MSB first)."""
     return np.unpackbits(np.frombuffer(data, dtype=np.uint8))
 
 
 def bits_to_bytes(bits: np.ndarray) -> bytes:
-    """比特数组 → 字节序列 (长度向上对齐到 8 的倍数)。"""
+    """Bit array -> byte sequence (length padded up to a multiple of 8)."""
     n = len(bits)
     padded = bits
     if n % 8 != 0:
@@ -66,7 +67,7 @@ def bits_to_bytes(bits: np.ndarray) -> bytes:
 
 
 # -----------------------------------------------------------------------
-# 发射端适配
+# Transmitter adaptation
 # -----------------------------------------------------------------------
 
 def mac_to_iq(
@@ -74,12 +75,12 @@ def mac_to_iq(
     cfg: TxConfig,
     ctrl_info: ControlInfoA2 | None = None,
 ) -> np.ndarray:
-    """MAC 层载荷 → 基带 IQ 信号。
+    """MAC-layer payload -> baseband IQ signal.
 
-    :param mac_payload: MAC 帧 pack() 产生的字节流。
-    :param cfg: 发射参数配置。
-    :param ctrl_info: 物理层控制信息。若为 None 则使用默认 A2 配置。
-    :returns: IQ 采样数组 (complex128)。
+    :param mac_payload: Byte stream produced by MAC frame pack().
+    :param cfg: Transmission parameter configuration.
+    :param ctrl_info: PHY control information. Uses default A2 configuration if None.
+    :returns: IQ sample array (complex128).
     """
     data_bits = bytes_to_bits(mac_payload)
 
@@ -101,9 +102,9 @@ def mac_to_iq(
 
 
 def signaling_to_iq(msg: object, cfg: TxConfig) -> np.ndarray:
-    """信令对象 → 基带 IQ 信号。
+    """Signaling object -> baseband IQ signal.
 
-    将一条 MAC 信令消息编码为 ControlFrame -> bytes -> bits -> tx_chain。
+    Encodes a MAC signaling message into ControlFrame -> bytes -> bits -> tx_chain.
     """
     frame = encode_signaling(msg)
     mac_bytes = frame.pack()
@@ -111,12 +112,12 @@ def signaling_to_iq(msg: object, cfg: TxConfig) -> np.ndarray:
 
 
 # -----------------------------------------------------------------------
-# 接收端适配
+# Receiver adaptation
 # -----------------------------------------------------------------------
 
 @dataclass
 class MacRxResult:
-    """MAC 层接收结果。"""
+    """MAC-layer reception result."""
     mac_payload: bytes
     ctrl_bits: np.ndarray
     crc_ok: bool
@@ -128,12 +129,12 @@ def iq_to_mac(
     cfg: TxConfig,
     n_mac_bytes: int,
 ) -> MacRxResult:
-    """基带 IQ 信号 → MAC 层载荷字节。
+    """Baseband IQ signal -> MAC-layer payload bytes.
 
-    :param iq_signal: IQ 采样数组。
-    :param cfg: 与发射端相同的配置。
-    :param n_mac_bytes: MAC 层载荷字节数（需要预先知道）。
-    :returns: MacRxResult。
+    :param iq_signal: IQ sample array.
+    :param cfg: Same configuration as the transmitter.
+    :param n_mac_bytes: Number of MAC-layer payload bytes (must be known in advance).
+    :returns: MacRxResult.
     """
     result = rx_chain(iq_signal, cfg, n_mac_bytes)
     mac_payload = bits_to_bytes(result.data_bits[:n_mac_bytes * 8])
@@ -150,9 +151,9 @@ def iq_to_signaling(
     cfg: TxConfig,
     n_mac_bytes: int,
 ) -> tuple[object, bool]:
-    """基带 IQ 信号 → 信令对象。
+    """Baseband IQ signal -> signaling object.
 
-    :returns: (信令对象, CRC是否通过)。
+    :returns: (signaling object, whether CRC passed).
     """
     rx = iq_to_mac(iq_signal, cfg, n_mac_bytes)
     if not rx.crc_ok:
@@ -163,18 +164,18 @@ def iq_to_signaling(
 
 
 # -----------------------------------------------------------------------
-# 全链路 roundtrip (用于测试/仿真)
+# End-to-end roundtrip (for testing/simulation)
 # -----------------------------------------------------------------------
 
 def roundtrip_signaling(
     msg: object,
     cfg: TxConfig | None = None,
 ) -> tuple[object | None, bool]:
-    """信令编码 → IQ → 解码全链路测试。
+    """End-to-end test: signaling encoding -> IQ -> decoding.
 
-    无信道（直连），验证 MAC → PHY → MAC 数据完整性。
+    Channel-free (direct loopback) verification of MAC -> PHY -> MAC data integrity.
 
-    :returns: (恢复的信令对象, CRC是否通过)。
+    :returns: (recovered signaling object, whether CRC passed).
     """
     if cfg is None:
         cfg = TxConfig(frame_type=2, mcs_index=7)
@@ -192,9 +193,9 @@ def roundtrip_data(
     cfg: TxConfig | None = None,
     segment_type: int = 0,
 ) -> tuple[bytes, bool]:
-    """异步数据帧编码 → IQ → 解码全链路测试。
+    """End-to-end test: async data frame encoding -> IQ -> decoding.
 
-    :returns: (恢复的数据, CRC是否通过)。
+    :returns: (recovered data, whether CRC passed).
     """
     if cfg is None:
         cfg = TxConfig(frame_type=2, mcs_index=7)
@@ -214,19 +215,20 @@ def roundtrip_data(
 
 
 # -----------------------------------------------------------------------
-# QoS 集成链路
+# QoS integrated link
 # -----------------------------------------------------------------------
 
 
 class QosLink:
-    """带 QoS 管理的端到端数据链路。
+    """End-to-end data link with QoS management.
 
-    封装 ARQ 序列号管理、HARQ 反馈、流控和链路质量跟踪。
-    调用方通过 submit / transmit / receive 方法实现自动重传驱动。
+    Encapsulates ARQ sequence number management, HARQ feedback, flow control,
+    and link quality tracking. Callers drive automatic retransmission via the
+    submit / transmit / receive methods.
 
-    :param cfg: 发射参数配置。
-    :param frame_type: 帧类型 (1-4), 决定 ARQ SN 位宽。
-    :param max_pdu: 单 PDU 最大字节数。
+    :param cfg: Transmission parameter configuration.
+    :param frame_type: Frame type (1-4), determining ARQ SN bit width.
+    :param max_pdu: Maximum bytes per PDU.
     """
 
     def __init__(
@@ -253,13 +255,13 @@ class QosLink:
     def submit(
         self, data: bytes, priority: Priority = Priority.NORMAL
     ) -> bool:
-        """提交数据到发送队列。"""
+        """Submit data to the transmit queue."""
         return self.qos.submit_data(data, priority)
 
     def transmit(self) -> tuple[np.ndarray | None, TxDecision]:
-        """从队列取数据并生成 IQ 信号。
+        """Dequeue data and generate an IQ signal.
 
-        :returns: (IQ 信号或 None, 发送决策)。
+        :returns: (IQ signal or None, transmission decision).
         """
         decision, item = self.qos.prepare_tx()
 
@@ -299,9 +301,9 @@ class QosLink:
         return iq, decision
 
     def receive(self, iq: np.ndarray, n_mac_bytes: int) -> tuple[bytes, bool]:
-        """接收 IQ 信号并处理 ARQ 反馈。
+        """Receive an IQ signal and process ARQ feedback.
 
-        :returns: (恢复的数据, CRC 是否通过)。
+        :returns: (recovered data, whether CRC passed).
         """
         rx = iq_to_mac(iq, self.cfg, n_mac_bytes)
         self._rx_count += 1
@@ -318,22 +320,22 @@ class QosLink:
             return b"", False
 
     def process_feedback(self, crc_ok: bool) -> TxDecision:
-        """外部反馈处理 (对端发来 CRC 结果)。"""
+        """Process external feedback (CRC result reported by the peer)."""
         return self.qos.on_tx_feedback(crc_ok)
 
     @property
     def pending_retransmit(self) -> bool:
-        """当前是否有待重传数据。"""
+        """Whether there is data currently pending retransmission."""
         return self.qos.arq.pending_ack
 
     @property
     def recommended_mcs(self) -> int:
-        """基于链路质量建议的 MCS。"""
+        """Recommended MCS based on link quality."""
         return self.qos.quality.apply_suggestion()
 
     @property
     def stats(self) -> dict[str, int | float]:
-        """链路统计信息。"""
+        """Link statistics."""
         return {
             "tx_count": self._tx_count,
             "rx_count": self._rx_count,

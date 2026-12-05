@@ -5,10 +5,10 @@ from huaweicloud_sis.exception.exceptions import ClientException
 
 
 class PaAudioRequest:
-    """ 语音评测请求 """
+    """ Pronunciation assessment audio request """
     def __init__(self):
         """
-            语音请求初始化
+            Initialize speech assessment request.
         """
         self._audio_data = None
         self._audio_url = None
@@ -62,7 +62,7 @@ class PaAudioRequest:
 class PaVideoRequest:
     def __init__(self):
         """
-            多模态评测请求
+            Multimodal assessment request.
 
         """
         self._video_data = None

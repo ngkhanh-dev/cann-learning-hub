@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
 """
-E2E 正确性测试：NPU-resident 自定义 RoPE 算子
+E2E Correctness Test: NPU-resident Custom RoPE Operator
 
-将 Qwen2.5-0.5B 模型加载到 NPU，用自定义 NPU-resident RoPE
-替换原生实现，验证前向 pass 结果正确（token match）。
+Loads the Qwen2.5-0.5B model onto NPU, replaces the native implementation with the
+custom NPU-resident RoPE, and verifies forward pass correctness (token match).
 
-原理：
-  - model.to("npu") 后所有权重、激活均在 NPU 上
-  - monkey-patch apply_rotary_pos_emb → 自定义 NPU-resident op
-  - 自定义 op 通过 AutogradPrivateUse1 dispatch 走零拷贝路径
-    （x.data_ptr() 直接传 NPU 设备指针，无 H2D/D2H）
+Mechanism:
+  - After model.to("npu"), all weights and activations reside on NPU
+  - Monkey-patch apply_rotary_pos_emb → custom NPU-resident op
+  - The custom op takes the zero-copy path via AutogradPrivateUse1 dispatch
+    (x.data_ptr() passes NPU device pointers directly, without H2D/D2H)
 
-用法:
+Usage:
   cd ~/Projects/QwenRoPeCustomOpt
   bash scripts/run_test.sh tests/test_npu_e2e.py
 
-依赖:
-  - CANN 8.5 + torch_npu 2.10 (GE 初始化正常)
-  - 本地模型 ~/Models/Qwen2.5-0.5B
+Dependencies:
+  - CANN 8.5 + torch_npu 2.10 (with working GE initialization)
+  - Local model ~/Models/Qwen2.5-0.5B
 """
 
 import os
 import sys
 from pathlib import Path
 
-# ── 环境 ──────────────────────────────────────────────
+# ── Environment ────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _setup_env import auto_setup; auto_setup()
 
@@ -36,34 +36,34 @@ from torch_extension import load_torch_ops
 
 def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France is"):
     """
-    E2E 正确性测试：
-    1. 加载模型到 NPU
-    2. 原生 NPU RoPE forward，记录输出 token
-    3. Monkey-patch 为自定义 NPU-resident RoPE
-    4. 再次加载模型到 NPU（全新实例），forward，比较 token
+    E2E correctness test:
+    1. Load model onto NPU
+    2. Run native NPU RoPE forward pass and record output token
+    3. Monkey-patch with custom NPU-resident RoPE
+    4. Load model onto NPU again (fresh instance), run forward pass, and compare tokens
 
-    返回: (passed: bool, native_token: str, custom_token: str, native_ms: float, custom_ms: float)
+    Returns: (passed: bool, native_token: str, custom_token: str, native_ms: float, custom_ms: float)
     """
 
-    # ── 延迟 import，避免 CANN 未 source 时报错 ──
+    # ── Lazy import to avoid errors when CANN is not yet sourced ──
     from transformers import AutoModelForCausalLM, AutoTokenizer
     import transformers.models.qwen2.modeling_qwen2 as mq
 
     load_torch_ops()
 
-    # ── 加载 tokenizer ──
+    # ── Load tokenizer ──
     mp = os.path.expanduser(model_path)
     if not Path(mp).exists():
-        raise FileNotFoundError(f"模型不存在: {mp}")
-    print(f"[模型] {mp}")
+        raise FileNotFoundError(f"Model not found: {mp}")
+    print(f"[Model] {mp}")
 
     tokenizer = AutoTokenizer.from_pretrained(mp, trust_remote_code=True, local_files_only=True)
     input_ids = tokenizer(prompt, return_tensors="pt")["input_ids"].to("npu")
     seq_len = input_ids.shape[1]
-    print(f"[输入] seq={seq_len}  prompt='{prompt}'")
+    print(f"[Input] seq={seq_len}  prompt='{prompt}'")
 
-    # ── 原生 NPU RoPE ──
-    print("[原生] 加载模型到 NPU ...")
+    # ── Native NPU RoPE ──
+    print("[Native] Loading model onto NPU ...")
     t0 = __import__("time").perf_counter()
     m_native = AutoModelForCausalLM.from_pretrained(
         mp, torch_dtype=torch.float32,
@@ -76,13 +76,13 @@ def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France i
     dt_native = (__import__("time").perf_counter() - t0) * 1000
 
     token_native = tokenizer.decode([torch.argmax(logits_native[0, -1]).item()])
-    print(f"  token='{token_native}'  耗时={dt_native:.0f}ms")
+    print(f"  token='{token_native}'  elapsed={dt_native:.0f}ms")
     del m_native
 
-    # ── 自定义 NPU-resident RoPE ──
-    print("[自定义] 注册 NPU-resident RoPE operator ...")
+    # ── Custom NPU-resident RoPE ──
+    print("[Custom] Registering NPU-resident RoPE operator ...")
 
-    # 获取自定义算子 + 预热（吸收 ~850ms 首次 dispatcher 开销）
+    # Get custom operator + warmup (absorbs ~850ms initial dispatcher overhead)
     rope_qk = torch.ops.qwen_rope_custom_opt.rope_qk_compact
     rope_qk(
         torch.randn(56, 64, device="npu"),
@@ -92,7 +92,7 @@ def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France i
         4, 14, 2,
     )
 
-    # 自定义 RoPE wrapper — 适配 Qwen2Attention 旧 API
+    # Custom RoPE wrapper — adapts to legacy Qwen2Attention API
     #   apply_rotary_pos_emb(q, k, cos, sin, position_ids=None)
     #   q: [batch, num_heads, seq_len, head_dim]
     #   k: [batch, num_kv_heads, seq_len, head_dim]
@@ -108,16 +108,16 @@ def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France i
         q_f = q.reshape(-1, head_dim).contiguous()
         k_f = k.reshape(-1, head_dim).contiguous()
 
-        # 调用自定义 NPU-resident fused QK RoPE
-        # ★ tensor 全在 NPU 上 → AutogradPrivateUse1 dispatch → 零 H2D/D2H
+        # Invoke custom NPU-resident fused QK RoPE
+        # ★ All tensors reside on NPU → AutogradPrivateUse1 dispatch → zero H2D/D2H
         q_rope, k_rope = rope_qk(q_f, k_f, cos_f, sin_f, seq, q_heads, k_heads)
 
         return q_rope.view_as(q), k_rope.view_as(k)
 
-    # Monkey-patch 全局 apply_rotary_pos_emb
+    # Monkey-patch global apply_rotary_pos_emb
     mq.apply_rotary_pos_emb = custom_rope
 
-    print("[自定义] 加载模型到 NPU ...")
+    print("[Custom] Loading model onto NPU ...")
     t0 = __import__("time").perf_counter()
     m_custom = AutoModelForCausalLM.from_pretrained(
         mp, torch_dtype=torch.float32,
@@ -130,15 +130,15 @@ def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France i
     dt_custom = (__import__("time").perf_counter() - t0) * 1000
 
     token_custom = tokenizer.decode([torch.argmax(logits_custom[0, -1]).item()])
-    print(f"  token='{token_custom}'  耗时={dt_custom:.0f}ms")
+    print(f"  token='{token_custom}'  elapsed={dt_custom:.0f}ms")
     del m_custom
 
-    # ── 结果 ──
+    # ── Results ──
     passed = token_native == token_custom
     print(f"\n{'─' * 50}")
-    print(f"  原生 token:   {token_native}")
-    print(f"  自定义 token: {token_custom}")
-    print(f"  Token 匹配:   {'✅ PASS' if passed else '❌ FAIL'}")
+    print(f"  Native token:   {token_native}")
+    print(f"  Custom token:   {token_custom}")
+    print(f"  Token match:    {'✅ PASS' if passed else '❌ FAIL'}")
     print(f"{'─' * 50}")
 
     return passed, token_native, token_custom, dt_native, dt_custom
@@ -146,7 +146,7 @@ def test_e2e(model_path="~/Models/Qwen2.5-0.5B", prompt="The capital of France i
 
 def main():
     print("=" * 60)
-    print("  NPU-Resident RoPE E2E 正确性测试")
+    print("  NPU-Resident RoPE E2E Correctness Test")
     print("=" * 60)
 
     try:

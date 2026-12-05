@@ -44,11 +44,11 @@ namespace lslidar_driver
 		return;
 	}
 
-	void LslidarDriver::initParam() // 初始化驱动参数
+	void LslidarDriver::initParam() // Initialize driver parameters
 	{
-		pubscan_thread_ = new boost::thread(boost::bind(&LslidarDriver::pubScanThread, this));				// 创建新线程
+		pubscan_thread_ = new boost::thread(boost::bind(&LslidarDriver::pubScanThread, this));				// Create publishing thread
 		difop_switch = node_->create_subscription<std_msgs::msg::Int8>(
-			"lslidar_order", 10, std::bind(&LslidarDriver::lidar_order, this, std::placeholders::_1)); // 指令输入
+			"lslidar_order", 10, std::bind(&LslidarDriver::lidar_order, this, std::placeholders::_1)); // Command input subscription
 		is_start = true;
 		node_->declare_parameter<std::string>("lidar_name", "M10");
 		node_->declare_parameter<std::string>("frame_id", "laser_link");
@@ -205,7 +205,7 @@ namespace lslidar_driver
 		return;
 	}
 
-	void LslidarDriver::lidar_difop() // 获取雷达设备包
+	void LslidarDriver::lidar_difop() // Request LiDAR device info packet (DIFOP)
 	{
 		if (lidar_name == "L10" || lidar_name == "N10" || lidar_name == "N10_P")
 			return;
@@ -233,7 +233,7 @@ namespace lslidar_driver
 		return;
 	}
 
-	void LslidarDriver::lidar_order(const std_msgs::msg::Int8::SharedPtr msg) // 发送控制雷达指令
+	void LslidarDriver::lidar_order(const std_msgs::msg::Int8::SharedPtr msg) // Send LiDAR control command
 	{
 		if (lidar_name == "L10")
 			return;
@@ -259,38 +259,38 @@ namespace lslidar_driver
 
 				if (lidar_name == "M10" || lidar_name == "M10_GPS" || lidar_name == "M10_P" || lidar_name == "M10_DOUBLE")
 				{
-					if (i <= 1) // 控制雷达启停
+					if (i <= 1) // Control LiDAR start/stop
 					{
 						data[184] = 0x01;
 						data[185] = char(i);
 					}
-					else if (i == 2) // 雷达点云不滤波
+					else if (i == 2) // Disable LiDAR point cloud filtering
 					{
 						data[181] = 0x0A;
 						data[184] = 0x06;
 						if (is_start)
 							data[185] = 0x01;
 					}
-					else if (i == 3) // 雷达点云正常滤波
+					else if (i == 3) // Enable normal LiDAR point cloud filtering
 					{
 						data[181] = 0x0B;
 						data[184] = 0x06;
 						if (is_start)
 							data[185] = 0x01;
 					}
-					else if (i == 4) // 雷达近距离滤波
+					else if (i == 4) // Enable near-range LiDAR filtering
 					{
 						data[181] = 0x0C;
 						data[184] = 0x06;
 						if (is_start)
 							data[185] = 0x01;
 					}
-					else if (i == 30) // 雷达停转并停止发数据
+					else if (i == 30) // Stop LiDAR motor rotation and data transmission
 					{
 						data[184] = 0x03;
 						data[185] = 0x00;
 					}
-					else if (i == 100) // 接收设备包
+					else if (i == 100) // Request device info packet
 					{
 						data[184] = 0x08;
 						data[185] = 0x01;
@@ -337,12 +337,12 @@ namespace lslidar_driver
 						data[141] = 0x04;
 						data[142] = 0xb0;
 					}
-					else if (i <= 1) // 控制雷达启停
+					else if (i <= 1) // Control LiDAR start/stop
 					{
 						data[184] = 0x01;
 						data[185] = char(i);
 					}
-					else if (i == 100) // 接收设备包
+					else if (i == 100) // Request device info packet
 					{
 						data[184] = 0x08;
 						data[185] = 0x01;
@@ -352,7 +352,7 @@ namespace lslidar_driver
 				}
 				else if (lidar_name == "N10" || lidar_name == "N10_P")
 				{
-					if (i <= 1) // 控制雷达启停
+					if (i <= 1) // Control LiDAR start/stop
 					{
 						data[185] = char(i);
 						data[184] = 0x01;
@@ -386,7 +386,7 @@ namespace lslidar_driver
 		}
 	}
 
-	void LslidarDriver::open_serial() // 打开串口
+	void LslidarDriver::open_serial() // Open serial port
 	{
 		int code = 0;
 		std::string default_port = "/dev/ttyUSB0";
@@ -402,7 +402,7 @@ namespace lslidar_driver
 		printf("open_port %s OK !\n", serial_port_.c_str());
 	}
 
-	bool LslidarDriver::createRosIO() // 网口初始化
+	bool LslidarDriver::createRosIO() // Initialize network interface
 	{
 		node_->declare_parameter<int>("device_port", 2368);
 		node_->get_parameter("device_port", UDP_PORT_NUMBER);
@@ -443,7 +443,7 @@ namespace lslidar_driver
 		return true;
 	}
 
-	int LslidarDriver::getScan(std::vector<ScanPoint> &points, rclcpp::Time &scan_time, double &scan_duration) // 获取数据和相对时间
+	int LslidarDriver::getScan(std::vector<ScanPoint> &points, rclcpp::Time &scan_time, double &scan_duration) // Retrieve scan points and relative timing
 	{
 		boost::unique_lock<boost::mutex> lock(mutex_);
 		points.assign(scan_points_bak_.begin(), scan_points_bak_.end());
@@ -452,16 +452,16 @@ namespace lslidar_driver
 		return 1;
 	}
 
-	uint64_t LslidarDriver::get_gps_stamp(struct tm t) // 转化GPS时间
+	uint64_t LslidarDriver::get_gps_stamp(struct tm t) // Convert GPS timestamp
 	{
 		uint64_t ptime = static_cast<uint64_t>(timegm(&t));
 		return ptime;
 	}
 
-	bool LslidarDriver::initialize() // 根据连接方法初始化
+	bool LslidarDriver::initialize() // Initialize driver according to the connection interface
 	{
 		initParam();
-		// 用 node_->now() 初始化，避免 getScan() 中 time_ - pre_time_ 因时间源不同抛错
+		// Initialize with node_->now() to avoid clock source mismatch errors in (time_ - pre_time_) inside getScan()
 		pre_time_ = node_->now();
 		time_ = node_->now();
 		if (interface_selection == "net")
@@ -517,7 +517,7 @@ namespace lslidar_driver
 		return true;
 	}
 
-	void LslidarDriver::recvThread_crc(int &count, int &link_time) // 获取串口数据时检测是否超时
+	void LslidarDriver::recvThread_crc(int &count, int &link_time) // Check for timeout while reading serial port data
 	{
 		if (count <= 0)
 			link_time++;
@@ -538,7 +538,7 @@ namespace lslidar_driver
 		}
 	}
 
-	int LslidarDriver::receive_data(unsigned char *packet_bytes) // 获取串口数据
+	int LslidarDriver::receive_data(unsigned char *packet_bytes) // Receive data from serial port
 	{
 		int link_time = 0;
 		int len_H = 0;
@@ -607,7 +607,7 @@ namespace lslidar_driver
 		return len;
 	}
 
-	uint8_t LslidarDriver::N10_CalCRC8(unsigned char *p, int len) // N10雷达的数据包校验
+	uint8_t LslidarDriver::N10_CalCRC8(unsigned char *p, int len) // Compute CRC8 packet checksum for N10 LiDAR
 	{
 		int sum = 0;
 		for (int i = 0; i < len; i++)
@@ -616,7 +616,7 @@ namespace lslidar_driver
 		return crc;
 	}
 
-	void LslidarDriver::difop_processing(unsigned char *packet_bytes) // 处理设备包的数据
+	void LslidarDriver::difop_processing(unsigned char *packet_bytes) // Process device info packet (DIFOP) data
 	{
 		int s = packet_bytes[173];
 		int z = packet_bytes[174];
@@ -629,7 +629,7 @@ namespace lslidar_driver
 		return;
 	}
 
-	void LslidarDriver::data_processing(unsigned char *packet_bytes, int len) // 处理每一包的数据
+	void LslidarDriver::data_processing(unsigned char *packet_bytes, int len) // Process data for each packet
 	{
 		double degree;
 		double end_degree;
@@ -787,7 +787,7 @@ namespace lslidar_driver
 		// }
 	}
 
-	void LslidarDriver::data_processing_2(unsigned char *packet_bytes, int len) // 处理每一包的数据/双回波
+	void LslidarDriver::data_processing_2(unsigned char *packet_bytes, int len) // Process data for each packet (dual-return mode)
 	{
 		double degree;
 		double end_degree;
@@ -946,7 +946,7 @@ namespace lslidar_driver
 		// }
 	}
 
-	void LslidarDriver::pubScanThread() // 发布scan或者pointcloud2话题
+	void LslidarDriver::pubScanThread() // Publish LaserScan or PointCloud2 topic
 	{
 		RCLCPP_INFO(node_->get_logger(), "pubscanthread");
 		bool wait_for_wake = true;
@@ -1211,7 +1211,7 @@ namespace lslidar_driver
 		}
 	}
 
-	bool LslidarDriver::polling() // 主循环函数
+	bool LslidarDriver::polling() // Main polling loop
 	{
 		if (!is_start) {
 			usleep(1000);
@@ -1287,7 +1287,7 @@ namespace lslidar_driver
 		}
 		else
 		{
-			if (in_file_name != "") // 读txt文件功能
+			if (in_file_name != "") // Read raw packet data from a text file
 			{
 				int usleep_time = round(1000000 / 10 / 24) - 135;
 				while (true)

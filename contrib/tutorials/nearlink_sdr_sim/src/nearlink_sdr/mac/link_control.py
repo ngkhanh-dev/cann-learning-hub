@@ -1,6 +1,7 @@
-"""链路控制信令 -- TXS-10002-2025 标准 7.3.2.2-7.3.2.32
+"""Link control signaling -- TXS-10002-2025 Standard 7.3.2.2-7.3.2.32
 
-提供链路建立、参数协商、断开等核心控制面信令的编解码。
+Provides encoding and decoding for core control-plane signaling including link setup,
+parameter negotiation, and disconnection.
 """
 
 from __future__ import annotations
@@ -122,15 +123,15 @@ import struct
 from dataclasses import dataclass, fields
 
 # ---------------------------------------------------------------------------
-# 7.3.2.2 收发间隔更新请求 (0x0000, 8 bits / 1 byte)
+# 7.3.2.2 Interval update request (0x0000, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IntervalUpdateRequest:
-    """收发间隔更新请求。
+    """Interval update request.
 
-    字段:
-    - interval_type: 4 bits, 请求的收发间隔类型 (0-15)
+    Fields:
+    - interval_type: 4 bits, requested TX/RX interval type (0-15)
     - reserved:      4 bits
     """
     interval_type: int  # 0-15
@@ -144,20 +145,20 @@ class IntervalUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> IntervalUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(interval_type=(data[0] >> 4) & 0x0F)
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.3 收发间隔更新响应 (0x0001, 8 bits / 1 byte)
+# 7.3.2.3 Interval update response (0x0001, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IntervalUpdateResponse:
-    """收发间隔更新响应。
+    """Interval update response.
 
-    字段:
-    - interval_type: 4 bits, 响应的收发间隔类型 (0-15)
+    Fields:
+    - interval_type: 4 bits, responded TX/RX interval type (0-15)
     - reserved:      4 bits
     """
     interval_type: int  # 0-15
@@ -171,23 +172,23 @@ class IntervalUpdateResponse:
     @classmethod
     def unpack(cls, data: bytes) -> IntervalUpdateResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(interval_type=(data[0] >> 4) & 0x0F)
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.4 收发间隔更新指示 (0x0002, 64 bits / 8 bytes)
+# 7.3.2.4 Interval update indication (0x0002, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IntervalUpdateIndication:
-    """收发间隔更新指示。
+    """Interval update indication.
 
-    字段:
-    - link_id:           24 bits, 逻辑链路标识
-    - interval_type:     4 bits, 更新后的收发间隔类型
+    Fields:
+    - link_id:           24 bits, logical link ID
+    - interval_type:     4 bits, updated TX/RX interval type
     - reserved:          4 bits
-    - effective_slot:    32 bits, 信令生效时隙号
+    - effective_slot:    32 bits, signaling effective slot number
     """
     link_id: int           # 1 ~ 2^24-1
     interval_type: int     # 0-15
@@ -205,7 +206,7 @@ class IntervalUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> IntervalUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         link_id = int.from_bytes(data[0:3], "big")
         interval_type = (data[3] >> 4) & 0x0F
         effective_slot = int.from_bytes(data[4:8], "big")
@@ -213,16 +214,16 @@ class IntervalUpdateIndication:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.5 信令被拒指示 (0x0003, 24 bits / 3 bytes)
+# 7.3.2.5 Signaling reject indication (0x0003, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SignalingReject:
-    """信令被拒指示。
+    """Signaling reject indication.
 
-    字段:
-    - rejected_index: 16 bits, 被拒的数据类型索引
-    - error_reason:    8 bits, 出错原因
+    Fields:
+    - rejected_index: 16 bits, rejected data type index
+    - error_reason:    8 bits, error reason
     """
     rejected_index: int  # 0-65535
     error_reason: int    # 0-255
@@ -236,18 +237,18 @@ class SignalingReject:
     @classmethod
     def unpack(cls, data: bytes) -> SignalingReject:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         rejected_index = int.from_bytes(data[0:2], "big")
         return cls(rejected_index, data[2])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.12 特性交互请求 (0x000A, 80 bits / 10 bytes)
+# 7.3.2.12 Feature exchange request (0x000A, 80 bits / 10 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class FeatureExchangeRequest:
-    """特性交互请求: 80-bit 特性集位图。"""
+    """Feature exchange request: 80-bit feature set bitmap."""
     feature_set: int  # 0 ~ 2^80-1
 
     DATA_TYPE_INDEX = 0x000A
@@ -259,17 +260,17 @@ class FeatureExchangeRequest:
     @classmethod
     def unpack(cls, data: bytes) -> FeatureExchangeRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:10], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.13 特性交互响应 (0x000B, 80 bits / 10 bytes)
+# 7.3.2.13 Feature exchange response (0x000B, 80 bits / 10 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class FeatureExchangeResponse:
-    """特性交互响应: 80-bit 特性集位图。"""
+    """Feature exchange response: 80-bit feature set bitmap."""
     feature_set: int  # 0 ~ 2^80-1
 
     DATA_TYPE_INDEX = 0x000B
@@ -281,22 +282,22 @@ class FeatureExchangeResponse:
     @classmethod
     def unpack(cls, data: bytes) -> FeatureExchangeResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:10], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.15 版本交互指示 (0x000D, 40 bits / 5 bytes)
+# 7.3.2.15 Version exchange indication (0x000D, 40 bits / 5 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class VersionExchange:
-    """版本交互指示。
+    """Version exchange indication.
 
-    字段:
-    - spec_version:     8 bits, 规格版本
-    - company_id:      16 bits, 公司标识符
-    - sub_version:     16 bits, 子规格版本
+    Fields:
+    - spec_version:     8 bits, specification version
+    - company_id:      16 bits, company identifier
+    - sub_version:     16 bits, sub-specification version
     """
     spec_version: int   # 0-255
     company_id: int     # 0-65535
@@ -313,24 +314,24 @@ class VersionExchange:
     @classmethod
     def unpack(cls, data: bytes) -> VersionExchange:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], int.from_bytes(data[1:3], "big"),
                    int.from_bytes(data[3:5], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.16 数据长度请求 (0x000E, 64 bits / 8 bytes)
+# 7.3.2.16 Data length request (0x000E, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class DataLengthRequest:
-    """数据长度请求 (MTU 协商)。
+    """Data length request (MTU negotiation).
 
-    字段:
-    - max_rx_bytes: 16 bits, 最大接收字节数 (31-2047)
-    - max_rx_time:  16 bits, 最大接收时间 (346-65535 us)
-    - max_tx_bytes: 16 bits, 最大发送字节数 (31-2047)
-    - max_tx_time:  16 bits, 最大发送时间 (346-65535 us)
+    Fields:
+    - max_rx_bytes: 16 bits, maximum RX bytes (31-2047)
+    - max_rx_time:  16 bits, maximum RX time (346-65535 us)
+    - max_tx_bytes: 16 bits, maximum TX bytes (31-2047)
+    - max_tx_time:  16 bits, maximum TX time (346-65535 us)
     """
     max_rx_bytes: int
     max_rx_time: int
@@ -347,18 +348,18 @@ class DataLengthRequest:
     @classmethod
     def unpack(cls, data: bytes) -> DataLengthRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack(">HHHH", data[:8])
         return cls(*vals)
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.17 数据长度响应 (0x000F, 64 bits / 8 bytes)
+# 7.3.2.17 Data length response (0x000F, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class DataLengthResponse:
-    """数据长度响应。字段与 DataLengthRequest 相同。"""
+    """Data length response. Fields are identical to DataLengthRequest."""
     max_rx_bytes: int
     max_rx_time: int
     max_tx_bytes: int
@@ -374,25 +375,25 @@ class DataLengthResponse:
     @classmethod
     def unpack(cls, data: bytes) -> DataLengthResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack(">HHHH", data[:8])
         return cls(*vals)
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.18 信道上报指示 (0x0010, 24 bits / 3 bytes)
+# 7.3.2.18 Channel report indication (0x0010, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class ChannelReportConfig:
-    """信道上报指示。
+    """Channel report indication.
 
-    字段:
-    - enable:       8 bits, 使能信道上报 (0 或 1)
-    - min_interval: 8 bits, 最小时间间隔 (5-150, 单位 200ms)
-    - max_delay:    8 bits, 最大时延 (5-150, 单位 200ms)
+    Fields:
+    - enable:       8 bits, enable channel reporting (0 or 1)
+    - min_interval: 8 bits, minimum time interval (5-150, unit: 200ms)
+    - max_delay:    8 bits, maximum delay (5-150, unit: 200ms)
     """
-    enable: int        # 0 或 1
+    enable: int        # 0 or 1
     min_interval: int  # 5-150
     max_delay: int     # 5-150
 
@@ -406,31 +407,31 @@ class ChannelReportConfig:
     @classmethod
     def unpack(cls, data: bytes) -> ChannelReportConfig:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1], data[2])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.23 CRC 切换请求 (0x0015, 96 bits / 12 bytes)
+# 7.3.2.23 CRC switch request (0x0015, 96 bits / 12 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class CrcSwitchRequest:
-    """CRC 切换请求。
+    """CRC switch request.
 
-    字段:
-    - link_id:         24 bits, 逻辑链路标识
-    - tx_crc_type:      1 bit, 先发链路 CRC 类型 (0=CRC24, 1=CRC32)
-    - rx_crc_type:      1 bit, 后发链路 CRC 类型
+    Fields:
+    - link_id:         24 bits, logical link ID
+    - tx_crc_type:      1 bit, first-TX link CRC type (0=CRC24, 1=CRC32)
+    - rx_crc_type:      1 bit, second-TX link CRC type
     - reserved:         6 bits
-    - tx_crc_init:     32 bits, 先发链路 CRC 初始值
-    - rx_crc_init:     32 bits, 后发链路 CRC 初始值
+    - tx_crc_init:     32 bits, first-TX link CRC initial value
+    - rx_crc_init:     32 bits, second-TX link CRC initial value
     """
     link_id: int
     tx_crc_type: int     # 0=CRC24, 1=CRC32
     rx_crc_type: int     # 0=CRC24, 1=CRC32
-    tx_crc_init: int     # CRC 初始值
-    rx_crc_init: int     # CRC 初始值
+    tx_crc_init: int     # CRC initial value
+    rx_crc_init: int     # CRC initial value
 
     DATA_TYPE_INDEX = 0x0015
     BYTE_LENGTH = 12
@@ -446,7 +447,7 @@ class CrcSwitchRequest:
     @classmethod
     def unpack(cls, data: bytes) -> CrcSwitchRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         link_id = int.from_bytes(data[0:3], "big")
         tx_crc_type = (data[3] >> 7) & 1
         rx_crc_type = (data[3] >> 6) & 1
@@ -456,12 +457,12 @@ class CrcSwitchRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.24 CRC 切换指示 (0x0016, 128 bits / 16 bytes)
+# 7.3.2.24 CRC switch indication (0x0016, 128 bits / 16 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class CrcSwitchIndication:
-    """CRC 切换指示。增加生效时隙号。"""
+    """CRC switch indication. Adds effective slot number."""
     link_id: int
     tx_crc_type: int
     rx_crc_type: int
@@ -484,7 +485,7 @@ class CrcSwitchIndication:
     @classmethod
     def unpack(cls, data: bytes) -> CrcSwitchIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         link_id = int.from_bytes(data[0:3], "big")
         tx_crc_type = (data[3] >> 7) & 1
         rx_crc_type = (data[3] >> 6) & 1
@@ -496,13 +497,13 @@ class CrcSwitchIndication:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.30 时钟精度请求 (0x001C, 8 bits / 1 byte)
+# 7.3.2.30 Clock accuracy request (0x001C, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class ClockAccuracyRequest:
-    """时钟精度请求。"""
-    accuracy: int  # 0-255, 枚举
+    """Clock accuracy request."""
+    accuracy: int  # 0-255, enum
 
     DATA_TYPE_INDEX = 0x001C
     BYTE_LENGTH = 1
@@ -513,17 +514,17 @@ class ClockAccuracyRequest:
     @classmethod
     def unpack(cls, data: bytes) -> ClockAccuracyRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.31 时钟精度响应 (0x001D, 8 bits / 1 byte)
+# 7.3.2.31 Clock accuracy response (0x001D, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class ClockAccuracyResponse:
-    """时钟精度响应。"""
+    """Clock accuracy response."""
     accuracy: int  # 0-255
 
     DATA_TYPE_INDEX = 0x001D
@@ -535,21 +536,21 @@ class ClockAccuracyResponse:
     @classmethod
     def unpack(cls, data: bytes) -> ClockAccuracyResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.32 链路断开指示 (0x001E, 32 bits / 4 bytes)
+# 7.3.2.32 Link disconnect indication (0x001E, 32 bits / 4 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class LinkDisconnect:
-    """链路断开指示。
+    """Link disconnect indication.
 
-    字段:
-    - link_id:      24 bits, 逻辑链路标识
-    - error_reason:  8 bits, 出错原因
+    Fields:
+    - link_id:      24 bits, logical link ID
+    - error_reason:  8 bits, error reason
     """
     link_id: int      # 0 ~ 2^24-1
     error_reason: int  # 0-255
@@ -563,23 +564,23 @@ class LinkDisconnect:
     @classmethod
     def unpack(cls, data: bytes) -> LinkDisconnect:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         link_id = int.from_bytes(data[0:3], "big")
         return cls(link_id, data[3])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.6 安全请求 (0x0004, 104 bits / 13 bytes)
+# 7.3.2.6 Security request (0x0004, 104 bits / 13 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityRequest:
-    """安全请求。
+    """Security request.
 
-    字段:
-    - g_node_iv:       32 bits, G节点初始化向量
-    - g_node_skd:      64 bits, G节点连接密钥分散器
-    - enc_indication:   8 bits, 加密和完整性保护指示
+    Fields:
+    - g_node_iv:       32 bits, G-node initialization vector
+    - g_node_skd:      64 bits, G-node session key diversifier
+    - enc_indication:   8 bits, encryption and integrity protection indication
     """
     g_node_iv: int
     g_node_skd: int
@@ -596,23 +597,23 @@ class SecurityRequest:
     @classmethod
     def unpack(cls, data: bytes) -> SecurityRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         g_iv = int.from_bytes(data[0:4], "big")
         g_skd = int.from_bytes(data[4:12], "big")
         return cls(g_iv, g_skd, data[12])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.7 安全响应 (0x0005, 96 bits / 12 bytes)
+# 7.3.2.7 Security response (0x0005, 96 bits / 12 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityResponse:
-    """安全响应。
+    """Security response.
 
-    字段:
-    - t_node_iv:  32 bits, T节点初始化向量
-    - t_node_skd: 64 bits, T节点连接密钥分散器
+    Fields:
+    - t_node_iv:  32 bits, T-node initialization vector
+    - t_node_skd: 64 bits, T-node session key diversifier
     """
     t_node_iv: int
     t_node_skd: int
@@ -627,18 +628,18 @@ class SecurityResponse:
     @classmethod
     def unpack(cls, data: bytes) -> SecurityResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[0:4], "big"),
                    int.from_bytes(data[4:12], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.8 安全启动请求 (0x0006, 0 bytes)
+# 7.3.2.8 Security start request (0x0006, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityStartRequest:
-    """安全启动请求 (无载荷)。"""
+    """Security start request (no payload)."""
 
     DATA_TYPE_INDEX = 0x0006
     BYTE_LENGTH = 0
@@ -652,15 +653,15 @@ class SecurityStartRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.9 安全启动响应 (0x0007, 8 bits / 1 byte)
+# 7.3.2.9 Security start response (0x0007, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityStartResponse:
-    """安全启动响应。
+    """Security start response.
 
-    字段:
-    - enc_indication: 8 bits, 加密和完整性保护指示
+    Fields:
+    - enc_indication: 8 bits, encryption and integrity protection indication
     """
     enc_indication: int
 
@@ -673,17 +674,17 @@ class SecurityStartResponse:
     @classmethod
     def unpack(cls, data: bytes) -> SecurityStartResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.10 安全暂停请求 (0x0008, 0 bytes)
+# 7.3.2.10 Security pause request (0x0008, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityPauseRequest:
-    """安全暂停请求 (无载荷)。"""
+    """Security pause request (no payload)."""
 
     DATA_TYPE_INDEX = 0x0008
     BYTE_LENGTH = 0
@@ -697,12 +698,12 @@ class SecurityPauseRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.11 安全暂停响应 (0x0009, 0 bytes)
+# 7.3.2.11 Security pause response (0x0009, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SecurityPauseResponse:
-    """安全暂停响应 (无载荷)。"""
+    """Security pause response (no payload)."""
 
     DATA_TYPE_INDEX = 0x0009
     BYTE_LENGTH = 0
@@ -716,15 +717,15 @@ class SecurityPauseResponse:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.14 未知特性反馈 (0x000C, 16 bits / 2 bytes)
+# 7.3.2.14 Unknown feature feedback (0x000C, 16 bits / 2 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class UnknownFeatureFeedback:
-    """未知特性反馈。
+    """Unknown feature feedback.
 
-    字段:
-    - unknown_type: 16 bits, 收到的未知数据类型索引
+    Fields:
+    - unknown_type: 16 bits, received unknown data type index
     """
     unknown_type: int
 
@@ -737,20 +738,20 @@ class UnknownFeatureFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> UnknownFeatureFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:2], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.19 信道状态指示 (0x0011, 160 bits / 20 bytes)
+# 7.3.2.19 Channel status indication (0x0011, 160 bits / 20 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class ChannelStatusIndication:
-    """信道状态指示。
+    """Channel status indication.
 
-    字段:
-    - channel_map: 160 bits, 每信道 2 bit 质量指示 (0=未知, 1=好, 3=差)
+    Fields:
+    - channel_map: 160 bits, 2-bit quality indication per channel (0=unknown, 1=good, 3=bad)
     """
     channel_map: bytes  # 20 bytes
 
@@ -763,29 +764,29 @@ class ChannelStatusIndication:
     @classmethod
     def unpack(cls, data: bytes) -> ChannelStatusIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:20]))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.20 跳频表更新指示 (0x0012, 可变长度)
+# 7.3.2.20 Frequency hopping table update indication (0x0012, variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class HopTableUpdate:
-    """跳频表更新指示 (系统管理帧)。
+    """Frequency hopping table update indication (system management frame).
 
-    字段:
-    - effective_slot: 32 bits, 信令生效时隙号
-    - channel_count:   8 bits, 跳频表频点个数
-    - channel_table:  可变,  跳频表频点列表
+    Fields:
+    - effective_slot: 32 bits, signaling effective slot number
+    - channel_count:   8 bits, number of channels in hopping table
+    - channel_table:  variable, list of hopping table channels
     """
     effective_slot: int
     channel_count: int
     channel_table: bytes
 
     DATA_TYPE_INDEX = 0x0012
-    BYTE_LENGTH = 5  # 最小长度
+    BYTE_LENGTH = 5  # Minimum length
 
     def pack(self) -> bytes:
         return (self.effective_slot.to_bytes(4, "big")
@@ -795,7 +796,7 @@ class HopTableUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> HopTableUpdate:
         if len(data) < 5:
-            raise ValueError("数据不足: 至少需要 5 字节")
+            raise ValueError("Insufficient data: requires at least 5 bytes")
         slot = int.from_bytes(data[0:4], "big")
         count = data[4]
         table = bytes(data[5:5 + count])
@@ -803,16 +804,16 @@ class HopTableUpdate:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.21 跳频地图更新指示 (0x0013, 112 bits / 14 bytes)
+# 7.3.2.21 Hopping map update indication (0x0013, 112 bits / 14 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class HopMapUpdate:
-    """跳频地图更新指示 (数据链路)。
+    """Hopping map update indication (data link).
 
-    字段:
-    - hop_map:        80 bits, 跳频地图位图
-    - effective_slot: 32 bits, 信令生效时隙号
+    Fields:
+    - hop_map:        80 bits, hopping map bitmap
+    - effective_slot: 32 bits, signaling effective slot number
     """
     hop_map: bytes         # 10 bytes
     effective_slot: int
@@ -826,23 +827,23 @@ class HopMapUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> HopMapUpdate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:10]), int.from_bytes(data[10:14], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.22 最少可用信道指示 (0x0014, 16 bits / 2 bytes)
+# 7.3.2.22 Minimum available channels indication (0x0014, 16 bits / 2 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MinAvailableChannels:
-    """最少可用信道指示。
+    """Minimum available channels indication.
 
-    字段:
-    - frame_type:     4 bits, 无线帧类型
-    - bandwidth:      2 bits, 带宽指示
-    - pilot_density:  2 bits, 导频密度指示
-    - min_channels:   8 bits, 最小信道数 (2-76)
+    Fields:
+    - frame_type:     4 bits, radio frame type
+    - bandwidth:      2 bits, bandwidth indication
+    - pilot_density:  2 bits, pilot density indication
+    - min_channels:   8 bits, minimum channel count (2-76)
     """
     frame_type: int
     bandwidth: int
@@ -861,7 +862,7 @@ class MinAvailableChannels:
     @classmethod
     def unpack(cls, data: bytes) -> MinAvailableChannels:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         ft = (data[0] >> 4) & 0x0F
         bw = (data[0] >> 2) & 0x03
         pd = data[0] & 0x03
@@ -869,22 +870,22 @@ class MinAvailableChannels:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.25 物理层更新请求 (0x0017, 32 bits / 4 bytes)
+# 7.3.2.25 PHY update request (0x0017, 32 bits / 4 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PhyUpdateRequest:
-    """物理层更新请求。
+    """PHY update request.
 
-    字段:
-    - tx_frame_type:      4 bits, 先发链路无线帧类型
-    - rx_frame_type:      4 bits, 后发链路无线帧类型
-    - tx_bandwidth:       2 bits, 先发链路带宽
-    - rx_bandwidth:       2 bits, 后发链路带宽
-    - tx_pilot_density:   2 bits, 先发链路导频密度
-    - rx_pilot_density:   2 bits, 后发链路导频密度
-    - tx_feedback_type:   6 bits, 先发链路反馈类型
-    - rx_feedback_type:   3 bits, 后发链路反馈类型
+    Fields:
+    - tx_frame_type:      4 bits, first-TX link radio frame type
+    - rx_frame_type:      4 bits, second-TX link radio frame type
+    - tx_bandwidth:       2 bits, first-TX link bandwidth
+    - rx_bandwidth:       2 bits, second-TX link bandwidth
+    - tx_pilot_density:   2 bits, first-TX link pilot density
+    - rx_pilot_density:   2 bits, second-TX link pilot density
+    - tx_feedback_type:   6 bits, first-TX link feedback type
+    - rx_feedback_type:   3 bits, second-TX link feedback type
     - reserved:           7 bits
     """
     tx_frame_type: int
@@ -913,7 +914,7 @@ class PhyUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> PhyUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         tx_ft = (data[0] >> 4) & 0x0F
         rx_ft = data[0] & 0x0F
         tx_bw = (data[1] >> 6) & 0x03
@@ -926,12 +927,12 @@ class PhyUpdateRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.26 物理层更新指示 (0x0018, 64 bits / 8 bytes)
+# 7.3.2.26 PHY update indication (0x0018, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PhyUpdateIndication:
-    """物理层更新指示 (含生效时隙)。"""
+    """PHY update indication (with effective slot)."""
     tx_frame_type: int
     rx_frame_type: int
     tx_bandwidth: int
@@ -957,7 +958,7 @@ class PhyUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> PhyUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         req = PhyUpdateRequest.unpack(data[:4])
         slot = int.from_bytes(data[4:8], "big")
         return cls(
@@ -969,12 +970,12 @@ class PhyUpdateIndication:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.33 异步组播链路参数重配置指示 (0x001F, 248 bits / 31 bytes)
+# 7.3.2.33 Asynchronous multicast link parameter reconfiguration indication (0x001F, 248 bits / 31 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncMulticastReconfig:
-    """异步组播链路参数重配置指示。"""
+    """Asynchronous multicast link parameter reconfiguration indication."""
     effective_ref_slot: int      # 32 bits
     event_group_offset: int      # 16 bits
     event_group_period: int      # 16 bits
@@ -1019,7 +1020,7 @@ class AsyncMulticastReconfig:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastReconfig:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         efs = int.from_bytes(data[0:4], "big")
         ego, egp, ep, dp, to, iei, iei2, ec = struct.unpack(
             ">HHHHHHHB", data[4:19])
@@ -1036,14 +1037,14 @@ class AsyncMulticastReconfig:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.34 链接态异步链路参数更新指示 (0x003A, 120 bits / 15 bytes)
+# 7.3.2.34 Connected asynchronous link parameter update indication (0x003A, 120 bits / 15 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncUnicastUpdate:
-    """链接态单播异步链路参数更新指示。
+    """Connected unicast asynchronous link parameter update indication.
 
-    标准定义 120 bits = 15 bytes。timeout 字段不包含在标准序列化中。
+    Standard defines 120 bits = 15 bytes. The timeout field is not included in standard serialization.
     """
     effective_ref_slot: int      # 32 bits
     event_group_offset: int      # 16 bits
@@ -1051,7 +1052,7 @@ class AsyncUnicastUpdate:
     intra_event_interval: int    # 16 bits
     inter_event_interval: int    # 16 bits
     delay_period: int            # 16 bits
-    timeout: int = 0             # 不参与序列化
+    timeout: int = 0             # Excluded from serialization
     scheduling_slot: int = 0     # 3 bits
     tx_rx_indication: int = 0    # 1 bit
 
@@ -1072,7 +1073,7 @@ class AsyncUnicastUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncUnicastUpdate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         efs = int.from_bytes(data[0:4], "big")
         ego = int.from_bytes(data[4:6], "big")
         egp = int.from_bytes(data[6:8], "big")
@@ -1086,16 +1087,16 @@ class AsyncUnicastUpdate:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.45 广播链路断开指示 (0x002A, 40 bits / 5 bytes)
+# 7.3.2.45 Broadcast link disconnect indication (0x002A, 40 bits / 5 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class BroadcastLinkDisconnect:
-    """广播链路断开指示。
+    """Broadcast link disconnect indication.
 
-    字段:
-    - link_id:      24 bits, 逻辑链路标识
-    - error_reason:  8 bits, 出错原因
+    Fields:
+    - link_id:      24 bits, logical link ID
+    - error_reason:  8 bits, error reason
     - reserved:      8 bits
     """
     link_id: int
@@ -1110,17 +1111,17 @@ class BroadcastLinkDisconnect:
     @classmethod
     def unpack(cls, data: bytes) -> BroadcastLinkDisconnect:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[0:3], "big"), data[3])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.51 系统管理帧信令传输终止 (0x0030, 8 bits / 1 byte)
+# 7.3.2.51 System management frame signaling transmission terminate (0x0030, 8 bits / 1 byte)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SMFSignalingTerminate:
-    """系统管理帧信令传输终止。"""
+    """System management frame signaling transmission terminate."""
     terminate_type: int  # 8 bits
 
     DATA_TYPE_INDEX = 0x0030
@@ -1132,20 +1133,20 @@ class SMFSignalingTerminate:
     @classmethod
     def unpack(cls, data: bytes) -> SMFSignalingTerminate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.52 角色切换请求 (0x0031, 32 bits / 4 bytes)
+# 7.3.2.52 Role switch request (0x0031, 32 bits / 4 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class RoleSwitchRequest:
-    """角色切换请求。
+    """Role switch request.
 
-    字段:
-    - effective_slot: 32 bits, 信令生效时隙号
+    Fields:
+    - effective_slot: 32 bits, signaling effective slot number
     """
     effective_slot: int
 
@@ -1158,17 +1159,17 @@ class RoleSwitchRequest:
     @classmethod
     def unpack(cls, data: bytes) -> RoleSwitchRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:4], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.53 时间偏移指示 (0x0032, 64 bits / 8 bytes)
+# 7.3.2.53 Time offset indication (0x0032, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TimeOffsetIndication:
-    """时间偏移指示。"""
+    """Time offset indication."""
     time_offset: int  # 64 bits
 
     DATA_TYPE_INDEX = 0x0032
@@ -1180,17 +1181,17 @@ class TimeOffsetIndication:
     @classmethod
     def unpack(cls, data: bytes) -> TimeOffsetIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:8], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.54 PING 请求 (0x0033, 0 bytes)
+# 7.3.2.54 PING request (0x0033, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PingRequest:
-    """PING 请求 (无载荷)。"""
+    """PING request (no payload)."""
 
     DATA_TYPE_INDEX = 0x0033
     BYTE_LENGTH = 0
@@ -1204,12 +1205,12 @@ class PingRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.55 PING 响应 (0x0034, 0 bytes)
+# 7.3.2.55 PING response (0x0034, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class PingResponse:
-    """PING 响应 (无载荷)。"""
+    """PING response (no payload)."""
 
     DATA_TYPE_INDEX = 0x0034
     BYTE_LENGTH = 0
@@ -1223,13 +1224,13 @@ class PingResponse:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.62 超时时间更新请求 (0x003C, 16 bits / 2 bytes)
+# 7.3.2.62 Timeout update request (0x003C, 16 bits / 2 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class TimeoutUpdateRequest:
-    """超时时间更新请求。"""
-    timeout: int  # 16 bits, 单位 10ms
+    """Timeout update request."""
+    timeout: int  # 16 bits, unit: 10ms
 
     DATA_TYPE_INDEX = 0x003C
     BYTE_LENGTH = 2
@@ -1240,19 +1241,19 @@ class TimeoutUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> TimeoutUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:2], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.63 组播链路断开指示 (0x003D, 24 bits / 3 bytes)
+# 7.3.2.63 Multicast link disconnect indication (0x003D, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MulticastDisconnect:
-    """组播链路断开指示。"""
+    """Multicast link disconnect indication."""
     link_id: int       # 24 bits
-    # 注: 标准定义 3 字节 (link_id 仅 24 bits, 无额外字段)
+    # Note: Standard defines 3 bytes (link_id is 24 bits only, no extra fields)
 
     DATA_TYPE_INDEX = 0x003D
     BYTE_LENGTH = 3
@@ -1263,17 +1264,17 @@ class MulticastDisconnect:
     @classmethod
     def unpack(cls, data: bytes) -> MulticastDisconnect:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(int.from_bytes(data[:3], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.35 链接态异步链路参数更新请求 (0x0020, 216 bits / 27 bytes)
+# 7.3.2.35 Connected asynchronous link parameter update request (0x0020, 216 bits / 27 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncLinkParamRequest:
-    """链接态异步链路参数更新请求。"""
+    """Connected asynchronous link parameter update request."""
     event_group_period_min: int   # 16 bits
     event_group_period_max: int   # 16 bits
     delay_period: int             # 16 bits
@@ -1302,7 +1303,7 @@ class AsyncLinkParamRequest:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncLinkParamRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egpm, egpx, dp, to = struct.unpack(">HHHH", data[0:8])
         epu = data[8]
         ers = int.from_bytes(data[9:13], "big")
@@ -1313,12 +1314,12 @@ class AsyncLinkParamRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.36 链接态异步链路参数更新响应 (0x0021, 216 bits / 27 bytes)
+# 7.3.2.36 Connected asynchronous link parameter update response (0x0021, 216 bits / 27 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncLinkParamResponse:
-    """链接态异步链路参数更新响应 (与请求字段完全相同)。"""
+    """Connected asynchronous link parameter update response (identical fields to request)."""
     event_group_period_min: int
     event_group_period_max: int
     delay_period: int
@@ -1347,7 +1348,7 @@ class AsyncLinkParamResponse:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncLinkParamResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egpm, egpx, dp, to = struct.unpack(">HHHH", data[0:8])
         epu = data[8]
         ers = int.from_bytes(data[9:13], "big")
@@ -1358,12 +1359,12 @@ class AsyncLinkParamResponse:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.37 同步等时链路建链指示 (0x0022, 448 bits / 56 bytes)
+# 7.3.2.37 Synchronous isochronous link setup indication (0x0022, 448 bits / 56 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IsochronousLinkSetup:
-    """同步等时链路建链指示。"""
+    """Synchronous isochronous link setup indication."""
     event_group_set_id: int       # 8
     event_group_id: int           # 8
     effective_slot: int           # 32
@@ -1416,7 +1417,7 @@ class IsochronousLinkSetup:
                            self.event_count)
         buf += self.sync_anchor_delay.to_bytes(3, "big")
         buf += self.sync_ref_delay.to_bytes(3, "big")
-        # 编码剩余位域 (23 bytes = 184 bits)
+        # Encode remaining bitfields (23 bytes = 184 bits)
         b = 0
         b = (b << 3) | (self.scheduling_slot & 0x07)
         b = (b << 2) | 0  # reserved
@@ -1455,7 +1456,7 @@ class IsochronousLinkSetup:
     @classmethod
     def unpack(cls, data: bytes) -> IsochronousLinkSetup:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egsi = data[0]
         egi = data[1]
         es = int.from_bytes(data[2:6], "big")
@@ -1525,12 +1526,12 @@ class IsochronousLinkSetup:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.38 同步等时链路参数交互请求 (0x0023, 416 bits / 52 bytes)
+# 7.3.2.38 Synchronous isochronous link parameter exchange request (0x0023, 416 bits / 52 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IsochronousParamExchangeRequest:
-    """同步等时链路参数交互请求。"""
+    """Synchronous isochronous link parameter exchange request."""
     event_group_set_id: int
     event_group_id: int
     event_group_period: int
@@ -1619,7 +1620,7 @@ class IsochronousParamExchangeRequest:
     @classmethod
     def unpack(cls, data: bytes) -> IsochronousParamExchangeRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egsi = data[0]
         egi = data[1]
         egp, ep, iei, iei2, ec = struct.unpack(">HHHHB", data[2:11])
@@ -1688,12 +1689,12 @@ class IsochronousParamExchangeRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.39 同步等时链路参数交互响应 (0x0024, 416 bits / 52 bytes)
+# 7.3.2.39 Synchronous isochronous link parameter exchange response (0x0024, 416 bits / 52 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IsochronousParamExchangeResponse(IsochronousParamExchangeRequest):
-    """同步等时链路参数交互响应 (与请求字段相同)。"""
+    """Synchronous isochronous link parameter exchange response (identical fields to request)."""
 
     DATA_TYPE_INDEX = 0x0024
     BYTE_LENGTH = 52
@@ -1705,12 +1706,12 @@ class IsochronousParamExchangeResponse(IsochronousParamExchangeRequest):
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.40 同步等时链路参数更新请求 (0x0025, 24 bits / 3 bytes)
+# 7.3.2.40 Synchronous isochronous link parameter update request (0x0025, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IsochronousParamUpdateRequest:
-    """同步等时链路参数更新请求。"""
+    """Synchronous isochronous link parameter update request."""
     param_tag_id: int        # 4 bits
     event_group_set_id: int  # 8 bits
     event_group_id: int      # 8 bits
@@ -1725,17 +1726,17 @@ class IsochronousParamUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> IsochronousParamUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls((data[0] >> 4) & 0x0F, data[1], data[2])
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.41 同步等时链路参数更新指示 (0x0026, 72 bits / 9 bytes)
+# 7.3.2.41 Synchronous isochronous link parameter update indication (0x0026, 72 bits / 9 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class IsochronousParamUpdateIndication:
-    """同步等时链路参数更新指示。"""
+    """Synchronous isochronous link parameter update indication."""
     param_tag_id: int            # 4 bits
     event_group_set_id: int      # 8 bits
     event_group_id: int          # 8 bits
@@ -1755,7 +1756,7 @@ class IsochronousParamUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> IsochronousParamUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         pti = (data[0] >> 4) & 0x0F
         egsi = data[1]
         egi = data[2]
@@ -1765,13 +1766,13 @@ class IsochronousParamUpdateIndication:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.42 链接态广播链路建立指示 (0x0027, 可变长)
-#   固定部分 + 80 bit 跳频地图 (2.4GHz) = 68 bytes
+# 7.3.2.42 Connected broadcast link setup indication (0x0027, variable length)
+#   Fixed part + 80-bit hopping map (2.4GHz) = 68 bytes
 # ---------------------------------------------------------------------------
 
 @dataclass
 class BroadcastLinkSetup:
-    """链接态广播链路建立指示 (2.4GHz 80-bit 跳频地图版本)。"""
+    """Connected broadcast link setup indication (2.4GHz 80-bit hopping map version)."""
     transmission_type: int        # 1 bit
     adapt_mode: int               # 1 bit
     event_group_set_id: int       # 8
@@ -1797,7 +1798,7 @@ class BroadcastLinkSetup:
     sync_ref_delay: int           # 24
 
     DATA_TYPE_INDEX = 0x0027
-    BYTE_LENGTH = 44  # 不含可选加密字段
+    BYTE_LENGTH = 44  # Excluding optional encryption fields
 
     def pack(self) -> bytes:
         b0 = ((self.transmission_type & 1) << 7
@@ -1809,7 +1810,7 @@ class BroadcastLinkSetup:
         buf += struct.pack(">HHB", self.event_group_period,
                            self.event_period, self.event_count)
         buf += self.base_link_id.to_bytes(3, "big")
-        # 位域: frame_type(4) + bandwidth(2) + pilot_density(2) = 8 bits
+        # Bitfield: frame_type(4) + bandwidth(2) + pilot_density(2) = 8 bits
         b_cfg = ((self.frame_type & 0x0F) << 4
                  | (self.bandwidth & 0x03) << 2
                  | (self.pilot_density & 0x03))
@@ -1832,7 +1833,7 @@ class BroadcastLinkSetup:
     @classmethod
     def unpack(cls, data: bytes) -> BroadcastLinkSetup:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         tt = (data[0] >> 7) & 1
         am = (data[0] >> 6) & 1
         egsi = data[1]
@@ -1862,12 +1863,12 @@ class BroadcastLinkSetup:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.43 广播链路参数更新指示 (0x0028, 240 bits / 30 bytes)
+# 7.3.2.43 Broadcast link parameter update indication (0x0028, 240 bits / 30 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class BroadcastLinkParamUpdate:
-    """广播链路参数更新指示。"""
+    """Broadcast link parameter update indication."""
     event_group_set_id: int
     event_group_count: int
     event_group_id: int
@@ -1922,7 +1923,7 @@ class BroadcastLinkParamUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> BroadcastLinkParamUpdate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egsi, egc, egi = data[0], data[1], data[2]
         egp, ep, ec = struct.unpack(">HHB", data[3:8])
         bcfg = data[8]
@@ -1949,12 +1950,12 @@ class BroadcastLinkParamUpdate:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.44 广播链路跳频地图更新指示 (0x0029, 112 bits / 14 bytes)
+# 7.3.2.44 Broadcast link hopping map update indication (0x0029, 112 bits / 14 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class BroadcastHopMapUpdate:
-    """广播链路跳频地图更新指示。"""
+    """Broadcast link hopping map update indication."""
     hop_map: bytes               # 80 bits = 10 bytes
     effective_slot: int          # 32 bits
 
@@ -1968,17 +1969,17 @@ class BroadcastHopMapUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> BroadcastHopMapUpdate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[:10], int.from_bytes(data[10:14], "big"))
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.46 系统管理帧参数更新请求 (0x002B, 64 bits / 8 bytes)
+# 7.3.2.46 System management frame parameter update request (0x002B, 64 bits / 8 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SMFParamUpdateRequest:
-    """系统管理帧参数更新请求。"""
+    """System management frame parameter update request."""
     smf_period: int              # 16 bits
     smf_start_offset: int        # 8 bits
     link_id: int                 # 24 bits
@@ -2003,7 +2004,7 @@ class SMFParamUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> SMFParamUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         sp = struct.unpack(">H", data[0:2])[0]
         so = data[2]
         li = int.from_bytes(data[3:6], "big")
@@ -2015,12 +2016,12 @@ class SMFParamUpdateRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.47 系统管理帧参数更新指示 (0x002C, 96 bits / 12 bytes)
+# 7.3.2.47 System management frame parameter update indication (0x002C, 96 bits / 12 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SMFParamUpdateIndication:
-    """系统管理帧参数更新指示。"""
+    """System management frame parameter update indication."""
     smf_period: int
     smf_start_offset: int
     link_id: int
@@ -2028,7 +2029,7 @@ class SMFParamUpdateIndication:
     bandwidth: int
     pilot_density: int
     crc_type: int
-    crc_init: int                # 32 bits -> 但标准说 96 bits total, 所以这里不含
+    crc_init: int                # 32 bits -> note: standard states 96 bits total, so omitted there
 
     DATA_TYPE_INDEX = 0x002C
     BYTE_LENGTH = 12
@@ -2047,7 +2048,7 @@ class SMFParamUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> SMFParamUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         sp = struct.unpack(">H", data[0:2])[0]
         so = data[2]
         li = int.from_bytes(data[3:6], "big")
@@ -2060,12 +2061,12 @@ class SMFParamUpdateIndication:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.48 系统管理帧时间片更新请求 (0x002D, 104 bits / 13 bytes)
+# 7.3.2.48 System management frame timeslot update request (0x002D, 104 bits / 13 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SMFTimeSlotUpdateRequest:
-    """系统管理帧时间片更新请求。"""
+    """System management frame timeslot update request."""
     link_id: int              # 24 bits
     current_offset: int       # 16 bits
     offsets: tuple[int, ...]  # 4 × 16 bits
@@ -2084,7 +2085,7 @@ class SMFTimeSlotUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> SMFTimeSlotUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         li = int.from_bytes(data[0:3], "big")
         co = struct.unpack(">H", data[3:5])[0]
         offs = tuple(struct.unpack(">H", data[5 + i * 2:7 + i * 2])[0] for i in range(4))
@@ -2092,12 +2093,12 @@ class SMFTimeSlotUpdateRequest:
 
 
 # ---------------------------------------------------------------------------
-# 7.3.2.49 系统管理帧时间片更新响应 (0x002E, 72 bits / 9 bytes)
+# 7.3.2.49 System management frame timeslot update response (0x002E, 72 bits / 9 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SMFTimeSlotUpdateResponse:
-    """系统管理帧时间片更新响应。"""
+    """System management frame timeslot update response."""
     link_id: int              # 24 bits
     offset: int               # 16 bits
     effective_slot: int       # 32 bits
@@ -2114,7 +2115,7 @@ class SMFTimeSlotUpdateResponse:
     @classmethod
     def unpack(cls, data: bytes) -> SMFTimeSlotUpdateResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         li = int.from_bytes(data[0:3], "big")
         o = struct.unpack(">H", data[3:5])[0]
         es = int.from_bytes(data[5:9], "big")
@@ -2122,16 +2123,16 @@ class SMFTimeSlotUpdateResponse:
 
 
 # ===================================================================
-# 0x0035 - 0x003B  5GHz / 多级收发间隔
+# 0x0035 - 0x003B  5GHz / Multi-level TX/RX intervals
 # ===================================================================
 
 # ---------------------------------------------------------------------------
-# 7.3.2.50 5GHz 频段信道状态指示 (0x0035, 400 bits / 50 bytes)
+# 7.3.2.50 5GHz band channel status indication (0x0035, 400 bits / 50 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class Channel5GStatusIndication:
-    """5GHz 频段信道状态指示 (400-bit 信道分类)。"""
+    """5GHz band channel status indication (400-bit channel classification)."""
     channel_classification: bytes  # 50 bytes
 
     DATA_TYPE_INDEX = 0x0035
@@ -2143,17 +2144,17 @@ class Channel5GStatusIndication:
     @classmethod
     def unpack(cls, data: bytes) -> Channel5GStatusIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[:50])
 
 
 # ---------------------------------------------------------------------------
-# 5GHz 跳频地图更新指示 (0x0036 数据链路 / 0x003B 广播链路, 232 bits / 29 bytes)
+# 5GHz hopping map update indication (0x0036 data link / 0x003B broadcast link, 232 bits / 29 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class HopMap5GUpdate:
-    """5GHz 跳频地图更新指示 (数据链路)。"""
+    """5GHz hopping map update indication (data link)."""
     hop_map: bytes          # 200 bits = 25 bytes
     effective_slot: int     # 32 bits
 
@@ -2167,13 +2168,13 @@ class HopMap5GUpdate:
     @classmethod
     def unpack(cls, data: bytes) -> HopMap5GUpdate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[:25], int.from_bytes(data[25:29], "big"))
 
 
 @dataclass
 class BroadcastHopMap5GUpdate(HopMap5GUpdate):
-    """5GHz 广播链路跳频地图更新指示。"""
+    """5GHz broadcast link hopping map update indication."""
 
     DATA_TYPE_INDEX = 0x003B
     BYTE_LENGTH = 29
@@ -2185,12 +2186,12 @@ class BroadcastHopMap5GUpdate(HopMap5GUpdate):
 
 
 # ---------------------------------------------------------------------------
-# 多级收发间隔更新 (0x0037 请求 / 0x0038 响应, 248 bits / 31 bytes)
+# Multi-level TX/RX interval update (0x0037 request / 0x0038 response, 248 bits / 31 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MultiIntervalUpdateRequest:
-    """多级收发间隔更新请求 (31 个间隔字节)。"""
+    """Multi-level TX/RX interval update request (31 interval bytes)."""
     intervals: bytes  # 31 bytes
 
     DATA_TYPE_INDEX = 0x0037
@@ -2202,13 +2203,13 @@ class MultiIntervalUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> MultiIntervalUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[:31])
 
 
 @dataclass
 class MultiIntervalUpdateResponse(MultiIntervalUpdateRequest):
-    """多级收发间隔更新响应 (与请求结构相同)。"""
+    """Multi-level TX/RX interval update response (same structure as request)."""
 
     DATA_TYPE_INDEX = 0x0038
     BYTE_LENGTH = 31
@@ -2220,14 +2221,14 @@ class MultiIntervalUpdateResponse(MultiIntervalUpdateRequest):
 
 
 # ---------------------------------------------------------------------------
-# 多级收发间隔更新指示 (0x0039, 288 bits / 36 bytes)
+# Multi-level TX/RX interval update indication (0x0039, 288 bits / 36 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class MultiIntervalUpdateIndication:
-    """多级收发间隔更新指示。"""
+    """Multi-level TX/RX interval update indication."""
     intervals: bytes              # 31 bytes
-    update_flags: int             # 6 bits (打包在一个字节的高 6 位)
+    update_flags: int             # 6 bits (packed in the upper 6 bits of a byte)
     effective_slot: int           # 32 bits
 
     DATA_TYPE_INDEX = 0x0039
@@ -2242,7 +2243,7 @@ class MultiIntervalUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> MultiIntervalUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         intervals = data[:31]
         uf = (data[31] >> 2) & 0x3F
         es = int.from_bytes(data[32:36], "big")
@@ -2250,20 +2251,20 @@ class MultiIntervalUpdateIndication:
 
 
 # ===================================================================
-# 0x003E - 0x0043  系统时间 / 异步组播
+# 0x003E - 0x0043  System time / Asynchronous multicast
 # ===================================================================
 
 # ---------------------------------------------------------------------------
-# 系统时间指示 (0x003E, 可变长)
+# System time indication (0x003E, variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SystemTimeIndication:
-    """系统时间指示 (可变长, 按原始载荷存储)。"""
+    """System time indication (variable length, stored as raw payload)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x003E
-    BYTE_LENGTH = 0  # 可变
+    BYTE_LENGTH = 0  # variable
 
     def pack(self) -> bytes:
         return self.payload
@@ -2274,12 +2275,12 @@ class SystemTimeIndication:
 
 
 # ---------------------------------------------------------------------------
-# 异步组播链路建链指示 (0x003F, 360 bits / 45 bytes)
+# Asynchronous multicast link setup indication (0x003F, 360 bits / 45 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncMulticastLinkSetup:
-    """异步组播链路建链指示。"""
+    """Asynchronous multicast link setup indication."""
     event_group_set_id: int       # 8
     event_group_id: int           # 8
     effective_slot: int           # 32
@@ -2320,7 +2321,7 @@ class AsyncMulticastLinkSetup:
         buf += self.effective_slot.to_bytes(4, "big")
         buf += struct.pack(">HHHH", self.event_group_period, self.event_period,
                            self.intra_event_interval, self.inter_event_interval)
-        # 剩余字段合并为单一位域: 247 bits + 1 reserved = 248 bits = 31 bytes
+        # Merge remaining fields into a single bitfield: 247 bits + 1 reserved = 248 bits = 31 bytes
         b = 0
         b = (b << 3) | (self.scheduling_slot & 0x07)
         b = (b << 1) | (self.tx_rx_indication & 0x01)
@@ -2353,7 +2354,7 @@ class AsyncMulticastLinkSetup:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastLinkSetup:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         egsi = data[0]
         egi = data[1]
         es = int.from_bytes(data[2:6], "big")
@@ -2416,13 +2417,13 @@ class AsyncMulticastLinkSetup:
 
 
 # ---------------------------------------------------------------------------
-# 异步组播链路参数交互请求/响应 (0x0040/0x0041, 328 bits / 41 bytes)
+# Asynchronous multicast link parameter exchange request/response (0x0040/0x0041, 328 bits / 41 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncMulticastParamExchangeRequest:
-    """异步组播链路参数交互请求。"""
-    payload: bytes  # 41 bytes (复杂位域, 按原始载荷存储)
+    """Asynchronous multicast link parameter exchange request."""
+    payload: bytes  # 41 bytes (complex bitfields, stored as raw payload)
 
     DATA_TYPE_INDEX = 0x0040
     BYTE_LENGTH = 41
@@ -2433,13 +2434,13 @@ class AsyncMulticastParamExchangeRequest:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastParamExchangeRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:41]))
 
 
 @dataclass
 class AsyncMulticastParamExchangeResponse:
-    """异步组播链路参数交互响应 (与请求结构相同)。"""
+    """Asynchronous multicast link parameter exchange response (same structure as request)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0041
@@ -2451,17 +2452,17 @@ class AsyncMulticastParamExchangeResponse:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastParamExchangeResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:41]))
 
 
 # ---------------------------------------------------------------------------
-# 异步组播链路参数更新请求 (0x0042, 24 bits / 3 bytes)
+# Asynchronous multicast link parameter update request (0x0042, 24 bits / 3 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncMulticastParamUpdateRequest:
-    """异步组播链路参数更新请求。"""
+    """Asynchronous multicast link parameter update request."""
     param_tag_id: int            # 4 bits
     event_group_set_id: int      # 8
     event_group_id: int          # 8
@@ -2476,17 +2477,17 @@ class AsyncMulticastParamUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastParamUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls((data[0] >> 4) & 0x0F, data[1], data[2])
 
 
 # ---------------------------------------------------------------------------
-# 异步组播链路参数更新指示 (0x0043, 72 bits / 9 bytes)
+# Asynchronous multicast link parameter update indication (0x0043, 72 bits / 9 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class AsyncMulticastParamUpdateIndication:
-    """异步组播链路参数更新指示。"""
+    """Asynchronous multicast link parameter update indication."""
     param_tag_id: int
     event_group_set_id: int
     event_group_id: int
@@ -2506,7 +2507,7 @@ class AsyncMulticastParamUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> AsyncMulticastParamUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(
             (data[0] >> 4) & 0x0F, data[1], data[2],
             int.from_bytes(data[3:7], "big"),
@@ -2515,16 +2516,16 @@ class AsyncMulticastParamUpdateIndication:
 
 
 # ===================================================================
-# 0x0044 - 0x0050  窄带跳频测量
+# 0x0044 - 0x0050  Narrowband frequency-hopping measurement
 # ===================================================================
 
 # ---------------------------------------------------------------------------
-# 零载荷信令基类
+# Zero-payload signaling base class
 # ---------------------------------------------------------------------------
 
 @dataclass
 class _ZeroPayload:
-    """零载荷信令基类。"""
+    """Base class for zero-payload signaling."""
 
     def pack(self) -> bytes:
         return b""
@@ -2536,18 +2537,18 @@ class _ZeroPayload:
 
 @dataclass
 class NarrowbandMeasCapRequest(_ZeroPayload):
-    """窄带跳频测量能力请求。"""
+    """Narrowband frequency-hopping measurement capability request."""
     DATA_TYPE_INDEX = 0x0044
     BYTE_LENGTH = 0
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量能力响应 (0x0045, 256 bits / 32 bytes)
+# Narrowband frequency-hopping measurement capability response (0x0045, 256 bits / 32 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandMeasCapResponse:
-    """窄带跳频测量能力响应。"""
+    """Narrowband frequency-hopping measurement capability response."""
     payload: bytes  # 32 bytes
 
     DATA_TYPE_INDEX = 0x0045
@@ -2559,18 +2560,18 @@ class NarrowbandMeasCapResponse:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandMeasCapResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:32]))
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量频点表配置更新指示
+# Narrowband frequency-hopping measurement frequency table config update indication
 # 0x0046 (2.4GHz, 11B), 0x0047 (5.1GHz, 26B), 0x0048 (5.8GHz, 17B)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandFreqTable24Update:
-    """窄带跳频测量频点表配置更新指示 (2.4GHz)。"""
+    """Narrowband frequency-hopping measurement frequency table config update indication (2.4GHz)."""
     config_index: int    # 8 bits
     freq_table: bytes    # 80 bits = 10 bytes
 
@@ -2584,13 +2585,13 @@ class NarrowbandFreqTable24Update:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandFreqTable24Update:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1:11])
 
 
 @dataclass
 class NarrowbandFreqTable51Update:
-    """窄带跳频测量频点表配置更新指示 (5.1GHz)。"""
+    """Narrowband frequency-hopping measurement frequency table config update indication (5.1GHz)."""
     config_index: int
     freq_table: bytes    # 200 bits = 25 bytes
 
@@ -2604,13 +2605,13 @@ class NarrowbandFreqTable51Update:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandFreqTable51Update:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1:26])
 
 
 @dataclass
 class NarrowbandFreqTable58Update:
-    """窄带跳频测量频点表配置更新指示 (5.8GHz)。"""
+    """Narrowband frequency-hopping measurement frequency table config update indication (5.8GHz)."""
     config_index: int
     freq_table: bytes    # 128 bits = 16 bytes
 
@@ -2624,17 +2625,17 @@ class NarrowbandFreqTable58Update:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandFreqTable58Update:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1:17])
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量信号配置 (0x0049, 可变长)
+# Narrowband frequency-hopping measurement signal config (0x0049, variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandMeasConfig:
-    """窄带跳频测量信号配置 (可变长, 按原始载荷存储)。"""
+    """Narrowband frequency-hopping measurement signal config (variable length, stored as raw payload)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0049
@@ -2649,12 +2650,12 @@ class NarrowbandMeasConfig:
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量信息上报 (0x004A, 可变长)
+# Narrowband frequency-hopping measurement info report (0x004A, variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandMeasReport:
-    """窄带跳频测量信息上报 (可变长)。"""
+    """Narrowband frequency-hopping measurement info report (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x004A
@@ -2669,12 +2670,12 @@ class NarrowbandMeasReport:
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量行为指示 (0x004B, 48 bits / 6 bytes)
+# Narrowband frequency-hopping measurement action indication (0x004B, 48 bits / 6 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandMeasAction:
-    """窄带跳频测量行为指示。"""
+    """Narrowband frequency-hopping measurement action indication."""
     config_index: int        # 8
     start_slot: int          # 32
     action_config: int       # 8
@@ -2688,34 +2689,34 @@ class NarrowbandMeasAction:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandMeasAction:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], int.from_bytes(data[1:5], "big"), data[5])
 
 
 # ---------------------------------------------------------------------------
-# 坐标信息请求 (0x004C, 0 bytes)
+# Coordinate info request (0x004C, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class CoordinateRequest(_ZeroPayload):
-    """坐标信息请求。"""
+    """Coordinate info request."""
     DATA_TYPE_INDEX = 0x004C
     BYTE_LENGTH = 0
 
 
 # ---------------------------------------------------------------------------
-# 坐标信息上报/配置 (0x004D/0x004E, 192 bits / 24 bytes)
+# Coordinate info report/config (0x004D/0x004E, 192 bits / 24 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class CoordinateReport:
-    """坐标信息上报。"""
+    """Coordinate info report."""
     rel_x: int    # 32
     rel_y: int    # 32
     rel_z: int    # 32
-    abs_lon: int  # 32 (经度)
-    abs_lat: int  # 32 (纬度)
-    abs_alt: int  # 32 (海拔)
+    abs_lon: int  # 32 (longitude)
+    abs_lat: int  # 32 (latitude)
+    abs_alt: int  # 32 (altitude)
 
     DATA_TYPE_INDEX = 0x004D
     BYTE_LENGTH = 24
@@ -2727,14 +2728,14 @@ class CoordinateReport:
     @classmethod
     def unpack(cls, data: bytes) -> CoordinateReport:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack(">iiiiii", data[:24])
         return cls(*vals)
 
 
 @dataclass
 class CoordinateConfig:
-    """坐标信息配置 (与上报结构相同)。"""
+    """Coordinate info config (same structure as report)."""
     rel_x: int
     rel_y: int
     rel_z: int
@@ -2752,29 +2753,29 @@ class CoordinateConfig:
     @classmethod
     def unpack(cls, data: bytes) -> CoordinateConfig:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         vals = struct.unpack(">iiiiii", data[:24])
         return cls(*vals)
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量时延信息请求 (0x004F, 0 bytes)
+# Narrowband frequency-hopping measurement delay info request (0x004F, 0 bytes)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandDelayRequest(_ZeroPayload):
-    """窄带跳频测量时延信息请求。"""
+    """Narrowband frequency-hopping measurement delay info request."""
     DATA_TYPE_INDEX = 0x004F
     BYTE_LENGTH = 0
 
 
 # ---------------------------------------------------------------------------
-# 窄带跳频测量时延信息响应 (0x0050, 可变长)
+# Narrowband frequency-hopping measurement delay info response (0x0050, variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class NarrowbandDelayResponse:
-    """窄带跳频测量时延信息响应 (可变长)。"""
+    """Narrowband frequency-hopping measurement delay info response (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0050
@@ -2789,12 +2790,12 @@ class NarrowbandDelayResponse:
 
 
 # ===================================================================
-# 0x0051  异步 TT 链路建链指示 (可变长)
+# 0x0051  Asynchronous TT link setup indication (variable length)
 # ===================================================================
 
 @dataclass
 class AsyncTTLinkSetup:
-    """异步 TT 链路建链指示 (可变长)。"""
+    """Asynchronous TT link setup indication (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0051
@@ -2809,19 +2810,19 @@ class AsyncTTLinkSetup:
 
 
 # ===================================================================
-# 0x0052 - 0x005C  超宽带脉冲测量/感知
+# 0x0052 - 0x005C  UWB pulse measurement/sensing
 # ===================================================================
 
 @dataclass
 class UWBMeasCapRequest(_ZeroPayload):
-    """超宽带脉冲测量能力请求。"""
+    """UWB pulse measurement capability request."""
     DATA_TYPE_INDEX = 0x0052
     BYTE_LENGTH = 0
 
 
 @dataclass
 class UWBMeasCapResponse:
-    """超宽带脉冲测量能力响应 (400 bits / 50 bytes)。"""
+    """UWB pulse measurement capability response (400 bits / 50 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0053
@@ -2833,13 +2834,13 @@ class UWBMeasCapResponse:
     @classmethod
     def unpack(cls, data: bytes) -> UWBMeasCapResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:50]))
 
 
 @dataclass
 class UWBMeasConfig:
-    """超宽带脉冲测量配置 (可变长)。"""
+    """UWB pulse measurement config (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0054
@@ -2855,7 +2856,7 @@ class UWBMeasConfig:
 
 @dataclass
 class UWBMeasConfigFeedback:
-    """超宽带脉冲测量配置反馈。"""
+    """UWB pulse measurement config feedback."""
     config_index: int     # 8
     status: int           # 8
 
@@ -2868,13 +2869,13 @@ class UWBMeasConfigFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> UWBMeasConfigFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 @dataclass
 class UWBMeasReport:
-    """超宽带脉冲测量信息上报 (可变长)。"""
+    """UWB pulse measurement info report (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0056
@@ -2890,14 +2891,14 @@ class UWBMeasReport:
 
 @dataclass
 class UWBSensingCapRequest(_ZeroPayload):
-    """超宽带脉冲感知能力请求。"""
+    """UWB pulse sensing capability request."""
     DATA_TYPE_INDEX = 0x0057
     BYTE_LENGTH = 0
 
 
 @dataclass
 class UWBSensingCapResponse:
-    """超宽带脉冲感知能力响应 (408 bits / 51 bytes)。"""
+    """UWB pulse sensing capability response (408 bits / 51 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0058
@@ -2909,17 +2910,17 @@ class UWBSensingCapResponse:
     @classmethod
     def unpack(cls, data: bytes) -> UWBSensingCapResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:51]))
 
 
 # ---------------------------------------------------------------------------
-# 0x0059 超宽带脉冲感知配置 (可变长)
+# 0x0059 UWB pulse sensing config (variable length)
 # ---------------------------------------------------------------------------
 
 @dataclass
 class UWBSensingConfig:
-    """超宽带脉冲感知配置 (可变长)。"""
+    """UWB pulse sensing config (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0059
@@ -2935,7 +2936,7 @@ class UWBSensingConfig:
 
 @dataclass
 class UWBSensingConfigFeedback:
-    """超宽带脉冲感知配置反馈。"""
+    """UWB pulse sensing config feedback."""
     config_index: int
     status: int
 
@@ -2948,13 +2949,13 @@ class UWBSensingConfigFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> UWBSensingConfigFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 @dataclass
 class UWBSensingReport:
-    """超宽带脉冲感知信息上报 (可变长)。"""
+    """UWB pulse sensing info report (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x005B
@@ -2970,7 +2971,7 @@ class UWBSensingReport:
 
 @dataclass
 class UWBSensingAction:
-    """超宽带脉冲感知行为指示。"""
+    """UWB pulse sensing action indication."""
     config_index: int
     start_slot: int          # 32
     action_config: int       # 8
@@ -2984,17 +2985,17 @@ class UWBSensingAction:
     @classmethod
     def unpack(cls, data: bytes) -> UWBSensingAction:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], int.from_bytes(data[1:5], "big"), data[5])
 
 
 # ===================================================================
-# 0x005D - 0x005E  资源预留
+# 0x005D - 0x005E  Resource reservation
 # ===================================================================
 
 @dataclass
 class ResourceReservation:
-    """资源预留指示。"""
+    """Resource reservation indication."""
     config_index: int             # 8
     effective_slot: int           # 32
     event_group_period: int       # 16
@@ -3018,7 +3019,7 @@ class ResourceReservation:
     @classmethod
     def unpack(cls, data: bytes) -> ResourceReservation:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         ci = data[0]
         es = int.from_bytes(data[1:5], "big")
         egp, ep, el, ec = struct.unpack(">HHHB", data[5:12])
@@ -3028,7 +3029,7 @@ class ResourceReservation:
 
 @dataclass
 class ResourceReservationTerminate:
-    """资源预留终止。"""
+    """Resource reservation termination."""
     config_index: int   # 8
     reason: int         # 8
 
@@ -3041,17 +3042,17 @@ class ResourceReservationTerminate:
     @classmethod
     def unpack(cls, data: bytes) -> ResourceReservationTerminate:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 # ===================================================================
-# 0x005F - 0x0069  窄带跳频感知
+# 0x005F - 0x0069  Narrowband frequency-hopping sensing
 # ===================================================================
 
 @dataclass
 class NarrowbandSensingRequest:
-    """窄带跳频感知流程请求。"""
+    """Narrowband frequency-hopping sensing procedure request."""
     payload: bytes  # 16 bytes
 
     DATA_TYPE_INDEX = 0x005F
@@ -3063,13 +3064,13 @@ class NarrowbandSensingRequest:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandSensingRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:16]))
 
 
 @dataclass
 class NarrowbandSensingFeedback:
-    """窄带跳频感知流程反馈。"""
+    """Narrowband frequency-hopping sensing procedure feedback."""
     process_index: int   # 8
     status: int          # 8
 
@@ -3082,13 +3083,13 @@ class NarrowbandSensingFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandSensingFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 @dataclass
 class NarrowbandProxySensingRequest:
-    """窄带跳频代理感知请求。"""
+    """Narrowband frequency-hopping proxy sensing request."""
     proxy_index: int            # 8
     sensing_index: int          # 8
     meas_quantity: int          # 32
@@ -3108,7 +3109,7 @@ class NarrowbandProxySensingRequest:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandProxySensingRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(
             data[0], data[1],
             int.from_bytes(data[2:6], "big"),
@@ -3119,7 +3120,7 @@ class NarrowbandProxySensingRequest:
 
 @dataclass
 class NarrowbandProxySensingFeedback:
-    """窄带跳频代理感知反馈。"""
+    """Narrowband frequency-hopping proxy sensing feedback."""
     proxy_index: int
     sensing_index: int          # 16
     status: int                 # 8
@@ -3142,7 +3143,7 @@ class NarrowbandProxySensingFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandProxySensingFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         pi = data[0]
         si, st = struct.unpack(">HB", data[1:4])
         mq1 = int.from_bytes(data[4:8], "big")
@@ -3152,14 +3153,14 @@ class NarrowbandProxySensingFeedback:
 
 @dataclass
 class NarrowbandSensingCapRequest(_ZeroPayload):
-    """窄带跳频感知能力请求。"""
+    """Narrowband frequency-hopping sensing capability request."""
     DATA_TYPE_INDEX = 0x0063
     BYTE_LENGTH = 0
 
 
 @dataclass
 class NarrowbandSensingCapResponse:
-    """窄带跳频感知能力响应 (50 bytes)。"""
+    """Narrowband frequency-hopping sensing capability response (50 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0064
@@ -3171,13 +3172,13 @@ class NarrowbandSensingCapResponse:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandSensingCapResponse:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:50]))
 
 
 @dataclass
 class NarrowbandSensingConfig:
-    """窄带跳频感知配置 (可变长)。"""
+    """Narrowband frequency-hopping sensing config (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0065
@@ -3193,7 +3194,7 @@ class NarrowbandSensingConfig:
 
 @dataclass
 class NarrowbandSensingConfigFeedback:
-    """窄带跳频感知配置反馈。"""
+    """Narrowband frequency-hopping sensing config feedback."""
     config_index: int
     status: int
 
@@ -3206,15 +3207,15 @@ class NarrowbandSensingConfigFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandSensingConfigFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 @dataclass
 class SensingDeviceStatusReport:
-    """感知设备状态上报。"""
+    """Sensing device status report."""
     config_index: int     # 8
-    stability: int        # 1 bit (存储在字节高位)
+    stability: int        # 1 bit (stored in MSB of byte)
 
     DATA_TYPE_INDEX = 0x0067
     BYTE_LENGTH = 2
@@ -3225,13 +3226,13 @@ class SensingDeviceStatusReport:
     @classmethod
     def unpack(cls, data: bytes) -> SensingDeviceStatusReport:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], (data[1] >> 7) & 1)
 
 
 @dataclass
 class NarrowbandSensingReport:
-    """窄带跳频感知信息上报 (可变长)。"""
+    """Narrowband frequency-hopping sensing info report (variable length)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x0068
@@ -3247,7 +3248,7 @@ class NarrowbandSensingReport:
 
 @dataclass
 class NarrowbandSensingAction:
-    """窄带跳频感知行为指示。"""
+    """Narrowband frequency-hopping sensing action indication."""
     config_index: int
     start_slot: int
     action_config: int
@@ -3261,17 +3262,17 @@ class NarrowbandSensingAction:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandSensingAction:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], int.from_bytes(data[1:5], "big"), data[5])
 
 
 # ===================================================================
-# 0x006A - 0x0070  配置更新 / UWB 感知
+# 0x006A - 0x0070  Config update / UWB sensing
 # ===================================================================
 
 @dataclass
 class NarrowbandMeasConfigUpdateRequest:
-    """窄带跳频测量信号配置更新请求 (32 bytes)。"""
+    """Narrowband frequency-hopping measurement signal config update request (32 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x006A
@@ -3283,13 +3284,13 @@ class NarrowbandMeasConfigUpdateRequest:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandMeasConfigUpdateRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:32]))
 
 
 @dataclass
 class NarrowbandMeasConfigUpdateIndication:
-    """窄带跳频测量信号配置更新指示 (与请求结构相同, 32 bytes)。"""
+    """Narrowband frequency-hopping measurement signal config update indication (same structure as request, 32 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x006B
@@ -3301,13 +3302,13 @@ class NarrowbandMeasConfigUpdateIndication:
     @classmethod
     def unpack(cls, data: bytes) -> NarrowbandMeasConfigUpdateIndication:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:32]))
 
 
 @dataclass
 class UWBSensingProcessRequest:
-    """超宽带脉冲感知流程请求 (16 bytes)。"""
+    """UWB pulse sensing procedure request (16 bytes)."""
     payload: bytes
 
     DATA_TYPE_INDEX = 0x006C
@@ -3319,13 +3320,13 @@ class UWBSensingProcessRequest:
     @classmethod
     def unpack(cls, data: bytes) -> UWBSensingProcessRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(bytes(data[:16]))
 
 
 @dataclass
 class UWBSensingProcessFeedback:
-    """超宽带脉冲感知流程反馈。"""
+    """UWB pulse sensing procedure feedback."""
     process_index: int
     status: int
 
@@ -3338,13 +3339,13 @@ class UWBSensingProcessFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> UWBSensingProcessFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], data[1])
 
 
 @dataclass
 class UWBProxySensingRequest:
-    """超宽带脉冲代理感知请求 (11 bytes)。"""
+    """UWB pulse proxy sensing request (11 bytes)."""
     proxy_index: int
     sensing_index: int
     meas_quantity: int
@@ -3364,7 +3365,7 @@ class UWBProxySensingRequest:
     @classmethod
     def unpack(cls, data: bytes) -> UWBProxySensingRequest:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(
             data[0], data[1],
             int.from_bytes(data[2:6], "big"),
@@ -3375,7 +3376,7 @@ class UWBProxySensingRequest:
 
 @dataclass
 class UWBProxySensingFeedback:
-    """超宽带脉冲代理感知反馈 (14 bytes)。"""
+    """UWB pulse proxy sensing feedback (14 bytes)."""
     proxy_index: int
     sensing_index: int       # 16
     status: int
@@ -3398,7 +3399,7 @@ class UWBProxySensingFeedback:
     @classmethod
     def unpack(cls, data: bytes) -> UWBProxySensingFeedback:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         pi = data[0]
         si, st = struct.unpack(">HB", data[1:4])
         mq1 = int.from_bytes(data[4:8], "big")
@@ -3408,7 +3409,7 @@ class UWBProxySensingFeedback:
 
 @dataclass
 class UWBMeasAction:
-    """超宽带脉冲测量行为指示。"""
+    """UWB pulse measurement action indication."""
     config_index: int
     start_slot: int
     action_config: int
@@ -3422,5 +3423,5 @@ class UWBMeasAction:
     @classmethod
     def unpack(cls, data: bytes) -> UWBMeasAction:
         if len(data) < cls.BYTE_LENGTH:
-            raise ValueError(f"数据不足: 需要 {cls.BYTE_LENGTH} 字节")
+            raise ValueError(f"Insufficient data: requires {cls.BYTE_LENGTH} bytes")
         return cls(data[0], int.from_bytes(data[1:5], "big"), data[5])

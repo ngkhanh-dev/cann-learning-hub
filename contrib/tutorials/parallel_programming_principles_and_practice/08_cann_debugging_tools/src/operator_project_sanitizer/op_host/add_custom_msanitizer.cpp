@@ -9,9 +9,9 @@
 */
 
 /*
- * 实验5.1 msSanitizer 标准算子工程版：Add 算子 Host 侧（Tiling / InferShape / OpDef）。
- * 课程适配：以模板 add_custom_template.cpp 为基础，仅重命名算子类型与 Tiling 结构，
- * Tiling 逻辑与 InferShape/InferDataType 原样保留。
+ * Lab 5.1 msSanitizer standard operator project version: Add operator Host side (Tiling / InferShape / OpDef).
+ * Course adaptation: based on the template add_custom_template.cpp, only renaming the operator type and Tiling struct;
+ * Tiling logic and InferShape/InferDataType are preserved verbatim.
  */
 
 #include "register/op_def_registry.h"

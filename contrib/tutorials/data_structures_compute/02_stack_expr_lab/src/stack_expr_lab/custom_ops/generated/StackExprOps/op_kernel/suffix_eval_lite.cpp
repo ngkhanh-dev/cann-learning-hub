@@ -29,10 +29,10 @@ public:
             int32_t token = xGm.GetValue(start + i);
 
             if (token >= 0) {
-                if (top >= MAX_OPND_STACK) break;  // 栈满，提前终止
+                if (top >= MAX_OPND_STACK) break;  // Stack full; terminate early
                 ubOpndStack[top++] = (float)token;
             } else {
-                if (top < 2) break;  // 操作数不足，提前终止
+                if (top < 2) break;  // Insufficient operands; terminate early
                 float b = ubOpndStack[--top];
                 float a = ubOpndStack[--top];
                 float result = 0.0f;

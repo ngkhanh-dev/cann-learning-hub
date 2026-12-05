@@ -14,7 +14,7 @@ from demo_lib.subset import create_demo_subset
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="创建课堂现场演示统一 demo subset")
+    parser = argparse.ArgumentParser(description="Create a unified demo subset for onsite classroom demonstration")
     parser.add_argument("--train-per-class", type=int, default=5)
     parser.add_argument("--test-per-class", type=int, default=2)
     parser.add_argument("--seed", type=int, default=42)
@@ -33,9 +33,9 @@ def main() -> dict:
         seed=args.seed,
     )
     manifest_path = paths["DEMO_SUBSET_ROOT"] / "subset_manifest.json"
-    print(f"现场 demo train 样本数：{manifest['train_total']}")
-    print(f"现场 demo test 样本数：{manifest['test_total']}")
-    print(f"subset_manifest.json：{manifest_path}")
+    print(f"Onsite demo train samples: {manifest['train_total']}")
+    print(f"Onsite demo test samples: {manifest['test_total']}")
+    print(f"subset_manifest.json: {manifest_path}")
     return manifest
 
 

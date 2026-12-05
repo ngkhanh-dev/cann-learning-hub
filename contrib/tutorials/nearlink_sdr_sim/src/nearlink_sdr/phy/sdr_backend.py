@@ -1,7 +1,8 @@
-"""SDR 硬件后端抽象层。
+"""SDR hardware backend abstraction layer.
 
-定义与具体 SDR 硬件无关的统一接口, 支持 UHD (USRP), pyadi-iio (PlutoSDR/ANTSDR),
-Mock (无硬件仿真) 三种后端。所有后端实现 SDRDevice 接口后即可接入 SLETransceiver。
+Defines a unified interface independent of specific SDR hardware, supporting UHD (USRP),
+pyadi-iio (PlutoSDR/ANTSDR), and Mock (hardware-free simulation) backends. Any backend
+implementing the SDRDevice interface can be plugged into SLETransceiver.
 """
 
 from __future__ import annotations
@@ -27,25 +28,25 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# 通用 SDR 配置
+# Common SDR configuration
 # ---------------------------------------------------------------------------
 
 @dataclass
 class SDRConfig:
-    """SDR 设备配置参数 (后端无关)。
+    """SDR device configuration parameters (backend-agnostic).
 
-    :ivar backend: 后端类型 ("uhd" / "pluto" / "mock")。
-    :ivar device_args: 设备地址参数。UHD: 如 "addr=192.168.10.2"; Pluto: 如 "ip:192.168.2.1"。
-    :ivar channel_num: SLE 射频信道号。
-    :ivar band: 频段标识 ("2400" / "5100" / "5800")。
-    :ivar sample_rate_hz: 采样率 (Hz)。
-    :ivar rx_gain_db: 接收增益 (dB)。
-    :ivar tx_gain_db: 发射增益 (dB)。
-    :ivar bandwidth_hz: 前端模拟滤波器带宽 (Hz), 0 表示自动。
-    :ivar rx_antenna: 接收天线端口名称。
-    :ivar tx_antenna: 发射天线端口名称。
-    :ivar stream_timeout_s: 流操作超时时间 (秒)。
-    :ivar rx_buffer_size: 接收缓冲区大小 (样本数)。
+    :ivar backend: Backend type ("uhd" / "pluto" / "mock").
+    :ivar device_args: Device address arguments. UHD: e.g., "addr=192.168.10.2"; Pluto: e.g., "ip:192.168.2.1".
+    :ivar channel_num: SLE RF channel number.
+    :ivar band: Frequency band identifier ("2400" / "5100" / "5800").
+    :ivar sample_rate_hz: Sample rate (Hz).
+    :ivar rx_gain_db: Receive gain (dB).
+    :ivar tx_gain_db: Transmit gain (dB).
+    :ivar bandwidth_hz: Frontend analog filter bandwidth (Hz), 0 for automatic.
+    :ivar rx_antenna: Receive antenna port name.
+    :ivar tx_antenna: Transmit antenna port name.
+    :ivar stream_timeout_s: Stream operation timeout (seconds).
+    :ivar rx_buffer_size: Receive buffer size (number of samples).
     """
 
     backend: str = "mock"
@@ -63,18 +64,18 @@ class SDRConfig:
 
     @property
     def center_freq_hz(self) -> float:
-        """根据信道号和频段计算中心频率 (Hz)。"""
+        """Compute center frequency (Hz) from channel number and band."""
         return channel_to_freq(self.channel_num, self.band) * 1e6
 
 
 # ---------------------------------------------------------------------------
-# SDR 设备抽象接口
+# SDR device abstract interface
 # ---------------------------------------------------------------------------
 
 class SDRDevice(ABC):
-    """SDR 设备抽象基类。
+    """Abstract base class for SDR devices.
 
-    所有后端 (UHD, Pluto, Mock) 必须实现此接口。
+    All backends (UHD, Pluto, Mock) must implement this interface.
     """
 
     def __init__(self, config: SDRConfig):
@@ -86,83 +87,83 @@ class SDRDevice(ABC):
 
     @abstractmethod
     def configure(self) -> None:
-        """将配置参数应用到设备。"""
+        """Apply configuration parameters to the device."""
 
     @abstractmethod
     def set_frequency(self, freq_hz: float) -> None:
-        """设置 TX/RX 中心频率。"""
+        """Set TX/RX center frequency."""
 
     @abstractmethod
     def set_sample_rate(self, rate_hz: float) -> None:
-        """设置收发采样率。"""
+        """Set TX/RX sample rate."""
 
     @abstractmethod
     def set_rx_gain(self, gain_db: float) -> None:
-        """设置接收增益。"""
+        """Set receive gain."""
 
     @abstractmethod
     def set_tx_gain(self, gain_db: float) -> None:
-        """设置发射增益。"""
+        """Set transmit gain."""
 
     @abstractmethod
     def set_bandwidth(self, bw_hz: float) -> None:
-        """设置前端模拟滤波器带宽。"""
+        """Set frontend analog filter bandwidth."""
 
     def tune_channel(self, channel_num: int, band: str | None = None) -> None:
-        """切换到指定 SLE 射频信道。
+        """Switch to the specified SLE RF channel.
 
-        :param channel_num: 射频信道号。
-        :param band: 频段标识, None 沿用当前配置。
+        :param channel_num: RF channel number.
+        :param band: Band identifier, None to keep current configuration.
         """
         if band is not None:
             self._config.band = band
         self._config.channel_num = channel_num
         freq_hz = self._config.center_freq_hz
         self.set_frequency(freq_hz)
-        logger.debug("切换至信道 %d, 频率 %.1f MHz", channel_num, freq_hz / 1e6)
+        logger.debug("Switched to channel %d, frequency %.1f MHz", channel_num, freq_hz / 1e6)
 
     @abstractmethod
     def transmit(self, samples: np.ndarray) -> int:
-        """发射 IQ 样本。
+        """Transmit IQ samples.
 
-        :param samples: 复基带样本, dtype=complex64。
+        :param samples: Complex baseband samples, dtype=complex64.
 
-        :returns: 实际发射的样本数。
+        :returns: Actual number of transmitted samples.
         """
 
     @abstractmethod
     def receive(self, num_samps: int) -> np.ndarray:
-        """接收指定数量的 IQ 样本。
+        """Receive the specified number of IQ samples.
 
-        :param num_samps: 要接收的样本数。
+        :param num_samps: Number of samples to receive.
 
-        :returns: 复基带样本数组, dtype=complex64。
+        :returns: Complex baseband sample array, dtype=complex64.
         """
 
     @abstractmethod
     def close(self) -> None:
-        """释放设备资源。"""
+        """Release device resources."""
 
     @abstractmethod
     def status_string(self) -> str:
-        """返回可读的设备状态摘要。"""
+        """Return a human-readable device status summary."""
 
     @property
     def is_mock(self) -> bool:
-        """是否为无硬件模拟模式。"""
+        """Whether hardware-free simulation mode is active."""
         return self._config.backend == "mock"
 
 
 # ---------------------------------------------------------------------------
-# 工厂函数
+# Factory function
 # ---------------------------------------------------------------------------
 
 def create_device(config: SDRConfig) -> SDRDevice:
-    """根据配置创建对应的 SDR 设备实例。
+    """Create the corresponding SDR device instance from configuration.
 
-    :param config: SDR 配置, 通过 backend 字段选择后端。
+    :param config: SDR configuration, selecting the backend via the backend field.
 
-    :returns: SDRDevice 实例。
+    :returns: SDRDevice instance.
     """
     backend = config.backend.lower()
 
@@ -178,4 +179,4 @@ def create_device(config: SDRConfig) -> SDRDevice:
         from nearlink_sdr.phy.pluto_backend import PlutoDevice
         return PlutoDevice(config)
 
-    raise ValueError(f"不支持的后端类型: {backend!r}, 可选: mock, uhd, pluto")
+    raise ValueError(f"Unsupported backend type: {backend!r}; options: mock, uhd, pluto")

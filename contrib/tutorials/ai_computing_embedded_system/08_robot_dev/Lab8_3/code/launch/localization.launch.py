@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# 对应 ROS1：navigation.launch 中的 Map server + AMCL 部分
-#   map_server + include/amcl.launch（即 amcl 节点 + 参数）
-# 用于“仅定位”：加载地图并运行 AMCL，不启动规划。
+# Corresponds to ROS1: Map server + AMCL section in navigation.launch
+#   map_server + include/amcl.launch (i.e., amcl node + parameters)
+# Used for localization-only mode: loads the map and runs AMCL without starting the planner.
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -47,7 +47,7 @@ def _launch_localization(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map_name', default_value='map',
-                             description='地图名（不含 .yaml），对应 maps/<map_name>.yaml'),
+                             description='Map name (without .yaml), corresponding to maps/<map_name>.yaml'),
         OpaqueFunction(function=_launch_localization),
     ])
 

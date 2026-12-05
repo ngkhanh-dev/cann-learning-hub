@@ -1,16 +1,16 @@
-练习 1 答案：B
-解析：声音复刻的核心优势是高度个性化——只要 5 秒参考音频就能克隆任意人的音色。
-普通 TTS 只能用预置的几种固定音色。
+Exercise 1 Answer: B
+Explanation: The core advantage of voice cloning is high personalization—just 5 seconds of reference audio is enough to clone anyone's timbre.
+Standard TTS is limited to a few fixed preset voices.
 
-练习 2 答案：
-注册音色对参考音频的要求：
-- 采样率 ≥ 16 kHz
-- 时长 ≥ 5 秒
-- 内容清晰，无明显背景噪声
-注册请求的 data 必须是 base64 编码的字符串
-（用 str(base64.b64encode(f.read()), 'utf-8') 转换，不是裸 bytes）
+Exercise 2 Answer:
+Requirements for reference audio when registering a voice timbre:
+- Sampling rate >= 16 kHz
+- Duration >= 5 seconds
+- Clear speech with no noticeable background noise
+The data field in the registration request must be a Base64-encoded string
+(Convert using str(base64.b64encode(f.read()), 'utf-8'), not raw bytes)
 
-练习 3 答案：
-VCS 流式合成回调 on_response(data) 中，data 是【原始音频 bytes】。
-不需要 base64 解码，直接 self._f.write(data) 写入文件即可。
-（这与 TTS 的 base64 返回不同，VCS 流式接口直接传二进制音频数据）
+Exercise 3 Answer:
+In the VCS streaming synthesis callback on_response(data), data consists of [raw audio bytes].
+No Base64 decoding is required; simply write directly to the file with self._f.write(data).
+(Unlike TTS which returns Base64-encoded data, the VCS streaming interface passes binary audio data directly.)

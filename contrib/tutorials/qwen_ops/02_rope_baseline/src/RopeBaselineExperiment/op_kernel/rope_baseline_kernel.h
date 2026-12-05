@@ -6,13 +6,13 @@
 using namespace AscendC;
 
 // ═══════════════════════════════════════════════════════════════
-//  RoPE 动态 tiling 数据结构 (通用版)
+//  RoPE Dynamic Tiling Data Structure (Generic Version)
 //
-//  对标 PyTorch apply_rotary_pos_emb:
+//  Matches PyTorch apply_rotary_pos_emb:
 //    y = x * cos + rotate_half(x) * sin
-//    rotate_half(x): 前半后半交换取反 → [-x[half:], x[:half]]
+//    rotate_half(x): swap and negate halves -> [-x[half:], x[:half]]
 //
-//  cos/sin 由 Qwen2RotaryEmbedding 预计算 (含 rope_theta + scaling)
+//  cos/sin are precomputed by Qwen2RotaryEmbedding (including rope_theta + scaling)
 // ═══════════════════════════════════════════════════════════════
 
 #pragma pack(push, 1)
@@ -28,9 +28,9 @@ static_assert(sizeof(RoPeTiling) == 16, "Unexpected RoPe tiling data size");
 
 
 // ═══════════════════════════════════════════════════════════════
-//  RoPE 通用 Kernel — 外部 cos/sin, half-split 版本
+//  Generic RoPE Kernel — external cos/sin, half-split version
 //
-//  ★ 刻意不做任何优化，作为 profiling 基线
+//  ★ Intentionally unoptimized; serves as a profiling baseline
 // ═══════════════════════════════════════════════════════════════
 
 class KernelRoPeBaseline {
@@ -78,7 +78,7 @@ public:
 
             // y = x * cos + rotate_half(x) * sin
             // rotate_half: [-x[half:], x[:half]]
-            // 对于 i ∈ [0, half):
+            // For i in [0, half):
             //   y[i]       = x[i]*cos[i] + (-x[i+half])*sin[i]
             //   y[i+half]  = x[i+half]*cos[i+half] + x[i]*sin[i+half]
             for (uint32_t i = 0; i < halfHead; i++) {

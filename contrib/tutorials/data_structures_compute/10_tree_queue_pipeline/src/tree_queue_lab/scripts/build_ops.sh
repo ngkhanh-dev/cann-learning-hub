@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# 目标平台：TARGET=ascend910b（默认）或 TARGET=ascend310b
+# Target platform: TARGET=ascend910b (default) or TARGET=ascend310b
 TARGET="${TARGET:-ascend910b}"
 case "$TARGET" in
   ascend910b) ;;
@@ -84,9 +84,9 @@ if [ -z "$RUN_PKG" ]; then
   exit 1
 fi
 
-# 把自定义算子安装到本实验目录下的 local_opp，不写系统 CANN 的 opp/vendors，
-# 普通 Notebook 用户无需 sudo / chmod / chown 即可完成安装。
-# 安装器会把已部署文件设为只读；先恢复写权限再删除，否则重复安装时 rm -rf 失败。
+# Install the custom operator into local_opp under this lab directory instead of writing to the system CANN opp/vendors,
+# so regular Notebook users can complete installation without sudo / chmod / chown.
+# The installer marks deployed files read-only; restore write permissions before deleting, otherwise rm -rf fails on reinstall.
 if [ -e "$LOCAL_OPP_ROOT" ]; then
   chmod -R u+w "$LOCAL_OPP_ROOT" 2>/dev/null || true
   rm -rf "$LOCAL_OPP_ROOT"

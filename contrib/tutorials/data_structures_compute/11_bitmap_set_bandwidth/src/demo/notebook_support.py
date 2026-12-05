@@ -44,7 +44,7 @@ def configure_asc_cmake():
         if selected:
             break
     if selected is None:
-        raise RuntimeError('未找到 ASC CMake 配置。已检查:\n' + '\n'.join(f'  - {path}' for path in checked))
+        raise RuntimeError('ASC CMake configuration not found. Checked:\n' + '\n'.join(f'  - {path}' for path in checked))
 
     matched_root, config = selected
     asc_dir = config.parent

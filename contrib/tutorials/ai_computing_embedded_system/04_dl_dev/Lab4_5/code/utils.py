@@ -1,9 +1,9 @@
 """
-utils.py - 公共工具函数模块
-实验4.5 昇腾香橙派部署深度学习网络实验
+utils.py - Common Utility Functions Module
+Lab 4.5: Deep Learning Network Deployment on Ascend Orange Pi
 
-本模块提供数据加载、模型评估、可视化等公共工具函数，
-供 01_train_mobilenetv2.py ~ 07_acl_inference.py 共用。
+This module provides shared utility functions for data loading, model evaluation,
+and related tasks across 01_train_mobilenetv2.py ~ 07_acl_inference.py.
 """
 
 import os
@@ -18,10 +18,10 @@ from PIL import Image
 
 
 # ============================================================
-# 1. 设备检测
+# 1. Device Detection
 # ============================================================
 def get_device():
-    """检测并返回计算设备：优先昇腾NPU，其次CUDA，最后CPU"""
+    """Detect and return compute device: prefer Ascend NPU, then CUDA, then CPU."""
     try:
         import torch_npu
         if torch.npu.is_available():
@@ -34,14 +34,14 @@ def get_device():
 
 
 # ============================================================
-# 2. 数据集与数据加载
+# 2. Dataset and Data Loading
 # ============================================================
 def resolve_image_dir(image_dir='./images'):
-    """解析图片目录路径
+    """Resolve the image directory path.
 
-    脚本可能从 code/ 目录运行，而图片位于上级 images/ 目录。
-    依次尝试候选路径，返回第一个包含全部猫狗图片的目录；
-    若均不存在则返回原始 image_dir（后续数据集为空时会给出清晰报错）。
+    Scripts may be launched from code/ while images reside in the parent images/ directory.
+    Tries candidate paths in order and returns the first directory containing all cat/dog images;
+    if none exist, returns the original image_dir (subsequent dataset loading will raise a clear error).
     """
     _here = os.path.dirname(os.path.abspath(__file__))
     candidates = [
@@ -64,16 +64,16 @@ def resolve_image_dir(image_dir='./images'):
 
 
 class CatDogDataset(Dataset):
-    """猫狗分类数据集
+    """Cat/Dog classification dataset.
 
-    使用 images 目录下的 4 张图片：
-      cat1.jpg, cat2.jpg -> 标签 0 (猫)
-      dog1.jpg, dog2.jpg -> 标签 1 (狗)
+    Uses the 4 images in the images directory:
+      cat1.jpg, cat2.jpg -> label 0 (cat)
+      dog1.jpg, dog2.jpg -> label 1 (dog)
 
-    通过数据增强扩充训练集。
+    Expands the training set via data augmentation.
     """
 
-    # 期望的图片文件名 -> 标签
+    # Expected image filenames -> labels
     FILE_LABEL_MAP = {
         'cat1.jpg': 0, 'cat2.jpg': 0,
         'dog1.jpg': 1, 'dog2.jpg': 1
@@ -90,10 +90,10 @@ class CatDogDataset(Dataset):
                     self.samples.append((path, label))
         if len(self.samples) == 0:
             raise FileNotFoundError(
-                f"在目录 '{self.image_dir}' 中未找到猫狗图片 "
-                f"(期望: {sorted(self.FILE_LABEL_MAP.keys())})。"
-                f"请从 Lab4_5 根目录或 code/ 目录运行脚本，"
-                f"或将 images/ 目录放在脚本可访问的位置。")
+                f"Cat/dog images not found in directory '{self.image_dir}' "
+                f"(expected: {sorted(self.FILE_LABEL_MAP.keys())}). "
+                f"Please run the script from the Lab4_5 root or code/ directory, "
+                f"or place the images/ directory in a location accessible to the script.")
 
     def __len__(self):
         return len(self.samples)
@@ -107,7 +107,7 @@ class CatDogDataset(Dataset):
 
 
 def get_transforms():
-    """返回训练和测试的数据预处理流水线"""
+    """Return data preprocessing pipelines for training and testing."""
     train_transform = transforms.Compose([
         transforms.Resize((256, 256)),
         transforms.RandomCrop(224),
@@ -129,7 +129,7 @@ def get_transforms():
 
 
 def get_dataloaders(image_dir='./images', augment_times=50, batch_size=16):
-    """创建训练和测试 DataLoader"""
+    """Create training and test DataLoaders."""
     train_transform, test_transform = get_transforms()
     train_dataset = CatDogDataset(image_dir, augment_times, train_transform)
     test_dataset = CatDogDataset(image_dir, 1, test_transform)
@@ -140,22 +140,22 @@ def get_dataloaders(image_dir='./images', augment_times=50, batch_size=16):
 
 
 # ============================================================
-# 3. 模型评估工具
+# 3. Model Evaluation Utilities
 # ============================================================
 def count_parameters(model):
-    """统计模型可训练参数总量"""
+    """Count total trainable parameters in the model."""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
 def get_model_size_mb(model):
-    """计算模型 state_dict 的存储大小（MB）"""
+    """Compute the storage size of the model's state_dict in MB."""
     buf = io.BytesIO()
     torch.save(model.state_dict(), buf)
     return buf.getbuffer().nbytes / 1024 / 1024
 
 
 def evaluate_model(model, test_loader, device):
-    """在测试集上评估模型准确率"""
+    """Evaluate model accuracy on the test set."""
     model.eval()
     correct = 0
     total = 0
@@ -170,7 +170,7 @@ def evaluate_model(model, test_loader, device):
 
 
 def measure_inference_time(model, test_loader, device, num_runs=20):
-    """测量模型平均推理时间（ms）"""
+    """Measure average model inference time (ms)."""
     model.eval()
     times = []
     with torch.no_grad():
@@ -188,11 +188,11 @@ def measure_inference_time(model, test_loader, device, num_runs=20):
 
 
 # ============================================================
-# 4. 训练函数
+# 4. Training Function
 # ============================================================
 def train_model(model, train_loader, test_loader, device,
                 num_epochs=5, learning_rate=0.001, model_name='Model'):
-    """训练模型并返回训练历史记录"""
+    """Train the model and return the training history."""
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
 
@@ -244,10 +244,10 @@ def train_model(model, train_loader, test_loader, device,
 
 
 # ============================================================
-# 5. 稀疏率检查（用于裁剪实验）
+# 5. Sparsity Inspection (for pruning experiments)
 # ============================================================
 def check_sparsity(model):
-    """统计模型中 Conv2d 和 Linear 层的权重稀疏率"""
+    """Compute weight sparsity across Conv2d and Linear layers in the model."""
     total = 0
     zero = 0
     for m in model.modules():
@@ -256,15 +256,15 @@ def check_sparsity(model):
             total += w.numel()
             zero += (w == 0).sum().item()
     sparsity = 100.0 * zero / total if total > 0 else 0.0
-    print(f'稀疏率 Sparsity: {sparsity:.2f}%  (零值 {zero} / 总计 {total})')
+    print(f'Sparsity: {sparsity:.2f}%  (zeros {zero} / total {total})')
     return sparsity
 
 
 # ============================================================
-# 6. 量化后端选择（用于量化实验）
+# 6. Quantization Backend Selection (for quantization experiments)
 # ============================================================
 def setup_quant_engine():
-    """根据 CPU 架构自动选择量化后端：x86 -> fbgemm, ARM -> qnnpack"""
+    """Automatically select quantization backend by CPU architecture: x86 -> fbgemm, ARM -> qnnpack."""
     import platform
     machine = platform.machine().lower()
     supported = torch.backends.quantized.supported_engines

@@ -20,34 +20,34 @@ def preprocess_image(image_path, output_bin_path):
     with open(output_bin_path, 'wb') as f:
         img_array.tofile(f)
 
-    print(f"预处理完成，已保存到 {output_bin_path}")
+    print(f"Preprocessing complete, saved to {output_bin_path}")
 
 # def preprocess_image(image_path, output_bin_path):
-#     # 打开图像文件
+#     # Open image file
 #     with Image.open(image_path) as img:
-#         # 转换为RGB模式（如果需要的话）
+#         # Convert to RGB mode (if needed)
 #         img = img.convert('RGB')
-#         # 调整图像大小，例如：缩放到224x224
+#         # Resize image, e.g., scale to 224x224
 #         img = img.resize((224, 224))
-#         # 将图像转换为NumPy数组
+#         # Convert image to NumPy array
 #         img_array = np.array(img)
-#         # 归一化到[0, 1]范围
+#         # Normalize to [0, 1] range
 #         img_array = img_array / 255.0
-#         # 可以添加更多的预处理步骤，例如数据类型转换等
-#         img_array = img_array.astype('float32')  # 转换为float32类型
+#         # Additional preprocessing steps can be added, such as data type conversion
+#         img_array = img_array.astype('float32')  # Convert to float32
 #         
-#         # 将NumPy数组保存为二进制文件
+#         # Save NumPy array as a binary file
 #         with open(output_bin_path, 'wb') as f:
 #             img_array.tofile(f)
 # 
-#     print(f"预处理完成，已保存到 {output_bin_path}")
+#     print(f"Preprocessing complete, saved to {output_bin_path}")
 
 def load_binary_image(bin_path, shape=(224, 224, 3)):
-    # 从二进制文件加载数据
+    # Load data from binary file
     with open(bin_path, 'rb') as f:
         img_array = np.fromfile(f, dtype=np.float32)
 
-    # 重塑数组以匹配原始图像的形状
+    # Reshape array to match original image shape
     img_array = img_array.reshape(shape)
 
     return img_array
@@ -58,11 +58,11 @@ if __name__ == '__main__':
     preprocess_image(image_path, output_bin_path)
 
     loaded_img = load_binary_image(output_bin_path)
-    print("加载的图像数据形状:", loaded_img.shape)
+    print("Loaded image data shape:", loaded_img.shape)
 
     image_path = '/home/foxtrot024/my_mindspore/07_MyLab/lab_06/cat.jpg'
     output_bin_path = 'input_cat.bin'
     preprocess_image(image_path, output_bin_path)
 
     loaded_img = load_binary_image(output_bin_path)
-    print("加载的图像数据形状:", loaded_img.shape)
+    print("Loaded image data shape:", loaded_img.shape)

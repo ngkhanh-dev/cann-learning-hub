@@ -1,20 +1,20 @@
 # ============================================================================
-# Golden 计算（双通路共用）- RoPE Optimized
+# Golden Computation (Shared by Both Paths) - RoPE Optimized
 # ============================================================================
 #
-# 实现 HuggingFace 风格的 RoPE：
+# Implements HuggingFace-style RoPE:
 #   output = x * cos + rotate_half(x) * sin
 #
-# 其中 rotate_half(x) 将 x 沿最后一维分成两半 [x1, x2]，返回 [-x2, x1]
+# where rotate_half(x) splits x into two halves along the last dimension [x1, x2] and returns [-x2, x1]
 #
-# 本文件被 gen_data.py 和 test_torch.py 共同引用。
+# This file is imported by both gen_data.py and test_torch.py.
 
 import numpy as np
 import torch
 
 
 def rotate_half(x):
-    """将 x 沿最后一维分成两半，返回 [-x2, x1]
+    """Split x into two halves along the last dimension and return [-x2, x1].
 
     x1 = x[..., :D//2]
     x2 = x[..., D//2:]
@@ -33,18 +33,18 @@ def rotate_half(x):
 
 
 def compute_golden(x, cos, sin):
-    """计算 RoPE 的参考输出。
+    """Compute reference output for RoPE.
 
     Args:
-        x: [B, S, H, D] numpy array 或 torch.Tensor
-        cos: [S, D] numpy array 或 torch.Tensor
-        sin: [S, D] numpy array 或 torch.Tensor
+        x: [B, S, H, D] numpy array or torch.Tensor
+        cos: [S, D] numpy array or torch.Tensor
+        sin: [S, D] numpy array or torch.Tensor
 
     Returns:
-        [B, S, H, D] 参考输出
+        [B, S, H, D] reference output
     """
     if isinstance(x, np.ndarray):
-        # 广播 cos/sin 从 [S, D] 到 [B, S, H, D]
+        # Broadcast cos/sin from [S, D] to [B, S, H, D]
         cos_expanded = cos[np.newaxis, :, np.newaxis, :]  # [1, S, 1, D]
         sin_expanded = sin[np.newaxis, :, np.newaxis, :]  # [1, S, 1, D]
     else:

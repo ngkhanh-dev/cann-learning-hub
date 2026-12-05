@@ -52,10 +52,10 @@ public:
             if (ch == '#') break;
 
             if (IsOperand(ch)) {
-                if (outIdx >= MAX_OUTPUT - 1) break;  // 输出缓冲区满，提前终止
+                if (outIdx >= MAX_OUTPUT - 1) break;  // Output buffer full; terminate early
                 ubOutput[outIdx++] = ch;
             } else if (ch == '(') {
-                if (optrTop >= MAX_OPTR_STACK - 1) break;  // 运算符栈满，提前终止
+                if (optrTop >= MAX_OPTR_STACK - 1) break;  // Operator stack full; terminate early
                 ubOptrStack[optrTop++] = ch;
             } else if (ch == ')') {
                 while (optrTop > 0 && ubOptrStack[optrTop - 1] != '(' &&
@@ -70,7 +70,7 @@ public:
                        outIdx < MAX_OUTPUT - 1) {
                     ubOutput[outIdx++] = ubOptrStack[--optrTop];
                 }
-                if (optrTop >= MAX_OPTR_STACK - 1) break;  // 运算符栈满，提前终止
+                if (optrTop >= MAX_OPTR_STACK - 1) break;  // Operator stack full; terminate early
                 ubOptrStack[optrTop++] = ch;
             }
         }

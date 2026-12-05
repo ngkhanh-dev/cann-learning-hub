@@ -1,10 +1,10 @@
 /*
- * BracketMatchLite — 括号匹配算子（参考答案）
+ * BracketMatchLite — Bracket Matching Operator (Reference Answer)
  *
- * 核心思想：用 Kernel 类成员数组在 Local Memory 上模拟顺序栈
- *   - 左括号 → Push: stack[top++] = ch
- *   - 右括号 → Pop配对: expected = stack[--top]
- *   - 三种失配：①右括号时栈空 ②类型不匹配 ③扫描结束栈不空
+ * Core idea: Simulate a sequential stack in Local Memory using a Kernel class member array
+ *   - Left bracket -> Push: stack[top++] = ch
+ *   - Right bracket -> Pop & match: expected = stack[--top]
+ *   - Three mismatch cases: (1) stack empty on right bracket; (2) type mismatch; (3) stack non-empty after scan
  */
 #include "bracket_match_lite_tiling.h"
 #include "kernel_operator.h"
@@ -69,7 +69,7 @@ private:
     GlobalTensor<int8_t> xGm;
     GlobalTensor<int32_t> yGm;
     uint32_t totalLength, blockLength, exprLength;
-    char ubStack[MAX_STACK_SIZE];  // Local Memory 上的栈空间
+    char ubStack[MAX_STACK_SIZE];  // Stack space in Local Memory
 };
 
 __aicore__ inline void RunBracketMatchLite(GM_ADDR x, GM_ADDR y,

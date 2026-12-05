@@ -194,9 +194,9 @@ pip install pandas==2.0.3
 ```
 
 #### 3. Huawei Cloud SIS SDK for ASR and TTS
-Install the SDK from source. Set `REPO_PATH` to the checkout containing the course SDK, then enter `2.华为语音SDK/speech_llms`:
+Install the SDK from source. Set `REPO_PATH` to the checkout containing the course SDK, then enter `2.HuaweiVoiceSDK/speech_llms` (the Huawei Voice SDK directory in the upstream course repo):
 ```bash
-cd "$REPO_PATH/2.华为语音SDK/speech_llms"
+cd "$REPO_PATH/2.HuaweiVoiceSDK/speech_llms"
 python setup.py install --user
 ```
 > You can also obtain `huaweicloud-python-sdk-sis-1.8.6.tar.gz` from Huawei Cloud, extract it, and run `python setup.py install --user`.
@@ -229,20 +229,20 @@ sudo python3 start.py
 > The system starts in voice control mode. If the microphone or credentials are unavailable, it accepts keyboard input and uses local keyword parsing.
 
 ### 2. First-Time Calibration
-1. **Camera**: Say `摄像头标定` (“camera calibration”) and follow the nine-point calibration prompts.
-2. **Robot arm**: Say `机械臂标定` (“robot arm calibration”) and record the nine points in the same order as camera calibration.
-3. **Hand–eye calibration**: Say `手眼标定` (“hand–eye calibration”) or `仿射矩阵` (“affine matrix”) to calculate the transform.
+1. **Camera**: Say the Mandarin command for “camera calibration” (*shexiangtou biaoding*) and follow the nine-point calibration prompts.
+2. **Robot arm**: Say the Mandarin command for “robot arm calibration” (*jixiebi biaoding*) and record the nine points in the same order as camera calibration.
+3. **Hand–eye calibration**: Say the Mandarin command for “hand–eye calibration” (*shouyan biaoding*) or “affine matrix” (*fangshe juzhen*) to calculate the transform.
 
 > Place positions come from `data/target_area.csv` or built-in defaults. Configure target areas through the CSV.
 
 ### 3. Normal Operation
 The supplied model recognizes five fruits: **avocado, lemon, pear, mango, and persimmon**. Example Mandarin commands:
 ```bash
-"打开摄像头看看"   # Open the camera, detect fruit, and announce the result
-"帮我抓个芒果"     # Detect a mango, pick and place it, and return to the starting pose
-"我要一个柠檬"     # Pick a lemon
-"摄像头标定"       # Recalibrate the camera
-"退出"             # Exit
+"Open the camera and take a look"   # Mandarin voice input (dakai shexiangtou kankan): detect fruit and announce the result
+"Help me pick up a mango"           # Mandarin voice input (bang wo zhua ge mangguo): detect a mango, pick and place it, and return to the starting pose
+"I want a lemon"                    # Mandarin voice input (wo yao yi ge ningmeng): pick a lemon
+"Camera calibration"                # Mandarin voice input (shexiangtou biaoding): recalibrate the camera
+"Exit"                              # Mandarin voice input (tuichu): exit
 ```
 
 ## Performance

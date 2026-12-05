@@ -1,18 +1,19 @@
 # -*- coding: utf-8 -*-
-"""单文件 PyTorch DIN 昇腾 NPU 多进程控核推理示例。
+"""Single-file PyTorch DIN Ascend NPU multi-process core-control inference example.
 
-模型结构、固定演示权重和输入数据均内置，不读取 checkpoint、模型定义或输入文件。
-运行环境需预装 CANN、PyTorch、torch_npu、TorchAir 和 NumPy。
+The model architecture, fixed demonstration weights, and input data are all built in;
+no checkpoint, model definition, or input files are read externally.
+The runtime environment must have CANN, PyTorch, torch_npu, TorchAir, and NumPy pre-installed.
 
-架构说明：
-- 多进程（非多线程）并行：每个 worker 进程拥有独立的 NPU context 与默认 stream。
-- torchair 编译图（torch.compile + npu backend）在 worker 进程内编译并绑定到
-  该进程的默认 stream，不存在跨 stream 执行问题。
-- 控核通过 torchair CompilerConfig.ge_config.aicore_num 设置 GE 编译器
-  ge.aicoreNum 选项（格式 "AICore|VectorCore"），作用于整图编译，
-- 使用 spawn 启动方法确保子进程不继承父进程的 NPU 运行时状态。
-- 支持 autofuse 算子融合：通过 AUTOFUSE_FLAGS 环境变量启用 reduce/concat 融合。
-- 支持 1000 请求基准测试：warmup 后处理指定数量请求并统计 latency。
+Architecture Overview:
+- Multi-process (rather than multi-threaded) parallelism: each worker process owns an independent NPU context and default stream.
+- The torchair compiled graph (torch.compile + npu backend) is compiled inside the worker process
+  and bound to that process's default stream, avoiding cross-stream execution issues.
+- Core control configures the GE compiler `ge.aicoreNum` option (format "AICore|VectorCore") via
+  `torchair` `CompilerConfig.ge_config.aicore_num`, which applies to whole-graph compilation.
+- Uses the `spawn` start method to ensure child processes do not inherit the parent process's NPU runtime state.
+- Supports `autofuse` operator fusion: enables reduce/concat fusion via the `AUTOFUSE_FLAGS` environment variable.
+- Supports 1000-request benchmarking: processes a specified number of requests after warmup and collects latency statistics.
 """
 
 from __future__ import annotations
@@ -36,26 +37,26 @@ try:
     from torchair.configs.compiler_config import CompilerConfig
 except ImportError as exc:
     raise RuntimeError(
-        "请在已安装 CANN、PyTorch、torch_npu 与 TorchAir 的昇腾环境运行。"
+        "Please run in an Ascend environment with CANN, PyTorch, torch_npu, and TorchAir installed."
     ) from exc
 
 
-# -------------------- 可调运行参数 --------------------
+# -------------------- Tunable Runtime Parameters --------------------
 DEVICE_ID = 0
 NUM_INSTANCES = 4
 BATCH_SIZE = 4
 WARMUP_STEPS = 3
-# 控核参数：GE 编译器 ge.aicoreNum 选项，格式 "AICore|VectorCore"。
-# 通过 torchair CompilerConfig.ge_config.aicore_num 设置，作用于整图编译，
+# Core-control parameter: GE compiler ge.aicoreNum option, formatted as "AICore|VectorCore".
+# Configured via torchair CompilerConfig.ge_config.aicore_num, applying to whole-graph compilation.
 AICORE_NUM = "7|14"
-# 基准测试请求数：warmup 后处理的总请求数（按 batch 切分）。
+# Benchmark request count: total requests processed after warmup (partitioned by batch).
 NUM_BENCHMARK_REQUESTS = 1000
-# autofuse 配置：启用 reduce 与 concat 算子自动融合。
-# 该环境变量需在 NPU/torchair 初始化前设置，由 GE 编译器读取。
+# autofuse configuration: enable automatic operator fusion for reduce and concat.
+# This environment variable must be set before NPU/torchair initialization so the GE compiler reads it.
 AUTOFUSE_FLAGS = "--enable_autofuse=true;--autofuse_enable_pass=reduce,concat"
 OUTPUT_DIR = Path("./embedded_pytorch_din_outputs")
 
-# -------------------- 内置 DIN 规格 --------------------
+# -------------------- Built-in DIN Specification --------------------
 DIN_SPEC = {
     "n_users": 8,
     "n_items": 32,
@@ -67,7 +68,7 @@ DIN_SPEC = {
 }
 
 class EmbeddedDIN(torch.nn.Module):
-    """不依赖 torch-rechub 的紧凑 DIN 推理模型。"""
+    """Compact DIN inference model with no dependency on torch-rechub."""
 
     def __init__(self, spec: dict):
         super().__init__()
@@ -114,7 +115,7 @@ class EmbeddedDIN(torch.nn.Module):
 
 
 def install_embedded_demo_weights(model: torch.nn.Module) -> None:
-    """用脚本内固定公式写入演示权重；不读取 checkpoint，也不进行训练。"""
+    """Populate demonstration weights using a fixed in-script formula; neither reads checkpoints nor performs training."""
     with torch.no_grad():
         for parameter_index, parameter in enumerate(model.parameters()):
             position = torch.arange(parameter.numel(), dtype=torch.float32)
@@ -134,19 +135,19 @@ class Batch:
 def generate_single_random_batch(
     batch_size: int, spec: dict, seed: int = 42
 ) -> Batch:
-    """生成单个随机输入 batch，用于 warmup 与基准测试。
+    """Generate a single random input batch for warmup and benchmarking.
 
-    使用随机值（非 zeros）以避免编译器/硬件对全零输入的特殊优化。
-    该 batch 同时用于 warmup 和所有推理请求，确保 input 数据和 shape
-    完全一致，消除输入变化对 latency 的干扰。
+    Uses random values (rather than zeros) to avoid compiler/hardware special-case optimizations for all-zero inputs.
+    The same batch is used for both warmup and all inference requests to ensure completely consistent
+    input data and shapes, eliminating latency variance caused by input changes.
 
     Args:
-        batch_size: batch 样本数
-        spec: DIN 规格（决定 ID 范围与序列长度）
-        seed: 随机种子，确保可复现
+        batch_size: Number of samples per batch
+        spec: DIN specification (determines ID ranges and sequence length)
+        seed: Random seed for reproducibility
 
     Returns:
-        单个 Batch，包含随机生成的输入数组
+        A single Batch containing randomly generated input arrays
     """
     rng = np.random.default_rng(seed)
     n_users = int(spec["n_users"])
@@ -160,7 +161,7 @@ def generate_single_random_batch(
     target_items = rng.integers(1, n_items + 1, size=batch_size, dtype=np.int64)
     # target_cate: [1, n_cates]
     target_cates = rng.integers(1, n_cates + 1, size=batch_size, dtype=np.int64)
-    # history_item/history_cate: [0, n_items]/[0, n_cates]，0 表示 padding
+    # history_item/history_cate: [0, n_items]/[0, n_cates], where 0 denotes padding
     history_items = rng.integers(0, n_items + 1, size=(batch_size, seq_max_len), dtype=np.int64)
     history_cates = rng.integers(0, n_cates + 1, size=(batch_size, seq_max_len), dtype=np.int64)
     arrays = (user_ids, target_items, target_cates, history_items, history_cates)
@@ -168,17 +169,17 @@ def generate_single_random_batch(
 
 
 def replicate_batch(template: Batch, num_copies: int) -> List[Batch]:
-    """将单个 batch 复制多份，用于基准测试。
+    """Replicate a single batch multiple times for benchmarking.
 
-    所有副本共享相同的输入数组（引用同一份数据），
-    确保 warmup 与所有推理请求使用完全相同的 input。
+    All copies share the same input arrays (referencing identical underlying data),
+    ensuring warmup and all inference requests use the exact same input.
 
     Args:
-        template: 模板 batch
-        num_copies: 复制份数
+        template: Template batch
+        num_copies: Number of copies
 
     Returns:
-        batch 列表，每个 batch 的 arrays 指向同一份数据
+        List of batches whose `arrays` all point to the same data
     """
     return [
         Batch(batch_id=i, valid_size=template.valid_size, arrays=template.arrays)
@@ -186,26 +187,26 @@ def replicate_batch(template: Batch, num_copies: int) -> List[Batch]:
     ]
 
 
-# -------------------- 进程内全局缓存 --------------------
-# 每个 worker 进程在首次任务时初始化一次，后续任务复用已编译图。
+# -------------------- In-Process Global Cache --------------------
+# Each worker process initializes once on its first task and reuses the compiled graph for subsequent tasks.
 _WORKER_STATE: Dict[str, object] = {}
-# 跨进程编译锁：序列化 TBE 算子编译，避免并发编译子进程冲突。
+# Cross-process compilation lock: serializes TBE operator compilation to avoid concurrent compilation subprocess conflicts.
 _COMPILE_LOCK: mp.Lock = None
 
 
 def _get_worker_graph():
-    """懒加载并缓存当前进程的编译图与设备设置。
+    """Lazily initialize and cache the compiled graph and device configuration for the current process.
 
-    使用 _COMPILE_LOCK 序列化 torch.compile 调用：
-    TBE（Tensor Boost Engine）在编译算子时会启动内部子进程，
-    多个 worker 进程同时编译会导致 TBE 子进程管理冲突，
-    报错 "TBE Subprocess[task_distribute] raise error, main process disappeared"。
+    Uses _COMPILE_LOCK to serialize torch.compile calls:
+    TBE (Tensor Boost Engine) launches internal subprocesses when compiling operators;
+    concurrent compilation across multiple worker processes causes TBE subprocess management conflicts,
+    raising "TBE Subprocess[task_distribute] raise error, main process disappeared".
     """
     if "graph" in _WORKER_STATE:
         return _WORKER_STATE["graph"]
 
-    # 设置 autofuse 环境变量：必须在 NPU context 与 torchair 初始化前设置，
-    # GE 编译器在首次编译时读取该变量以启用算子融合 pass。
+    # Set autofuse environment variable: must be configured before NPU context and torchair initialization;
+    # the GE compiler reads this variable during first compilation to enable operator fusion passes.
     os.environ["AUTOFUSE_FLAGS"] = AUTOFUSE_FLAGS
 
     device = f"npu:{DEVICE_ID}"
@@ -213,21 +214,21 @@ def _get_worker_graph():
     torch.set_grad_enabled(False)
 
     compiler_config = CompilerConfig()
-    # 图级控核：通过 GE 编译器 ge.aicoreNum 选项控制整图算子可用核数。
-    # 格式 "AICore|VectorCore"，作用于 torchair 编译图（整图），
-    # 而非单算子级的 torch.npu.set_device_limit 接口。
+    # Graph-level core control: restricts available cores for all operators in the whole graph via GE compiler ge.aicoreNum.
+    # Format "AICore|VectorCore"; applies to the torchair compiled graph (whole graph),
+    # rather than the single-operator-level torch.npu.set_device_limit API.
     compiler_config.ge_config.aicore_num = AICORE_NUM
-    # 不使用 "reduce-overhead"（NPU graph capture）模式：
-    # 该模式会启用图捕获/重放，与多进程共享设备的同步语义存在冲突。
-    # 默认模式提供算子融合、常量折叠等图优化，但不进行 graph replay。
+    # Do not use "reduce-overhead" (NPU graph capture) mode:
+    # that mode enables graph capture/replay, which conflicts with the synchronization semantics of multi-process device sharing.
+    # Default mode provides graph optimizations such as operator fusion and constant folding without graph replay.
     backend = torchair.get_npu_backend(compiler_config=compiler_config)
 
     model = EmbeddedDIN(DIN_SPEC)
     install_embedded_demo_weights(model)
     model.eval().to(device)
 
-    # 序列化编译：同一时刻只有一个 worker 进程执行 torch.compile，
-    # 避免 TBE 编译子进程并发冲突。
+    # Serialize compilation: only one worker process executes torch.compile at a time
+    # to avoid concurrent conflicts among TBE compilation subprocesses.
     if _COMPILE_LOCK is not None:
         _COMPILE_LOCK.acquire()
     try:
@@ -242,26 +243,27 @@ def _get_worker_graph():
 
 
 def _worker_init(compile_lock: mp.Lock, warmup_arrays: Tuple[np.ndarray, ...]) -> None:
-    """Pool initializer：提前触发 NPU context 与编译图初始化。
+    """Pool initializer: eagerly trigger NPU context and compiled graph initialization.
 
-    在进程启动时即完成设备设置、控核配置与图编译，避免首个任务承担编译开销。
-    同时执行一次 dummy 推理，使编译图绑定到本进程默认 stream。
-    编译过程通过 compile_lock 序列化，避免 TBE 子进程并发冲突。
+    Completes device setup, core-control configuration, and graph compilation at process startup
+    so the first task does not incur compilation overhead.
+    Also executes one dummy inference to bind the compiled graph to this process's default stream.
+    Compilation is serialized via compile_lock to prevent TBE subprocess concurrency conflicts.
 
-    warmup 使用与正式推理相同的输入数据与 shape，确保编译产物与
-    后续推理完全一致（torchair 编译图对输入 shape 敏感）。
+    Warmup uses the exact same input data and shapes as formal inference, ensuring the compiled
+    artifacts match subsequent inference (torchair compiled graphs are sensitive to input shapes).
 
     Args:
-        compile_lock: 跨进程编译锁
-        warmup_arrays: warmup 用的输入数组（来自首个 benchmark batch）
+        compile_lock: Cross-process compilation lock
+        warmup_arrays: Input arrays used for warmup (from the first benchmark batch)
     """
     global _COMPILE_LOCK
     _COMPILE_LOCK = compile_lock
 
     graph = _get_worker_graph()
     device = _WORKER_STATE["device"]
-    # 使用与正式推理相同的输入数据触发编译并绑定 stream，
-    # 确保 shape 一致，避免编译图与后续推理 shape 不匹配。
+    # Use the same input data as formal inference to trigger compilation and bind the stream,
+    # ensuring consistent shapes and avoiding shape mismatches between the compiled graph and subsequent inference.
     warmup_inputs = tuple(torch.from_numpy(arr).to(device) for arr in warmup_arrays)
     with torch.inference_mode():
         graph(*warmup_inputs)
@@ -269,10 +271,10 @@ def _worker_init(compile_lock: mp.Lock, warmup_arrays: Tuple[np.ndarray, ...]) -
 
 
 def _worker_run_batch(payload: Tuple[int, int, Tuple[np.ndarray, ...]]) -> Tuple[int, int, np.ndarray, float]:
-    """在 worker 进程内执行单个 batch 推理。
+    """Execute single-batch inference inside a worker process.
 
-    使用 torch.npu.Event 进行 NPU 侧计时，elapsed_time() 直接返回毫秒，
-    避免 perf_counter（秒级）* 1000 的转换，且更准确反映设备执行时间。
+    Uses torch.npu.Event for NPU-side timing; elapsed_time() directly returns milliseconds,
+    avoiding perf_counter (second-level) * 1000 conversion and more accurately reflecting device execution time.
 
     Args:
         payload: (batch_id, valid_size, arrays_tuple)
@@ -286,7 +288,7 @@ def _worker_run_batch(payload: Tuple[int, int, Tuple[np.ndarray, ...]]) -> Tuple
 
     with torch.inference_mode():
         inputs = tuple(torch.from_numpy(arr).to(device) for arr in arrays)
-        # NPU Event 计时：elapsed_time() 直接返回毫秒
+        # NPU Event timing: elapsed_time() returns milliseconds directly
         start_event = torch.npu.Event(enable_timing=True)
         end_event = torch.npu.Event(enable_timing=True)
         start_event.record()
@@ -299,16 +301,16 @@ def _worker_run_batch(payload: Tuple[int, int, Tuple[np.ndarray, ...]]) -> Tuple
 
 
 def _worker_warmup(warmup_arrays: Tuple[np.ndarray, ...]) -> int:
-    """warmup 任务：在 worker 进程内运行一次 warmup batch。
+    """Warmup task: run one warmup batch inside the worker process.
 
-    使用与正式推理相同的输入数据，确保 warmup 与后续推理的
-    input 数据和 shape 完全一致。
+    Uses the same input data as formal inference to ensure input data and shapes
+    are completely consistent between warmup and subsequent inference.
 
     Args:
-        warmup_arrays: warmup 用的输入数组（来自首个 benchmark batch）
+        warmup_arrays: Input arrays used for warmup (from the first benchmark batch)
 
     Returns:
-        0（占位返回值）
+        0 (placeholder return value)
     """
     graph = _get_worker_graph()
     device = _WORKER_STATE["device"]
@@ -322,21 +324,21 @@ def _worker_warmup(warmup_arrays: Tuple[np.ndarray, ...]) -> int:
 def run_multiprocess_inference(
     batches: List[Batch],
 ) -> Tuple[np.ndarray, np.ndarray, float]:
-    """使用 multiprocessing.Pool 在多进程间并行推理。
+    """Run parallel inference across multiple processes using multiprocessing.Pool.
 
-    每个进程独立持有 NPU context、编译图与默认 stream，互不干扰。
-    编译阶段通过 Lock 序列化，避免 TBE 子进程并发冲突。
-    warmup 使用与正式推理相同的输入数据与 shape，确保编译产物一致。
+    Each process independently holds its own NPU context, compiled graph, and default stream without interference.
+    The compilation phase is serialized via a Lock to prevent TBE subprocess concurrency conflicts.
+    Warmup uses the same input data and shapes as formal inference to ensure consistent compiled artifacts.
 
     Args:
-        batches: 待推理的 batch 列表
+        batches: List of batches to run inference on
 
     Returns:
         (predictions, latencies_ms, wall_seconds)
-        wall_seconds 为正式推理耗时，不含进程启动、图编译与 warmup 时间。
+        wall_seconds measures formal inference duration, excluding process startup, graph compilation, and warmup time.
     """
-    # spawn 子进程需要按 __main__.__file__（或 __main__.__spec__.name）
-    # 重新导入主脚本，才能解析 worker 回调函数；此处校验运行方式。
+    # A spawned child process needs to re-import the main script via __main__.__file__ (or __main__.__spec__.name)
+    # to resolve worker callback functions; validate the invocation mode here.
     main_module = sys.modules["__main__"]
     main_has_path = bool(getattr(main_module, "__file__", None))
     main_has_name = (
@@ -344,22 +346,22 @@ def run_multiprocess_inference(
     )
     if not (main_has_path or main_has_name):
         raise RuntimeError(
-            "spawn 多进程要求主模块是可重新导入的脚本文件："
-            "请用 `python NPU_DIN_Inference_MultiInstance_CoreControl.py` 直接运行，"
-            "不要通过 python -c / exec / 管道（python -）方式执行本脚本。"
+            "spawn multiprocessing requires the main module to be a re-importable script file: "
+            "run directly with `python NPU_DIN_Inference_MultiInstance_CoreControl.py` "
+            "instead of executing via python -c / exec / pipe (python -)."
         )
 
-    # 使用 spawn 启动方法：子进程不继承父进程内存状态，
-    # 重新初始化 Python 解释器与 NPU 运行时，确保干净的进程隔离。
+    # Use the spawn start method: child processes do not inherit the parent's memory state,
+    # re-initializing the Python interpreter and NPU runtime to ensure clean process isolation.
     ctx = mp.get_context("spawn")
 
     payloads = [(b.batch_id, b.valid_size, b.arrays) for b in batches]
 
-    # warmup 数据：使用首个 benchmark batch 的输入数据，
-    # 确保 warmup 与正式推理的 input 数据和 shape 完全一致。
+    # Warmup data: use the input data from the first benchmark batch
+    # to ensure completely consistent input data and shapes between warmup and formal inference.
     warmup_arrays = batches[0].arrays
 
-    # 跨进程编译锁：序列化 torch.compile，避免 TBE 编译子进程并发冲突。
+    # Cross-process compilation lock: serialize torch.compile to prevent TBE compilation subprocess conflicts.
     compile_lock = ctx.Lock()
 
     pool = ctx.Pool(
@@ -368,21 +370,21 @@ def run_multiprocess_inference(
         initargs=(compile_lock, warmup_arrays),
     )
     try:
-        # warmup：每个进程执行 WARMUP_STEPS 次 warmup batch 推理
-        # 使用与正式推理相同的输入数据，确保 shape 与数据分布一致
+        # Warmup: each process executes WARMUP_STEPS warmup batch inferences
+        # using the same input data as formal inference to ensure consistent shapes and data distribution
         warmup_payloads = [warmup_arrays] * NUM_INSTANCES
         for step in range(WARMUP_STEPS):
             warmup_results = pool.map(_worker_warmup, warmup_payloads)
             print(f"warm-up {step + 1}/{WARMUP_STEPS} complete (procs={len(warmup_results)})")
 
-        # 正式推理计时起点：wall_seconds 不含进程启动、图编译与 warmup 时间
+        # Formal inference timing start: wall_seconds excludes process startup, graph compilation, and warmup time
         started = time.perf_counter()
-        # 正式推理：将所有 batch 分发到进程池
-        # chunksize=1 确保任务均匀分布，避免某个进程负载过重
+        # Formal inference: distribute all batches across the process pool
+        # chunksize=1 ensures even task distribution, preventing load imbalance on any single process
         results = pool.map(_worker_run_batch, payloads, chunksize=1)
     finally:
-        # 显式清理：先同步所有 NPU 操作，再终止进程池。
-        # 避免 TBE 子进程在父进程退出后报 "main process disappeared"。
+        # Explicit cleanup: synchronize all NPU operations before terminating the process pool
+        # to avoid TBE subprocesses reporting "main process disappeared" after the parent exits.
         pool.close()
         pool.join()
 
@@ -397,21 +399,21 @@ def run_multiprocess_inference(
 
 def main() -> None:
     if not hasattr(torchair, "get_npu_backend"):
-        raise RuntimeError("当前 TorchAir 不包含 torchair.get_npu_backend。")
-    # 校验 CompilerConfig.ge_config.aicore_num 控核参数可用
+        raise RuntimeError("Current TorchAir does not provide torchair.get_npu_backend.")
+    # Verify CompilerConfig.ge_config.aicore_num core-control parameter availability
     _check_config = CompilerConfig()
     if not hasattr(_check_config.ge_config, "aicore_num"):
-        raise RuntimeError("当前 TorchAir CompilerConfig.ge_config 不包含 aicore_num 控核参数。")
+        raise RuntimeError("Current TorchAir CompilerConfig.ge_config does not contain the aicore_num core-control parameter.")
     if torch.npu.device_count() <= DEVICE_ID:
-        raise RuntimeError(f"NPU {DEVICE_ID} 不可用。")
+        raise RuntimeError(f"NPU {DEVICE_ID} is not available.")
 
-    # 父进程仅做数据准备与结果聚合，不初始化 NPU context（避免与子进程冲突）。
+    # The parent process only prepares data and aggregates results without initializing an NPU context (to avoid conflicts with child processes).
 
-    # -------------------- 生成单个随机输入 --------------------
-    # 先随机生成一个 input batch，warmup 和后续 1000 次推理都使用这同一份输入，
-    # 确保 warmup 与正式推理的 input 数据和 shape 完全一致。
+    # -------------------- Generate a Single Random Input --------------------
+    # First generate one random input batch; both warmup and the subsequent 1000 inference runs use this same input
+    # to ensure completely consistent input data and shapes between warmup and formal inference.
     print("=" * 60)
-    print(f"生成单个随机输入 batch (batch_size={BATCH_SIZE}, seed=42)")
+    print(f"Generating single random input batch (batch_size={BATCH_SIZE}, seed=42)")
     print("=" * 60)
     single_batch = generate_single_random_batch(
         batch_size=BATCH_SIZE, spec=DIN_SPEC, seed=42
@@ -419,22 +421,22 @@ def main() -> None:
     print(f"input shapes: user_id={single_batch.arrays[0].shape}, "
           f"history_item={single_batch.arrays[3].shape}")
 
-    # 将单个 batch 复制 NUM_BENCHMARK_REQUESTS 份，所有副本共享同一份输入数据
+    # Replicate the single batch NUM_BENCHMARK_REQUESTS times; all copies share the same input data
     benchmark_batches = replicate_batch(single_batch, NUM_BENCHMARK_REQUESTS)
 
-    # -------------------- warmup + 1000 次推理 --------------------
+    # -------------------- Warmup + 1000 Inference Runs --------------------
     print()
     print("=" * 60)
-    print(f"warmup + {NUM_BENCHMARK_REQUESTS} 次推理（同一输入）")
+    print(f"Warmup + {NUM_BENCHMARK_REQUESTS} inference runs (identical input)")
     print("=" * 60)
-    # 总耗时（含进程启动、图编译与 warmup）单独统计，与 wall_seconds 区分
+    # Total duration (including process startup, graph compilation, and warmup) is recorded separately from wall_seconds
     total_started = time.perf_counter()
     predictions, latencies, wall_seconds = run_multiprocess_inference(
         benchmark_batches
     )
     total_wall_seconds = time.perf_counter() - total_started
     if not np.isfinite(predictions).all():
-        raise RuntimeError("推理输出包含非有限值。")
+        raise RuntimeError("Inference output contains non-finite values.")
 
     num_batches = len(benchmark_batches)
     summary = {
@@ -466,7 +468,7 @@ def main() -> None:
     }
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    # 保存 latency 分布
+    # Save latency distribution
     with (OUTPUT_DIR / "din_benchmark_latencies.csv").open(
         "w", newline="", encoding="utf-8"
     ) as handle:

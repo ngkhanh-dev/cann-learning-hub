@@ -1,16 +1,18 @@
-"""TXS-10002-2025 信道模型: AWGN / Rayleigh / Rician / 多径频率选择性衰落 / Doppler 时变 / 多用户干扰。
+"""TXS-10002-2025 Channel Models: AWGN / Rayleigh / Rician / Multipath Frequency-Selective Fading / Doppler Time-Varying / Multi-User Interference.
 
-SparkLink SLE 工作于 2.4 GHz ISM 频段,典型场景为室内短距通信。
-参考 IEEE 802.15.4 / ITU-R P.1238 室内信道参数:
-  - RMS 时延扩展: 10 ~ 50 ns
-  - Rician K 因子: 3 ~ 10 dB (视距)
-  - 最大多普勒频移: < 50 Hz (行人速度)
+SparkLink SLE operates in the 2.4 GHz ISM band, typically for indoor short-range
+communications. Referring to IEEE 802.15.4 / ITU-R P.1238 indoor channel parameters:
+  - RMS delay spread: 10 to 50 ns
+  - Rician K-factor: 3 to 10 dB (LOS)
+  - Maximum Doppler shift: < 50 Hz (pedestrian speed)
 
-Doppler 时变信道采用 Jakes 求和正弦模型, 生成具有经典 U 形功率谱密度的
-时间相关衰落序列, 自相关函数为 J₀(2π·f_d·Δt)。
+The Doppler time-varying channel uses Jakes' sum-of-sinusoids model to generate
+temporally correlated fading sequences with the classic U-shaped power spectral
+density and autocorrelation function J₀(2π·f_d·Δt).
 
-多用户干扰模型支持同信道干扰和邻信道干扰, 基于 TXS-10002-2025 标准
-第 8.3.2 条接收机选择性要求。
+The multi-user interference model supports co-channel and adjacent-channel
+interference based on receiver selectivity requirements in Clause 8.3.2 of the
+TXS-10002-2025 standard.
 """
 
 
@@ -30,15 +32,15 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.special import j0 as bessel_j0
 
-# ── 典型室内功率时延谱 (PDP) ──
+# ── Typical Indoor Power Delay Profiles (PDPs) ──
 
-# 简化两径模型: 直射径 + 一条反射径
+# Simplified 2-tap model: direct path + one reflected path
 PDP_2TAP = [
-    (0, 0.0),       # 直射径, 0 dB
-    (1, -10.0),      # 反射径, -10 dB, 延迟 1 符号
+    (0, 0.0),       # Direct path, 0 dB
+    (1, -10.0),      # Reflected path, -10 dB, 1-symbol delay
 ]
 
-# ITU Indoor Office B (简化 6 径模型, 相对时延单位: 符号周期)
+# ITU Indoor Office B (simplified 6-tap model, relative delay in symbol periods)
 PDP_INDOOR_OFFICE = [
     (0, 0.0),
     (1, -3.6),
@@ -51,16 +53,16 @@ PDP_INDOOR_OFFICE = [
 
 @dataclass
 class ChannelConfig:
-    """信道配置参数。
+    """Channel configuration parameters.
 
-    :ivar snr_db: 信噪比 (dB)。
-    :ivar channel_type: "awgn" | "rayleigh" | "rician" | "multipath"。
-    :ivar rician_k_db: Rician K 因子 (dB), 仅 "rician" 模式使用。
-    :ivar pdp: 功率时延谱 [(delay_samples, power_dB), ...], 仅 "multipath" 使用。
-    :ivar max_doppler_hz: 最大多普勒频移 (Hz)。0 表示准静态。
-    :ivar symbol_rate_hz: 符号速率 (Hz), 用于计算归一化 Doppler 频移。
-    :ivar n_sinusoids: Jakes 模型正弦分量数, 值越大频谱越精确。
-    :ivar seed: 随机种子。
+    :ivar snr_db: Signal-to-noise ratio (dB).
+    :ivar channel_type: "awgn" | "rayleigh" | "rician" | "multipath".
+    :ivar rician_k_db: Rician K-factor (dB), used only in "rician" mode.
+    :ivar pdp: Power delay profile [(delay_samples, power_dB), ...], used only in "multipath" mode.
+    :ivar max_doppler_hz: Maximum Doppler shift (Hz). 0 indicates quasi-static.
+    :ivar symbol_rate_hz: Symbol rate (Hz), used to compute normalized Doppler shift.
+    :ivar n_sinusoids: Number of Jakes model sinusoids; larger values yield a more accurate spectrum.
+    :ivar seed: Random seed.
     """
     snr_db: float = 10.0
     channel_type: str = "awgn"
@@ -73,7 +75,7 @@ class ChannelConfig:
 
 
 class ChannelModel:
-    """多模信道模型,支持 AWGN / 平坦衰落 / 频率选择性衰落。"""
+    """Multi-mode channel model supporting AWGN / flat fading / frequency-selective fading."""
 
     def __init__(self, snr_db: float = 10.0, config: ChannelConfig | None = None):
         if config is not None:
@@ -83,19 +85,19 @@ class ChannelModel:
         self._rng = np.random.default_rng(self.cfg.seed)
         self._last_taps: np.ndarray | None = None
 
-    # ── 公共接口 ──
+    # ── Public Interface ──
 
     def apply_awgn(self, signal: np.ndarray, sps: int = 1) -> np.ndarray:
-        """仅加 AWGN 噪声。
+        """Add AWGN noise only.
 
-        :param sps: 每符号采样数, 用于补偿上采样/RRC 摊薄的功率。默认 1。
+        :param sps: Samples per symbol, used to compensate for power dilution from upsampling/RRC. Default 1.
         """
         return self._add_noise(signal, self.cfg.snr_db, sps)
 
     def apply_fading(self, signal: np.ndarray, sps: int = 1) -> np.ndarray:
-        """按 config 类型应用衰落 + AWGN, 同时缓存信道系数到 last_taps。
+        """Apply fading + AWGN according to config type and cache channel coefficients in last_taps.
 
-        :param sps: 每符号采样数, 用于补偿上采样/RRC 摊薄的功率。默认 1。
+        :param sps: Samples per symbol, used to compensate for power dilution from upsampling/RRC. Default 1.
         """
         ct = self.cfg.channel_type
         n = len(signal)
@@ -120,14 +122,14 @@ class ChannelModel:
 
     @property
     def last_taps(self) -> np.ndarray | None:
-        """上一次 apply_fading 使用的信道系数, 供均衡器使用。"""
+        """Channel coefficients used in the previous apply_fading call, for equalizer use."""
         return self._last_taps
 
     def get_channel_taps(self, n_symbols: int) -> np.ndarray:
-        """返回信道抽头系数矩阵 (n_taps × n_symbols), 用于均衡器。
+        """Return channel tap coefficient matrix (n_taps × n_symbols) for equalizer use.
 
-        对于平坦衰落: 返回 (1, n_symbols)。
-        对于多径: 返回 (max_delay+1, n_symbols)。
+        For flat fading: returns (1, n_symbols).
+        For multipath: returns (max_delay+1, n_symbols).
         """
         ct = self.cfg.channel_type
         if ct == "awgn":
@@ -143,11 +145,11 @@ class ChannelModel:
 
     @property
     def noise_variance(self) -> float:
-        """AWGN 噪声方差 (单边, 假设单位信号功率)。"""
+        """AWGN noise variance (per real/imag dimension, assuming unit signal power)."""
         snr_lin = 10.0 ** (self.cfg.snr_db / 10.0)
         return 1.0 / (2.0 * snr_lin) if snr_lin > 0 else 1e10
 
-    # ── 平坦衰落 ──
+    # ── Flat Fading ──
 
     def _rayleigh_flat(self, signal: np.ndarray) -> np.ndarray:
         h = self._gen_rayleigh_coeffs(len(signal))
@@ -160,10 +162,11 @@ class ChannelModel:
         return signal * h
 
     def _gen_rayleigh_coeffs(self, n: int) -> np.ndarray:
-        """生成 Rayleigh 衰落系数。
+        """Generate Rayleigh fading coefficients.
 
-        max_doppler_hz > 0 时使用 Jakes 求和正弦模型, 产生具有经典 U 形
-        功率谱密度的时间相关衰落; 否则为准静态 (整段同一系数)。
+        When max_doppler_hz > 0, uses Jakes' sum-of-sinusoids model to produce
+        temporally correlated fading with the classic U-shaped power spectral
+        density; otherwise quasi-static (constant coefficient across the segment).
         """
         if self.cfg.max_doppler_hz <= 0:
             h = (self._rng.standard_normal() + 1j * self._rng.standard_normal()) / np.sqrt(2)
@@ -171,7 +174,7 @@ class ChannelModel:
         return self._jakes_fading(n)
 
     def _gen_rician_coeffs(self, n: int) -> np.ndarray:
-        """生成 Rician 衰落系数。K = LOS功率 / 散射功率。"""
+        """Generate Rician fading coefficients. K = LOS power / scattered power."""
         k_lin = 10.0 ** (self.cfg.rician_k_db / 10.0)
         los_amp = np.sqrt(k_lin / (k_lin + 1.0))
         scatter_amp = np.sqrt(1.0 / (k_lin + 1.0))
@@ -183,15 +186,16 @@ class ChannelModel:
         scatter = self._jakes_fading(n)
         return los_amp + scatter_amp * scatter
 
-    # ── Jakes 求和正弦模型 ──
+    # ── Jakes Sum-of-Sinusoids Model ──
 
     def _jakes_fading(self, n: int) -> np.ndarray:
-        """Jakes 求和正弦法生成时间相关衰落序列。
+        """Generate a temporally correlated fading sequence using Jakes' sum-of-sinusoids method.
 
-        使用 N_osc 个正弦分量叠加, 到达角均匀分布, 初始相位随机。
-        输出自相关逼近 J₀(2π·f_d·Δt)。
+        Superimposes N_osc sinusoidal components with uniformly distributed angles
+        of arrival and random initial phases. The output autocorrelation approximates
+        J₀(2π·f_d·Δt).
 
-        参考: W.C. Jakes, "Microwave Mobile Communications", 1974
+        Reference: W.C. Jakes, "Microwave Mobile Communications", 1974
         """
         fd = self.cfg.max_doppler_hz
         fs = self.cfg.symbol_rate_hz
@@ -199,14 +203,14 @@ class ChannelModel:
 
         t = np.arange(n, dtype=np.float64) / fs
 
-        # 随机初始相位
+        # Random initial phases
         phi = self._rng.uniform(0, 2 * np.pi, n_osc)
         theta = self._rng.uniform(0, 2 * np.pi, n_osc)
 
-        # 到达角均匀分布
+        # Uniformly distributed angles of arrival
         alpha = (2 * np.pi * np.arange(1, n_osc + 1) + phi) / (4 * n_osc)
 
-        # I/Q 两路正弦叠加
+        # I/Q sinusoidal superposition
         h_i = np.zeros(n, dtype=np.float64)
         h_q = np.zeros(n, dtype=np.float64)
         for k in range(n_osc):
@@ -218,17 +222,17 @@ class ChannelModel:
         scale = 1.0 / np.sqrt(n_osc)
         return (h_i + 1j * h_q) * scale
 
-    # ── 多径频率选择性衰落 ──
+    # ── Multipath Frequency-Selective Fading ──
 
     def _multipath(self, signal: np.ndarray) -> np.ndarray:
-        """应用多径信道 (FIR 卷积模型)。"""
+        """Apply multipath channel (FIR convolution model)."""
         taps = self._gen_multipath_taps(len(signal))
         self._last_taps = taps
         return self._apply_multipath_taps(signal, taps)
 
     @staticmethod
     def _apply_multipath_taps(signal: np.ndarray, taps: np.ndarray) -> np.ndarray:
-        """用给定的抽头系数对信号做 FIR 多径卷积。"""
+        """Perform FIR multipath convolution on the signal using given tap coefficients."""
         n_taps = taps.shape[0]
         n = len(signal)
         out = np.zeros(n, dtype=complex)
@@ -241,10 +245,11 @@ class ChannelModel:
         return out
 
     def _gen_multipath_taps(self, n: int) -> np.ndarray:
-        """生成多径信道抽头系数。
+        """Generate multipath channel tap coefficients.
 
-        返回 (n_taps, n) 的复数矩阵,每行对应一个多径分量。
-        max_doppler_hz > 0 时每条径独立使用 Jakes 模型产生时变系数。
+        Returns a complex matrix of shape (n_taps, n), where each row corresponds
+        to a multipath component. When max_doppler_hz > 0, each path independently
+        uses the Jakes model to produce time-varying coefficients.
         """
         pdp = self.cfg.pdp
         n_taps = len(pdp)
@@ -258,7 +263,7 @@ class ChannelModel:
             else:
                 taps[i, :] = amp * self._jakes_fading(n)
 
-        # 归一化: 使平均总功率为 1
+        # Normalize so that total average power equals 1
         total_power = np.sum([10.0 ** (p / 10.0) for _, p in pdp])
         taps /= np.sqrt(total_power)
 
@@ -278,12 +283,12 @@ class ChannelModel:
         )
         return signal + noise
 
-    # ── Doppler 统计验证 ──
+    # ── Doppler Statistical Verification ──
 
     def doppler_autocorrelation(self, n: int, max_lag: int = 64) -> np.ndarray:
-        """计算 Jakes 衰落序列的归一化自相关函数, 用于验证 J₀ 特性。
+        """Compute the normalized autocorrelation function of the Jakes fading sequence to verify J₀ behavior.
 
-        返回长度为 max_lag 的实数数组, r[k] = Re{E[h(n)·h*(n+k)]} / E[|h|²]。
+        Returns a real array of length max_lag, r[k] = Re{E[h(n)·h*(n+k)]} / E[|h|²].
         """
         h = self._jakes_fading(n + max_lag)
         r = np.zeros(max_lag)
@@ -295,26 +300,26 @@ class ChannelModel:
         return r
 
     def theoretical_autocorrelation(self, max_lag: int = 64) -> np.ndarray:
-        """理论自相关函数 J₀(2π·f_d·k/f_s), 供对比验证。"""
+        """Theoretical autocorrelation function J₀(2π·f_d·k/f_s) for reference comparison."""
         fd = self.cfg.max_doppler_hz
         fs = self.cfg.symbol_rate_hz
         k = np.arange(max_lag)
         return bessel_j0(2 * np.pi * fd * k / fs)
 
 
-# ── 多用户干扰模型 (TXS-10002-2025 §8.3.2) ──
+# ── Multi-User Interference Model (TXS-10002-2025 §8.3.2) ──
 
 
 @dataclass
 class InterferenceConfig:
-    """干扰源配置。
+    """Interference source configuration.
 
-    :ivar sir_db: 信号与干扰功率比 (dB), 即 S/I。
-    :ivar freq_offset_hz: 干扰信号中心频率相对有用信号的偏移 (Hz)。
-        0 表示同信道干扰。
-    :ivar interferer_bw_hz: 干扰信号带宽 (Hz), 用于频谱成型。
-        0 表示与有用信号相同带宽 (不做滤波)。
-    :ivar seed: 随机种子。
+    :ivar sir_db: Signal-to-interference ratio (dB), i.e., S/I.
+    :ivar freq_offset_hz: Center frequency offset of the interfering signal relative to the desired signal (Hz).
+        0 indicates co-channel interference.
+    :ivar interferer_bw_hz: Bandwidth of the interfering signal (Hz), for spectral shaping.
+        0 indicates the same bandwidth as the desired signal (no filtering).
+    :ivar seed: Random seed.
     """
     sir_db: float = 10.0
     freq_offset_hz: float = 0.0
@@ -328,17 +333,18 @@ def add_interference(
     sample_rate_hz: float = 1e6,
     rng: np.random.Generator | None = None,
 ) -> np.ndarray:
-    """向信号叠加多个干扰源。
+    """Superimpose multiple interference sources onto the signal.
 
-    每个干扰源独立生成与有用信号等长的随机 IQ 序列, 按 SIR 缩放后叠加。
-    支持同信道和邻信道干扰 (通过频率偏移实现)。
+    Each interference source independently generates a random IQ sequence of the
+    same length as the desired signal, scaled by SIR and added to the signal.
+    Supports both co-channel and adjacent-channel interference (via frequency offset).
 
-    :param signal: 有用信号 (复数 IQ)。
-    :param interferers: 干扰源配置列表。
-    :param sample_rate_hz: 采样率 (Hz)。
-    :param rng: 可选随机数生成器。
+    :param signal: Desired signal (complex IQ).
+    :param interferers: List of interference source configurations.
+    :param sample_rate_hz: Sample rate (Hz).
+    :param rng: Optional random number generator.
 
-    :returns: 叠加干扰后的信号。
+    :returns: Signal with superimposed interference.
     """
     n = len(signal)
     result = signal.copy()
@@ -351,17 +357,17 @@ def add_interference(
             rng if rng is not None else np.random.default_rng()
         )
 
-        # 生成干扰基带信号 (随机 QPSK 类似)
+        # Generate interfering baseband signal (random QPSK-like)
         intf_signal = (
             local_rng.standard_normal(n) + 1j * local_rng.standard_normal(n)
         ) / np.sqrt(2)
 
-        # 按 SIR 缩放: P_intf = P_sig / SIR_linear
+        # Scale by SIR: P_intf = P_sig / SIR_linear
         sir_lin = 10.0 ** (intf.sir_db / 10.0)
         intf_power = sig_power / sir_lin
         intf_signal *= np.sqrt(intf_power / np.mean(np.abs(intf_signal) ** 2))
 
-        # 频率偏移 (邻信道干扰)
+        # Frequency offset (adjacent-channel interference)
         if intf.freq_offset_hz != 0.0:
             t = np.arange(n) / sample_rate_hz
             intf_signal *= np.exp(1j * 2 * np.pi * intf.freq_offset_hz * t)
@@ -376,13 +382,13 @@ def compute_sinr(
     noise_signal: np.ndarray,
     interference_signal: np.ndarray,
 ) -> float:
-    """计算 SINR (dB)。
+    """Compute SINR (dB).
 
-    :param signal: 纯净有用信号。
-    :param noise_signal: 含噪声的接收信号 (信号+噪声, 不含干扰)。
-    :param interference_signal: 干扰叠加后的接收信号 (信号+噪声+干扰)。
+    :param signal: Clean desired signal.
+    :param noise_signal: Received signal with noise (signal + noise, without interference).
+    :param interference_signal: Received signal with interference (signal + noise + interference).
 
-    :returns: SINR (dB)。
+    :returns: SINR (dB).
     """
     s_power = np.mean(np.abs(signal) ** 2)
     n_power = np.mean(np.abs(noise_signal - signal) ** 2)

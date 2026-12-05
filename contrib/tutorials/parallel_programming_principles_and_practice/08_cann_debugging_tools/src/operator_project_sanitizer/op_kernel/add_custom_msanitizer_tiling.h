@@ -13,8 +13,8 @@
 #include <cstdint>
 
 /*
- * 实验5.1 msSanitizer 标准算子工程版：Add 算子 Tiling 数据结构。
- * 字段与模板 add_custom_template_tiling.h 完全一致，仅结构体名随本工程改名。
+ * Lab 5.1 msSanitizer Standard Operator Project Edition: Add operator Tiling data struct.
+ * Fields are identical to the template add_custom_template_tiling.h; only the struct name is renamed for this project.
  */
 struct TilingDataMsanitizer {
     uint32_t smallCoreDataNum;

@@ -21,7 +21,7 @@ def _launch_nodes(context):
             name='robot_state_publisher',
             parameters=[{'robot_description': robot_description}],
         ),
-        # 将 robot_description 发布到 /robot_description 话题，RViz2 RobotModel 可从该话题或参数获取
+        # Publish robot_description to the /robot_description topic so RViz2 RobotModel can retrieve it from either the topic or parameter
         Node(
             package='crobot_description',
             executable='robot_description_publisher.py',

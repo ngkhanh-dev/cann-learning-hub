@@ -9,7 +9,7 @@ if(NOT DEFINED ENV{ASCEND_HOME_PATH})
 endif()
 set(ASCEND_HOME_PATH $ENV{ASCEND_HOME_PATH})
 
-# 算子包构建输出目录（build_out），内含 autogen 头文件与 libcust_opapi.so
+# Operator package build output directory (build_out), containing autogen headers and libcust_opapi.so
 get_filename_component(CUSTOM_OP_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 set(BUILD_OUT ${CUSTOM_OP_ROOT}/build_out)
 

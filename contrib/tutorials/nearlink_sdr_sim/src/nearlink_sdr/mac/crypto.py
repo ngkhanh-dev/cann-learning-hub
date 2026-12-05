@@ -1,19 +1,19 @@
-"""安全子系统加密模块 -- TXS-10002-2025 标准 9.3 / 6.10.7
+"""Security subsystem cryptographic module -- TXS-10002-2025 Standard 9.3 / 6.10.7
 
-实现 SLE 安全子系统的密码学功能:
-- KDF 密钥派生函数 (AES-CMAC / HMAC-SM3)
-- 安全随机函数 (6.10.7)
-- CCM Nonce 构建 (9.3.1.3)
-- AES-CCM 加解密 (9.3.1.3)
-- 初始化向量计算
-- 会话密钥派生 (9.3.1.1)
-- 链路密钥与 DH Key 验证码密钥 (9.3.4.4)
-- 确认码生成 (9.3.4.3)
-- DH Key 验证码 (9.3.4.5)
-- 6位数字比较码 (9.3.4.6)
-- 混淆算法 (9.3.4.7)
-- 组播密钥管理 (9.3.2)
-- 隐私管理 (9.4)
+Implements cryptographic functions for the SLE security subsystem:
+- Key Derivation Function (KDF: AES-CMAC / HMAC-SM3)
+- Secure random function (6.10.7)
+- CCM Nonce construction (9.3.1.3)
+- AES-CCM encryption and decryption (9.3.1.3)
+- Initialization vector calculation
+- Session key derivation (9.3.1.1)
+- Link key and DH Key verification key (9.3.4.4)
+- Confirm code generation (9.3.4.3)
+- DH Key verification code (9.3.4.5)
+- 6-digit numeric comparison code (9.3.4.6)
+- Obfuscation algorithm (9.3.4.7)
+- Multicast key management (9.3.2)
+- Privacy management (9.4)
 """
 
 from __future__ import annotations
@@ -52,19 +52,19 @@ from cryptography.hazmat.primitives.ciphers.algorithms import AES128
 from cryptography.hazmat.primitives.cmac import CMAC
 
 # ---------------------------------------------------------------------------
-# KDF 枚举与基础函数
+# KDF enumeration and base functions
 # ---------------------------------------------------------------------------
 
 
 class KdfType(IntEnum):
-    """密钥派生函数类型"""
+    """Key derivation function type."""
 
     AES_CMAC = 0
     HMAC_SM3 = 1
 
 
 class AuthMethod(IntEnum):
-    """鉴权方式 (9.3.4.3)"""
+    """Authentication method (9.3.4.3)."""
 
     NUMERIC_COMPARISON = 0
     PASSKEY_ENTRY = 1
@@ -75,22 +75,22 @@ class AuthMethod(IntEnum):
 
 
 def aes_cmac(key: bytes, msg: bytes) -> bytes:
-    """AES-CMAC, 输入 128-bit key, 输出 128-bit MAC。"""
+    """AES-CMAC: takes a 128-bit key and outputs a 128-bit MAC."""
     c = CMAC(AES128(key))
     c.update(msg)
     return c.finalize()
 
 
 def hmac_sm3(key: bytes, msg: bytes) -> bytes:
-    """HMAC-SM3, 输出 256-bit 取低 128-bit。"""
+    """HMAC-SM3: outputs the lower 128 bits of the 256-bit digest."""
     try:
         from gmssl import sm3 as _sm3
     except ImportError:
         raise NotImplementedError(
-            "需要安装 gmssl: pip install gmssl"
+            "gmssl is required: pip install gmssl"
         ) from None
 
-    # gmssl sm3_hash 接受 bytes list
+    # gmssl sm3_hash accepts a bytes list
     # HMAC: H(K ^ opad || H(K ^ ipad || msg))
     block_size = 64
     if len(key) > block_size:
@@ -118,12 +118,12 @@ def hmac_sm3(key: bytes, msg: bytes) -> bytes:
         if isinstance(outer_hash_hex, (bytes, bytearray))
         else bytes.fromhex(outer_hash_hex)
     )
-    # 取低 128-bit (后16字节)
+    # Take lower 128 bits (last 16 bytes)
     return digest[16:]
 
 
 def kdf(kdf_type: KdfType, key: bytes, msg: bytes) -> bytes:
-    """根据 kdf_type 选择 AES-CMAC 或 HMAC-SM3。"""
+    """Select AES-CMAC or HMAC-SM3 based on kdf_type."""
     if kdf_type == KdfType.AES_CMAC:
         return aes_cmac(key, msg)
     return hmac_sm3(key, msg)
@@ -134,16 +134,16 @@ def secure_random_256(
     time_param: int,
     kdf_type: KdfType = KdfType.AES_CMAC,
 ) -> bytes:
-    """安全随机函数 (6.10.7), 生成256比特 (32字节) 安全序列。
+    """Secure random function (6.10.7), generating a 256-bit (32-byte) secure sequence.
 
-    对 KDF 调用两次 (分别使用 time_param 和 time_param+1 作为消息),
-    拼接两个 128-bit 输出得到 256-bit 安全序列。
+    Invokes KDF twice (using time_param and time_param+1 as messages respectively),
+    and concatenates the two 128-bit outputs to form a 256-bit secure sequence.
 
-    :param seed: 128比特安全随机种子 (16字节)
-    :param time_param: 32比特时间参数 (如调度时隙号*2)
-    :param kdf_type: KDF 类型
+    :param seed: 128-bit secure random seed (16 bytes)
+    :param time_param: 32-bit time parameter (e.g., scheduled slot number * 2)
+    :param kdf_type: KDF type
 
-    :returns: 32 字节安全序列
+    :returns: 32-byte secure sequence
     """
     m1 = time_param.to_bytes(4, "big")
     m2 = ((time_param + 1) & 0xFFFFFFFF).to_bytes(4, "big")
@@ -151,7 +151,7 @@ def secure_random_256(
 
 
 # ---------------------------------------------------------------------------
-# CCM Nonce 构建 (9.3.1.3)
+# CCM Nonce construction (9.3.1.3)
 # ---------------------------------------------------------------------------
 
 
@@ -162,12 +162,12 @@ def build_ccm_nonce_async(
     data_length: int,
     flag: int = 0x49,
 ) -> bytes:
-    """异步/同步单播组播链路的 CCM nonce (16 bytes)。
+    """CCM nonce (16 bytes) for asynchronous/synchronous unicast and multicast links.
 
-    布局: flag(1B) | payload_count[38:0] (39b) | direction (1b)
-          | IV[63:0] (64b) | data_len_hi(1B) | data_len_lo(1B)
+    Layout: flag(1B) | payload_count[38:0] (39b) | direction (1b)
+            | IV[63:0] (64b) | data_len_hi(1B) | data_len_lo(1B)
     """
-    # 拼接 39-bit payload_count + 1-bit direction = 40 bits = 5 bytes
+    # Concatenate 39-bit payload_count + 1-bit direction = 40 bits = 5 bytes
     combined_40 = ((payload_count & 0x7FFFFFFFFF) << 1) | (direction & 1)
     nonce_part = combined_40.to_bytes(5, "big") + iv_base[:8]  # 13 bytes
     return (
@@ -184,10 +184,10 @@ def build_ccm_nonce_other(
     data_length: int,
     flag: int = 0x49,
 ) -> bytes:
-    """其他链路的 CCM nonce (16 bytes)。
+    """CCM nonce (16 bytes) for other links.
 
-    布局: flag(1B) | system_slot_seq[29:0] (30b) | day_count[9:0] (10b)
-          | IV[63:0] (64b) | data_len_hi(1B) | data_len_lo(1B)
+    Layout: flag(1B) | system_slot_seq[29:0] (30b) | day_count[9:0] (10b)
+            | IV[63:0] (64b) | data_len_hi(1B) | data_len_lo(1B)
     """
     # 30-bit slot_seq + 10-bit day_count = 40 bits = 5 bytes
     combined_40 = (
@@ -203,7 +203,7 @@ def build_ccm_nonce_other(
 
 
 # ---------------------------------------------------------------------------
-# AES-CCM 加解密 (9.3.1.3)
+# AES-CCM encryption and decryption (9.3.1.3)
 # ---------------------------------------------------------------------------
 
 
@@ -214,7 +214,7 @@ def aes_ccm_encrypt(
     associated_data: bytes = b"",
     mic_len: int = 4,
 ) -> tuple[bytes, bytes]:
-    """AES-CCM 加密, 返回 (密文, MIC)。"""
+    """AES-CCM encryption; returns (ciphertext, MIC)."""
     aesccm = AESCCM(key, tag_length=mic_len)
     ct_and_tag = aesccm.encrypt(
         nonce, plaintext, associated_data or None
@@ -232,7 +232,7 @@ def aes_ccm_decrypt(
     associated_data: bytes = b"",
     mic_len: int = 4,
 ) -> bytes:
-    """AES-CCM 解密, 验证失败抛出 InvalidTag。"""
+    """AES-CCM decryption; raises InvalidTag on verification failure."""
     aesccm = AESCCM(key, tag_length=mic_len)
     return aesccm.decrypt(
         nonce,
@@ -242,7 +242,7 @@ def aes_ccm_decrypt(
 
 
 # ---------------------------------------------------------------------------
-# 初始化向量计算
+# Initialization vector calculation
 # ---------------------------------------------------------------------------
 
 
@@ -251,10 +251,10 @@ def compute_iv(
     sync_or_link_id: int,
     frame_type: int,
 ) -> bytes:
-    """计算最终 IV (8 bytes)。
+    """Compute final IV (8 bytes).
 
-    FT1/FT2: iv_base 低32位 XOR sync_seq 低32位
-    FT3/FT4: iv_base 低24位 XOR link_id 24位
+    FT1/FT2: lower 32 bits of iv_base XOR lower 32 bits of sync_seq
+    FT3/FT4: lower 24 bits of iv_base XOR 24-bit link_id
     """
     iv_int = int.from_bytes(iv_base[:8], "big")
     if frame_type in (1, 2):
@@ -267,7 +267,7 @@ def compute_iv(
 
 
 # ---------------------------------------------------------------------------
-# 会话密钥派生 (9.3.1.1)
+# Session key derivation (9.3.1.1)
 # ---------------------------------------------------------------------------
 
 
@@ -278,10 +278,10 @@ def derive_session_key(
     t_diversifier: bytes,
     use_authenticated: bool = True,
 ) -> tuple[bytes, bytes | None]:
-    """派生会话密钥。
+    """Derive session key(s).
 
-    认证加密: SK = KDF(link_key, g_div || t_div), 返回 (SK, None)
-    分离算法: EnK / InK 分别派生, 返回 (EnK, InK)
+    Authenticated encryption: SK = KDF(link_key, g_div || t_div), returns (SK, None)
+    Separate algorithms: EnK / InK derived separately, returns (EnK, InK)
     """
     diversifier = g_diversifier + t_diversifier
     if use_authenticated:
@@ -293,7 +293,7 @@ def derive_session_key(
 
 
 # ---------------------------------------------------------------------------
-# 链路密钥与 DH Key 验证码密钥 (9.3.4.4)
+# Link key and DH Key verification key (9.3.4.4)
 # ---------------------------------------------------------------------------
 
 
@@ -305,8 +305,8 @@ def derive_link_key(
     g_addr: bytes,
     t_addr: bytes,
 ) -> bytes:
-    """Link Key = KDF(dh_key_low128, "lk" || Ra || Rb || G_addr || T_addr)。"""
-    key = dh_key[-16:]  # 低 128 bit
+    """Link Key = KDF(dh_key_low128, "lk" || Ra || Rb || G_addr || T_addr)."""
+    key = dh_key[-16:]  # lower 128 bits
     msg = b"lk" + ra + rb + g_addr + t_addr
     return kdf(kdf_type, key, msg)
 
@@ -319,14 +319,14 @@ def derive_dh_verify_key(
     g_addr: bytes,
     t_addr: bytes,
 ) -> bytes:
-    """DH Key 验证码密钥 = KDF(dh_key_low128, "dk" || ...)。"""
+    """DH Key verification key = KDF(dh_key_low128, "dk" || ...)."""
     key = dh_key[-16:]
     msg = b"dk" + ra + rb + g_addr + t_addr
     return kdf(kdf_type, key, msg)
 
 
 # ---------------------------------------------------------------------------
-# 确认码生成 (9.3.4.3)
+# Confirm code generation (9.3.4.3)
 # ---------------------------------------------------------------------------
 
 
@@ -339,10 +339,10 @@ def generate_confirm_code(
     obfuscated: bytes = b"",
     is_g_node: bool = True,
 ) -> bytes:
-    """生成确认码 (16 bytes)。
+    """Generate confirm code (16 bytes).
 
-    random_value: Ra (G节点) 或 Rb (T节点), PSK鉴权时为 PSK
-    obfuscated: 通行码/口令鉴权的混淆码, PSK鉴权的对端随机数
+    random_value: Ra (G node) or Rb (T node), or PSK for PSK authentication
+    obfuscated: obfuscated code for passkey/password auth, or peer nonce for PSK auth
     """
     if auth_method == AuthMethod.NUMERIC_COMPARISON:
         msg = g_pubkey + t_pubkey
@@ -361,7 +361,7 @@ def generate_confirm_code(
 
 
 # ---------------------------------------------------------------------------
-# DH Key 验证码 (9.3.4.5)
+# DH Key verification code (9.3.4.5)
 # ---------------------------------------------------------------------------
 
 
@@ -379,7 +379,7 @@ def generate_dh_verify_code(
     g_addr: bytes,
     t_addr: bytes,
 ) -> bytes:
-    """生成 DH Key 验证码 (16 bytes)。"""
+    """Generate DH Key verification code (16 bytes)."""
     msg = (
         random_value
         + salt
@@ -396,7 +396,7 @@ def generate_dh_verify_code(
 
 
 # ---------------------------------------------------------------------------
-# 6位数字比较码 (9.3.4.6)
+# 6-digit numeric comparison code (9.3.4.6)
 # ---------------------------------------------------------------------------
 
 
@@ -407,19 +407,19 @@ def generate_numeric_code(
     ra: bytes,
     rb: bytes,
 ) -> int:
-    """生成6位数字比较码 (0-999999)。
+    """Generate 6-digit numeric comparison code (0-999999).
 
-    K = G节点公钥X 低128比特 (g_pubkey_x 后16字节)
-    M = G节点公钥X 高128比特 || T节点公钥 || Ra || Rb
+    K = lower 128 bits of G-node public key X (last 16 bytes of g_pubkey_x)
+    M = upper 128 bits of G-node public key X || T-node public key || Ra || Rb
     """
-    key = g_pubkey_x[-16:]  # 低 128 比特
-    msg = g_pubkey_x[:16] + t_pubkey + ra + rb  # 高 128 比特 + T公钥 + Ra + Rb
+    key = g_pubkey_x[-16:]  # lower 128 bits
+    msg = g_pubkey_x[:16] + t_pubkey + ra + rb  # upper 128 bits + T pubkey + Ra + Rb
     mac = kdf(kdf_type, key, msg)
     return int.from_bytes(mac, "big") % 1_000_000
 
 
 # ---------------------------------------------------------------------------
-# 混淆算法 (9.3.4.7)
+# Obfuscation algorithm (9.3.4.7)
 # ---------------------------------------------------------------------------
 
 
@@ -428,16 +428,16 @@ def obfuscate(
     g_pubkey_x: bytes,
     value: bytes,
 ) -> bytes:
-    """混淆算法, 返回 16 bytes 混淆码。
+    """Obfuscation algorithm; returns a 16-byte obfuscated code.
 
-    K = G节点公钥X 低128比特 (g_pubkey_x 后16字节)
-    输出 = KDF(K, value)
+    K = lower 128 bits of G-node public key X (last 16 bytes of g_pubkey_x)
+    Output = KDF(K, value)
     """
     return kdf(kdf_type, g_pubkey_x[-16:], value)
 
 
 # ---------------------------------------------------------------------------
-# 组播密钥管理 (9.3.2)
+# Multicast key management (9.3.2)
 # ---------------------------------------------------------------------------
 
 
@@ -446,7 +446,7 @@ def generate_group_key(
     rand1: bytes,
     rand2: bytes,
 ) -> bytes:
-    """GK = KDF(RAND1, RAND2)。"""
+    """GK = KDF(RAND1, RAND2)."""
     return kdf(kdf_type, rand1, rand2)
 
 
@@ -455,10 +455,10 @@ def derive_group_session_key(
     gk: bytes,
     use_authenticated: bool = True,
 ) -> tuple[bytes, bytes | None]:
-    """派生组播会话密钥。
+    """Derive multicast session key(s).
 
-    认证加密: GSK = KDF(GK, "gsk"), 返回 (GSK, None)
-    分离算法: GEnK / GInK 分别派生, 返回 (GEnK, GInK)
+    Authenticated encryption: GSK = KDF(GK, "gsk"), returns (GSK, None)
+    Separate algorithms: GEnK / GInK derived separately, returns (GEnK, GInK)
     """
     if use_authenticated:
         return kdf(kdf_type, gk, b"gsk"), None
@@ -472,12 +472,12 @@ def derive_kg(
     link_key: bytes,
     rand: bytes,
 ) -> bytes:
-    """Kg = KDF(link_key, rand)。"""
+    """Kg = KDF(link_key, rand)."""
     return kdf(kdf_type, link_key, rand)
 
 
 # ---------------------------------------------------------------------------
-# 隐私管理 (9.4)
+# Privacy management (9.4)
 # ---------------------------------------------------------------------------
 
 
@@ -486,16 +486,16 @@ def generate_resolvable_address(
     irk: bytes,
     rand_part: int,
 ) -> int:
-    """生成可解析随机标识 (48 bits)。
+    """Generate resolvable random address (48 bits).
 
     hash_part = KDF(IRK, rand_part) mod 2^16
 
-    :returns: 高16位标记 || 中16位随机 || 低16位hash
+    :returns: upper 16-bit marker || middle 16-bit random || lower 16-bit hash
     """
     msg = rand_part.to_bytes(2, "big")
     mac = kdf(kdf_type, irk, msg)
     hash_part = int.from_bytes(mac, "big") & 0xFFFF
-    # 高16位: 可解析随机标识固定标记 (01开头)
+    # Upper 16 bits: fixed marker for resolvable random address (starts with 01)
     marker = 0x4000 | ((rand_part >> 2) & 0x3FFF)
     return (marker << 32) | (rand_part << 16) | hash_part
 
@@ -505,7 +505,7 @@ def resolve_address(
     irk: bytes,
     resolvable_addr: int,
 ) -> bool:
-    """验证可解析随机标识。"""
+    """Verify resolvable random address."""
     rand_part = (resolvable_addr >> 16) & 0xFFFF
     hash_expected = resolvable_addr & 0xFFFF
     msg = rand_part.to_bytes(2, "big")

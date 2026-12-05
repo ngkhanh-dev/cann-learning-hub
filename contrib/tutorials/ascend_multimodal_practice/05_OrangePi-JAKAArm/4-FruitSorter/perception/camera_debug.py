@@ -1,40 +1,40 @@
 """
-摄像头调试模块 - 实时预览、检测、抓取命令处理
+Camera debugging module - live preview, detection, and grasp command handling
 """
 import cv2
 import threading
 import time
 import os
 
-# 检测缓存阈值
+# Detection cache threshold
 DETECTION_THRESHOLD = 10
 
-# 水果名称映射：中文 -> 英文（按模型类别）
+# Fruit name mapping: display name -> model class name
 FRUIT_MAP = {
-    '牛油果': 'cavocado',  # class 0 -> 篮子1
-    '柠檬': 'lemon',       # class 1 -> 篮子2
-    '梨': 'pear',          # class 2 -> 篮子3
-    '芒果': 'mango',       # class 3 -> 篮子4
-    '柿子': 'persimmon'    # class 4 -> 篮子5
+    'avocado': 'cavocado',     # class 0 -> basket 1
+    'lemon': 'lemon',          # class 1 -> basket 2
+    'pear': 'pear',            # class 2 -> basket 3
+    'mango': 'mango',          # class 3 -> basket 4
+    'persimmon': 'persimmon'   # class 4 -> basket 5
 }
 
-# 英文 -> 中文映射（用于显示）
+# Reverse mapping: model class name -> display name
 FRUIT_MAP_REVERSE = {v: k for k, v in FRUIT_MAP.items()}
 
 
 class DetectionCache:
-    """检测缓存管理类"""
+    """Detection cache manager."""
     
     def __init__(self, threshold=DETECTION_THRESHOLD):
         self.cache = {}
         self.threshold = threshold
-        self.ready_fruits = []  # 已确认的水果列表（按确认顺序）
+        self.ready_fruits = []  # Confirmed fruits list (in confirmation order)
     
     def update(self, detections):
-        """更新检测缓存
+        """Update detection cache.
         detections: list of dict, each dict has 'class', 'bbox', 'conf', etc.
         """
-        # 统计每个类别的检测
+        # Count detections per class
         detected_classes = set()
         for det in detections:
             class_name = det['class']
@@ -51,54 +51,54 @@ class DetectionCache:
             self.cache[class_name]['last_position'] = det['bbox']  # [center_x, center_y]
             self.cache[class_name]['last_confidence'] = det['conf']
             
-            # 检查是否刚达到阈值（首次确认）
+            # Check if threshold was just reached (first confirmation)
             if self.cache[class_name]['count'] == self.threshold:
                 if class_name not in self.ready_fruits:
                     self.ready_fruits.append(class_name)
                     chinese_name = FRUIT_MAP_REVERSE.get(class_name, class_name)
-                    print(f"\n🍎 检测确认: {chinese_name}")
+                    print(f"\n🍎 Detection confirmed: {chinese_name}")
                     self._print_ready_list()
     
     def _print_ready_list(self):
-        """打印可抓取水果列表"""
+        """Print list of fruits ready to grasp."""
         if self.ready_fruits:
             print("=" * 40)
-            print("🍎 可抓取水果列表：")
+            print("🍎 Graspable fruits:")
             for i, fruit in enumerate(self.ready_fruits):
                 chinese_name = FRUIT_MAP_REVERSE.get(fruit, fruit)
-                print(f"  按 {i+1} 抓取 {chinese_name}")
+                print(f"  Press {i+1} to grab {chinese_name}")
             print("=" * 40)
     
     def is_ready(self, class_name):
-        """检查某个类别是否达到检测阈值"""
+        """Check whether a class has reached the detection threshold."""
         if class_name in self.cache:
             return self.cache[class_name]['count'] >= self.threshold
         return False
     
     def get_ready_fruit_by_index(self, index):
-        """根据索引获取已确认的水果"""
+        """Get confirmed fruit by index."""
         if 0 <= index < len(self.ready_fruits):
             return self.ready_fruits[index]
         return None
     
     def get_position(self, class_name):
-        """获取某个类别的缓存位置"""
+        """Get cached position for a class."""
         if class_name in self.cache and self.cache[class_name]['last_position']:
             return self.cache[class_name]['last_position']
         return None
     
     def get_info(self, class_name):
-        """获取某个类别的完整缓存信息"""
+        """Get full cached info for a class."""
         return self.cache.get(class_name, None)
     
     def clear(self):
-        """清空缓存"""
+        """Clear cache."""
         self.cache = {}
         self.ready_fruits = []
 
 
 def draw_detections(frame, detections, detection_cache):
-    """在画面上绘制检测结果"""
+    """Draw detection results on the frame."""
     if detections:
         for det in detections:
             class_name = det['class']
@@ -107,29 +107,29 @@ def draw_detections(frame, detections, detection_cache):
             width = det.get('width', 100)
             height = det.get('height', 100)
             
-            # 计算边界框
+            # Compute bounding box
             center_x, center_y = int(bbox[0]), int(bbox[1])
             xmin = int(center_x - width / 2)
             ymin = int(center_y - height / 2)
             xmax = int(center_x + width / 2)
             ymax = int(center_y + height / 2)
             
-            # 已确认的水果用绿色，未确认的用黄色
+            # Green for confirmed fruits, yellow for unconfirmed
             is_ready = detection_cache.is_ready(class_name)
             color = (0, 255, 0) if is_ready else (0, 255, 255)
             
-            # 绘制边界框
+            # Draw bounding box
             cv2.rectangle(frame, (xmin, ymin), (xmax, ymax), color, 2)
             
-            # 绘制中心点
+            # Draw center point
             cv2.circle(frame, (center_x, center_y), 5, (0, 0, 255), -1)
             
-            # 显示类别和置信度
+            # Display class and confidence
             label_text = f"{class_name} ({conf:.2f})"
             cv2.putText(frame, label_text, (xmin, ymin - 10),
                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
     
-    # 绘制检测进度（右上角）
+    # Draw detection progress (top right)
     y_offset = 60
     for class_name, cache_info in detection_cache.cache.items():
         count = cache_info['count']
@@ -144,7 +144,7 @@ def draw_detections(frame, detections, detection_cache):
                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
         y_offset += 20
     
-    # 绘制可抓取列表（左下角）- 只显示英文避免乱码
+    # Draw graspable list (bottom left) - ASCII/English only to avoid font rendering issues
     if detection_cache.ready_fruits:
         y_offset = frame.shape[0] - 30 - len(detection_cache.ready_fruits) * 25
         cv2.putText(frame, "Press number to grab:", (10, y_offset), 
@@ -162,114 +162,114 @@ def draw_detections(frame, detections, detection_cache):
 
 def open_camera_with_detection(camera, detector, agent, asr=None):
     """
-    打开摄像头进行实时检测
+    Open camera for live detection.
     
     Args:
-        camera: Camera 对象
-        detector: YoloDetector 对象
-        agent: TaskAgent 对象
-        asr: 语音识别对象（可选）
+        camera: Camera object
+        detector: YoloDetector object
+        agent: TaskAgent object
+        asr: Speech recognition object (optional)
     """
     print("=" * 50)
-    print("🎥 摄像头检测模式")
+    print("🎥 Camera Detection Mode")
     print("=" * 50)
-    print("操作说明:")
-    print("  'd' - 开始/停止连续检测")
-    print("  's' - 单次检测")
-    print("  '1-9' - 抓取对应编号的水果")
-    print("  'r' - 清空检测缓存，重新检测")
-    print("  'q' / ESC - 退出")
+    print("Controls:")
+    print("  'd' - Start/stop continuous detection")
+    print("  's' - Single detection")
+    print("  '1-9' - Grab corresponding numbered fruit")
+    print("  'r' - Clear detection cache and re-detect")
+    print("  'q' / ESC - Quit")
     print()
-    print(f"检测确认阈值: {DETECTION_THRESHOLD} 次")
-    print("水果确认后会显示编号，按对应数字键抓取")
+    print(f"Detection confirmation threshold: {DETECTION_THRESHOLD} frames")
+    print("Numbers appear once confirmed; press the corresponding number key to grab")
     print("=" * 50)
     
-    # 状态变量
+    # State variables
     continuous_detect = False
     frame_count = 0
     last_detections = []
     detection_cache = DetectionCache()
     running = True
     
-    print("[SYSTEM] 摄像头画面已打开，按 'd' 开始检测...")
+    print("[SYSTEM] Camera feed opened. Press 'd' to start detection...")
     
-    # 主循环
+    # Main loop
     while running:
-        # 获取帧
+        # Grab frame
         frame = camera.get_frame()
         if frame is None:
-            print("[ERROR] 读取帧失败")
+            print("[ERROR] Failed to read frame")
             time.sleep(0.1)
             continue
         
         frame_count += 1
         display_frame = frame.copy()
         
-        # 连续检测模式 - 每2帧检测一次
+        # Continuous detection mode - run every 2 frames
         if continuous_detect and frame_count % 2 == 0:
             try:
                 detections = detector.detect(frame)
                 last_detections = detections
                 detection_cache.update(detections)
             except Exception as e:
-                print(f"[ERROR] 检测失败: {e}")
+                print(f"[ERROR] Detection failed: {e}")
         
-        # 绘制检测结果
+        # Draw detection results
         display_frame = draw_detections(display_frame, last_detections, detection_cache)
         
-        # 显示状态栏（英文避免乱码）
+        # Display status bar (English to avoid font encoding issues)
         status_text = f"Detect: {'ON' if continuous_detect else 'OFF'} | 'd'=detect 's'=single 'r'=reset 'q'=quit"
         cv2.putText(display_frame, status_text, (10, 30),
                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
         
-        # 显示画面
+        # Display frame
         cv2.imshow('Camera Detection', display_frame)
         
-        # 处理按键
+        # Handle key presses
         key = cv2.waitKey(30) & 0xFF
         
-        # 退出
+        # Quit
         if key == ord('q') or key == 27:
-            print("[SYSTEM] 退出摄像头模式")
+            print("[SYSTEM] Exiting camera mode")
             running = False
             break
         
-        # 开始/停止检测
+        # Start/stop detection
         elif key == ord('d'):
             continuous_detect = not continuous_detect
             if continuous_detect:
                 detection_cache.clear()
-                print("[SYSTEM] ▶ 开始连续检测...")
+                print("[SYSTEM] ▶ Starting continuous detection...")
             else:
-                print("[SYSTEM] ⏸ 停止连续检测")
+                print("[SYSTEM] ⏸ Stopped continuous detection")
                 if detection_cache.ready_fruits:
                     detection_cache._print_ready_list()
         
-        # 单次检测
+        # Single detection
         elif key == ord('s'):
-            print("[SYSTEM] 执行单次检测...")
+            print("[SYSTEM] Running single detection...")
             try:
                 detections = detector.detect(frame)
                 last_detections = detections
                 detection_cache.update(detections)
                 if detections:
                     detected_classes = [d['class'] for d in detections]
-                    print(f"[SYSTEM] 检测到: {set(detected_classes)}")
+                    print(f"[SYSTEM] Detected: {set(detected_classes)}")
                 else:
-                    print("[SYSTEM] 未检测到任何物体")
+                    print("[SYSTEM] No objects detected")
             except Exception as e:
-                print(f"[ERROR] 检测失败: {e}")
+                print(f"[ERROR] Detection failed: {e}")
         
-        # 重置检测缓存
+        # Reset detection cache
         elif key == ord('r'):
             detection_cache.clear()
             last_detections = []
-            print("[SYSTEM] 🔄 检测缓存已清空")
+            print("[SYSTEM] 🔄 Detection cache cleared")
         
-        # 数字键 1-9 抓取对应水果
+        # Number keys 1-9 to grab corresponding fruit
         elif ord('1') <= key <= ord('9'):
             fruit_index = key - ord('1')  # 0-8
-            print(f"[DEBUG] 按下数字键 {fruit_index+1}, ready_fruits={detection_cache.ready_fruits}")
+            print(f"[DEBUG] Number key {fruit_index+1} pressed, ready_fruits={detection_cache.ready_fruits}")
             fruit_english = detection_cache.get_ready_fruit_by_index(fruit_index)
             
             if fruit_english:
@@ -277,39 +277,39 @@ def open_camera_with_detection(camera, detector, agent, asr=None):
                 position = detection_cache.get_position(fruit_english)
                 
                 if position:
-                    print(f"\n[SYSTEM] 🎯 抓取 {fruit_index+1}: {fruit_english} ({fruit_chinese})")
-                    print(f"[SYSTEM] 位置: ({position[0]:.1f}, {position[1]:.1f})")
+                    print(f"\n[SYSTEM] 🎯 Grasping {fruit_index+1}: {fruit_english} ({fruit_chinese})")
+                    print(f"[SYSTEM] Position: ({position[0]:.1f}, {position[1]:.1f})")
                     
-                    # 检查机械臂是否初始化
+                    # Check if robotic arm is initialized
                     if agent.arm is None:
-                        print("[ERROR] 机械臂未初始化！请检查机械臂连接。")
+                        print("[ERROR] Robotic arm not initialized! Please check the arm connection.")
                         continue
                     
-                    # 停止检测
+                    # Stop detection
                     continuous_detect = False
                     cv2.destroyWindow('Camera Detection')
                     
-                    # 执行抓取放置（一体化流程）
+                    # Execute pick-and-place (integrated pipeline)
                     try:
                         success = agent.pick_and_place(position, fruit_english)
                         if success:
-                            # 复位到HOME
+                            # Return to HOME
                             agent.reset_arm()
-                            print(f"\n[SYSTEM] ✅ {fruit_chinese} 完成！")
+                            print(f"\n[SYSTEM] ✅ {fruit_chinese} completed!")
                         else:
-                            print(f"[ERROR] 抓取失败")
+                            print(f"[ERROR] Grasp failed")
                     except Exception as e:
-                        print(f"[ERROR] 抓取过程出错: {e}")
+                        print(f"[ERROR] Error during grasping: {e}")
                         import traceback
                         traceback.print_exc()
                     
-                    # 抓取完成后清空缓存，准备下一轮检测
+                    # Clear cache after grasping for next detection round
                     detection_cache.clear()
                     last_detections = []
-                    print("\n[SYSTEM] 按 'd' 继续检测，按 'q' 退出")
+                    print("\n[SYSTEM] Press 'd' to continue detecting, or 'q' to quit")
             else:
-                print(f"[WARN] 编号 {fruit_index+1} 无效，当前可抓取: {len(detection_cache.ready_fruits)} 个")
+                print(f"[WARN] Index {fruit_index+1} is invalid; currently graspable: {len(detection_cache.ready_fruits)}")
     
-    # 清理
+    # Cleanup
     cv2.destroyAllWindows()
-    print("[SYSTEM] 摄像头已关闭")
+    print("[SYSTEM] Camera closed")

@@ -13,7 +13,7 @@
     .compute { fill: #e9f8ee; stroke: #19733b; stroke-width: 2; rx: 10; }
     .line { stroke: #1769aa; stroke-width: 3; marker-end: url(#arrow); }
   </style>
-  <text x="34" y="42" class="title">DenseAnd 与 BitmapAnd 共用的数据通路</text>
+  <text x="34" y="42" class="title">Shared Data Path for DenseAnd and BitmapAnd</text>
   <rect x="40" y="95" width="160" height="62" class="box"/>
   <rect x="40" y="205" width="160" height="62" class="box"/>
   <text x="91" y="132" class="label">GM A</text><text x="91" y="242" class="label">GM B</text>
@@ -23,7 +23,7 @@
   <text x="408" y="118" class="label">CopyIn</text>
   <text x="379" y="164" class="small">TQue&lt;VECIN, 1&gt; A</text>
   <text x="379" y="211" class="small">TQue&lt;VECIN, 1&gt; B</text>
-  <text x="379" y="254" class="small">EnQue → DeQue 同步</text>
+  <text x="379" y="254" class="small">EnQue → DeQue Sync</text>
   <line x1="575" y1="183" x2="685" y2="183" class="line"/>
   <rect x="695" y="116" width="150" height="134" class="compute"/>
   <text x="742" y="166" class="label">AND</text>
@@ -31,5 +31,5 @@
   <line x1="850" y1="183" x2="925" y2="183" class="line"/>
   <rect x="935" y="126" width="130" height="114" class="box"/>
   <text x="957" y="171" class="label">CopyOut</text><text x="967" y="210" class="small">GM C</text>
-  <text x="54" y="325" class="small">两个实现只改变物理 dtype 和任务总量；Block、Tile、单缓冲队列与计时边界保持一致。</text>
+  <text x="54" y="325" class="small">Both implementations differ only in physical dtype and total tasks; Block, Tile, single-buffer queue, and timing bounds remain identical.</text>
 </svg>

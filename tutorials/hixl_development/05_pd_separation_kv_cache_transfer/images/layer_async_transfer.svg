@@ -11,16 +11,16 @@
   <rect width="880" height="500" fill="#FFFFFF"/>
 
   <!-- Title -->
-  <text x="440" y="35" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="22" fill="#1F2937" font-weight="bold" text-anchor="middle">逐层异步传输时序</text>
+  <text x="440" y="35" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="22" fill="#1F2937" font-weight="bold" text-anchor="middle">Layer-wise Async Transfer Timeline</text>
 
   <!-- Row labels (multi-line via tspan) -->
-  <text x="60" y="116" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#2563EB" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">Prefill</tspan><tspan x="60" dy="16">计算</tspan></text>
-  <text x="60" y="236" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#EA580C" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">KV Cache</tspan><tspan x="60" dy="16">传输</tspan></text>
-  <text x="60" y="356" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#7C3AED" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">Decode</tspan><tspan x="60" dy="16">计算</tspan></text>
+  <text x="60" y="116" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#2563EB" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">Prefill</tspan><tspan x="60" dy="16">Compute</tspan></text>
+  <text x="60" y="236" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#EA580C" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">KV Cache</tspan><tspan x="60" dy="16">Transfer</tspan></text>
+  <text x="60" y="356" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#7C3AED" font-weight="bold" text-anchor="middle"><tspan x="60" dy="0">Decode</tspan><tspan x="60" dy="16">Compute</tspan></text>
 
   <!-- Green overlap region (from T1 start to L5 end) -->
   <rect x="185" y="98" width="480" height="278" rx="4" ry="4" fill="#D1FAE5" fill-opacity="0.25" stroke="none"/>
-  <text x="425" y="93" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#059669" font-weight="bold" text-anchor="middle">计算与传输重叠（Overlap）</text>
+  <text x="425" y="93" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#059669" font-weight="bold" text-anchor="middle">Compute-Transfer Overlap</text>
 
   <!-- Prefill blocks (L1-L5) -->
   <rect x="125" y="108" width="60" height="24" rx="4" ry="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.5" filter="url(#shadow_s)"/>
@@ -80,20 +80,20 @@
 
   <!-- Timeline axis -->
   <line x1="100" y1="410" x2="800" y2="410" stroke="#D1D5DB" stroke-width="1.5"/>
-  <text x="810" y="414" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="12" fill="#6B7280" text-anchor="start">时间</text>
+  <text x="810" y="414" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="12" fill="#6B7280" text-anchor="start">Time</text>
 
   <!-- Traditional method comparison -->
   <line x1="100" y1="395" x2="800" y2="395" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="5,3"/>
-  <text x="110" y="389" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#6B7280" text-anchor="start">传统方式：等待全部 Prefill 完成后统一传输 → 延迟高</text>
+  <text x="110" y="389" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#6B7280" text-anchor="start">Traditional: Transfer after full Prefill completes → High Latency</text>
 
   <!-- Legend -->
   <rect x="500" y="440" width="14" height="14" rx="3" ry="3" fill="#DBEAFE" stroke="#2563EB" stroke-width="1"/>
   <text x="520" y="451" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#1F2937" text-anchor="start">Prefill</text>
   <rect x="590" y="440" width="14" height="14" rx="3" ry="3" fill="#FED7AA" stroke="#EA580C" stroke-width="1"/>
-  <text x="610" y="451" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#1F2937" text-anchor="start">传输</text>
+  <text x="610" y="451" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#1F2937" text-anchor="start">Transfer</text>
   <rect x="670" y="440" width="14" height="14" rx="3" ry="3" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1"/>
   <text x="690" y="451" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#1F2937" text-anchor="start">Decode</text>
 
   <!-- Bottom note -->
-  <text x="440" y="475" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#9CA3AF" font-style="italic" text-anchor="middle">每层 Prefill 完成后立即传输 KV Cache，Decode 可提前开始计算，无需等待全部层完成</text>
+  <text x="440" y="475" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="11" fill="#9CA3AF" font-style="italic" text-anchor="middle">Transfer KV Cache immediately after each Prefill layer; Decode starts early without waiting for all layers</text>
 </svg>

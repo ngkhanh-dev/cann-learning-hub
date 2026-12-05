@@ -21,16 +21,16 @@
   </marker>
 </defs>
 <rect width="1800" height="1200" fill="#f8f9fa" rx="16"/>
-<text x="900" y="70" class="title">Reduce 算子实验 — 拓扑图</text>
+<text x="900" y="70" class="title">Reduce Operator Lab — Topology</text>
 
 <rect x="60" y="120" width="1680" height="500" class="group-box"/>
-<text x="900" y="170" class="group-label">实验桌面（Host 侧）</text>
+<text x="900" y="170" class="group-label">Lab Workspace (Host Side)</text>
 
 <rect x="60" y="680" width="1680" height="480" class="group-box"/>
-<text x="900" y="730" class="group-label">昇腾 AI 处理器（Device 侧）</text>
+<text x="900" y="730" class="group-label">Ascend AI Processor (Device Side)</text>
 
 <rect x="120" y="280" width="360" height="140" class="node-box" fill="#2196F3"/>
-<text x="300" y="340" class="node-text">输入张量</text>
+<text x="300" y="340" class="node-text">Input Tensor</text>
 <text x="300" y="390" class="node-sub">x[N] float16</text>
 
 <rect x="120" y="480" width="360" height="100" class="node-box" fill="#607D8B"/>
@@ -46,17 +46,17 @@
 <text x="750" y="570" class="node-text" style="font-size:26px;">TopKReduceLite</text>
 
 <rect x="1320" y="330" width="360" height="140" class="node-box" fill="#F44336"/>
-<text x="1500" y="390" class="node-text">输出张量</text>
-<text x="1500" y="436" class="node-sub">汇总结果（多核局部值）</text>
+<text x="1500" y="390" class="node-text">Output Tensor</text>
+<text x="1500" y="436" class="node-sub">Reduced Output (Per-Core Partials)</text>
 
 <rect x="500" y="800" width="400" height="160" class="node-box" fill="#00897B"/>
-<text x="700" y="864" class="node-text">CANN 框架</text>
+<text x="700" y="864" class="node-text">CANN Framework</text>
 <text x="700" y="910" class="node-sub">msopgen + aclnn</text>
 
 <rect x="1100" y="780" width="440" height="200" class="node-box" fill="#D32F2F"/>
-<text x="1320" y="850" class="node-text">昇腾 AI 处理器</text>
+<text x="1320" y="850" class="node-text">Ascend AI Processor</text>
 <text x="1320" y="900" class="node-sub">310B / 910B / A2 / A3</text>
-<text x="1320" y="940" class="node-sub">多核 Vector Core</text>
+<text x="1320" y="940" class="node-sub">Multi-Core Vector Core</text>
 
 <line x1="480" y1="350" x2="616" y2="310" class="arrow"/>
 <line x1="480" y1="350" x2="616" y2="440" class="arrow"/>
@@ -68,7 +68,7 @@
 <line x1="900" y1="880" x2="1096" y2="880" class="arrow"/>
 <line x1="300" y1="476" x2="300" y2="424" class="arrow-dash"/>
 <line x1="1320" y1="880" x2="1080" y2="440" class="arrow-red"/>
-<text x="1000" y="840" class="label">编译算子</text>
-<text x="1160" y="760" class="label" style="fill:#D32F2F;">执行 Kernel</text>
-<text x="970" y="250" class="label" style="font-size:20px;">多核并行规约</text>
+<text x="1000" y="840" class="label">Compile Op</text>
+<text x="1160" y="760" class="label" style="fill:#D32F2F;">Execute Kernel</text>
+<text x="970" y="250" class="label" style="font-size:20px;">Multi-Core Parallel Reduction</text>
 </svg>

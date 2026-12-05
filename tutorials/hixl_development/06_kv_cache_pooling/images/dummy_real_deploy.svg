@@ -18,7 +18,7 @@
   </defs>
   <rect width="900" height="430" fill="#FFFFFF"/>
 
-  <text x="450" y="28" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="16" fill="#1F2937" font-weight="bold" text-anchor="middle">Dummy/Real 部署流程</text>
+  <text x="450" y="28" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="16" fill="#1F2937" font-weight="bold" text-anchor="middle">Dummy/Real Deployment Flow</text>
 
   <!-- Master -->
   <rect x="30" y="50" width="200" height="50" rx="10" ry="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
@@ -49,10 +49,10 @@
   <rect x="246" y="175" width="45" height="26" rx="4" ry="4" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1"/>
   <text x="268" y="192" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#7C3AED" text-anchor="middle">HIXL</text>
 
-  <text x="165" y="218" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF" text-anchor="middle">监听 50052 端口</text>
-  <text x="165" y="234" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#059669" text-anchor="middle">✓ 唯一的 TE + HIXL</text>
-  <text x="165" y="250" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">Real 的 HIXL 直接读写</text>
-  <text x="165" y="262" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">Dummy 的 NPU 显存</text>
+  <text x="165" y="218" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF" text-anchor="middle">Listening on port 50052</text>
+  <text x="165" y="234" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#059669" text-anchor="middle">✓ Single TE + HIXL instance</text>
+  <text x="165" y="250" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">Real's HIXL directly accesses</text>
+  <text x="165" y="262" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">Dummy's NPU HBM</text>
 
   <!-- RPC arrow -->
   <line x1="305" y1="188" x2="360" y2="188" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr_p)"/>
@@ -60,19 +60,19 @@
 
   <!-- Dummy Clients -->
   <rect x="365" y="50" width="505" height="190" rx="10" ry="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-  <text x="617" y="73" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#059669" font-weight="bold" text-anchor="middle">Step 3: 推理进程（Dummy Client × 8）</text>
+  <text x="617" y="73" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#059669" font-weight="bold" text-anchor="middle">Step 3: Inference Processes (Dummy Client × 8)</text>
 
   <rect x="390" y="90" width="115" height="65" rx="8" ry="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#shadow_s)"/>
   <text x="447" y="108" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#059669" font-weight="bold" text-anchor="middle">Dummy / NPU 0</text>
   <rect x="400" y="115" width="95" height="20" rx="4" ry="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
   <text x="447" y="129" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#DC2626" text-anchor="middle">NPU HBM</text>
-  <text x="447" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">无 TE · 无 HIXL</text>
+  <text x="447" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">No TE · No HIXL</text>
 
   <rect x="520" y="90" width="115" height="65" rx="8" ry="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#shadow_s)"/>
   <text x="577" y="108" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#059669" font-weight="bold" text-anchor="middle">Dummy / NPU 1</text>
   <rect x="530" y="115" width="95" height="20" rx="4" ry="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
   <text x="577" y="129" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#DC2626" text-anchor="middle">NPU HBM</text>
-  <text x="577" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">无 TE · 无 HIXL</text>
+  <text x="577" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">No TE · No HIXL</text>
 
   <text x="660" y="123" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="14" fill="#9CA3AF" text-anchor="middle">...</text>
 
@@ -80,21 +80,21 @@
   <text x="742" y="108" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#059669" font-weight="bold" text-anchor="middle">Dummy / NPU 7</text>
   <rect x="695" y="115" width="95" height="20" rx="4" ry="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
   <text x="742" y="129" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#DC2626" text-anchor="middle">NPU HBM</text>
-  <text x="742" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">无 TE · 无 HIXL</text>
+  <text x="742" y="145" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="7" fill="#9CA3AF" text-anchor="middle">No TE · No HIXL</text>
 
   <rect x="390" y="170" width="460" height="55" rx="8" ry="8" fill="#FFFFFF" stroke="#059669" stroke-width="1"/>
-  <text x="620" y="188" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">register_buffer() → RPC → Real 注册 Dummy NPU 显存到 Real 的 HIXL</text>
-  <text x="620" y="204" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#059669" text-anchor="middle">✓ 8 卡共享 1 个 TE + AscendDirect + HIXL</text>
+  <text x="620" y="188" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280" text-anchor="middle">register_buffer() → RPC → Real registers Dummy NPU HBM to Real's HIXL</text>
+  <text x="620" y="204" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#059669" text-anchor="middle">✓ 8 NPUs share 1 TE + AscendDirect + HIXL</text>
 
   <!-- Business flow -->
   <rect x="30" y="280" width="840" height="135" rx="8" ry="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
-  <text x="450" y="300" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#1F2937" font-weight="bold" text-anchor="middle">业务流程（调用 API 后的步骤）</text>
+  <text x="450" y="300" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#1F2937" font-weight="bold" text-anchor="middle">Workflow (Post-API Call Steps)</text>
 
   <text x="50" y="320" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#059669" font-weight="bold">put(key, data):</text>
-  <text x="50" y="335" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">① Dummy 调 store.put() → RPC 转发给 Real Client</text>
-  <text x="50" y="350" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">② Real 查 Master 分配空间 → 返回 Segment 位置</text>
-  <text x="50" y="365" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">③ Real 的 TE → AscendDirect → HIXL 执行传输（直接读写 Dummy 的 NPU 显存）</text>
-  <text x="50" y="380" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">④ 数据写入 Segment（D2H）→ RPC 返回 Dummy</text>
+  <text x="50" y="335" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">① Dummy calls store.put() → Forwarded via RPC to Real Client</text>
+  <text x="50" y="350" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">② Real queries Master for space → Returns Segment location</text>
+  <text x="50" y="365" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">③ Real's TE → AscendDirect → HIXL executes transfer (direct access to Dummy NPU HBM)</text>
+  <text x="50" y="380" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">④ Data written to Segment (D2H) → RPC returns to Dummy</text>
 
-  <text x="50" y="400" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF">get 反向：Dummy RPC → Real 查 Master → TE 读取 → HIXL → Dummy NPU（H2D）</text>
+  <text x="50" y="400" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF">get (reverse): Dummy RPC → Real queries Master → TE read → HIXL → Dummy NPU (H2D)</text>
 </svg>

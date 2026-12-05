@@ -16,15 +16,15 @@
   </marker>
 </defs>
 <rect width="1800" height="1200" fill="#f8f9fa" rx="16"/>
-<text x="900" y="70" class="title">注意力算子数据流（QKᵀ → scale → softmax → AV）</text>
+<text x="900" y="70" class="title">Attention Operator Dataflow (QKᵀ → scale → softmax → AV)</text>
 
 <rect x="140" y="160" width="280" height="120" class="node-box" fill="#2196F3"/>
 <text x="280" y="205" class="node-text">Q [S, D]</text>
-<text x="280" y="245" class="node-sub">查询矩阵</text>
+<text x="280" y="245" class="node-sub">Query Matrix</text>
 
 <rect x="520" y="160" width="280" height="120" class="node-box" fill="#2196F3"/>
 <text x="660" y="205" class="node-text">Kᵀ [D, S]</text>
-<text x="660" y="245" class="node-sub">键矩阵（预转置）</text>
+<text x="660" y="245" class="node-sub">Key Matrix (Transposed)</text>
 
 <rect x="900" y="160" width="280" height="120" class="node-box" fill="#FF9800"/>
 <text x="1040" y="205" class="node-text">scores [S, S]</text>
@@ -43,7 +43,7 @@
 
 <rect x="140" y="420" width="280" height="120" class="node-box" fill="#4CAF50"/>
 <text x="280" y="465" class="node-text">V [S, D]</text>
-<text x="280" y="505" class="node-sub">值矩阵</text>
+<text x="280" y="505" class="node-sub">Value Matrix</text>
 
 <rect x="520" y="420" width="280" height="120" class="node-box" fill="#F44336"/>
 <text x="660" y="465" class="node-text">o [S, D]</text>
@@ -52,19 +52,19 @@
 <path class="arrow" d="M 420 480 L 520 480"/>
 <text x="470" y="460" class="label">×</text>
 <path class="arrow" d="M 1040 280 C 1040 380 800 380 800 480"/>
-<text x="930" y="380" class="label">P 行（UB 数组，不落 GM）</text>
+<text x="930" y="380" class="label">P row (UB array, no GM write)</text>
 
 <rect x="1000" y="420" width="560" height="120" class="node-box" fill="#607D8B"/>
-<text x="1280" y="465" class="node-text">多核切分（40 × AIV）</text>
-<text x="1280" y="505" class="node-sub">每核处理行子集（SPMD 并行）</text>
+<text x="1280" y="465" class="node-text">Multi-Core Tiling (40 × AIV)</text>
+<text x="1280" y="505" class="node-sub">Row subset per core (SPMD Parallel)</text>
 
 <path class="arrow" d="M 660 540 C 660 620 1280 620 1280 540"/>
-<text x="970" y="610" class="label">行间无依赖 → 多核并行</text>
+<text x="970" y="610" class="label">Row-independent → Multi-Core Parallel</text>
 
-<text x="900" y="760" class="eq">scores[i][j] = Σₖ q[i][k] · kt[k][j] · scale    （O(S²·D)）</text>
-<text x="900" y="820" class="eq">P[i][j] = exp(scores[i][j] − maxⱼ) / Σⱼ exp(...)   （行 softmax）</text>
-<text x="900" y="880" class="eq">o[i][j] = Σₖ P[i][k] · v[k][j]    （O(S²·D)）</text>
+<text x="900" y="760" class="eq">scores[i][j] = Σₖ q[i][k] · kt[k][j] · scale    (O(S²·D))</text>
+<text x="900" y="820" class="eq">P[i][j] = exp(scores[i][j] − maxⱼ) / Σⱼ exp(...)   (row softmax)</text>
+<text x="900" y="880" class="eq">o[i][j] = Σₖ P[i][k] · v[k][j]    (O(S²·D))</text>
 
 <rect x="340" y="960" width="1120" height="90" class="node-box" fill="#FFF3E0" stroke="#FF9800"/>
-<text x="900" y="1005" class="eq" style="font-size:24px; fill:#E65100;">总复杂度 O(S²·D)：seq_len 翻倍 → 耗时约 ×4（实测：85 / 355 / 1386 / 5506 ms）</text>
+<text x="900" y="1005" class="eq" style="font-size:24px; fill:#E65100;">Total O(S²·D): 2× seq_len → ~4× latency (Measured: 85 / 355 / 1386 / 5506 ms)</text>
 </svg>

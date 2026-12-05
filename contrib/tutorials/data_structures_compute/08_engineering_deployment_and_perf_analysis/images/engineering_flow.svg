@@ -16,46 +16,46 @@
   </marker>
 </defs>
 <rect width="1800" height="1200" fill="#f8f9fa" rx="16"/>
-<text x="900" y="70" class="title">自定义算子工程全流程</text>
+<text x="900" y="70" class="title">Custom Operator End-to-End Engineering Workflow</text>
 
 <rect x="60" y="130" width="1680" height="420" class="group-box"/>
-<text x="900" y="170" class="group-label">开发侧（Host）</text>
+<text x="900" y="170" class="group-label">Development (Host)</text>
 
 <rect x="100" y="220" width="280" height="110" class="node-box" fill="#2196F3"/>
-<text x="240" y="265" class="node-text">① 原型定义</text>
-<text x="240" y="300" class="node-sub">ops.json（q/k/v → o）</text>
+<text x="240" y="265" class="node-text">① Prototype Def</text>
+<text x="240" y="300" class="node-sub">ops.json (q/k/v → o)</text>
 
 <rect x="460" y="220" width="280" height="110" class="node-box" fill="#009688"/>
-<text x="600" y="265" class="node-text">② msOpGen 生成</text>
+<text x="600" y="265" class="node-text">② msOpGen Codegen</text>
 <text x="600" y="300" class="node-sub">msopgen gen -i ops.json</text>
 
 <rect x="820" y="220" width="280" height="110" class="node-box" fill="#4CAF50"/>
 <text x="960" y="265" class="node-text">③ Host + Kernel</text>
-<text x="960" y="300" class="node-sub">Tiling + Kernel 三步</text>
+<text x="960" y="300" class="node-sub">Tiling + 3-Step Kernel</text>
 
 <rect x="1180" y="220" width="280" height="110" class="node-box" fill="#FF9800"/>
-<text x="1320" y="265" class="node-text">④ 编译打包</text>
-<text x="1320" y="300" class="node-sub">build.sh → .run 安装包</text>
+<text x="1320" y="265" class="node-text">④ Build &amp; Package</text>
+<text x="1320" y="300" class="node-sub">build.sh → .run package</text>
 
 <path class="arrow" d="M 380 275 L 460 275"/>
 <path class="arrow" d="M 740 275 L 820 275"/>
 <path class="arrow" d="M 1100 275 L 1180 275"/>
 
 <rect x="100" y="400" width="280" height="110" class="node-box" fill="#F44336"/>
-<text x="240" y="445" class="node-text">⑤ 部署安装</text>
-<text x="240" y="480" class="node-sub">install 到用户目录</text>
+<text x="240" y="445" class="node-text">⑤ Deploy &amp; Install</text>
+<text x="240" y="480" class="node-sub">Install to user dir</text>
 
 <rect x="460" y="400" width="280" height="110" class="node-box" fill="#607D8B"/>
-<text x="600" y="445" class="node-text">⑥ aclnn 调用</text>
-<text x="600" y="480" class="node-sub">aclnn 单算子调用</text>
+<text x="600" y="445" class="node-text">⑥ aclnn Invocation</text>
+<text x="600" y="480" class="node-sub">aclnn single-op call</text>
 
 <rect x="820" y="400" width="280" height="110" class="node-box" fill="#9C27B0"/>
-<text x="960" y="445" class="node-text">⑦ 精度验证</text>
-<text x="960" y="480" class="node-sub">与 torch 参考比对 PASS</text>
+<text x="960" y="445" class="node-text">⑦ Accuracy Check</text>
+<text x="960" y="480" class="node-sub">Match PyTorch ref (PASS)</text>
 
 <rect x="1180" y="400" width="280" height="110" class="node-box" fill="#3F51B5"/>
-<text x="1320" y="445" class="node-text">⑧ 性能分析</text>
-<text x="1320" y="480" class="node-sub">msProf op 采集报告解读</text>
+<text x="1320" y="445" class="node-text">⑧ Profiling</text>
+<text x="1320" y="480" class="node-sub">msProf op report analysis</text>
 
 <path class="arrow" d="M 240 330 L 240 400"/>
 <path class="arrow" d="M 600 330 L 600 400"/>
@@ -67,22 +67,22 @@
 <path class="arrow" d="M 1100 455 L 1180 455"/>
 
 <rect x="60" y="620" width="1680" height="280" class="group-box"/>
-<text x="900" y="660" class="group-label">调试与检测（贯穿）</text>
+<text x="900" y="660" class="group-label">Debugging &amp; Verification (End-to-End)</text>
 
 <rect x="100" y="720" width="400" height="120" class="node-box" fill="#795548"/>
-<text x="300" y="770" class="node-text">msSanitizer 异常检测</text>
-<text x="300" y="810" class="node-sub">地址越界 / 内存泄漏 / UB 风险检测</text>
+<text x="300" y="770" class="node-text">msSanitizer Checker</text>
+<text x="300" y="810" class="node-sub">OOB / Mem Leak / UB Hazard Check</text>
 
 <rect x="700" y="720" width="400" height="120" class="node-box" fill="#795548"/>
-<text x="900" y="770" class="node-text">msDebug 调试</text>
-<text x="900" y="810" class="node-sub">断点 / 单步 / 变量内存查看</text>
+<text x="900" y="770" class="node-text">msDebug Debugger</text>
+<text x="900" y="810" class="node-sub">Breakpoints / Step / Var &amp; Mem View</text>
 
 <rect x="1300" y="720" width="400" height="120" class="node-box" fill="#FF9800"/>
-<text x="1500" y="770" class="node-text">复杂度演示</text>
-<text x="1500" y="810" class="node-sub">多 seq_len 实测 O(S²) 曲线</text>
+<text x="1500" y="770" class="node-text">Complexity Demo</text>
+<text x="1500" y="810" class="node-sub">Measured O(S²) Curve vs. seq_len</text>
 
 <path class="arrow" d="M 500 780 L 700 780"/>
 <path class="arrow" d="M 1100 780 L 1300 780"/>
 
-<text x="900" y="1000" class="title" style="font-size:30px;">本章实验 = 打通 ①→⑧ 全链路，以注意力算子为载体</text>
+<text x="900" y="1000" class="title" style="font-size:30px;">This Lab: End-to-End ①→⑧ Pipeline Using the Attention Operator</text>
 </svg>

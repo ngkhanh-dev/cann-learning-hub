@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
-  <title id="title">FSDP 参数预取与计算重叠</title>
-  <desc id="desc">时间线显示当前层反向计算持续进行时，下一层参数 all-gather 提前启动并在计算结束前完成，从而减少等待。</desc>
+  <title id="title">FSDP Parameter Prefetch &amp; Compute Overlap</title>
+  <desc id="desc">Timeline showing next-layer parameter all-gather starting early and finishing before current-layer backward compute ends, hiding communication latency.</desc>
   <defs>
     <marker id="arrow-teal" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0,0 L12,6 L0,12 Z" fill="#0f8b8d"/>
@@ -20,30 +20,30 @@
   </defs>
 
   <rect x="0" y="0" width="1200" height="480" rx="24" fill="#f8fafc"/>
-  <text x="56" y="58" class="title">FSDP 参数预取：把下一层 AG 放进当前层计算</text>
-  <text x="56" y="90" class="subtitle">通信提前启动；只要在计算结束前完成，AG 就不会单独阻塞关键路径。</text>
+  <text x="56" y="58" class="title">FSDP Prefetch: Overlap Next-Layer AG with Compute</text>
+  <text x="56" y="90" class="subtitle">Comm starts early; if it finishes before compute ends, AG adds zero critical-path stall.</text>
 
   <line x1="300" y1="142" x2="1080" y2="142" stroke="#cbd5e1" stroke-width="2"/>
   <path d="M1080 142 l-10 -6 v12 z" fill="#94a3b8"/>
-  <text x="300" y="128" class="small">开始</text>
-  <text x="1030" y="128" class="small">时间 →</text>
+  <text x="300" y="128" class="small">Start</text>
+  <text x="1030" y="128" class="small">Time →</text>
 
-  <text x="56" y="218" class="lane">当前层反向计算</text>
+  <text x="56" y="218" class="lane">Curr-Layer Backward</text>
   <rect x="300" y="178" width="760" height="64" rx="14" fill="#0f8b8d"/>
-  <text x="680" y="218" text-anchor="middle" class="bar-label">计算梯度 · 持续进行</text>
+  <text x="680" y="218" text-anchor="middle" class="bar-label">Computing Gradients · Ongoing</text>
 
-  <text x="56" y="328" class="lane">下一层参数 AG</text>
+  <text x="56" y="328" class="lane">Next-Layer Param AG</text>
   <rect x="430" y="288" width="300" height="64" rx="14" fill="#d97706"/>
   <text x="580" y="328" text-anchor="middle" class="bar-label">all-gather</text>
 
   <line x1="430" y1="160" x2="430" y2="374" stroke="#d97706" stroke-width="2" stroke-dasharray="7 7"/>
   <line x1="730" y1="160" x2="730" y2="374" stroke="#d97706" stroke-width="2" stroke-dasharray="7 7"/>
-  <text x="430" y="402" text-anchor="middle" class="small">AG 提前启动</text>
-  <text x="730" y="402" text-anchor="middle" class="small">计算尚未结束</text>
+  <text x="430" y="402" text-anchor="middle" class="small">AG starts early</text>
+  <text x="730" y="402" text-anchor="middle" class="small">Compute still running</text>
 
   <path d="M760 319 C820 319 850 278 910 278" fill="none" stroke="#0f8b8d" stroke-width="3" marker-end="url(#arrow-teal)"/>
-  <text x="924" y="273" class="callout">AG 已完成 → 少一次等待</text>
+  <text x="924" y="273" class="callout">AG done → no stall</text>
 
   <rect x="56" y="430" width="1088" height="1" fill="#e2e8f0"/>
-  <text x="56" y="457" class="small">若计算太短或通信太慢，AG 会延伸到计算结束之后，未覆盖部分仍会暴露。</text>
+  <text x="56" y="457" class="small">If compute is too short or comm too slow, AG extends past compute and the uncovered tail is exposed.</text>
 </svg>

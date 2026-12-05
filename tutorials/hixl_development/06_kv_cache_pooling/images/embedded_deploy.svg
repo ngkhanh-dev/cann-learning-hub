@@ -15,19 +15,19 @@
   </defs>
   <rect width="880" height="300" fill="#FFFFFF"/>
 
-  <text x="440" y="28" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="16" fill="#1F2937" font-weight="bold" text-anchor="middle">Embedded 模式部署</text>
+  <text x="440" y="28" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="16" fill="#1F2937" font-weight="bold" text-anchor="middle">Embedded Mode Deployment</text>
 
   <!-- Master -->
   <rect x="30" y="50" width="160" height="65" rx="10" ry="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
   <text x="110" y="72" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="12" fill="#D97706" font-weight="bold" text-anchor="middle">Master</text>
   <text x="110" y="90" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#6B7280" text-anchor="middle">mooncake_master</text>
-  <text x="110" y="105" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF" text-anchor="middle">空间分配 · key 索引</text>
+  <text x="110" y="105" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF" text-anchor="middle">Allocation · Key Index</text>
 
   <line x1="195" y1="82" x2="235" y2="82" stroke="#6B7280" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr)"/>
 
   <!-- Inference process -->
   <rect x="240" y="50" width="480" height="100" rx="10" ry="10" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" filter="url(#shadow)"/>
-  <text x="480" y="72" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#2563EB" font-weight="bold" text-anchor="middle">推理进程（全部内嵌）</text>
+  <text x="480" y="72" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="13" fill="#2563EB" font-weight="bold" text-anchor="middle">Inference Process (All Embedded)</text>
 
   <!-- Component chain: Segment | TE → AscendDirect → HIXL → NPU -->
   <rect x="260" y="85" width="65" height="28" rx="4" ry="4" fill="#FEF3C7" stroke="#D97706" stroke-width="1"/>
@@ -55,18 +55,18 @@
 
   <!-- Notes -->
   <rect x="740" y="65" width="115" height="55" rx="8" ry="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
-  <text x="797" y="85" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#059669" text-anchor="middle">✓ 最简单</text>
-  <text x="797" y="101" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#DC2626" text-anchor="middle">✗ 内存碎片</text>
-  <text x="797" y="117" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#DC2626" text-anchor="middle">✗ 退出即丢</text>
+  <text x="797" y="85" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#059669" text-anchor="middle">✓ Simplest</text>
+  <text x="797" y="101" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#DC2626" text-anchor="middle">✗ Fragmentation</text>
+  <text x="797" y="117" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#DC2626" text-anchor="middle">✗ Lost on Exit</text>
 
   <!-- Business flow -->
   <rect x="240" y="165" width="480" height="120" rx="8" ry="8" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
-  <text x="480" y="185" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#1F2937" font-weight="bold" text-anchor="middle">业务流程（调用 API 后的步骤）</text>
+  <text x="480" y="185" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="10" fill="#1F2937" font-weight="bold" text-anchor="middle">Workflow (Post-API Call Steps)</text>
 
   <text x="255" y="205" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="9" fill="#059669" font-weight="bold">put(key, data):</text>
-  <text x="255" y="220" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">① 查 Master 分配空间 → 返回 Segment 位置</text>
-  <text x="255" y="234" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">② TE.submitTransfer → AscendDirect → HIXL 执行传输</text>
-  <text x="255" y="248" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">③ 数据从 NPU 写入 Segment（D2H）</text>
+  <text x="255" y="220" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">① Query Master for space → Return Segment location</text>
+  <text x="255" y="234" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">② TE.submitTransfer → AscendDirect → HIXL executes transfer</text>
+  <text x="255" y="248" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#6B7280">③ Write data from NPU to Segment (D2H)</text>
 
-  <text x="255" y="268" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF">get 反向：查 Master → TE 读取 → HIXL → NPU（H2D）</text>
+  <text x="255" y="268" font-family="'Noto Sans CJK SC', 'Noto Sans', sans-serif" font-size="8" fill="#9CA3AF">get (reverse): Query Master → TE read → HIXL → NPU (H2D)</text>
 </svg>

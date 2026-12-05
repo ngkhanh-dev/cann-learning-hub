@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" style="max-width: 1040px; background-color: transparent;" viewBox="0 0 1040 210" role="img" aria-labelledby="title desc">
-  <title id="title">自定义融合 Pass 两条实现路线</title>
-  <desc id="desc">路线 A（Pattern 匹配，推荐）在左，路线 B（改图接口）在右。</desc>
+  <title id="title">Two Implementation Routes for Custom Fusion Passes</title>
+  <desc id="desc">Route A (Pattern Matching, Recommended) on the left; Route B (Graph Rewrite API) on the right.</desc>
 
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
@@ -16,37 +16,37 @@
     </style>
   </defs>
 
-  <!-- 路线 A：Pattern 匹配（推荐）— 左侧 -->
+  <!-- Route A: Pattern Matching (Recommended) - Left -->
   <rect class="group" x="10" y="10" width="500" height="190" rx="10"/>
-  <text class="group-title" x="260" y="38">路线 A：Pattern 匹配（推荐）</text>
+  <text class="group-title" x="260" y="38">Route A: Pattern Matching (Recommended)</text>
 
   <rect class="box" x="30" y="58" width="460" height="44" rx="8"/>
-  <text class="node-text" x="260" y="85">继承 PatternFusionPass / DecomposePass</text>
+  <text class="node-text" x="260" y="85">Inherit PatternFusionPass / DecomposePass</text>
 
   <line class="arrow" x1="260" y1="102" x2="260" y2="118"/>
 
   <rect class="box" x="30" y="118" width="460" height="44" rx="8"/>
-  <text class="node-text" x="260" y="145">重写 Patterns() → MeetRequirements() → Replacement()</text>
+  <text class="node-text" x="260" y="145">Override Patterns() → MeetRequirements() → Replacement()</text>
 
   <line class="arrow" x1="260" y1="162" x2="260" y2="178"/>
 
   <rect class="box" x="30" y="178" width="460" height="22" rx="8"/>
-  <text class="node-text" x="260" y="194" style="font-size:13px;">REG_FUSION_PASS / REG_DECOMPOSE_PASS 注册</text>
+  <text class="node-text" x="260" y="194" style="font-size:13px;">Register via REG_FUSION_PASS / REG_DECOMPOSE_PASS</text>
 
-  <!-- 路线 B：改图接口 — 右侧 -->
+  <!-- Route B: Graph Rewrite API - Right -->
   <rect class="group" x="530" y="10" width="500" height="190" rx="10"/>
-  <text class="group-title" x="780" y="38">路线 B：改图接口</text>
+  <text class="group-title" x="780" y="38">Route B: Graph Rewrite API</text>
 
   <rect class="box" x="550" y="58" width="460" height="44" rx="8"/>
-  <text class="node-text" x="780" y="85">编写 graphStatus CustomPassFunc(graph, ctx)</text>
+  <text class="node-text" x="780" y="85">Implement graphStatus CustomPassFunc(graph, ctx)</text>
 
   <line class="arrow" x1="780" y1="102" x2="780" y2="118"/>
 
   <rect class="box" x="550" y="118" width="460" height="44" rx="8"/>
-  <text class="node-text" x="780" y="145">手动 FindNodes → CreateNode → AddDataEdge → RemoveNode</text>
+  <text class="node-text" x="780" y="145">Manual FindNodes → CreateNode → AddDataEdge → RemoveNode</text>
 
   <line class="arrow" x1="780" y1="162" x2="780" y2="178"/>
 
   <rect class="box" x="550" y="178" width="460" height="22" rx="8"/>
-  <text class="node-text" x="780" y="194" style="font-size:13px;">REGISTER_CUSTOM_PASS 注册</text>
+  <text class="node-text" x="780" y="194" style="font-size:13px;">Register via REGISTER_CUSTOM_PASS</text>
 </svg>

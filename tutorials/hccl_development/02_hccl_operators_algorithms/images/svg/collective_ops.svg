@@ -28,14 +28,14 @@
 </defs>
 
 <rect x="0" y="0" width="1020" height="815" fill="#ffffff"/>
-<text x="24" y="28" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="700">八个常见集合通信算子</text>
-<text x="24" y="50" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="10.5" fill="#7b8794" text-anchor="start" font-weight="400">方块 = 一份数据：a 来自 R0、b 来自 R1、c 来自 R2、d 来自 R3。每张卡片左边是操作前、右边是操作后，看每个 Rank 手上分别有什么。</text>
+<text x="24" y="28" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="700">Eight Common Collective Communication Operators</text>
+<text x="24" y="50" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="10.5" fill="#7b8794" text-anchor="start" font-weight="400">Block = data chunk: a from R0, b from R1, c from R2, d from R3. Left shows before and right shows after on each Rank.</text>
 <rect x="20" y="68" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.4"/>
 <rect x="20" y="68" width="480" height="26" rx="9" ry="9" fill="#e8f1fd" stroke="none"/>
 <rect x="20" y="82" width="480" height="12" fill="#e8f1fd" stroke="none"/>
 <line x1="20" y1="94" x2="500" y2="94" stroke="#3d7ecc" stroke-width="1.2"/>
 <text x="32" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1a5ba8" text-anchor="start" font-weight="700">Gather</text>
-<text x="488" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">多对一 · 汇集</text>
+<text x="488" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">Many-to-One · Gather</text>
 <rect x="30" y="102" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.1"/>
 <text x="38" y="118" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="start" font-weight="700">R0</text>
 <rect x="64" y="106.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
@@ -66,13 +66,13 @@
 <text x="344.5" y="156.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">c</text>
 <rect x="356.0" y="145.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
 <text x="364.5" y="156.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">d</text>
-<text x="32" y="224" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">各 Rank 的数据汇集到 root：root 手上变成完整 4 份。</text>
+<text x="32" y="224" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Data from all Ranks is gathered to root: root holds all 4 chunks.</text>
 <rect x="520" y="68" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.4"/>
 <rect x="520" y="68" width="480" height="26" rx="9" ry="9" fill="#e8f1fd" stroke="none"/>
 <rect x="520" y="82" width="480" height="12" fill="#e8f1fd" stroke="none"/>
 <line x1="520" y1="94" x2="1000" y2="94" stroke="#3d7ecc" stroke-width="1.2"/>
 <text x="532" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1a5ba8" text-anchor="start" font-weight="700">Reduce</text>
-<text x="988" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">多对一 · 归约</text>
+<text x="988" y="86" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">Many-to-One · Reduce</text>
 <rect x="530" y="102" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.1"/>
 <text x="538" y="118" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="start" font-weight="700">R0</text>
 <rect x="564" y="106.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
@@ -97,13 +97,13 @@
 <text x="762" y="157.0" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="start" font-weight="700">root</text>
 <rect x="796" y="145.5" width="51.800000000000004" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
 <text x="821.9" y="156.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">a+b+c+d</text>
-<text x="532" y="224" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">汇集后在 root 做归约：4 份合成 1 份「a+b+c+d」。</text>
+<text x="532" y="224" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Gathered and reduced at root: 4 chunks combined into 1 &quot;a+b+c+d&quot;.</text>
 <rect x="20" y="247" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.4"/>
 <rect x="20" y="247" width="480" height="26" rx="9" ry="9" fill="#e8f1fd" stroke="none"/>
 <rect x="20" y="261" width="480" height="12" fill="#e8f1fd" stroke="none"/>
 <line x1="20" y1="273" x2="500" y2="273" stroke="#3d7ecc" stroke-width="1.2"/>
 <text x="32" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1a5ba8" text-anchor="start" font-weight="700">Broadcast</text>
-<text x="488" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">一对多 · 广播</text>
+<text x="488" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">One-to-Many · Broadcast</text>
 <rect x="30" y="281" width="140" height="102" rx="6" ry="6" fill="#fbfcfd" stroke="#3d7ecc" stroke-width="1.4"/>
 <text x="40" y="336.0" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="start" font-weight="700">root</text>
 <rect x="74" y="324.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
@@ -158,13 +158,13 @@
 <text x="334.5" y="374.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">c</text>
 <rect x="346.0" y="363.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
 <text x="354.5" y="374.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">d</text>
-<text x="32" y="403" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">root 的整份数据原样复制给每个 Rank：人手一份，内容完全相同。</text>
+<text x="32" y="403" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">root's full data is copied verbatim to every Rank: identical copies.</text>
 <rect x="520" y="247" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#3d7ecc" stroke-width="1.4"/>
 <rect x="520" y="247" width="480" height="26" rx="9" ry="9" fill="#e8f1fd" stroke="none"/>
 <rect x="520" y="261" width="480" height="12" fill="#e8f1fd" stroke="none"/>
 <line x1="520" y1="273" x2="1000" y2="273" stroke="#3d7ecc" stroke-width="1.2"/>
 <text x="532" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#1a5ba8" text-anchor="start" font-weight="700">Scatter</text>
-<text x="988" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">一对多 · 拆分</text>
+<text x="988" y="265" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="end" font-weight="600">One-to-Many · Scatter</text>
 <rect x="530" y="281" width="140" height="102" rx="6" ry="6" fill="#fbfcfd" stroke="#3d7ecc" stroke-width="1.4"/>
 <text x="540" y="336.0" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#1a5ba8" text-anchor="start" font-weight="700">root</text>
 <rect x="574" y="324.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
@@ -195,13 +195,13 @@
 <text x="760" y="375" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="start" font-weight="700">R3</text>
 <rect x="786" y="363.5" width="17.0" height="15" rx="3" ry="3" fill="#e8f1fd" stroke="#3d7ecc" stroke-width="1.0"/>
 <text x="794.5" y="374.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#1a5ba8" text-anchor="middle" font-weight="700">d</text>
-<text x="532" y="403" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">root 的整份数据被拆开：每个 Rank 只拿到其中一片。</text>
+<text x="532" y="403" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">root's data is split: each Rank receives only one distinct slice.</text>
 <rect x="20" y="426" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#2fa08a" stroke-width="1.4"/>
 <rect x="20" y="426" width="480" height="26" rx="9" ry="9" fill="#e3f6f1" stroke="none"/>
 <rect x="20" y="440" width="480" height="12" fill="#e3f6f1" stroke="none"/>
 <line x1="20" y1="452" x2="500" y2="452" stroke="#2fa08a" stroke-width="1.2"/>
 <text x="32" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#186b5b" text-anchor="start" font-weight="700">AllReduce</text>
-<text x="488" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">多对多 · 归约 + 广播</text>
+<text x="488" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">Many-to-Many · Reduce + Broadcast</text>
 <rect x="30" y="460" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#2fa08a" stroke-width="1.1"/>
 <text x="38" y="476" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R0</text>
 <rect x="64" y="464.5" width="17.0" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
@@ -238,13 +238,13 @@
 <text x="260" y="554" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R3</text>
 <rect x="286" y="542.5" width="51.800000000000004" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
 <text x="311.9" y="553.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">a+b+c+d</text>
-<text x="32" y="582" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">先归约成 1 份结果，再让每个 Rank 都拿到这同一份。</text>
+<text x="32" y="582" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Reduced into 1 result, then distributed identically to every Rank.</text>
 <rect x="520" y="426" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#2fa08a" stroke-width="1.4"/>
 <rect x="520" y="426" width="480" height="26" rx="9" ry="9" fill="#e3f6f1" stroke="none"/>
 <rect x="520" y="440" width="480" height="12" fill="#e3f6f1" stroke="none"/>
 <line x1="520" y1="452" x2="1000" y2="452" stroke="#2fa08a" stroke-width="1.2"/>
 <text x="532" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#186b5b" text-anchor="start" font-weight="700">AllGather</text>
-<text x="988" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">多对多 · 汇集（不归约）</text>
+<text x="988" y="444" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">Many-to-Many · Gather (No Reduce)</text>
 <rect x="530" y="460" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#2fa08a" stroke-width="1.1"/>
 <text x="538" y="476" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R0</text>
 <rect x="564" y="464.5" width="17.0" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
@@ -305,13 +305,13 @@
 <text x="834.5" y="553.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">c</text>
 <rect x="846.0" y="542.5" width="17.0" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
 <text x="854.5" y="553.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">d</text>
-<text x="532" y="582" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">把各家的数据拼成完整一份：每个 Rank 都拿到全部 4 份（不归约）。</text>
+<text x="532" y="582" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Concatenates all Ranks' data: every Rank gets all 4 chunks (no reduce).</text>
 <rect x="20" y="605" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#2fa08a" stroke-width="1.4"/>
 <rect x="20" y="605" width="480" height="26" rx="9" ry="9" fill="#e3f6f1" stroke="none"/>
 <rect x="20" y="619" width="480" height="12" fill="#e3f6f1" stroke="none"/>
 <line x1="20" y1="631" x2="500" y2="631" stroke="#2fa08a" stroke-width="1.2"/>
 <text x="32" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#186b5b" text-anchor="start" font-weight="700">ReduceScatter</text>
-<text x="488" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">多对多 · 归约 + 拆分</text>
+<text x="488" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">Many-to-Many · Reduce + Scatter</text>
 <rect x="30" y="639" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#2fa08a" stroke-width="1.1"/>
 <text x="38" y="655" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R0</text>
 <rect x="64" y="643.5" width="17.0" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
@@ -348,13 +348,13 @@
 <text x="260" y="733" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R3</text>
 <rect x="286" y="721.5" width="26.200000000000003" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
 <text x="299.1" y="732.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">4/4</text>
-<text x="32" y="761" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">归约后的那 1 份结果再切成 4 份：每个 Rank 只拿其中一份。</text>
+<text x="32" y="761" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Reduced result is split into 4 slices: each Rank keeps one slice.</text>
 <rect x="520" y="605" width="480" height="165" rx="9" ry="9" fill="#ffffff" stroke="#2fa08a" stroke-width="1.4"/>
 <rect x="520" y="605" width="480" height="26" rx="9" ry="9" fill="#e3f6f1" stroke="none"/>
 <rect x="520" y="619" width="480" height="12" fill="#e3f6f1" stroke="none"/>
 <line x1="520" y1="631" x2="1000" y2="631" stroke="#2fa08a" stroke-width="1.2"/>
 <text x="532" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="11.5" fill="#186b5b" text-anchor="start" font-weight="700">AlltoAll</text>
-<text x="988" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">多对多 · 互相交换</text>
+<text x="988" y="623" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9" fill="#186b5b" text-anchor="end" font-weight="600">Many-to-Many · Exchange</text>
 <rect x="530" y="639" width="140" height="24" rx="5" ry="5" fill="#ffffff" stroke="#2fa08a" stroke-width="1.1"/>
 <text x="538" y="655" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="start" font-weight="700">R0</text>
 <rect x="564" y="643.5" width="19.8" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
@@ -439,6 +439,6 @@
 <text x="841.4999999999999" y="732.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">c4</text>
 <rect x="854.3999999999999" y="721.5" width="19.8" height="15" rx="3" ry="3" fill="#e3f6f1" stroke="#2fa08a" stroke-width="1.0"/>
 <text x="864.2999999999998" y="732.5" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="8.5" fill="#186b5b" text-anchor="middle" font-weight="700">d4</text>
-<text x="532" y="761" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">每个 Rank 把数据切成 4 段，各发一段给每个 Rank（a2 = Rank0 的第 2 段）。</text>
-<text x="24" y="799" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#7b8794" text-anchor="start" font-weight="400">两个最容易混的区别：Broadcast 发的是同一份（人人一样），Scatter 发的是拆开的（各拿一片）；AllReduce 是「归约成一份再广播」，AllGather 只是「拼起来」、不做归约。</text>
+<text x="532" y="761" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#52606d" text-anchor="start" font-weight="400">Each Rank splits data into 4 chunks and sends one to each Rank (a2 = R0's 2nd).</text>
+<text x="24" y="799" font-family="-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC','Hiragino Sans GB','Source Han Sans SC','Noto Sans CJK SC',Roboto,Helvetica,Arial,sans-serif" font-size="9.5" fill="#7b8794" text-anchor="start" font-weight="400">Key distinctions: Broadcast sends identical copies while Scatter splits slices; AllReduce reduces then broadcasts while AllGather concatenates without reducing.</text>
 </svg>

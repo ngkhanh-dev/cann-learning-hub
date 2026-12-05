@@ -1,20 +1,20 @@
-# RSA 密文登录（兼容方式）
+# RSA Ciphertext Login (Compatibility Mode)
 
-仅在用户需要通过密文向执行环境提供密码、无法使用交互终端时阅读。常规使用请先尝试已保存的会话，或让用户在自己的终端运行 `login --email 邮箱`。
+Use this method when the user needs to provide a password to the execution environment as ciphertext and cannot use an interactive terminal. In ordinary use, first try the saved session or have the user run `login --email EMAIL` in their own terminal.
 
-RSA 密文登录仍沿用现有格式，需要 `pip install pycryptodome`。
+RSA ciphertext login uses the existing format and requires `pip install pycryptodome`.
 
-1. 在执行环境运行 `python3 generate_key.py`，生成 `private.pem` 和 `public.pem`。
-2. 私钥留在执行环境；只把公钥和 `encrypt_password.py` 下载到个人电脑。
-3. 在个人电脑运行 `python3 encrypt_password.py --public-key public.pem`，按提示隐藏输入密码。
-4. 使用生成的密文登录：
+1. In the execution environment, run `python3 generate_key.py` to create `private.pem` and `public.pem`.
+2. Keep the private key in the execution environment. Download only the public key and `encrypt_password.py` to the user's computer.
+3. On the user's computer, run `python3 encrypt_password.py --public-key public.pem` and enter the password at the hidden prompt.
+4. Log in using the generated ciphertext:
 
 ```bash
-python3 cannjudge_cli.py login --email "your@email.com" --ciphertext "RSA密文" --private-key private.pem
+python3 cannjudge_cli.py login --email "your@email.com" --ciphertext "RSA_CIPHERTEXT" --private-key private.pem
 ```
 
-登录成功后同样保存会话，后续下载、提交、查询和排行榜命令不需要再次提供密文。会话过期后，可在密码和密钥均未改变时复用原密文。
+A successful login saves a session. Subsequent downloads, submissions, result queries, and ranking requests reuse it. Once the session expires, the same ciphertext can be reused if both the password and key are unchanged.
 
-不要把明文密码输入聊天、命令参数、环境变量或写入文件。私钥和会话文件不应提交到仓库；密文也应作为敏感凭据保存。
+Keep plaintext passwords out of chat, command-line arguments, environment variables, and files. Keep private keys and session files out of the repository. Store ciphertext as a sensitive credential.
 
-密钥丢失时可以改用终端隐藏输入登录。若继续使用 RSA，在执行环境重新生成密钥并重新加密；旧密文不能使用新私钥解密。
+If the private key is lost, use hidden terminal entry or generate a new key pair in the execution environment and encrypt the password again. Old ciphertext requires the original private key.

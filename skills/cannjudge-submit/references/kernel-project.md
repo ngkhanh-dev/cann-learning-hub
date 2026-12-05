@@ -1,27 +1,27 @@
-# npu_kernel_dev 核函数工程
+# npu_kernel_dev Kernel Projects
 
-已按 CANNJudge 2026-09-10 的页面代码和 Add 题实际下载、提交、评测验证。
-示例：https://cannjudge.cn/hc_cann_codelabs/cann/add 。具体文件与签名每次重新读取模板。
+This workflow was verified against the CANNJudge page code and the downloaded Add project on 2026-09-10, including submission and evaluation.
+The [Add problem](https://cannjudge.cn/hc_cann_codelabs/cann/add) is an example. Read the files and signatures from the current template for each problem.
 
-## 下载与识别
+## Download and Identify the Project
 
-- `GET /api/problems/{id}`：`code_template == "npu_kernel_dev"`。
-- `GET /api/problems/{id}/template?userId=...`：`data.files`，每项有 path、content、editable。
-- `GET /api/problems/{id}/package?userId=...`：ZIP。下载全部工程，保留构建和本地测试文件。
+- `GET /api/problems/{id}` identifies this project type with `code_template == "npu_kernel_dev"`.
+- `GET /api/problems/{id}/template?userId=...` returns `data.files`, whose entries contain `path`, `content`, and `editable`.
+- `GET /api/problems/{id}/package?userId=...` returns the complete project ZIP. Retain the build files and local tests.
 
-Add 示例根目录：
+The Add project's root directory contains:
 
 ```text
-CMakeLists.txt         只读构建配置
-kernel.asc            可编辑核函数及run_kernel入口
-main.asc              只读本地调用程序
-data_utils.h          只读I/O辅助代码
-run.sh                只读运行脚本
-scripts/              只读数据生成、golden与验证程序
+CMakeLists.txt         Read-only build configuration
+kernel.asc            Editable kernel and run_kernel entry point
+main.asc              Read-only local runner
+data_utils.h          Read-only I/O helpers
+run.sh                Read-only execution script
+scripts/              Read-only data generation, golden reference, and validation scripts
 ```
 
-`kernel.asc` 被平台主程序包含，不新增 main()、include guard 或 pragma once。
-TensorInfo/TensorGroupInfo 由框架预定义。Add 的接口为：
+The platform's main program includes `kernel.asc`. Leave out a separate `main()`, an include guard, and `#pragma once`.
+The framework defines `TensorInfo` and `TensorGroupInfo`. Add uses this signature:
 
 ```cpp
 extern "C" void run_kernel(
@@ -31,34 +31,34 @@ extern "C" void run_kernel(
     int64_t availableCoreNum, aclrtStream stream);
 ```
 
-这只是 Add 的接口示例，其他题目的输入/输出/属性可能不同。
-dtype 编码来自模板，例如 0=float32、1=float16、5=int32；不能套用 ge::DataType 数值。
-Host 使用 shape/dtype/availableCoreNum 做切分，在传入 stream 上启动实际NPU核函数；不从CPU读取张量数据代算。
+Read each problem's inputs, outputs, and attributes from its template. The signature above is specific to Add.
+Use the dtype encoding from the template, such as 0 for float32, 1 for float16, and 5 for int32. The `ge::DataType` enum uses its own encoding.
+The host uses the shape, dtype, and `availableCoreNum` for tiling and launches the NPU kernel on the supplied stream. The computation runs on the NPU.
 
-## 提交文件规则
+## Submission File Rules
 
-提交 `files` 数组，每项仅包含相对 `path` 和 UTF-8 `content`。
-读取当次在线模板的所有 editable 文件，可额外加入根目录合法 `.asc`、`.h` 辅助文件。
-文件名1～128字符，字母/数字/下划线开头，其余可含字母、数字、下划线、连字符和点。
-禁止额外提交 judge.asc、main.asc、data_utils.h；排除构建、测试、日志、二进制和会话凭据。
-已有只读文件若修改，CLI停止而非偷偷忽略；保存原始模板并恢复相应文件后再试。
-工程元数据中的problem_id与目标不同时停止，防止误投同名题。
+Submit a `files` array whose entries contain only a relative `path` and UTF-8 `content`.
+Include all editable files from the current online template. Valid root-level `.asc` and `.h` helpers are also allowed.
+File names must be 1 to 128 characters. Start with a letter, digit, or underscore. Subsequent characters may also include hyphens and periods.
+Exclude `judge.asc`, `main.asc`, `data_utils.h`, build and test artifacts, logs, binaries, and session credentials.
+If a read-only file has been modified, the CLI stops. Restore it from the original template before retrying.
+The CLI also stops if the metadata's `problem_id` differs from the target, which prevents submissions to the wrong problem when names collide.
 
 ```json
 {
-  "problemId": "题目ID",
-  "userId": "当前会话用户ID",
+  "problemId": "PROBLEM_ID",
+  "userId": "CURRENT_SESSION_USER_ID",
   "files": [
-    {"path": "kernel.asc", "content": "源码内容"},
-    {"path": "add_tiling.h", "content": "辅助头文件内容"}
+    {"path": "kernel.asc", "content": "Kernel source"},
+    {"path": "add_tiling.h", "content": "Helper header source"}
   ]
 }
 ```
 
-发送到 `POST /api/submissions/submit`，响应 `data.submissionId`。
-核函数工程不需要伪造 op_host/op_kernel 目录，也不应塞进旧 kernel_cpp 字段。
+Send the payload to `POST /api/submissions/submit` and read `data.submissionId` from the response.
+Submit kernel projects through `files` using their native layout. The `op_host` and `op_kernel` directories and the legacy `kernel_cpp` field belong to registry-based projects.
 
-## SDK 示例
+## SDK Example
 
 ```python
 from cannjudge_cli import CANNJudgeClient
@@ -67,12 +67,12 @@ client = CANNJudgeClient()
 client.load_session()
 problem = client.resolve_problem("https://cannjudge.cn/hc_cann_codelabs/cann/add")
 directory = client.download_package(problem['_id'], './fresh-output', include_metadata=True)
-# 完成可编辑源码，随后：
+# Finish editing the editable source before preparing the submission.
 payload = client.prepare_submission(problem['_id'], directory)
 submission_id = client.submit_payload(payload)
 result = client.wait_for_result(submission_id)
 client.save_session()
 ```
 
-只有真正返回 Pass/Accepted 且所有测试点通过才报告完成。保存提交ID可断点续查，未知结果不重复POST。
-Add 模板本地 main.asc 只运行首个公开样例；平台15点通过与额外边界验证须分别说明。
+Report completion once the status is `Pass` or `Accepted` and every test case has passed. Save the submission ID so that queries can resume later. If the outcome of a POST is unknown, check existing submissions before sending another.
+The Add template's local `main.asc` runs only the first public example. Report the 15 platform test cases and any additional boundary checks separately.

@@ -1,8 +1,8 @@
-# CMake 配置详解
+# CMake Configuration Guide
 
-## CMakePresets.json 详解
+## CMakePresets.json
 
-### 基本结构
+### Basic Structure
 
 ```json
 {
@@ -12,16 +12,16 @@
 }
 ```
 
-### 关键变量说明
+### Key Variables
 
-| 变量 | 说明 | 必需 |
+| Variable | Description | Required |
 |------|------|------|
-| `ENABLE_BINARY_PACKAGE` | 启用二进制打包 | 是 |
-| `ASCEND_CANN_PACKAGE_PATH` | CANN 安装路径 | 是 |
-| `vendor_name` | 厂商名称 | 是 |
-| `ASCEND_PRODUCT_TYPE` | 目标芯片型号 | 否 |
+| `ENABLE_BINARY_PACKAGE` | Enable binary packaging | Yes |
+| `ASCEND_CANN_PACKAGE_PATH` | CANN installation path | Yes |
+| `vendor_name` | Vendor name | Yes |
+| `ASCEND_PRODUCT_TYPE` | Target processor model | No |
 
-### 多芯片支持
+### Multiple Processor Targets
 
 ```json
 {
@@ -34,12 +34,12 @@
 }
 ```
 
-支持的芯片型号：
-- `ascend910b` - Atlas 800 训算节点
+Supported processor targets:
+- `ascend910b` - Atlas 800 training node
 - `ascend310p` - Atlas 200I A2
 - `ascend910c` - Atlas 900 A2
 
-## CMakeLists.txt 详解
+## CMakeLists.txt
 
 ### op_host CMakeLists.txt
 
@@ -70,38 +70,38 @@ target_include_directories({OPERATOR_NAME}_kernel PRIVATE
     ${ASCEND_CANN_PACKAGE_PATH}/include
 )
 
-# 设置编译选项
+# Set compiler options
 target_compile_options({OPERATOR_NAME}_kernel PRIVATE
     -fPIC
     -fno-stack-protector
 )
 ```
 
-## 常见问题
+## Troubleshooting
 
-### 1. 找不到 CANN
+### 1. CANN Installation Missing
 
 ```
 CMake Error: Could not find AscendC
 ```
 
-**解决**：设置环境变量
+Set the environment variable below.
 ```bash
 export ASCEND_HOME_PATH=/usr/local/Ascend/ascend-toolkit/latest
 ```
 
-### 2. 编译选项不兼容
+### 2. Unsupported Compiler Option
 
 ```
 error: unrecognized command line option
 ```
 
-**解决**：检查编译器版本，确保使用 GCC 7.3+
+Check that the compiler is GCC 7.3 or later.
 
-### 3. 链接错误
+### 3. Linker Error
 
 ```
 undefined reference to `...`
 ```
 
-**解决**：检查 target_link_libraries 是否包含所有依赖库
+Check that `target_link_libraries` lists all required libraries.

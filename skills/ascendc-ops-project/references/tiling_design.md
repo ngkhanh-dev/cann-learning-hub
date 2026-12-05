@@ -1,130 +1,130 @@
-# Ascend C 算子 Tiling 设计速查
+# Ascend C Operator Tiling Quick Reference
 
-从 `ascendc-tiling-design` skill 整合的核心内容。
+This guide summarizes the `ascendc-tiling-design` skill.
 
 ---
 
-## 算子分类体系
+## Operator Categories
 
-| 类别 | 特征 | 典型算子 | Tiling 复杂度 |
+| Category | Characteristics | Examples | Tiling complexity |
 |------|------|---------|--------------|
-| **Elementwise 逐元素类** | 输入输出Shape相同，逐元素独立计算 | Sin, Cos, Abs, Exp | ⭐ 简单 |
-| **Reduction 归约类** | 沿轴归约（含索引跟踪变体） | ReduceSum, Softmax, LayerNorm, ArgMax | ⭐⭐⭐ 复杂 |
-| **Broadcast 广播类** | 输入Shape不同，需广播对齐 | Add, Mul, Sub | ⭐⭐ 中等 |
-| **Conversion 数据转换类** | 改变布局/形状，合并/拆分张量 | Transpose, Concat, Split | ⭐⭐ 中等 |
-| **MatMul 矩阵乘类** | 矩阵乘法，高计算密度，用Cube单元 | MatMul, BatchMatMul | ⭐⭐⭐ 复杂 |
-| **Convolution 卷积类** | 空间卷积，滑动窗口计算 | Conv2D, DepthwiseConv | ⭐⭐⭐ 复杂 |
+| **Elementwise** | Identical input and output shapes, with independent computation for each element | Sin, Cos, Abs, Exp | Low |
+| **Reduction** | Reduces along an axis, including variants that track indices | ReduceSum, Softmax, LayerNorm, ArgMax | High |
+| **Broadcast** | Aligns inputs with different shapes through broadcasting | Add, Mul, Sub | Medium |
+| **Conversion** | Changes a layout or shape, or combines or splits tensors | Transpose, Concat, Split | Medium |
+| **Matrix multiplication** | Compute-intensive matrix products on the Cube unit | MatMul, BatchMatMul | High |
+| **Convolution** | Applies a sliding window over spatial dimensions | Conv2D, DepthwiseConv | High |
 
 ---
 
-## 通用设计要素（所有类别必须）
+## Design Considerations for All Categories
 
-### 1. 多核切分策略
+### 1. Partition Work Across Cores
 
-**核心问题**：任务如何分配给多个 AI Core？
+Determine how to distribute work across AI Cores.
 
-**设计要点**：
-- 负载均衡：每个核处理的任务量尽量相等
-- 数据局部性：相邻数据尽量分配给同一核
-- 粒度适中：tile 不能太小（调度开销大），不能太大（并行度低）
+Consider the following factors.
+- Load balance. Distribute work as evenly as possible.
+- Data locality. Assign adjacent data to the same core when possible.
+- Tile granularity. Small tiles incur scheduling overhead, while large tiles can reduce parallelism.
 
-**输出**：
-- [ ] 总任务切分方式（按哪个维度切）
-- [ ] 每个 AI Core 处理的任务量
-- [ ] 使用的 AI Core 数量
+Record these decisions.
+- [ ] How work is partitioned, including the split dimension
+- [ ] Amount of work per AI Core
+- [ ] Number of AI Cores used
 
-### 2. UB 切分策略
+### 2. Partition Work into Tiles for UB
 
-**核心问题**：单次能处理多少数据？
+Determine how much data one tile can process.
 
-**设计要点**：
-- UB 容量限制（A2/A3: 192KB, A5: 248KB）
-- 单次处理数据量
-- 是否需要分 chunk 处理
+Consider the following factors.
+- UB capacity (192 KB on A2/A3 and 248 KB on A5)
+- Data processed per tile
+- Whether processing requires multiple chunks
 
-**输出**：
-- [ ] 单次处理的数据量
-- [ ] 是否需要分 chunk
-- [ ] chunk 大小计算公式
+Record these decisions.
+- [ ] Amount of data processed per tile
+- [ ] Whether to split processing into chunks
+- [ ] Formula for the chunk size
 
-### 3. Buffer 规划
+### 3. Plan Buffer Allocation
 
-**核心问题**：需要哪些 buffer？各多大？
+Identify the buffers and their sizes.
 
-**设计要点**：
-- 输入 buffer（inQueue）
-- 输出 buffer（outQueue）
-- 中间计算 buffer（tmpBuf, workBuf 等）
-- Double Buffer 优化
+Account for these buffers and options.
+- Input buffer (`inQueue`)
+- Output buffer (`outQueue`)
+- Intermediate computation buffers (`tmpBuf`, `workBuf`, and others)
+- Double buffering
 
-**输出**：
-- [ ] Buffer 列表及用途
-- [ ] 各 Buffer 大小计算公式
-- [ ] 总 UB 使用量
+Record these decisions.
+- [ ] Each buffer and its purpose
+- [ ] Formula for each buffer's size
+- [ ] Total UB usage
 
-### 4. 分支场景覆盖
+### 4. Cover Execution Branches
 
-**核心问题**：需要处理哪些不同场景？
+Identify the cases that require distinct handling.
 
-**常见分支维度**：
-- 数据类型：FP32 / FP16 / BF16 / INT8
-- Shape 大小：大 shape / 小 shape
-- 数据对齐：32字节对齐 / 非对齐
-- 边界情况：最小值 / 最大值 / 特殊值
+Typical conditions include the following.
+- Data type: FP32, FP16, BF16, or INT8
+- Tensor size: large or small
+- Data alignment: 32-byte aligned or unaligned
+- Boundary cases: minimum, maximum, and special values
 
-**输出**：
-- [ ] 分支决策条件
-- [ ] 各分支的处理策略
-- [ ] 边界测试用例
+Record these decisions.
+- [ ] Branch selection conditions
+- [ ] Handling for each branch
+- [ ] Boundary test cases
 
 ---
 
-## EleWise 类算子 Tiling 设计
+## Elementwise Operator Tiling
 
-### 场景判定
+### Identify an Elementwise Operation
 
-EleWise（Elementwise）：输入输出 Shape 相同，逐元素独立计算，无跨元素依赖。
+Elementwise operations have identical input and output shapes and no dependencies between elements.
 
 ```
-给定: N 个输入 shape + M 个输出 shape
+Given: N input shapes and M output shapes
 
-所有输入输出 shape 完全相同？
-  ├─ YES → EleWise，展平为 dim0，1D 线性处理
+Are all input and output shapes identical?
+  ├─ YES → Elementwise. Flatten to dim0 and process linearly in 1D.
   └─ NO  → Broadcast
 ```
 
-### 通用规则
+### General Rules
 
-- **多核对齐**：元素数对齐到 512 的倍数（ELEM_ALIGN_FACTOR），每个核至少 4KB 数据
-- **UB 对齐**：按 256B 对齐，确保 Vector 指令效率
-- **区分首/尾 block**：尾 block 数据量可能小于首 block，循环次数和 tail 大小不同
+- **Multicore alignment**. Align the element count to a multiple of 512 (`ELEM_ALIGN_FACTOR`) and assign at least 4 KB of data per core.
+- **UB alignment**. Align to 256 B for efficient vector instructions.
+- **Full and final blocks**. The final block may be smaller, changing the loop count and tail size.
 
-### Tiling 参数计算模板
+### Tiling Parameter Example
 
 ```cpp
-// Host 侧 Tiling 计算
-constexpr uint64_t UB_SIZE = 192 * 1024;  // A2/A3 UB 大小
+// Host-side tiling calculation
+constexpr uint64_t UB_SIZE = 192 * 1024;  // UB capacity on A2/A3
 constexpr uint32_t TYPE_SIZE = sizeof(T);
 constexpr uint32_t ELEM_ALIGN_FACTOR = 512;
 
-// 1. 计算总元素数
+// 1. Calculate the total element count.
 uint32_t totalLength = 1;
 for (int i = 0; i < rank; i++) {
     totalLength *= shape_dims.GetDim(i);
 }
 
-// 2. 多核切分
+// 2. Partition work across cores.
 uint32_t coreNum = platform.GetCoreNum();
 uint32_t totalLengthAligned = ((totalLength + ELEM_ALIGN_FACTOR - 1) / ELEM_ALIGN_FACTOR) * ELEM_ALIGN_FACTOR;
 uint32_t avgLengthPerCore = totalLengthAligned / coreNum;
 uint32_t tailLength = totalLengthAligned % coreNum;
 
-// 3. UB 切分
-// Double Buffer: in*2 + out*2 = 4 个 buffer
+// 3. Partition work into tiles for UB.
+// Double buffering: two input and two output buffers.
 uint32_t tileSize = (UB_SIZE / 4) / TYPE_SIZE;
-tileSize = (tileSize / ELEM_ALIGN_FACTOR) * ELEM_ALIGN_FACTOR;  // 对齐
+tileSize = (tileSize / ELEM_ALIGN_FACTOR) * ELEM_ALIGN_FACTOR;  // Round down for alignment
 
-// 4. 设置 Tiling 数据
+// 4. Populate the tiling data.
 tiling->totalLength = totalLength;
 tiling->tileSize = tileSize;
 tiling->blockDim = coreNum;
@@ -132,94 +132,94 @@ tiling->blockDim = coreNum;
 
 ---
 
-## Reduction 类算子 Tiling 设计（简要）
+## Reduction Operator Tiling
 
-### 核心挑战
+### Key Considerations
 
-- **多轴归约**：需要处理 axis 参数，可能归约多个维度
-- **中间结果**：需要存储中间归约结果，Buffer 规划复杂
-- **数值稳定性**：如 Softmax 需要先减最大值，LayerNorm 需要均值和方差
+- **Multiple reduction axes**. Handle the axis argument, including reductions over more than one dimension.
+- **Intermediate results**. Allocate buffers for partial reductions.
+- **Numerical stability**. Softmax subtracts the maximum first. LayerNorm requires the mean and variance.
 
-### 常见模式
+### Common Patterns
 
-| 模式 | 适用场景 | 特点 |
+| Pattern | Use cases | Characteristics |
 |------|---------|------|
-| **逐行处理** | Softmax, LayerNorm | 每行独立计算，可并行 |
-| **分块归约** | 大 shape ReduceSum | 分块累积，最后合并 |
-| **Welford 算法** | LayerNorm | 单次遍历计算均值和方差 |
+| **Row-wise processing** | Softmax, LayerNorm | Process independent rows in parallel |
+| **Blocked reduction** | ReduceSum on large tensors | Accumulate partial reductions and combine them at the end |
+| **Welford's algorithm** | LayerNorm | Computes mean and variance in a single pass |
 
 ---
 
-## Broadcast 类算子 Tiling 设计（简要）
+## Broadcast Operator Tiling
 
-### 核心挑战
+### Key Considerations
 
-- **广播对齐**：不同 shape 的输入需要广播对齐
-- **内存访问模式**：小张量需要重复读取，可能需要特殊优化
+- **Broadcast alignment**. Align the dimensions of inputs with different shapes according to the broadcast rules.
+- **Memory access**. Repeated reads of a small tensor may benefit from a specialized access pattern.
 
-### 常见模式
+### Common Patterns
 
-| 模式 | 适用场景 | 特点 |
+| Pattern | Use cases | Characteristics |
 |------|---------|------|
-| **标量广播** | Add(x, scalar) | 标量复制到 UB，使用 Adds/Muls |
-| **向量广播** | Add([N], [1]) | 小向量复制，使用 ARA 模式 |
-| **多维广播** | Add([B,N,C], [1,N,1]) | 需要计算广播 stride |
+| **Scalar broadcast** | Add(x, scalar) | Copy the scalar to UB and use Adds or Muls as appropriate |
+| **Vector broadcast** | Add([N], [1]) | Replicate the smaller vector using the ARA pattern |
+| **Multidimensional broadcast** | Add([B,N,C], [1,N,1]) | Compute broadcast strides |
 
 ---
 
-## Tiling 数据结构模板
+## Tiling Data Structure Template
 
 ```cpp
 // op_kernel/op_tiling.h
 struct TilingData {
-    // 通用参数
-    uint32_t totalLength;    // 总元素数
-    uint32_t tileSize;       // 单次处理元素数
-    uint32_t blockDim;       // 核数
-    int32_t dtype;           // 数据类型
+    // Shared parameters
+    uint32_t totalLength;    // Total number of elements
+    uint32_t tileSize;       // Elements processed per tile
+    uint32_t blockDim;       // Number of cores
+    int32_t dtype;           // Data type
     
-    // EleWise 特有
-    // 无额外参数
+    // Elementwise parameters
+    // No additional parameters
     
-    // Reduction 特有
-    uint32_t axis;           // 归约轴
-    uint32_t axisLength;     // 归约轴长度
-    uint32_t outerLength;    // 外层循环次数
-    uint32_t innerLength;    // 内层循环次数
+    // Reduction parameters
+    uint32_t axis;           // Reduction axis
+    uint32_t axisLength;     // Reduction axis length
+    uint32_t outerLength;    // Outer loop count
+    uint32_t innerLength;    // Inner loop count
     
-    // Broadcast 特有
-    uint32_t broadcastDim;   // 广播维度
-    uint32_t broadcastSize;  // 广播大小
+    // Broadcast parameters
+    uint32_t broadcastDim;   // Broadcast dimension
+    uint32_t broadcastSize;  // Broadcast size
 };
 ```
 
 ---
 
-## 检查清单
+## Checklists
 
-### Tiling 设计完成检查
+### Tiling Design
 
-- [ ] 确定算子类别（EleWise/Reduction/Broadcast/...）
-- [ ] 设计多核切分策略
-- [ ] 设计 UB 切分策略
-- [ ] 规划 Buffer（输入/输出/中间）
-- [ ] 考虑 Double Buffer 优化
-- [ ] 覆盖分支场景（dtype/shape/对齐）
-- [ ] 设计边界测试用例
+- [ ] Identify the operator category, such as elementwise, reduction, or broadcast.
+- [ ] Design the multicore partition.
+- [ ] Determine the tile size for UB.
+- [ ] Allocate input, output, and intermediate buffers.
+- [ ] Evaluate double buffering.
+- [ ] Cover data type, shape, and alignment branches.
+- [ ] Design boundary tests.
 
-### Host 侧实现检查
+### Host Implementation
 
-- [ ] 正确计算 totalLength
-- [ ] 正确设置 blockDim
-- [ ] 正确计算 tileSize
-- [ ] 正确处理尾核/尾块
-- [ ] 正确获取属性和 ValueDepend
-- [ ] 正确设置 workspace 大小
+- [ ] Compute `totalLength` correctly.
+- [ ] Set `blockDim` correctly.
+- [ ] Compute `tileSize` correctly.
+- [ ] Handle the final core and final tile.
+- [ ] Read attributes and value-dependent inputs correctly.
+- [ ] Set the workspace size.
 
-### Kernel 侧实现检查
+### Kernel Implementation
 
-- [ ] 正确使用 blockIdx_ 计算偏移
-- [ ] 正确处理尾核/尾块
-- [ ] 正确使用 DataCopyPad 处理非对齐
-- [ ] 正确使用 Buffer（EnQue/DeQue/FreeTensor）
-- [ ] 正确处理多数据类型（模板）
+- [ ] Use `blockIdx_` to compute offsets.
+- [ ] Handle the final core and final tile.
+- [ ] Use `DataCopyPad` for unaligned transfers.
+- [ ] Manage buffers with EnQue, DeQue, and FreeTensor as appropriate.
+- [ ] Support the required data types with templates.

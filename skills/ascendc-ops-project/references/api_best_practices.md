@@ -1,44 +1,44 @@
-# Ascend C API 最佳实践速查
+# Ascend C API Best Practices
 
-从 `ascendc-api-best-practices` skill 整合的核心内容。
+This quick reference draws on the `ascendc-api-best-practices` skill.
 
 ---
 
-## ⛔️ API 黑名单
+## APIs Restricted to Debugging
 
-**禁止在生产代码中使用**：
+Avoid these APIs in production code.
 
-| API | 禁止原因 | 替代方案 |
+| API | Performance issue | Alternative |
 |-----|---------|---------|
-| `GlobalTensor::SetValue()` | 效率极低，单元素逐个写入 | `DataCopyPad` |
-| `GlobalTensor::GetValue()` | 效率极低，单元素逐个读取 | `DataCopyPad` |
+| `GlobalTensor::SetValue()` | Writes one element at a time | `DataCopyPad` |
+| `GlobalTensor::GetValue()` | Reads one element at a time | `DataCopyPad` |
 
-**仅允许调试时使用**：
+Use them for debugging only.
 ```cpp
-// ✅ 调试：单点验证
+// Debugging: inspect one element
 AscendC::printf("debug: xGm[0]=%f\n", xGm.GetValue(0));
 ```
 
 ---
 
-## DataCopy / DataCopyPad 选择规则
+## Choosing Between DataCopy and DataCopyPad
 
-**原则：优先使用 DataCopyPad**
+**Prefer DataCopyPad.**
 
-| 场景 | API | 原因 |
+| Scenario | API | Rationale |
 |-----|-----|------|
-| **非对齐或不确定对齐** | `DataCopyPad` | 自动处理对齐/非对齐，避免边界 bug |
-| **数据量严格 32 字节对齐** | `DataCopy` 或 `DataCopyPad` | 确定对齐时 DataCopy 可用，DataCopyPad 更安全 |
+| **Unaligned or uncertain alignment** | `DataCopyPad` | Handles aligned and unaligned transfers and avoids boundary errors |
+| **Transfer size is a multiple of 32 bytes** | `DataCopy` or `DataCopyPad` | Use `DataCopy` when alignment is guaranteed. `DataCopyPad` handles more cases. |
 
-### 32 字节对齐要求
+### 32-Byte Alignment Requirements
 
-| 数据类型 | 对齐元素数 | 最小对齐字节数 |
+| Data type | Elements per aligned unit | Minimum alignment (bytes) |
 |---------|-----------|--------------|
 | half (2 bytes) | 16 | 32 |
 | float (4 bytes) | 8 | 32 |
 | int32_t (4 bytes) | 8 | 32 |
 
-### DataCopyPad 使用示例
+### DataCopyPad Example
 
 ```cpp
 // CopyIn（GM → UB）
@@ -52,20 +52,20 @@ AscendC::DataCopyPad(yGm, yLocal, copyParams);
 
 ---
 
-## TBuf vs TQue 选择
+## Choosing Between TBuf and TQue
 
-| 场景 | 推荐类型 | 说明 |
+| Scenario | Recommended type | Rationale |
 |-----|---------|------|
-| MTE2/MTE3 搬运缓冲区 | `TQue<VECIN/VECOUT>` | 需要与 Vector 并行，需要 EnQue/DeQue |
-| 纯 Vector 计算缓冲区 | `TBuf<VECCALC>` | 不涉及 MTE 搬运，用 `Get<T>()` 获取 |
-| Double Buffer | `TQue` + `InitBuffer(que, 2, size)` | 在 InitBuffer 中设置 num=2 开启 |
+| MTE2/MTE3 transfer buffer | `TQue<VECIN/VECOUT>` | Use EnQue and DeQue to overlap transfers with vector computation |
+| Vector computation scratch buffer | `TBuf<VECCALC>` | Use `Get<T>()` for a buffer with no MTE transfers |
+| Double buffering | `TQue` + `InitBuffer(que, 2, size)` | Set `num=2` in `InitBuffer` |
 
-### TQue 正确用法
+### Using TQue
 
 ```cpp
-// 模板 depth=1 即可，Double Buffer 在 InitBuffer 的 num 参数中设置
+// Keep the template depth at 1. Set the InitBuffer num argument for double buffering.
 AscendC::TQue<AscendC::TPosition::VECIN, 1> inQueueX;
-pipe->InitBuffer(inQueueX, 2, bufferSize);  // num=2 开启 Double Buffer
+pipe->InitBuffer(inQueueX, 2, bufferSize);  // num=2 enables double buffering
 
 AscendC::LocalTensor<half> x = inQueueX.AllocTensor<half>();
 AscendC::DataCopyPad(x, xGm, {1, size * sizeof(half), 0, 0}, {false, 0, 0, 0});
@@ -75,87 +75,87 @@ AscendC::LocalTensor<half> xLocal = inQueueX.DeQue<half>();
 inQueueX.FreeTensor(xLocal);
 ```
 
-### TBuf 正确用法
+### Using TBuf
 
 ```cpp
-// TBuf：纯计算缓冲区
+// TBuf for computation only
 AscendC::TBuf<AscendC::TPosition::VECCALC> workBuf;
 pipe->InitBuffer(workBuf, bufferSize);
 
-// ✅ 使用 Get<T>() 获取 Tensor，无需释放
+// Get the tensor with Get<T>(). There is no explicit release step.
 AscendC::LocalTensor<float> work = workBuf.Get<float>();
-// ... 计算逻辑 ...
-// 无需 FreeTensor
+// ... computation ...
+// No FreeTensor call is needed
 ```
 
 ---
 
-## Double Buffer 流水线并行
+## Overlapping Transfers and Computation with Double Buffering
 
-### 核心认知
+### How It Works
 
-**Double Buffer 不是"用2块内存计算"，而是"用2块内存做搬入/搬出，使 MTE2/MTE3 与 Vector 计算并行"。**
+**Double buffering uses two buffers for inbound and outbound transfers, allowing MTE2 and MTE3 to overlap transfers with vector computation.**
 
-本质：**内存搬运与计算并行，掩盖搬运延迟**。
+Overlapping work hides transfer latency.
 
-### 实现原则
+### Configuration
 
-| Buffer 类型 | InitBuffer num | 说明 |
+| Buffer type | InitBuffer num | Rationale |
 |------------|----------------|------|
-| `TQue<VECIN>` (MTE2 搬运) | **2** | num=2 开启 Double Buffer，与 Vector 并行 |
-| `TQue<VECOUT>` (MTE3 搬运) | **2** | num=2 开启 Double Buffer，与 Vector 并行 |
-| `TBuf<VECCALC>` (纯计算) | - | TBuf 不涉及 MTE 搬运 |
+| `TQue<VECIN>` (MTE2 transfers) | **2** | Enables double buffering to overlap with vector computation |
+| `TQue<VECOUT>` (MTE3 transfers) | **2** | Enables double buffering to overlap with vector computation |
+| `TBuf<VECCALC>` (computation only) | - | TBuf performs no MTE transfers |
 
-### TQue Buffer 数量限制
+### TQue Buffer Limits
 
-| 产品系列 | eventID 数量 | 最大 TQue 数量 |
+| Product family | eventID count | Maximum TQue count |
 |---------|-------------|---------------|
-| Atlas A2/A3 系列 | 8 | 8 |
+| Atlas A2/A3 series | 8 | 8 |
 
-**注意**：
-- 不开启 Double Buffer（num=1）：最多可申请 8 个 TQue
-- 开启 Double Buffer（num=2）：每个 TQue 占用 2 个 buffer，最多只能申请 4 个 TQue
+**Queue limits depend on the buffering configuration.**
+- Single buffering (`num=1`) supports up to eight TQue instances.
+- Double buffering (`num=2`) uses two buffers per TQue and supports up to four instances.
 
 ---
 
-## repeatTime 参数限制
+## repeatTime Limits
 
-**核心问题**：repeatTime 为 uint8_t 时最大值 255，超过会溢出导致计算错误
+When `repeatTime` is a `uint8_t`, its maximum is 255. Larger values overflow and produce incorrect results.
 
-### 受影响的 API
+### Affected APIs
 
-| API 类别 | API 名称 | 参数限制 |
+| API category | API names | Parameter limit |
 |---------|---------|---------|
-| 二元运算 | Sub, Add, Mul, Div, Max, Min | `repeatTime` ≤ 255 |
-| 一元运算 | Exp, Log, Sqrt, Abs, Neg | `repeatTime` ≤ 255 |
-| 标量运算 | Muls, Adds, Divs | `repeatTime` ≤ 255 |
+| Binary operations | Sub, Add, Mul, Div, Max, Min | `repeatTime` ≤ 255 |
+| Unary operations | Exp, Log, Sqrt, Abs, Neg | `repeatTime` ≤ 255 |
+| Scalar operations | Muls, Adds, Divs | `repeatTime` ≤ 255 |
 
-### 解决方案
+### Workarounds
 
-**Host 侧限制 R_max（推荐）**：
+**Limit `R_max` on the host (preferred).**
 ```cpp
 constexpr uint32_t MAX_REPEAT_TIMES = 255;
 uint32_t R_max = (UB_SIZE - overheadBytes) / bytesPerRow;
-R_max = std::min(R_max, MAX_REPEAT_TIMES);  // 确保 R_max <= 255
+R_max = std::min(R_max, MAX_REPEAT_TIMES);  // Cap R_max at 255
 ```
 
-**Kernel 侧分批处理**：
+**Process batches in the kernel.**
 ```cpp
 constexpr uint32_t MAX_REPEAT = 255;
 uint32_t processedRows = 0;
 while (processedRows < rowCount) {
     uint32_t batchRepeat = std::min(rowCount - processedRows, MAX_REPEAT);
-    // ... 使用 batchRepeat 调用 API
+    // ... call the API with batchRepeat
     processedRows += batchRepeat;
 }
 ```
 
 ---
 
-## 常见错误速查
+## Troubleshooting
 
-| 错误现象 | 可能原因 | 解决方案 |
+| Symptom | Likely cause | Remedy |
 |---------|---------|---------|
-| 数据错误（非对齐场景） | 使用 DataCopy 处理非对齐数据 | 改用 DataCopyPad |
-| R=256 时计算错误 | repeatTime 溢出 | 限制 R_max ≤ 255 或分批处理 |
-| 编译报错 "half precision operation not allowed" | FP16 精度问题 | 转换为 FP32 计算 |
+| Incorrect data in unaligned transfers | DataCopy used for unaligned data | Use DataCopyPad |
+| Incorrect results at R=256 | repeatTime overflow | Cap R_max at 255 or split into batches |
+| Compiler reports "half precision operation not allowed" | FP16 arithmetic restriction | Convert to FP32 for computation |

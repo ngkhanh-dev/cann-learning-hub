@@ -1,52 +1,52 @@
-# as_strided 算子
+# The as_strided Operator
 
-## 基本信息
+## Operator Overview
 
-- **算子名称**：as_strided
-- **算子类别**：Conversion（Index/Gather）
-- **支持数据类型**：float16, float32, int32
-- **支持芯片**：ascend910b
-- **创建时间**：2026-05-06
-- **开发状态**：已完成
+- **Operator name**: as_strided
+- **Category**: Conversion (Index/Gather)
+- **Supported data types**: float16, float32, int32
+- **Target processor**: ascend910b
+- **Created**: 2026-05-06
+- **Development status**: Complete
 
-## 数学公式
+## Mathematical Definition
 
 ```
-输入:  input_x - 任意形状, dtype ∈ {float16, float32, int32}
-属性:  size[n]    - 输出张量各维度大小
-       stride[n]  - 输出张量各维度步长（可为正/负/零）
-       storage_offset - 起始偏移量（>= 0）
-输出:  output - shape = size, dtype 与 input_x 相同
+Input:      input_x, any shape, dtype ∈ {float16, float32, int32}
+Attributes: size[n], the size of each output dimension
+            stride[n], the stride of each output dimension (positive, negative, or zero)
+            storage_offset, the initial offset (>= 0)
+Output:     output, with shape = size and the same dtype as input_x
 
-数学公式:
+Indexing equation:
 output[i_0, i_1, ..., i_{n-1}] = input_x[storage_offset + Σ(i_j × stride_j)]
 
-其中 i_j ∈ [0, size_j)，j = 0, 1, ..., n-1
+where i_j ∈ [0, size_j) and j = 0, 1, ..., n-1
 ```
 
-## 目录结构
+## Directory Layout
 
 ```
 as_strided/
 ├── code/
-│   ├── op_kernel/        # Kernel 侧代码
-│   │   ├── as_strided.cpp         # Kernel 计算逻辑
-│   │   ├── as_strided_tiling.h    # Tiling 结构体
-│   │   └── tiling_key_as_strided.h # TilingKey 定义
-│   ├── op_host/          # Host 侧代码
-│   │   └── as_strided.cpp         # Host Tiling 逻辑
-│   └── build/            # 编译输出
+│   ├── op_kernel/        # Device kernel source
+│   │   ├── as_strided.cpp         # Kernel computation
+│   │   ├── as_strided_tiling.h    # Tiling data structure
+│   │   └── tiling_key_as_strided.h # TilingKey definitions
+│   ├── op_host/          # Host source
+│   │   └── as_strided.cpp         # Host tiling logic
+│   └── build/            # Build output
 ├── scripts/
-│   ├── golden.py         # Golden 参考实现
-│   └── gen_data.py       # 测试数据生成
-├── docs/                 # 设计、计划、环境、审查文档
-├── run_test.py           # 精度验证脚本
+│   ├── golden.py         # Golden reference implementation
+│   └── gen_data.py       # Test data generation
+├── docs/                 # Design, plan, environment, and review documents
+├── run_test.py           # Accuracy verification script
 └── README.md
 ```
 
-## 编译与运行
+## Build and Run
 
-### 编译
+### Build
 
 ```bash
 cd code/build
@@ -54,59 +54,59 @@ cmake ..
 make -j
 ```
 
-### 安装
+### Install
 
 ```bash
 bash code/build/scripts/install.sh
 ```
 
-### 测试
+### Test
 
 ```bash
 python3 run_test.py
 ```
 
-## API 映射
+## API Mapping
 
-| 数学操作 | Ascend C API | 说明 |
+| Operation | Ascend C API | Description |
 |---------|-------------|------|
-| 输入数据 GM→UB 搬运 | DataCopyPad | 全量输入搬运（Path A）或单元素搬运（Path B） |
-| 按 offset 表收集元素 | Gather | Path A: UB 内按字节偏移收集，硬件指令 |
-| 偏移表 GM→UB 搬运 | DataCopyPad | 从 tiling data 搬运 Host 预计算的偏移表 |
-| 输出数据 UB→GM 搬运 | DataCopyPad | 非对齐写回，自动处理 padding |
-| 逐元素写入（Path B 回退） | GetValue + SetValue | Path B 回退方案，性能不作为验收标准 |
+| Transfer input from GM to UB | DataCopyPad | Full input in Path A or individual elements in Path B |
+| Gather from the offset table | Gather | Path A uses the hardware instruction to gather within UB by byte offset |
+| Transfer the offset table from GM to UB | DataCopyPad | Copy the host-computed offset table from the tiling data |
+| Transfer the output from UB to GM | DataCopyPad | Write back unaligned data with padding handled by the API |
+| Write individual elements (Path B fallback) | GetValue + SetValue | Fallback for large inputs. Its performance is outside the acceptance criteria. |
 
-### 路径选择
+### Execution Path Selection
 
-- **Path A**（主路径）：输入全量入 UB + Gather 收集。当 `inputTotalBytes + offsetTableBytes + outputTileBytes×2 ≤ UBBudget` 时选择。
-- **Path B**（回退路径）：逐元素 DataCopyPad 读取。当输入过大无法全量入 UB 时选择。
+- **Path A** is the primary path. Copy the full input to UB and use Gather. Select this path when `inputTotalBytes + offsetTableBytes + outputTileBytes×2 ≤ UBBudget`.
+- **Path B** uses elementwise DataCopyPad reads when the full input is too large to fit in UB.
 
-### 偏移表预计算策略
+### Offset Table Precomputation
 
-- **优先方案**：Host 侧预计算偏移表，追加到 tiling data。Kernel 通过 DataCopyPad 从 tiling GM 搬运到 UB，消除 SetValue 循环和除法/取模运算。
-- **回退方案**：当偏移表超过 tiling data 容量时，Kernel 内使用增量索引计算（混合进制计数器），仅使用加法/减法/比较，无除法/取模。
+- **Preferred path**: The host precomputes the offset table and appends it to the tiling data. The kernel copies it from GM to UB with DataCopyPad, eliminating the SetValue loop, division, and modulo operations.
+- **Fallback**: If the table exceeds the tiling data capacity, the kernel computes indices incrementally with a mixed-radix counter using addition, subtraction, and comparison.
 
-## 已知限制
+## Known Limitations
 
-1. **Path B 性能**：Path B 使用 GetValue+SetValue 逐元素操作，为已知反模式。仅作为大输入场景的回退方案，性能不作为验收标准。
-2. **负 stride clamp 语义**：负 stride 导致源索引越界时，clamp 到 input[0]，输出值可能与 PyTorch 语义不同（PyTorch 不支持负 stride）。
-3. **BF16 不支持**：当前实现不支持 bfloat16 数据类型。
-4. **偏移表容量限制**：当输出元素数超过 tiling data 容量时，回退到 Kernel 内增量计算（仍使用 SetValue 构建 Gather 偏移表），性能有所折衷。
+1. **Path B performance**. Elementwise GetValue and SetValue calls are slow. This path is reserved for large inputs, and its performance is outside the acceptance criteria.
+2. **Clamping with negative strides**. A negative stride that produces an out-of-bounds source index is clamped to `input[0]`. PyTorch rejects negative strides, so its behavior differs in this case.
+3. **BF16 support**. The current implementation supports float16, float32, and int32.
+4. **Offset table capacity**. If the number of output elements exceeds the tiling data capacity, the kernel falls back to incremental indexing and still uses SetValue to build the Gather offsets, at a performance cost.
 
-## 精度标准
+## Accuracy Criteria
 
-| 数据类型 | rtol | atol | 说明 |
+| Data type | rtol | atol | Description |
 |---------|------|------|------|
-| float32 | 1e-5 | 1e-5 | 单精度浮点 |
-| float16 | 1e-3 | 1e-3 | 半精度浮点 |
-| int32 | 0 | 0 | 完全准确（bitwise match） |
+| float32 | 1e-5 | 1e-5 | Single-precision floating point |
+| float16 | 1e-3 | 1e-3 | Half-precision floating point |
+| int32 | 0 | 0 | Exact bitwise match |
 
-## 参考资料
+## References
 
-- 体验报告：README.md
-- 开发教程：docs/TUTORIAL.md
-- 设计文档：docs/DESIGN.md
-- 设计串讲：docs/WALKTHROUGH.md
-- 代码审查：docs/REVIEW.md
-- 开发计划：docs/PLAN.md
-- 环境检查：docs/environment.json
+- Development report: README.md
+- Development tutorial: docs/TUTORIAL.md
+- Design document: docs/DESIGN.md
+- Design walkthrough: docs/WALKTHROUGH.md
+- Code review: docs/REVIEW.md
+- Development plan: docs/PLAN.md
+- Environment check: docs/environment.json

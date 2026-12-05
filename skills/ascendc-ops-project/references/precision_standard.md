@@ -1,66 +1,66 @@
-# 算子精度验证标准速查
+# Operator Accuracy Verification Quick Reference
 
-从 `ops-precision-standard` skill 整合的核心内容。
-
----
-
-## 精度标准选择流程
-
-```
-随机数生成算子？
-  ├─ 是 → 随机数生成类标准
-  └─ 否 → 包含数值计算？
-           ├─ 否 → 非计算类标准
-           └─ 是 → 检查输入输出dtype
-                    ├─ 均为整型 → 整数计算类标准
-                    ├─ 整型↔浮点 → 量化计算类标准
-                    └─ 均为浮点 → 浮点计算类标准（最常用）
-```
+This guide summarizes the `ops-precision-standard` skill.
 
 ---
 
-## 浮点计算类算子精度标准（社区标准）
+## Choosing an Accuracy Standard
 
-### 适用场景
+```
+Does the operator generate random numbers?
+  ├─ Yes → Random-number generation standard
+  └─ No → Does it perform numerical computation?
+           ├─ No → Non-computational operator standard
+           └─ Yes → Check the input and output data types
+                    ├─ All integer → Integer computation standard
+                    ├─ Integer ↔ floating-point → Quantized computation standard
+                    └─ All floating-point → Floating-point computation standard (most common)
+```
 
-**适用算子类型**：浮点计算类算子（所有使用浮点数进行数值计算的算子）
+---
 
-**精度指标**：MERE/MARE Threshold
+## Floating-Point Operator Accuracy (Community Standard)
 
-### 各数据类型阈值
+### Scope
 
-| 数据类型 | Threshold | 数值 |
+**Applicable operators** perform numerical computation in floating point.
+
+**Metrics** are MERE and MARE compared with a data-type-specific threshold.
+
+### Thresholds by Data Type
+
+| Data type | Threshold | Approximate value |
 |---------|-----------|------|
-| **FLOAT16** | 2^-10 | 约0.000977 |
-| **BFLOAT16** | 2^-7 | 约0.00781 |
-| **FLOAT32** | 2^-13 | 约0.000122 |
-| **HiFLOAT32** | 2^-11 | 约0.000488 |
-| **FLOAT8 E4M3** | 2^-3 | 约0.125 |
-| **FLOAT8 E5M2** | 2^-2 | 约0.25 |
+| **FLOAT16** | 2^-10 | 0.000977 |
+| **BFLOAT16** | 2^-7 | 0.00781 |
+| **FLOAT32** | 2^-13 | 0.000122 |
+| **HiFLOAT32** | 2^-11 | 0.000488 |
+| **FLOAT8 E4M3** | 2^-3 | 0.125 |
+| **FLOAT8 E5M2** | 2^-2 | 0.25 |
 
-### 判定条件
+### Acceptance Criteria
 
-**通过标准**：
+Both conditions must hold.
 1. MERE < Threshold
 2. MARE < 10 * Threshold
 
-### 误差指标定义
+### Error Metrics
 
-**平均相对误差（MERE）**：
+**Mean relative error (MERE)**
 ```
 MERE = avg(|actual - golden| / (|golden| + 1e-7))
 ```
 
-**最大相对误差（MARE）**：
+**Maximum relative error (MARE)**
 ```
 MARE = max(|actual - golden| / (|golden| + 1e-7))
 ```
 
 ---
 
-## 精度验证代码模板
+## Accuracy Verification Templates
 
-### C++ 测试代码
+### C++ Test Code
 
 ```cpp
 #include <cmath>
@@ -85,7 +85,7 @@ bool compare_result(const std::vector<T>& output, const std::vector<T>& expected
     float mere = mere_sum / output.size();
     float mare = mare_max;
     
-    // 根据数据类型选择阈值
+    // Select the threshold for the data type.
     float threshold = 0.000122f;  // FP32
     if constexpr (std::is_same<T, half>::value) {
         threshold = 0.000977f;  // FP16
@@ -95,7 +95,7 @@ bool compare_result(const std::vector<T>& output, const std::vector<T>& expected
     bool mare_pass = mare < 10 * threshold;
     
     if (!mere_pass || !mare_pass) {
-        std::cerr << "精度不达标: MERE=" << mere << ", MARE=" << mare 
+        std::cerr << "Accuracy check failed: MERE=" << mere << ", MARE=" << mare
                   << ", threshold=" << threshold << std::endl;
         return false;
     }
@@ -104,15 +104,15 @@ bool compare_result(const std::vector<T>& output, const std::vector<T>& expected
 }
 ```
 
-### Python 验证脚本
+### Python Verification Script
 
 ```python
 import numpy as np
 
 def check_precision_threshold(npu_output, golden_output):
-    """检查精度是否达标"""
+    """Check whether the output meets the accuracy criteria."""
     
-    # 根据数据类型选择阈值
+    # Select the threshold for the data type.
     dtype_thresholds = {
         "float16": 2**-10,      # 0.000977
         "float32": 2**-13,      # 0.000122
@@ -122,7 +122,7 @@ def check_precision_threshold(npu_output, golden_output):
     threshold = dtype_thresholds.get(npu_output.dtype.name, 2**-13)
     mare_threshold = 10 * threshold
     
-    # 计算误差
+    # Compute the error metrics.
     diff = np.abs(npu_output - golden_output)
     rel_error = diff / (np.abs(golden_output) + 1e-7)
     
@@ -143,65 +143,65 @@ def check_precision_threshold(npu_output, golden_output):
         'mare_pass': mare_pass,
     }
 
-# 使用示例
+# Example usage
 npu_output = run_operator_on_npu()
 golden_output = run_reference_on_cpu()
 
 result = check_precision_threshold(npu_output, golden_output)
 if not result['is_pass']:
-    print(f"精度不达标: MERE={result['mere']:.6f}, MARE={result['mare']:.6f}")
+    print(f"Accuracy check failed: MERE={result['mere']:.6f}, MARE={result['mare']:.6f}")
 ```
 
 ---
 
-## 特殊场景处理
+## Special Cases
 
-### 小值域问题
+### Values Near Zero
 
-当数据值域很小时（如接近0），相对误差会放大。
+Values close to zero can magnify relative error.
 
-**解决方案**：
+Use absolute and relative tolerances together.
 ```python
-# 使用绝对误差 + 相对误差的组合
+# Combine absolute and relative tolerances.
 tolerance = atol + rtol * np.abs(golden_output)
 is_pass = np.all(diff < tolerance)
 ```
 
-### INF/NAN 处理
+### Handling Infinities and NaNs
 
 ```python
-# 检查 INF/NAN
+# Check for infinities and NaNs.
 if np.any(np.isinf(npu_output)) or np.any(np.isnan(npu_output)):
-    print("输出包含 INF/NAN")
+    print("Output contains infinities or NaNs")
     is_pass = False
 
-# 检查 INF/NAN 位置是否一致
+# Check that infinities and NaNs occur at corresponding positions.
 inf_match = np.equal(np.isinf(npu_output), np.isinf(golden_output))
 nan_match = np.equal(np.isnan(npu_output), np.isnan(golden_output))
 if not (np.all(inf_match) and np.all(nan_match)):
-    print("INF/NAN 位置不匹配")
+    print("Infinity or NaN positions do not match")
     is_pass = False
 ```
 
-### FP16 精度问题
+### FP16 Rounding Error
 
-FP16 精度较低，容易出现累积误差。
+The lower precision of FP16 makes accumulated rounding error more likely.
 
-**解决方案**：
-- 在 Kernel 中使用 FP32 中间计算
-- 放宽 FP16 的精度阈值
+Consider these approaches.
+- Use FP32 for intermediate kernel computations.
+- Use a looser tolerance for FP16 where the applicable specification allows it.
 
 ---
 
-## 整数计算类算子精度标准
+## Integer Operator Accuracy
 
-### 适用场景
+### Scope
 
-输入输出均为整型的算子（如整数加减乘除、位运算等）
+Operators with integer inputs and outputs, such as integer arithmetic and bitwise operations.
 
-### 验证标准
+### Acceptance Criteria
 
-**精确匹配**：输出必须与标杆完全一致
+**Exact match**. Every output value must equal the reference.
 
 ```python
 is_pass = np.array_equal(npu_output, golden_output)
@@ -209,15 +209,15 @@ is_pass = np.array_equal(npu_output, golden_output)
 
 ---
 
-## 非计算类算子精度标准
+## Non-Computational Operator Accuracy
 
-### 适用场景
+### Scope
 
-不涉及数值计算的算子（如 Reshape、Transpose、Concat、Split 等）
+Operators that perform no numerical computation, such as Reshape, Transpose, Concat, and Split.
 
-### 验证标准
+### Acceptance Criteria
 
-**精确匹配**：输出必须与标杆完全一致
+**Exact match**. Every output value must equal the reference.
 
 ```python
 is_pass = np.array_equal(npu_output, golden_output)
@@ -225,51 +225,51 @@ is_pass = np.array_equal(npu_output, golden_output)
 
 ---
 
-## 测试用例设计建议
+## Test Case Design
 
-### Shape 覆盖
+### Shape Coverage
 
-- 小 shape：[2, 3], [4, 5, 6]
-- 中等 shape：[32, 64], [16, 32, 64]
-- 大 shape：[1024, 1024], [256, 512, 512]
-- 边界 shape：[1], [1, 1, 1]
+- Small shapes: [2, 3], [4, 5, 6]
+- Medium shapes: [32, 64], [16, 32, 64]
+- Large shapes: [1024, 1024], [256, 512, 512]
+- Boundary shapes: [1], [1, 1, 1]
 
-### 数据类型覆盖
+### Data Type Coverage
 
-- FP32（默认）
-- FP16（常见）
-- BF16（可选）
-- INT32（如适用）
+- FP32 (default)
+- FP16 (common)
+- BF16 (optional)
+- INT32 (where applicable)
 
-### 数值范围覆盖
+### Value Coverage
 
-- 正常值：随机生成
-- 边界值：0, 1, -1, 最大值, 最小值
-- 特殊值：INF, NAN, 非常小的值
+- Typical values: generate at random
+- Boundary values: 0, 1, -1, maximum, and minimum
+- Special values: infinities, NaNs, and values close to zero
 
-### 属性组合覆盖
+### Attribute Coverage
 
-- 不同 axis 值
-- 不同属性组合（如 exclusive, reverse）
-- 边界属性值
+- Different axis values
+- Attribute combinations such as `exclusive` and `reverse`
+- Boundary attribute values
 
 ---
 
-## 检查清单
+## Checklists
 
-### 精度验证完成检查
+### Accuracy Verification
 
-- [ ] 确定算子类别（浮点/整数/非计算）
-- [ ] 选择正确的精度标准
-- [ ] 实现参考算法（Golden）
-- [ ] 设计测试用例（shape/dtype/数值/属性）
-- [ ] 运行测试并收集结果
-- [ ] 分析失败用例，定位问题
-- [ ] 所有测试用例通过
+- [ ] Identify the operator category: floating-point, integer, or non-computational.
+- [ ] Select the applicable accuracy standard.
+- [ ] Implement a golden reference.
+- [ ] Design tests for shapes, data types, values, and attributes.
+- [ ] Run the tests and collect results.
+- [ ] Diagnose failing cases.
+- [ ] Verify that all cases pass.
 
-### 测试报告内容
+### Test Report
 
-- 总测试用例数
-- 通过/失败数量
-- 失败用例详情（shape, dtype, 误差值）
-- 性能数据（可选）
+- Total test cases
+- Counts of passed and failed cases
+- Details for failing cases, including shape, dtype, and error values
+- Performance data (optional)

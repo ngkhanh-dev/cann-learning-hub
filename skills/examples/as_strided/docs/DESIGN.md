@@ -1,310 +1,310 @@
-# as_strided 算子设计与实施文档
+# as_strided Operator Design and Implementation
 
 ---
 
-## 0. 概述
+## 0. Overview
 
-### 0.0 需求类型判断
+### 0.0 Scope of the Requirements
 
-**判断标准**：用户未明确指定具体 shape，要求支持 float16/float32/int32 多种数据类型和 1-4 维任意 stride，属于**通用**需求。
+This is a general-purpose operator. It accepts float16, float32, and int32, and supports arbitrary shapes and strides for ranks 1 through 4.
 
-### 0.1 基本信息
+### 0.1 Operator Specification
 
-| 项目 | 内容 |
+| Item | Specification |
 |-----|------|
-| 算子名称 | as_strided |
-| 算子类别 | Conversion（Index/Gather） |
-| 需求类型 | 通用 |
-| 支持数据类型 | float16, float32, int32 |
-| 支持芯片 | ascend910b |
-| 特殊约束 | stride 可为正/负/零；storage_offset >= 0；支持非 32 字节对齐场景 |
+| Operator name | as_strided |
+| Operator category | Conversion (Index/Gather) |
+| Scope | General-purpose |
+| Supported data types | float16, float32, int32 |
+| Target processor | ascend910b |
+| Constraints | Strides may be positive, negative, or zero. The storage offset must be nonnegative. Transfers that are not 32-byte aligned are supported. |
 
 ---
 
-## 1. 算子设计
+## 1. Operator Design
 
-### 1.1 数学公式
+### 1.1 Mathematical Definition
 
 ```
-输入:  input_x - 任意形状, dtype ∈ {float16, float32, int32}
-属性:  size[n]    - 输出张量各维度大小
-       stride[n]  - 输出张量各维度步长（可为正/负/零）
-       storage_offset - 起始偏移量（>= 0）
-输出:  output - shape = size, dtype 与 input_x 相同
+Input:      input_x, any shape, dtype ∈ {float16, float32, int32}
+Attributes: size[n], output dimension sizes
+            stride[n], output strides, which may be positive, negative, or zero
+            storage_offset, a nonnegative base offset
+Output:     output, with shape = size and the same dtype as input_x
 
-数学公式:
+Indexing equation:
 output[i_0, i_1, ..., i_{n-1}] = input_x[storage_offset + Σ(i_j × stride_j)]
 
-其中 i_j ∈ [0, size_j)，j = 0, 1, ..., n-1
+where i_j ∈ [0, size_j) and j = 0, 1, ..., n-1
 ```
 
-**本质**：将输出展平为 1D 后，每个输出元素从输入 tensor 的任意位置（由 stride 和 offset 决定）gather 而来。这是一个典型的 **非连续索引读取** 操作。
+Each position in the flattened output gathers an element from the input. The stride vector and storage offset determine the source position, which may be noncontiguous.
 
-### 1.2 API 映射
+### 1.2 API Mapping
 
-| 数学操作 | 对应 API | 关键参数 | 数据布局 |
+| Operation | API | Key parameters | Layout |
 |---------|---------|---------|---------|
-| 输入数据 GM→UB 搬运 | DataCopyPad | blockCount=1, blockLen=inputBytes | GM 连续 → UB 连续 |
-| 按 offset 表收集元素 | Gather | dst, src, srcOffset, srcBaseOffset=0, count | UB 内按字节偏移收集 |
-| 输出数据 UB→GM 搬运 | DataCopyPad | blockCount=1, blockLen=outputBytes | UB 连续 → GM 连续 |
-| 偏移表 GM→UB 搬运 | DataCopyPad | blockCount=1, blockLen=offsetTileBytes | Workspace → UB 连续 |
-| 单元素 GM→UB 搬运(Path B) | DataCopyPad | blockCount=1, blockLen=sizeof(T) | GM 单元素 → UB |
+| Copy input from GM to UB | DataCopyPad | blockCount=1, blockLen=inputBytes | Contiguous GM to contiguous UB |
+| Gather elements by offset | Gather | dst, src, srcOffset, srcBaseOffset=0, count | Gather within UB using byte offsets |
+| Copy output from UB to GM | DataCopyPad | blockCount=1, blockLen=outputBytes | Contiguous UB to contiguous GM |
+| Copy offset table from GM to UB | DataCopyPad | blockCount=1, blockLen=offsetTileBytes | Contiguous device-side offset storage to UB |
+| Copy one element from GM to UB (Path B) | DataCopyPad | blockCount=1, blockLen=sizeof(T) | One GM element to UB |
 
-#### 1.2.1 API 语义验证
+#### 1.2.1 Validate API Semantics
 
-| API | 数据布局 | 功能需求 | API选择 | 限制条件 | 匹配 |
+| API | Layout | Requirement | Overload | Constraints | Match |
 |-----|---------|---------|---------|---------|-----|
-| DataCopyPad (GM→UB) | GM 连续存储，可能非 32B 对齐 | 全量输入搬运到 UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst 起始地址 32B 对齐；blockLen 单位为字节 | ✅ |
-| Gather (UB→UB) | UB 内源数据连续存储；offset 表为 uint32_t 字节偏移 | 按 offset 表从源收集到目的 | `Gather<T>(dst, src, srcOffset, srcBaseOffset, count)` | dst/src/srcOffset 起始地址 32B 对齐；T 支持 half/float/int32_t；offset 单位为字节；srcBaseOffset 对齐到元素大小 | ✅ |
-| DataCopyPad (UB→GM) | UB 连续存储，可能非 32B 对齐 | 输出搬运到 GM | `DataCopyPad(dst, src, DataCopyExtParams)` | src 起始地址 32B 对齐；blockLen 单位为字节；GM 端无对齐约束 | ✅ |
-| DataCopyPad (Workspace→UB) | Workspace 中预计算的 offset 表连续存储 | 偏移表搬运到 UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst 起始地址 32B 对齐；blockLen 单位为字节 | ✅ |
+| DataCopyPad (GM→UB) | Contiguous GM data that may be unaligned to 32 bytes | Copy the full input to UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst starts at a 32-byte boundary. blockLen is in bytes. | ✅ |
+| Gather (UB→UB) | Contiguous input in UB and a uint32_t table of byte offsets | Gather source elements by offset | `Gather<T>(dst, src, srcOffset, srcBaseOffset, count)` | dst, src, and srcOffset start at 32-byte boundaries. T supports half, float, and int32_t. Offsets are in bytes, and srcBaseOffset aligns to the element size. | ✅ |
+| DataCopyPad (UB→GM) | Contiguous UB data with a potentially unaligned logical length | Copy output to GM | `DataCopyPad(dst, src, DataCopyExtParams)` | src starts at a 32-byte boundary. blockLen is in bytes. The destination in GM has no alignment constraint in this case. | ✅ |
+| DataCopyPad (offset table→UB) | Contiguous precomputed table in GM | Copy offsets to UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst starts at a 32-byte boundary. blockLen is in bytes. | ✅ |
 
-**验证清单**：
-- [x] 1. DataCopyPad GM→UB：数据布局为 GM 连续存储，支持非对齐搬运，满足需求
-- [x] 2. Gather：源数据和 offset 表均在 UB，T 支持 half/float/int32_t，offset 为字节偏移，满足需求
-- [x] 3. DataCopyPad UB→GM：支持非对齐搬运，GM 端自动丢弃 dummy 数据，满足需求
-- [x] 4. DataCopyPad Workspace→UB：偏移表在 workspace 中连续存储，DataCopyPad 搬运到 UB，满足需求
-- [x] 5. 已查阅官方文档，API 适用场景正确
-- [x] 6. 已记录验证过程
+**Verification checklist**
+- [x] GM→UB DataCopyPad supports unaligned transfer lengths from contiguous GM.
+- [x] Gather supports half, float, and int32_t with input data and byte offsets in UB.
+- [x] UB→GM DataCopyPad supports unaligned transfer lengths and omits padding when writing to GM.
+- [x] DataCopyPad can move a contiguous precomputed offset table to UB.
+- [x] Checked the API usage against the official documentation.
+- [x] Recorded the verification.
 
-**Gather API 关键约束确认**：
-- 支持数据类型：half, float, int32_t（ascend910b 属于 A3 系列，均支持）✅
-- srcOffset 类型：LocalTensor\<uint32_t\>，单位为字节 ✅
-- srcBaseOffset：uint32_t，单位为字节，需对齐到元素大小 ✅
-- count：处理元素个数 ✅
-- 地址对齐：dst/src/srcOffset 起始地址需 32 字节对齐 ✅
-- 偏移地址约束：偏移地址后不能超出 UB 大小数据的范围 ✅（Host 预计算时做防御性 clamp 保证）
+**Gather constraints**
+- The target supports half, float, and int32_t. ✅
+- srcOffset is a `LocalTensor<uint32_t>` containing byte offsets. ✅
+- srcBaseOffset is a uint32_t byte offset aligned to the element size. ✅
+- count is the number of elements to gather. ✅
+- The dst, src, and srcOffset start addresses must be 32-byte aligned. ✅
+- Each offset must address valid source data in UB. Host precomputation guards invalid indices. ✅
 
-### 1.3 数据流
+### 1.3 Data Flow
 
-**Path A（输入全量入 UB，主路径）**：
+**Path A: Stage the entire input in UB.**
 
 ```
-Host 预计算: 对每个输出元素计算 srcIdx，clamp 到 [0, inputTotalElements-1]，
-            生成 byte offset 表存入 workspace
+Host: compute srcIdx for each output and constrain it to [0, inputTotalElements-1].
+      Write the resulting byte offsets to device-side table storage.
 
-输入 input_x (Global Tensor)
-    ↓ DataCopyPad (全量搬运, 仅一次)
-输入 input_x (Local Tensor, VECIN)
+Input input_x (GlobalTensor)
+    ↓ DataCopyPad (copy the entire input once)
+Input input_x (LocalTensor, VECIN)
     ↓ [per tile loop:]
-    偏移表 workspace[offsetStart..offsetStart+tileSize] (Global Tensor)
-    ↓ DataCopyPad (搬运当前 tile 的偏移表)
-    偏移表 offsetLocal (Local Tensor, VECCALC)
-    ↓ Gather (按 offset 表从 inputLocal 收集)
-输出 output (Local Tensor, VECOUT, Double Buffer)
-    ↓ DataCopyPad (非对齐写回)
-输出 output (Global Tensor)
+    Offset table workspace[offsetStart..offsetStart+tileSize] (GlobalTensor)
+    ↓ DataCopyPad (copy the current tile's offset table)
+    Offset table offsetLocal (LocalTensor, VECCALC)
+    ↓ Gather (read inputLocal using the offset table)
+Output output (LocalTensor, VECOUT, double-buffered)
+    ↓ DataCopyPad (unaligned writeback)
+Output output (GlobalTensor)
 ```
 
-**Path B（输入过大无法全量入 UB，回退路径）**：
+**Path B: Use the fallback when the full input cannot fit in UB.**
 
 ```
-Host 预计算: 对每个输出元素计算 srcIdx，clamp 到 [0, inputTotalElements-1]，
-            生成 srcIdx 表存入 workspace
+Host: compute srcIdx for each output and constrain it to [0, inputTotalElements-1].
+      Write the resulting srcIdx table to device-side storage.
 
 [per tile loop:]
-    偏移表 workspace[srcIdxStart..srcIdxStart+tileSize] (Global Tensor)
-    ↓ DataCopyPad (搬运当前 tile 的 srcIdx 表)
-    srcIdx 表 srcIdxLocal (Local Tensor, VECCALC)
+    Source index table workspace[srcIdxStart..srcIdxStart+tileSize] (GlobalTensor)
+    ↓ DataCopyPad (copy the current tile's source indices)
+    Source index table srcIdxLocal (LocalTensor, VECCALC)
     ↓ [per element in tile:]
-    输入 input_x[srcIdx[i]] (Global Tensor)
-        ↓ DataCopyPad (单元素搬运, blockLen=sizeof(T))
-    临时 tmpLocal (Local Tensor, VECIN, 32B 对齐)
-        ↓ GetValue + SetValue 写入输出位置
-输出 output (Local Tensor, VECOUT)
-    ↓ DataCopyPad (非对齐写回)
-输出 output (Global Tensor)
+    Input input_x[srcIdx[i]] (GlobalTensor)
+        ↓ DataCopyPad (copy one element, blockLen=sizeof(T))
+    Temporary tmpLocal (LocalTensor, VECIN, 32-byte aligned)
+        ↓ GetValue and SetValue place the element in the output tile
+Output output (LocalTensor, VECOUT)
+    ↓ DataCopyPad (unaligned writeback)
+Output output (GlobalTensor)
 ```
 
-### 1.4 核心计算步骤
+### 1.4 Computation
 
-**核心计算步骤**（Host 侧预计算 + Kernel 侧执行）：
+**Host precomputation and kernel execution**
 
 ```
-Host 侧预计算（一次性，结果存入 workspace）：
-  1. 对每个输出元素 f ∈ [0, totalOutputElements)：
-     a. 展平输出索引 - 将一维平坦索引 f 反推为多维索引 (i_0,...,i_{n-1})
-     b. 计算源索引 - srcIdx = storage_offset + Σ(i_j × stride_j)
-     c. 防御性 clamp - srcIdx = clamp(srcIdx, 0, inputTotalElements - 1)
-     d. Path A: 生成 byte offset 表 offset[f] = srcIdx × sizeof(T)
-        Path B: 生成 srcIdx 表 srcIdxTable[f] = srcIdx
+Precompute once on the host. The original design sketches use workspace for the table. The implementation appends it to tiling data as described in §1.5.
+  1. For each output element f ∈ [0, totalOutputElements):
+     a. Recover the multidimensional index (i_0,...,i_{n-1}) from the flat index f.
+     b. Compute srcIdx = storage_offset + Σ(i_j × stride_j).
+     c. Ensure srcIdx is in [0, inputTotalElements - 1].
+     d. For Path A, fill the byte offset table with offset[f] = srcIdx × sizeof(T).
+        For Path B, fill the source index table with srcIdxTable[f] = srcIdx.
 
-Kernel 侧执行（per tile）：
+Execute the kernel one tile at a time:
   Path A:
-    1. DataCopyPad 从 workspace 搬运当前 tile 的 offset 表到 UB
-    2. Gather 按偏移表从 inputLocal 收集到 outputLocal
-    3. DataCopyPad 写回 GM
+    1. Use DataCopyPad to copy the current tile's offsets into UB.
+    2. Use Gather to read inputLocal into outputLocal.
+    3. Use DataCopyPad to write back to GM.
   Path B:
-    1. DataCopyPad 从 workspace 搬运当前 tile 的 srcIdx 表到 UB
-    2. 逐元素 DataCopyPad 从 GM[inputGlobal[srcIdx[i]]] 读取到 tmpLocal
-    3. GetValue + SetValue 写入 outputLocal 对应位置
-    4. DataCopyPad 写回 GM
+    1. Use DataCopyPad to copy the current tile's source indices into UB.
+    2. Read inputGlobal[srcIdx[i]] from GM into tmpLocal one element at a time with DataCopyPad.
+    3. Use GetValue and SetValue to place each element in outputLocal.
+    4. Use DataCopyPad to write back to GM.
 ```
 
-**分支差异对比**：
+**Execution path comparison**
 
-| 操作 | Path A（输入入UB） | Path B（输入不入UB） |
+| Operation | Path A (full input in UB) | Path B (input in GM) |
 |------|-------------------|---------------------|
-| 输入数据准备 | 全量 DataCopyPad GM→UB（一次） | 逐元素 DataCopyPad GM→UB |
-| 偏移/索引表 | Host 预计算 byte offset → workspace → DataCopyPad 到 UB | Host 预计算 srcIdx → workspace → DataCopyPad 到 UB |
-| 核心收集操作 | Gather API（硬件指令） | GetValue + SetValue 逐元素写入 |
-| 输出写回 | DataCopyPad UB→GM（批量） | DataCopyPad UB→GM（批量） |
-| 性能特征 | 高效（1次大DMA + N_tile次小DMA(offset表) + N_tile次Gather + N_tile次DMA） | 较慢（N_tile次小DMA(srcIdx表) + N次小DMA(元素) + N_tile次DMA） |
+| Input staging | One full GM→UB DataCopyPad | Elementwise GM→UB DataCopyPad |
+| Offset or index table | Precompute byte offsets on the host and transfer them to UB with DataCopyPad | Precompute source indices on the host and transfer them to UB with DataCopyPad |
+| Gather operation | Gather hardware instruction | Elementwise GetValue and SetValue |
+| Output writeback | Batched UB→GM DataCopyPad | Batched UB→GM DataCopyPad |
+| Transfer pattern | One large input DMA, then one table DMA, Gather, and writeback DMA per tile | One table DMA and one writeback DMA per tile, plus one DMA per output element |
 
-**关键设计要点**：
+**Design decisions**
 
-1. **路径选择**：Host 侧根据 `inputTotalBytes + offsetTableTileBytes + outputTileBytes ≤ UBBudget` 判断走 Path A 还是 Path B
-2. **索引预计算**：Host 侧预计算所有输出元素的源索引/偏移表，存入 workspace。避免 Kernel 内大量 SetValue 标量操作和除法/取模运算
-3. **防御性 clamp**：Host 预计算时对 srcIdx 做 clamp 到 [0, inputTotalElements-1]，防止负 stride 或越界参数导致 Gather 偏移越界（硬件异常）
-4. **零 stride 处理**：stride=0 时，该维度所有位置读取同一元素，Gather 自然支持（多个 offset 值相同）
-5. **非对齐处理**：CopyIn/CopyOut 统一使用 DataCopyPad，避免对齐判断分支
-6. **Double Buffer**：Path A 的 outQueueDst 开启 Double Buffer，使当前 tile 的 CopyOut 与下一 tile 的 Gather+CopyIn(offset) 并行
+1. **Path selection**. The host checks whether the input, offset tile, and output buffers fit the UB budget. The double-buffered Path A condition is given in §2.4.1.
+2. **Index precomputation**. Compute source indices and byte offsets on the host to avoid repeated SetValue, division, and modulo in the main execution path.
+3. **Bounds handling**. Check source indices against [0, inputTotalElements-1] during precomputation. Invalid indices from negative strides or other parameters must not produce out-of-range Gather offsets.
+4. **Zero stride**. All positions along the dimension refer to the same source element. Gather can consume repeated offsets.
+5. **Unaligned transfers**. Use DataCopyPad for CopyIn and CopyOut.
+6. **Double buffering**. Double-buffer Path A's outQueueDst so the current tile's CopyOut can overlap with Gather and offset CopyIn for the next tile.
 
-**参数使用规则**：
+**Length parameters**
 
-| 参数位置 | 用有效长度 | 用对齐长度 |
+| Parameter | Logical length | Aligned length |
 |---------|-----------|-----------|
 | DataCopyPad blockLen / Gather count | ✓ | ✗ |
-| UB 数据偏移 / Buffer 大小 | ✗ | ✓ |
+| UB data offset or buffer size | ✗ | ✓ |
 
-### 1.5 内存管理(Buffer 规划)
+### 1.5 Memory and Buffer Plan
 
-**UB 容量**：ascend910b (DAV_2201) 实际 UB 为 **192KB (196608 bytes)**（依据 CANN 9.0.0 `kernel_utils_constants.h` 中 `__NPU_ARCH__ == 2201` 定义）。
+**UB capacity**. Ascend 910B (DAV_2201) has **192 KiB (196608 bytes)** of UB according to the `__NPU_ARCH__ == 2201` definition in CANN 9.0.0's `kernel_utils_constants.h`.
 
-> **注意**：`GetUBSizeInBytes()` 不支持 A3 系列（含 ascend910b），因此使用编译时常量。
+> This design uses a compile-time constant because `GetUBSizeInBytes()` is unavailable on the target.
 
-**Path A Buffer 规划**：
+**Path A buffers**
 
-| Buffer 名称 | 用途 | 大小计算 | TPosition | Double Buffer |
+| Buffer | Purpose | Size | TPosition | Double buffering |
 |------------|------|---------|-----------|--------------|
-| inQueueSrc | 输入数据（全量） | AlignUp(inputTotalElements × sizeof(T), 32) | VECIN | 否（全量一次 CopyIn，无并行收益） |
-| tmpQueueOffset | Gather 偏移表 | AlignUp(tileSize × sizeof(uint32_t), 32) | VECCALC | 否 |
-| outQueueDst | 输出数据 | AlignUp(tileSize × sizeof(T), 32) | VECOUT | **是**（CopyOut ∥ Compute 并行） |
+| inQueueSrc | Full input | AlignUp(inputTotalElements × sizeof(T), 32) | VECIN | No, one full-input CopyIn |
+| tmpQueueOffset | Gather offsets | AlignUp(tileSize × sizeof(uint32_t), 32) | VECCALC | No |
+| outQueueDst | Output tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT | **Yes**, to overlap CopyOut and Compute |
 
-**Path A 总 UB 使用量**：
+**Total Path A UB use**
 
 ```
-ubUsed = AlignUp(inputTotalElements × sizeof(T), 32)    // 输入全量
-       + AlignUp(tileSize × 4, 32)                        // offset 表
-       + AlignUp(tileSize × sizeof(T), 32) × 2            // 输出 tile (Double Buffer)
+ubUsed = AlignUp(inputTotalElements × sizeof(T), 32)    // Full input
+       + AlignUp(tileSize × 4, 32)                        // Offset table
+       + AlignUp(tileSize × sizeof(T), 32) × 2            // Double-buffered output tile
 ```
 
-约束：`ubUsed ≤ 192KB (196608 bytes)`
+Constraint: `ubUsed ≤ 192 KiB (196608 bytes)`.
 
-**Path B Buffer 规划**：
+**Path B buffers**
 
-| Buffer 名称 | 用途 | 大小计算 | TPosition | Double Buffer |
+| Buffer | Purpose | Size | TPosition | Double buffering |
 |------------|------|---------|-----------|--------------|
-| inQueueTmp | 单元素临时读取 | 32 字节（最小对齐单元） | VECIN | 否 |
-| tmpQueueSrcIdx | srcIdx 表 | AlignUp(tileSize × sizeof(uint32_t), 32) | VECCALC | 否 |
-| outQueueDst | 输出数据 | AlignUp(tileSize × sizeof(T), 32) | VECOUT | 否 |
+| inQueueTmp | Temporary storage for one element | 32 bytes (minimum alignment unit) | VECIN | No |
+| tmpQueueSrcIdx | Source index table | AlignUp(tileSize × sizeof(uint32_t), 32) | VECCALC | No |
+| outQueueDst | Output tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT | No |
 
-**Path B 总 UB 使用量**：
+**Total Path B UB use**
 
 ```
-ubUsed = 32                                              // 单元素临时
-       + AlignUp(tileSize × 4, 32)                        // srcIdx 表
-       + AlignUp(tileSize × sizeof(T), 32)                // 输出 tile
+ubUsed = 32                                              // Temporary storage for one element
+       + AlignUp(tileSize × 4, 32)                        // Source index table
+       + AlignUp(tileSize × sizeof(T), 32)                // Output tile
 ```
 
-**偏移表存储规划**：
+**Offset and index table storage**
 
-| 用途 | 大小 | 存储位置 | 说明 |
+| Table | Size | Storage | Fallback |
 |------|------|---------|------|
-| Path A: byte offset 表 | totalOutputElements × sizeof(uint32_t) | Tiling Data（追加） | 优先追加到 tiling data；容量不足时回退到 Kernel 内增量计算 |
-| Path B: srcIdx 表 | totalOutputElements × sizeof(uint32_t) | Tiling Data（追加） | 优先追加到 tiling data；容量不足时回退到 Kernel 内增量计算 |
+| Path A: byte offsets | totalOutputElements × sizeof(uint32_t) | Appended to tiling data | Compute indices incrementally in the kernel if the table exceeds capacity |
+| Path B: source indices | totalOutputElements × sizeof(uint32_t) | Appended to tiling data | Compute indices incrementally in the kernel if the table exceeds capacity |
 
-> **注意**：TilingFunc 无法直接写入 workspace（CANN 9.0 gert::TilingContext 不提供 GetWorkspaceData 接口），因此偏移表通过 `GetRawTilingData()->Append()` 追加到 tiling data 二进制码流中。Kernel 通过 `tiling + sizeof(AsStridedTilingData)` 计算偏移表地址，使用 DataCopyPad 搬运到 UB。当 tiling data 容量不足时，Kernel 回退到增量索引计算（混合进制计数器，仅用加法/减法/比较，无除法/取模）。
+> CANN 9.0's gert::TilingContext does not expose GetWorkspaceData, so TilingFunc appends the table to the tiling payload with `GetRawTilingData()->Append()`. The kernel obtains the address with `tiling + sizeof(AsStridedTilingData)` and copies the table to UB with DataCopyPad. If the table exceeds the tiling capacity, a mixed-radix counter advances indices using additions, subtractions, and comparisons.
 
 ---
 
-## 2. 架构设计
+## 2. Architecture
 
-### 2.1 多核切分策略
+### 2.1 Multicore Partitioning
 
-| 项目 | 说明 |
+| Item | Description |
 |-----|------|
-| 切分维度 | 输出元素一维展平后按元素范围切分 |
-| 单核任务量 | `coreElements = CeilDiv(totalOutputElements, blockDim)` |
-| 使用的核数 | `blockDim = min(可用 AI Core 数, totalOutputElements)`，强制动态计算 |
-| 负载均衡方式 | 均分输出元素，尾核处理余量 |
+| Partitioning dimension | Flatten the output and assign contiguous element ranges |
+| Elements per core | `coreElements = CeilDiv(totalOutputElements, blockDim)` |
+| Active cores | Compute `blockDim = min(available AI Cores, totalOutputElements)` at runtime |
+| Load balance | Divide output elements across cores and assign the remainder to the final active range |
 
-**多核切分公式**（Kernel 内动态计算，不存入 TilingData）：
+The kernel calculates its own range using shared tiling data.
 
 ```cpp
 uint32_t blockIdx = GetBlockIdx();
 uint32_t coreElements = CeilDiv(totalOutputElements, blockDim);
 uint32_t coreOffset = blockIdx * coreElements;
-// 尾核调整
+// Adjust the final core's range.
 if (coreOffset + coreElements > totalOutputElements) {
     coreElements = totalOutputElements - coreOffset;
 }
 ```
 
-### 2.2 UB 切分策略
+### 2.2 UB Tiling
 
-| 项目 | 说明 |
+| Item | Description |
 |-----|------|
-| UB 容量 | 192KB (ascend910b, DAV_2201) |
-| 单次处理数据量 | tileSize 个输出元素 |
-| 是否需要分 chunk | 是，输出元素按 tile 分批处理 |
-| chunk 大小计算公式 | 见下方 |
+| UB capacity | 192 KiB on ascend910b (DAV_2201) |
+| Elements per iteration | tileSize output elements |
+| Batching | Process the output in tiles |
+| Tile size | See the calculation below |
 
-**tileSize 计算**：
+**Tile-size calculation**
 
 ```cpp
 constexpr uint32_t UB_SIZE = 196608;  // 192KB (DAV_2201)
-constexpr uint32_t RESERVED = 8192;   // 预留 8KB
+constexpr uint32_t RESERVED = 8192;   // Reserve 8 KiB.
 uint32_t ubBudget = UB_SIZE - RESERVED;  // 188416
 
 if (pathA) {
-    // Path A: 输入全量在 UB，tileSize 受 offset 表 + 输出 tile(Double Buffer) 约束
+    // Path A: the full input is in UB. Budget for offsets and two output tiles.
     uint32_t inputBytes = AlignUp(inputTotalElements * sizeof(T), 32);
     uint32_t remainBudget = ubBudget - inputBytes;
-    // offset 表: tileSize * 4, 输出: tileSize * sizeof(T) * 2 (Double Buffer)
-    uint32_t perTileBytes = 4 + sizeof(T) * 2;  // 每元素占用
-    tileSize = (remainBudget / perTileBytes) & ~0x7;  // 向下对齐到 8 元素
-    tileSize = max(tileSize, 8);  // 至少 8 元素
+    // Offset table: tileSize * 4. Output: tileSize * sizeof(T) * 2.
+    uint32_t perTileBytes = 4 + sizeof(T) * 2;  // Bytes per element
+    tileSize = (remainBudget / perTileBytes) & ~0x7;  // Round down to a multiple of eight elements.
+    tileSize = max(tileSize, 8);  // Use at least eight elements.
 } else {
-    // Path B: 无输入全量，tileSize 受 srcIdx 表 + 输出 tile 约束
-    uint32_t remainBudget = ubBudget - 32;  // 减去单元素临时 buffer
-    // srcIdx 表: tileSize * 4, 输出: tileSize * sizeof(T)
-    uint32_t perTileBytes = 4 + sizeof(T);  // 每元素占用
+    // Path B: budget for the source index table and one output tile.
+    uint32_t remainBudget = ubBudget - 32;  // Subtract temporary storage for one element.
+    // Source indices: tileSize * 4. Output: tileSize * sizeof(T).
+    uint32_t perTileBytes = 4 + sizeof(T);  // Bytes per element
     tileSize = (remainBudget / perTileBytes) & ~0x7;
     tileSize = max(tileSize, 8);
 }
 ```
 
-### 2.3 分支场景覆盖
+### 2.3 Branch Coverage
 
-| 分支条件 | 处理策略 |
+| Condition | Handling |
 |---------|---------|
-| 数据类型 | TilingKey 区分：DT_FLOAT16(0)、DT_FLOAT(1)、DT_INT32(2)，Kernel 模板化 |
-| 输入大小（Path A/B） | Host 判断 inputTotalBytes 是否可入 UB，设置 pathFlag |
-| 大 shape | 多核切分 + UB tile 循环处理 |
-| 小 shape | 单核或少量核即可处理，tile 可能只需 1 轮 |
-| 对齐 | CopyIn/CopyOut 统一使用 DataCopyPad，无需区分对齐/非对齐 |
-| 非对齐 | DataCopyPad 自动处理，blockLen 使用有效字节长度 |
-| 正 stride | 正常索引，offset 为正值 |
-| 负 stride | 源索引可能为负，Host 预计算时 clamp 到 [0, inputTotalElements-1]，防止 Gather 偏移越界 |
-| 零 stride | 该维度所有位置映射同一源元素，Gather 多个 offset 相同，自然支持 |
-| 越界访问 | 防御性 clamp：srcIdx < 0 或 srcIdx >= inputTotalElements 时 clamp 到 0，输出值虽错但不触发硬件异常 |
+| Data type | Dispatch through TilingKey using DT_FLOAT16(0), DT_FLOAT(1), or DT_INT32(2) and a templated kernel |
+| Input size (Path A/B) | The host checks whether the input fits the UB budget and sets pathFlag |
+| Large shape | Multicore partitioning and a loop over UB tiles |
+| Small shape | One core or a few cores, possibly with a single tile |
+| Aligned transfers | Use the same DataCopyPad path for CopyIn and CopyOut |
+| Unaligned transfers | DataCopyPad handles padding. blockLen contains the logical byte count. |
+| Positive stride | Compute the index normally and use a nonnegative byte offset |
+| Negative stride | Bounds-check source indices during precomputation to prevent out-of-range Gather |
+| Zero stride | Repeated offsets read the same source element |
+| Out-of-range index | Substitute source index 0 when srcIdx < 0 or srcIdx >= inputTotalElements to avoid a hardware fault |
 
-### 2.4 类别特有设计
+### 2.4 Path-Specific Design
 
-#### 2.4.1 Path A：输入全量入 UB + Gather
+#### 2.4.1 Path A: Full Input in UB with Gather
 
-**适用场景**：`inputTotalBytes + offsetTableTileBytes + outputTileBytes × 2 ≤ UBBudget`
+**Condition**: `inputTotalBytes + offsetTableTileBytes + outputTileBytes × 2 ≤ UBBudget`
 
-**Init 伪代码**：
+**Initialization pseudocode**
 
 ```cpp
-// GlobalBuffer 设置（1D 展平视图）
+// Bind flattened one-dimensional GlobalBuffer views.
 inputGlobal.SetGlobalBuffer((__gm__ T*)inputGM);
 outputGlobal.SetGlobalBuffer((__gm__ T*)outputGM);
-offsetGlobal.SetGlobalBuffer((__gm__ uint32_t*)workspaceGM);  // workspace 中预计算的 offset 表
+offsetGlobal.SetGlobalBuffer((__gm__ uint32_t*)workspaceGM);  // Precomputed offsets in workspace in this sketch.
 
-// 全量输入搬运（仅执行一次）
+// Copy the complete input once.
 LocalTensor<T> inputLocal = inQueueSrc.AllocTensor<T>();
 DataCopyExtParams inParams{1, (uint32_t)(inputTotalElements * sizeof(T)), 0, 0, 0};
 DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
@@ -312,31 +312,31 @@ DataCopyPad(inputLocal, inputGlobal, inParams, padParams);
 inQueueSrc.EnQue(inputLocal);
 ```
 
-**Compute 核心流程伪代码**：
+**Computation pseudocode**
 
 ```cpp
-// Path A: 输入已在 UB (inputLocal)，按 tile 处理输出
-LocalTensor<T> inputLocal = inQueueSrc.DeQue<T>();  // 全量输入，整个 Process 复用
+// Path A: the input is in UB (inputLocal). Process the output one tile at a time.
+LocalTensor<T> inputLocal = inQueueSrc.DeQue<T>();  // Reuse the full input throughout Process.
 
 for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
     uint32_t tileStart = coreOffset + tile * tileSize;
     uint32_t curTileSize = min(tileSize, coreElements - tile * tileSize);
 
-    // 1. 从 workspace 搬运当前 tile 的 Gather byte offset 表
+    // 1. Copy the current tile's Gather byte offsets from workspace in this sketch.
     LocalTensor<uint32_t> offsetLocal = tmpQueueOffset.AllocTensor<uint32_t>();
     DataCopyExtParams offParams{1, curTileSize * sizeof(uint32_t), 0, 0, 0};
     DataCopyPadExtParams<uint32_t> offPadParams{false, 0, 0, 0};
     DataCopyPad(offsetLocal, offsetGlobal[tileStart], offParams, offPadParams);
     tmpQueueOffset.EnQue(offsetLocal);
 
-    // 2. Gather 收集
+    // 2. Gather values.
     LocalTensor<uint32_t> offLocal = tmpQueueOffset.DeQue<uint32_t>();
     LocalTensor<T> outputLocal = outQueueDst.AllocTensor<T>();
     Gather(outputLocal, inputLocal, offLocal, 0, curTileSize);
     outQueueDst.EnQue(outputLocal);
     tmpQueueOffset.FreeTensor(offLocal);
 
-    // 3. 写回 GM
+    // 3. Write the tile to GM.
     LocalTensor<T> outLocal = outQueueDst.DeQue<T>();
     DataCopyExtParams outParams{1, curTileSize * sizeof(T), 0, 0, 0};
     DataCopyPad(outputGlobal[tileStart], outLocal, outParams);
@@ -346,38 +346,38 @@ for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
 inQueueSrc.FreeTensor(inputLocal);
 ```
 
-**Buffer 需求**：
+**Buffers**
 
-| Buffer 名称 | 用途 | 大小计算 | Double Buffer |
+| Buffer | Purpose | Size | Double buffering |
 |------------|------|---------|--------------|
-| inQueueSrc | 输入全量数据 | AlignUp(inputTotalElements × sizeof(T), 32) | 否 |
-| tmpQueueOffset | Gather 偏移表（每 tile） | AlignUp(tileSize × 4, 32) | 否 |
-| outQueueDst | 输出 tile | AlignUp(tileSize × sizeof(T), 32) | **是** |
+| inQueueSrc | Full input | AlignUp(inputTotalElements × sizeof(T), 32) | No |
+| tmpQueueOffset | Gather offsets per tile | AlignUp(tileSize × 4, 32) | No |
+| outQueueDst | Output tile | AlignUp(tileSize × sizeof(T), 32) | **Yes** |
 
-#### 2.4.2 Path B：输入过大 + 逐元素 DataCopyPad
+#### 2.4.2 Path B: Elementwise DataCopyPad for Large Inputs
 
-**适用场景**：`inputTotalBytes + offsetTableTileBytes + outputTileBytes × 2 > UBBudget`
+**Condition**: `inputTotalBytes + offsetTableTileBytes + outputTileBytes × 2 > UBBudget`
 
-**Init 伪代码**：
+**Initialization pseudocode**
 
 ```cpp
-// GlobalBuffer 设置（1D 展平视图）
+// Bind flattened one-dimensional GlobalBuffer views.
 inputGlobal.SetGlobalBuffer((__gm__ T*)inputGM);
 outputGlobal.SetGlobalBuffer((__gm__ T*)outputGM);
-srcIdxGlobal.SetGlobalBuffer((__gm__ uint32_t*)workspaceGM);  // workspace 中预计算的 srcIdx 表
+srcIdxGlobal.SetGlobalBuffer((__gm__ uint32_t*)workspaceGM);  // Precomputed indices in workspace in this sketch.
 ```
 
-**Compute 核心流程伪代码**：
+**Computation pseudocode**
 
 ```cpp
-// Path B: 输入在 GM，逐元素读取，按 tile 累积输出
+// Path B: the input stays in GM. Read one element at a time and assemble an output tile.
 LocalTensor<T> outputLocal = outQueueDst.AllocTensor<T>();
 
 for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
     uint32_t tileStart = coreOffset + tile * tileSize;
     uint32_t curTileSize = min(tileSize, coreElements - tile * tileSize);
 
-    // 1. 从 workspace 搬运当前 tile 的 srcIdx 表
+    // 1. Copy the current tile's source indices from workspace in this sketch.
     LocalTensor<uint32_t> srcIdxLocal = tmpQueueSrcIdx.AllocTensor<uint32_t>();
     DataCopyExtParams idxParams{1, curTileSize * sizeof(uint32_t), 0, 0, 0};
     DataCopyPadExtParams<uint32_t> idxPadParams{false, 0, 0, 0};
@@ -386,17 +386,17 @@ for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
 
     LocalTensor<uint32_t> idxLocal = tmpQueueSrcIdx.DeQue<uint32_t>();
 
-    // 2. 逐元素从 GM 读取并写入输出 UB
+    // 2. Read elements from GM into the output tile in UB.
     for (uint32_t i = 0; i < curTileSize; i++) {
-        uint32_t srcIdx = idxLocal.GetValue(i);  // 从预计算的 srcIdx 表读取
-        // 从 input GM 读取 1 个元素到临时 UB
+        uint32_t srcIdx = idxLocal.GetValue(i);  // Read the precomputed source index.
+        // Copy one input element from GM into temporary UB storage.
         LocalTensor<T> tmpLocal = inQueueTmp.AllocTensor<T>();
         DataCopyExtParams inParams{1, sizeof(T), 0, 0, 0};
         DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
         DataCopyPad(tmpLocal, inputGlobal[srcIdx], inParams, padParams);
         inQueueTmp.EnQue(tmpLocal);
 
-        // 从临时 UB 写入输出 UB 对应位置
+        // Write the temporary value to its place in the output tile.
         LocalTensor<T> valLocal = inQueueTmp.DeQue<T>();
         T val = valLocal.GetValue(0);
         outputLocal.SetValue(i, val);
@@ -405,7 +405,7 @@ for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
 
     tmpQueueSrcIdx.FreeTensor(idxLocal);
 
-    // 3. 写回 GM
+    // 3. Write the tile to GM.
     outQueueDst.EnQue(outputLocal);
     LocalTensor<T> outLocal = outQueueDst.DeQue<T>();
     DataCopyExtParams outParams{1, curTileSize * sizeof(T), 0, 0, 0};
@@ -415,59 +415,59 @@ for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
 }
 ```
 
-**Buffer 需求**：
+**Buffers**
 
-| Buffer 名称 | 用途 | 大小计算 |
+| Buffer | Purpose | Size |
 |------------|------|---------|
-| inQueueTmp | 单元素临时读取 | 32 字节 |
-| tmpQueueSrcIdx | srcIdx 表（每 tile） | AlignUp(tileSize × 4, 32) |
-| outQueueDst | 输出 tile | AlignUp(tileSize × sizeof(T), 32) |
+| inQueueTmp | Temporary storage for one element | 32 bytes |
+| tmpQueueSrcIdx | Source indices per tile | AlignUp(tileSize × 4, 32) |
+| outQueueDst | Output tile | AlignUp(tileSize × sizeof(T), 32) |
 
-**注意**：
-- Path B 中 GetValue/SetValue 用于 UB 内部数据搬运（LocalTensor），符合 API 使用约束，但属于已知反模式（标量操作，吞吐受限）。Path B 仅作为大输入场景的回退方案，性能不作为验收标准。
-- Path B 的 srcIdx 表从 workspace DataCopyPad 搬运，消除了 Kernel 内的除法/取模索引计算。
+**Performance considerations**
+- Path B uses scalar GetValue and SetValue on LocalTensor inside UB. The API allows these accesses, but their throughput is limited. Path B is the fallback for large inputs and is outside performance acceptance.
+- Copying a precomputed index table with DataCopyPad removes repeated division and modulo from the kernel.
 
-### 2.5 TilingData 结构设计
+### 2.5 TilingData Layout
 
 ```cpp
 struct AsStridedTilingData {
-    uint32_t totalOutputElements;   // 输出总元素数 = product(size)
-    uint32_t tileSize;              // 每 tile 处理的元素数
-    uint32_t inputTotalElements;    // 输入总元素数
-    uint32_t ndim;                  // 维度数 (1-4)
-    uint32_t size[4];               // 输出各维度大小
-    int32_t stride[4];              // 输出各维度步长（可为负）
-    int32_t storageOffset;          // 存储偏移量
-    uint32_t dimStride[4];          // 各维度累积步长（Host 预计算 offset 时使用）
+    uint32_t totalOutputElements;   // Total output elements = product(size)
+    uint32_t tileSize;              // Elements per tile
+    uint32_t inputTotalElements;    // Total input elements
+    uint32_t ndim;                  // Rank (1–4)
+    uint32_t size[4];               // Output dimension sizes
+    int32_t stride[4];              // Signed output strides
+    int32_t storageOffset;          // Storage offset
+    uint32_t dimStride[4];          // Cumulative dimension strides used for host precomputation
     uint32_t pathFlag;              // 0=PathA, 1=PathB
-    uint32_t blockDim;              // 使用的核数（Kernel 内通过 GetBlockIdx() 计算各核偏移）
-    uint32_t offsetTableInTiling;   // 1=偏移表追加在tiling data中, 0=kernel内增量计算
+    uint32_t blockDim;              // Core count. Use GetBlockIdx() to compute each core's offset.
+    uint32_t offsetTableInTiling;   // 1: appended table. 0: incremental kernel indexing.
 };
 ```
 
-**设计说明**：
-- `coreElements` 和 `coreOffset` 已移除：直调模型中 TilingData 由 Host 写入一次、所有核共享读取，无法存储每核不同的值。Kernel 内通过 `GetBlockIdx()` 和 `blockDim` 动态计算。
-- `dimStride` 保留：Host 侧预计算 offset 表时需要使用，不传入 Kernel。
-- `offsetTableInTiling`：标识偏移表是否成功追加到 tiling data。1 表示偏移表在 tiling data 中（Kernel 用 DataCopyPad 搬运），0 表示容量不足需 Kernel 内增量计算。
+**Layout rationale**
+- The host writes TilingData once and every core reads it. The kernel computes `coreElements` and `coreOffset` using `GetBlockIdx()` and `blockDim`.
+- Retain `dimStride` for host-side offset precomputation. The precomputed kernel branch does not need it for indexing.
+- `offsetTableInTiling` records whether the table was appended. When it is 1, DataCopyPad loads the table. When it is 0, the kernel computes indices incrementally.
 
-**dimStride 计算公式**（Host 侧预计算，用于偏移表预计算）：
+**Cumulative dimension strides on the host**
 
 ```cpp
 // dimStride[d] = size[d+1] * size[d+2] * ... * size[ndim-1]
-// 例如 3D: dimStride[0] = size[1]*size[2], dimStride[1] = size[2], dimStride[2] = 1
+// For example, in 3D: dimStride[0] = size[1]*size[2], dimStride[1] = size[2], dimStride[2] = 1.
 dimStride[ndim - 1] = 1;
 for (int d = ndim - 2; d >= 0; d--) {
     dimStride[d] = dimStride[d + 1] * size[d + 1];
 }
 ```
 
-**Host 侧偏移表预计算**：
+**Host-side offset precomputation**
 
 ```cpp
-// 预计算所有输出元素的偏移表，存入 workspace
-uint32_t* offsetTable = workspace;  // Path A: byte offset 表; Path B: srcIdx 表
+// Precompute one offset or source index per output element.
+uint32_t* offsetTable = workspace;  // Path A: byte offsets. Path B: source indices.
 for (uint32_t f = 0; f < totalOutputElements; f++) {
-    // 从平坦索引反推多维索引
+    // Recover multidimensional indices from the flat index.
     int32_t srcIdx = storageOffset;
     uint32_t remaining = f;
     for (int d = 0; d < ndim; d++) {
@@ -475,9 +475,9 @@ for (uint32_t f = 0; f < totalOutputElements; f++) {
         remaining = remaining % dimStride[d];
         srcIdx += (int32_t)i_d * stride[d];
     }
-    // 防御性 clamp：防止负 stride 或越界参数导致 Gather 偏移越界
+    // Guard against invalid offsets from negative strides or out-of-range parameters.
     if (srcIdx < 0 || (uint32_t)srcIdx >= inputTotalElements) {
-        srcIdx = 0;  // clamp 到合法索引，输出值虽错但不触发硬件异常
+        srcIdx = 0;  // Substitute a valid index to avoid a device fault.
     }
     if (pathA) {
         offsetTable[f] = (uint32_t)srcIdx * sizeof(T);  // byte offset for Gather
@@ -487,55 +487,55 @@ for (uint32_t f = 0; f < totalOutputElements; f++) {
 }
 ```
 
-### 2.6 Host 侧 Tiling 流程
+### 2.6 Host Tiling Workflow
 
 ```cpp
-// 1. 获取属性
+// 1. Read attributes.
 auto size = op.GetAttrListInt("input_size");
 auto stride = op.GetAttrListInt("input_stride");
 auto storageOffset = op.GetAttrInt("input_storage_offset");
 
-// 2. 计算输出总元素数
+// 2. Compute the total output element count.
 uint32_t totalOutputElements = 1;
 for (auto s : size) totalOutputElements *= s;
 
-// 3. 计算 dimStride
-// (如 2.5 节公式)
+// 3. Compute dimStride.
+// Use the calculation in §2.5.
 
-// 4. 路径判断
+// 4. Select the execution path.
 uint32_t inputTotalElements = op.GetInputShape(0).TotalCount();
 uint32_t inputBytes = inputTotalElements * sizeof(T);
 uint32_t ubBudget = 196608 - 8192;  // 192KB - 8KB reserved = 188416
-uint32_t tileSize = ...;  // 根据 2.2 节公式计算
+uint32_t tileSize = ...;  // Use the calculation in §2.2.
 uint32_t offsetTileBytes = AlignUp(tileSize * 4, 32);
 uint32_t outputTileBytes = AlignUp(tileSize * sizeof(T), 32);
 bool pathA = (inputBytes + offsetTileBytes + outputTileBytes * 2 <= ubBudget);  // Double Buffer
 
-// 5. 多核切分
+// 5. Partition the output across cores.
 uint32_t coreNum = platform_ascendc::PlatformAscendCManager::GetInstance()->GetCoreNumAiv();
 uint32_t blockDim = min(coreNum, totalOutputElements);
 
-// 6. 预计算偏移表并追加到 tiling data
-// (如 2.5 节 Host 侧偏移表预计算公式)
-// 检查 tiling data 容量，若足够则 Append 偏移表并设置 offsetTableInTiling=1
-// 若容量不足则设置 offsetTableInTiling=0（Kernel 内增量计算）
+// 6. Precompute the offset table and append it to tiling data.
+// Use the host precomputation in §2.5.
+// If the table fits, append it and set offsetTableInTiling=1.
+// Otherwise set offsetTableInTiling=0 to select incremental kernel indexing.
 
-// 7. 填充 TilingData
+// 7. Fill TilingData.
 tiling.totalOutputElements = totalOutputElements;
 tiling.tileSize = tileSize;
 tiling.inputTotalElements = inputTotalElements;
 tiling.ndim = size.size();
 tiling.blockDim = blockDim;
-// ... 其余字段
+// ... remaining fields ...
 ```
 
 ---
 
-## 3. 确认清单
-- [x] 多核切分策略已确定（输出元素一维展平，均分到各核，Kernel 内动态计算 coreOffset）
-- [x] UB 切分策略已确定（Path A: 输入全量+偏移表+输出tile×2; Path B: 临时+srcIdx表+输出tile）
-- [x] Buffer 规划已完成（Path A/B 各自的 Buffer 布局和大小，Double Buffer 策略）
-- [x] 分支场景已覆盖（dtype×3, Path A/B, 正/负/零 stride, 对齐/非对齐, 越界 clamp）
-- [x] 类别特有设计已完成（Gather 核心流程 + 逐元素回退流程 + Host 预计算偏移表）
-- [x] Workspace 规划已完成（偏移表/srcIdx 表预计算存储）
-- [x] 防御性处理已设计（负 stride/越界 srcIdx 的 clamp 策略）
+## 3. Design Checklist
+- [x] Flatten and partition output elements across cores. Compute coreOffset in the kernel.
+- [x] Budget Path A UB for the full input, offset table, and two output tiles. Budget Path B UB for one temporary element, the source index table, and one output tile.
+- [x] Define buffer layouts, sizes, and double buffering for both paths.
+- [x] Cover three data types, both paths, positive/negative/zero strides, aligned and unaligned transfers, and invalid indices.
+- [x] Specify Gather, the elementwise fallback, and host precomputation.
+- [x] Specify storage for precomputed byte offsets and source indices.
+- [x] Guard source indices for negative-stride and out-of-range cases.

@@ -1,29 +1,29 @@
-# 使用 CANNBot 在 CANNJudge 上开发 Ascend C 算子：as_strided 实战练习
+# Developing an Ascend C Operator on CANNJudge with CANNBot: as_strided
 
-> CANNJudge 开放题库练习记录（原 CANN 算子挑战赛 S2 赛季真题）
+> A practice report from the CANNJudge public problem set, based on a Season 2 CANN Operator Challenge problem.
 
-## 一、缘起
+## 1. Background
 
-CANNJudge 开放题库提供了历届 CANN 算子挑战赛的真题供练习，我选择了一个看似"简单"的题目——**as_strided（步幅视图）**。
+The CANNJudge public problem set includes problems from past CANN Operator Challenges. I selected the apparently simple **as_strided** operator, which defines a strided view.
 
-数学定义：
+Mathematical definition:
 
 $$\text{output}[i_0, i_1, \ldots, i_{n-1}] = \text{input}[\text{storage\_offset} + \sum_{j} i_j \times \text{stride}_j]$$
 
-支持 float16/float32/int32 三种数据类型，stride 可为正/负/零，1-4 维任意形状。
+The operator supports float16, float32, and int32, arbitrary shapes of rank 1 through 4, and positive, negative, or zero strides.
 
-"不就是按索引 gather 嘛"，我心想。然而接下来的开发经历告诉我：**在 Ascend C 的世界里，一个索引操作背后有 UB 容量、Gather 偏移、Host 预计算、增量索引、命名空间兼容等多重陷阱。** 但这一次，CANNBot 的设计串讲机制帮我在写代码前就发现了致命错误，最终功能全部打通，5/5 测试用例 precision=1.0。
+At first it looked like a straightforward indexed gather. In Ascend C, it also involves UB capacity, Gather byte offsets, host precomputation, incremental indexing, and namespace compatibility. The CANNBot design walkthrough exposed a blocking issue before implementation. The final submission passed all five cases with `precision=1.0`.
 
-## 二、工具与流程：CANNBot + 云开发
+## 2. Tools and Workflow: CANNBot and Cloud Development
 
-### 2.1 打开云开发环境
+### 2.1 Open the Cloud Development Environment
 
-1. 访问 [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub)，登录 GitCode
-2. 点击 **「云开发」** 按钮，进入在线开发环境
+1. Open [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) and sign in to GitCode.
+2. Select **Cloud Development** to open the online development environment.
 
-![GitCode 仓库页面](experience-report/image.png)
+![GitCode repository page](experience-report/image.png)
 
-3. 在终端中执行：
+3. Run these commands in the terminal:
 
 ```bash
 git clone https://gitcode.com/cann/cann-learning-hub.git
@@ -31,95 +31,95 @@ cd cann-learning-hub
 opencode
 ```
 
-![云开发终端](experience-report/image-1.png)
+![Cloud development terminal](experience-report/image-1.png)
 
-### 2.2 全自动安全登录：RSA 加密 3 步设置
+### 2.2 Automated Login with RSA
 
-CANNBot 可以自动登录 CANNJudge 完成下载和提交，但**禁止在对话中直接输入明文密码**。采用 RSA 非对称加密，仅需 3 步：
+For the RSA workflow used in this report, CANNBot signs in to CANNJudge to download and submit projects. Provide RSA ciphertext and keep the plaintext password out of chat.
 
-**原理**：服务器生成 RSA 密钥对，私钥留在服务器，公钥下载到个人 PC。在 PC 上用公钥加密密码生成密文，将密文告诉 CANNBot，CANNBot 用私钥解密后调用登录 API。**全程密码不出现在对话、日志或文件中，仅在内存中短暂存在用于 API 调用。**
+The server generates a key pair and retains the private key. On your computer, encrypt your password with the public key and pass the ciphertext to CANNBot. CANNBot decrypts it in memory to call the login API. With this workflow the plaintext stays out of chat, logs, and files.
 
-**步骤 1：在云开发终端生成 RSA 密钥对**
+**Step 1. Generate the key pair in the cloud terminal.**
 
 ```bash
 cd skills/cannjudge-submit
 python3 generate_key.py
 ```
 
-生成两个文件：
-- `private.pem` — 私钥，留在云开发服务器，**绝不外传**
-- `public.pem` — 公钥，需要下载到个人 PC
+The script creates two files.
+- `private.pem` is the private key. Keep it on the cloud development server.
+- `public.pem` is the public key. Download it to your computer.
 
-**步骤 2：将公钥和加密脚本下载到个人 PC**
+**Step 2. Download the public key and encryption script.**
 
-在云开发左侧文件浏览器中，分别找到以下两个文件，右键点击 **「下载」**，保存到个人电脑：
-- `skills/cannjudge-submit/public.pem` — 公钥
-- `skills/cannjudge-submit/encrypt_password.py` — 加密脚本
+In the cloud file browser, right-click each file and select **Download**.
+- `skills/cannjudge-submit/public.pem` is the public key.
+- `skills/cannjudge-submit/encrypt_password.py` is the encryption script.
 
-**步骤 3：在个人 PC 上加密密码**
+**Step 3. Encrypt the password on your computer.**
 
 ```bash
 pip install pycryptodome
 python3 encrypt_password.py --public-key public.pem
 ```
 
-输入 CANNJudge 密码后，脚本输出 RSA 密文。将密文告诉 CANNBot 即可。**密文可以复用**——只要私钥不变，同一密文可以反复使用。
+Enter your CANNJudge password at the script's prompt. Give CANNBot the resulting RSA ciphertext. You can reuse it while the key pair and password remain the same.
 
-### 2.3 一句话启动算子开发
+### 2.3 Start Operator Development from a Prompt
 
-在 opencode 对话界面中输入：
+Enter this prompt in opencode:
 
 ```
-帮我开发 as_strided 算子 https://cannjudge.cn/public/s2/asstrided
+Implement the as_strided operator for https://cannjudge.cn/public/s2/asstrided
 ```
 
-CANNBot 识别出 CANNJudge 题目链接，自动完成全流程：
+CANNBot recognizes the problem URL and runs the following workflow.
 
-1. **询问登录信息**：CANNBot 提示输入邮箱和 RSA 密文
-2. **自动下载工程**：从 CANNJudge 下载 as_strided 题目的工程模板
-3. **环境检查**：验证 CANN 安装、编译器、NPU 设备
-4. **架构设计**：Architect Agent 分析需求、验证 API、输出 DESIGN.md + PLAN.md
-5. **设计串讲**：Developer Agent 从实现角度批判性审查设计，发现 9 个问题
-6. **代码开发**：Developer Agent 实现完整代码
-7. **代码审查**：Reviewer Agent 独立审查，100 分制评分
-8. **修复循环**：审查发现的问题自动修复
-9. **性能验收**：NPU profiling 采集性能数据
-10. **CANNJudge 提交**：提交 4 个文件，轮询等待判题结果
+1. **Collect login details**. In the RSA workflow, CANNBot asks for an email address and ciphertext.
+2. **Download the project**. Fetch the as_strided starter project from CANNJudge.
+3. **Check the environment**. Verify the CANN installation, compiler, and NPU.
+4. **Design the architecture**. The Architect analyzes requirements, verifies APIs, and writes DESIGN.md and PLAN.md.
+5. **Walk through the design**. The Developer examines the implementation details and identifies nine issues.
+6. **Implement the operator**. The Developer writes the complete code.
+7. **Review the code**. The Reviewer assesses the implementation independently and scores it out of 100.
+8. **Address review findings**. Fix the issues identified during review.
+9. **Profile the NPU**. Collect performance data.
+10. **Submit to CANNJudge**. Upload four source files and poll for the evaluation result.
 
-![CANNBot 全流程](experience-report/image-3.png)
+![Complete CANNBot workflow](experience-report/image-3.png)
 
-## 三、设计阶段：双路径策略
+## 3. Design: Two Execution Paths
 
-### 3.1 算子本质分析
+### 3.1 Operator Characteristics
 
-as_strided 的本质是**非连续索引读取**——每个输出元素从输入 tensor 的任意位置 gather 而来。关键挑战：
+The operator gathers each output element from a potentially noncontiguous position in the input tensor. Three constraints shape the design.
 
-- **stride 可为负/零**：负 stride 导致源索引递减，零 stride 导致多元素映射同一源
-- **NPU 不支持动态索引计算**：`__aicore__` 内禁止 float↔int 转换，除法/取模是昂贵操作
-- **UB 容量有限**：ascend910b 仅 192KB，输入过大时无法全量搬运
+- **Negative and zero strides**. A negative stride traverses source indices in descending order. A zero stride maps multiple output elements to the same source.
+- **Dynamic indexing cost**. The device implementation has constraints on scalar floating-point and integer conversions, and integer division and modulo are expensive inside `__aicore__`.
+- **Limited UB capacity**. Ascend 910B has 192 KiB of UB. Large inputs cannot be staged in full.
 
-### 3.2 双路径策略
+### 3.2 Execution Path Selection
 
-| 路径 | 条件 | 方案 | 性能 |
+| Path | Condition | Implementation | Performance |
 |------|------|------|------|
-| **Path A** | 输入可全量放入 UB | 全量 DataCopyPad → Gather API → DataCopyPad | 高效（1次大DMA + N次Gather） |
-| **Path B** | 输入过大 | 逐元素 DataCopyPad 从 GM 读取 | 较慢（回退方案） |
+| **Path A** | The entire input fits in the UB budget | Full-input DataCopyPad → Gather → DataCopyPad writeback | One large input DMA followed by one Gather per tile |
+| **Path B** | The input exceeds the UB budget | Read individual elements from GM with DataCopyPad | Slower fallback |
 
-路径判断公式：
+The path is selected as follows.
 
 ```
 Path A: inputBytesAligned + offsetTileBytes + outputTileBytes × 2 ≤ UBBudget (192KB - 8KB)
-Path B: 否则
+Path B: otherwise
 ```
 
-### 3.3 Host 预计算偏移表（关键决策）
+### 3.3 Precompute the Offset Table on the Host
 
-**问题**：NPU 的 `__aicore__` 内除法/取模是软件模拟，耗时数百周期。如果 Kernel 内逐元素计算多维索引反推，性能极差。
+Recovering multidimensional indices for each element would require costly scalar division and modulo in the device kernel. The report attributes this cost to software emulation.
 
-**方案**：Host 侧一次性预计算所有输出元素对应的源索引，通过 `GetRawTilingData()->Append()` 追加到 tiling data 二进制码流，Kernel 侧用 DataCopyPad 搬运到 UB 后直接使用。
+Precompute one source index per output element on the host. Append the table to the tiling binary with `GetRawTilingData()->Append()`, then load it into UB with DataCopyPad in the kernel.
 
 ```cpp
-// Host 侧预计算（一次性）
+// Precompute the table once on the host.
 for (uint32_t f = 0; f < totalOutputElements; f++) {
     int32_t srcIdx = storageOffset;
     uint32_t remaining = f;
@@ -128,145 +128,145 @@ for (uint32_t f = 0; f < totalOutputElements; f++) {
         remaining = remaining % dimStrideArr[d];
         srcIdx += (int32_t)i_d * strideArr[d];
     }
-    // 防御性 clamp：防止负 stride 导致越界
+    // Clamp defensively to handle out-of-bounds indices from negative strides.
     if (srcIdx < 0 || (uint32_t)srcIdx >= inputTotalElements) {
         srcIdx = 0;
     }
     offsetTable[f] = (uint32_t)srcIdx * dtype_size;  // byte offset for Gather
 }
-// 追加到 tiling data
+// Append the table to the tiling data.
 rawTiling->Append(offsetTable.data(), totalOutputElements);
 ```
 
-这彻底消除了 Kernel 内的 SetValue 标量操作和除法/取模运算。
+This removes scalar SetValue calls and division and modulo from the precomputed Path A branch.
 
-## 四、设计串讲：开发前的致命问题拦截
+## 4. Design Walkthrough
 
-这是本次开发最关键的环节。CANNBot 的 Developer Agent 从实现角度批判性审查了 Architect 的设计，**发现了 9 个问题，其中 1 个是阻塞级**。
+Before implementation, the CANNBot Developer reviewed the Architect's design and found nine issues, including one blocker.
 
-### 🔴 阻塞级问题：UB 容量假设错误
+### Blocking Issue: Incorrect UB Capacity
 
-**Architect 的设计**：`constexpr uint32_t UB_SIZE = 253952; // 248KB`
+**Initial design**: `constexpr uint32_t UB_SIZE = 253952; // 248KB`
 
-**Developer 的发现**：查阅 CANN 9.0.0 源码 `kernel_utils_constants.h` 确认，ascend910b (DAV_2201) 实际 UB 为 **192KB (196608 bytes)**，不是 248KB！
+**Review finding**: CANN 9.0.0's `kernel_utils_constants.h` specifies **192 KiB (196608 bytes)** for Ascend 910B (DAV_2201).
 
 ```cpp
-// __NPU_ARCH__ == 2201 (Ascend910B 系列)
+// __NPU_ARCH__ == 2201 (Ascend 910B series)
 const uint32_t TOTAL_UB_SIZE = 192 * 1024;  // 196608 bytes
 ```
 
-**如果按 248KB 规划 Buffer**：`InitBuffer` 分配超出 UB 容量 → **运行时 buffer 溢出崩溃**。Path A 的输入全量搬运假设有 ~245KB 可用，实际只有 ~188KB，能容纳的输入量大幅缩小。
+A 248 KiB buffer plan would exceed UB during `InitBuffer` and could cause a runtime failure. The design's usable budget for Path A falls from 245760 bytes to 188416 bytes, reducing the input size it can stage in full.
 
-**修正**：`UB_SIZE` 从 253952 修正为 196608，`ubBudget` 从 245760 修正为 188416。
+**Correction**: Change `UB_SIZE` from 253952 to 196608 and `ubBudget` from 245760 to 188416.
 
-> **教训**：不同 NPU 架构 UB 容量不同。A5 系列 248KB，A3 系列 192KB。`GetUBSizeInBytes()` 不支持 A3 系列，必须查阅 `kernel_utils_constants.h` 确认目标架构的 UB 容量，不能凭经验。
+> Confirm the target architecture's UB capacity in `kernel_utils_constants.h`. The report records 248 KiB for A5 and 192 KiB for A3, with `GetUBSizeInBytes()` unavailable for the target.
 
-### 🟡 其他重要问题
+### Other Findings
 
-| # | 问题 | Architect 回应 |
+| # | Issue | Architect's response |
 |---|------|---------------|
-| 2 | SetValue 逐元素构建偏移表性能差 | ✅ 改为 Host 预计算 + DataCopyPad 搬运 |
-| 3 | 负 stride 可能导致 Gather 偏移越界 | ✅ 增加防御性 clamp |
-| 4 | TilingData 含每核变量（设计错误） | ✅ 改为 Kernel 内 GetBlockIdx() 动态计算 |
-| 5 | 缺少 Double Buffer 策略 | ⚠️ Path A 开启 Double Buffer |
-| 6 | Path B GetValue+SetValue 为已知反模式 | ⚠️ 文档化回退 |
+| 2 | Scalar SetValue slows offset-table generation | ✅ Precompute on the host and transfer with DataCopyPad |
+| 3 | Negative strides can produce out-of-bounds Gather offsets | ✅ Clamp indices defensively |
+| 4 | Shared TilingData cannot store different values per core | ✅ Compute them in the kernel with GetBlockIdx() |
+| 5 | The design lacked double buffering | ⚠️ Enable it for Path A |
+| 6 | Path B uses scalar GetValue and SetValue | ⚠️ Document the fallback |
 
-**串讲的价值**：如果不做串讲，UB 容量错误会在运行时才暴露（buffer 溢出崩溃），排查可能需要数小时。串讲将问题前移到设计阶段，**零成本修复**。
+The review let the team correct the UB allocation on paper before encountering and diagnosing a runtime buffer failure.
 
-![提交迭代过程](experience-report/image-4.png)
+![Submission and revision history](experience-report/image-4.png)
 
-## 五、代码审查：从 FAIL 到 PASS
+## 5. Code Review
 
-### 首审结果：FAIL (75/100)
+### Initial Review: FAIL (75/100)
 
-| 维度 | 满分 | 得分 | 关键问题 |
+| Criterion | Maximum | Score | Finding |
 |------|------|------|---------|
-| 编译验证 | 10 | 10 | ✅ |
-| 架构合规 | 15 | 15 | ✅ |
-| 编码规范 | 15 | 10 | ⚠️ SetValue 循环违规 |
-| 性能优化 | 20 | 13 | ⚠️ 无 Double Buffer，有 div/mod |
-| 测试覆盖 | 15 | 15 | ✅ |
-| 精度验证 | 10 | 10 | ✅ |
-| 文档 | 15 | 2 | ❌ README.md 内容缺失 |
+| Build verification | 10 | 10 | ✅ |
+| Architectural conformance | 15 | 15 | ✅ |
+| Coding practices | 15 | 10 | ⚠️ Offset generation uses a SetValue loop |
+| Performance | 20 | 13 | ⚠️ Missing double buffering and scalar division and modulo |
+| Test coverage | 15 | 15 | ✅ |
+| Numerical accuracy | 10 | 10 | ✅ |
+| Documentation | 15 | 2 | ❌ Incomplete README.md |
 
-**必须修复项**：Path A 使用 SetValue 循环构建 Gather 偏移表，违反编码规范。
+The required fix was to replace the Path A loop that built the Gather offset table with SetValue.
 
-### 修复后复审：PASS (98/100)
+### Follow-Up Review: PASS (98/100)
 
-修复措施：
+The revision addressed the findings as follows.
 
-| 修复项 | 措施 | 效果 |
+| Finding | Change | Result |
 |--------|------|------|
-| MF-1 | Host 预计算偏移表 → Append 到 tiling data → DataCopyPad 搬运 | ✅ 主路径完全消除 SetValue 和 div/mod |
-| SF-1 | Path A outQueueDstA 改为 BUFFER_NUM=2 | ✅ Double Buffer 生效 |
-| SF-2 | 补充 README.md | ✅ |
-| SF-3 | FP32 精度标准从 1e-4 提升到 1e-5 | ✅ |
-| SF-4 | 实现 Host 预计算方案，与 DESIGN.md 对齐 | ✅ |
+| MF-1 | Precompute offsets on the host, append them to tiling data, and load with DataCopyPad | ✅ Removes SetValue and division and modulo from the primary branch |
+| SF-1 | Set BUFFER_NUM=2 for Path A outQueueDstA | ✅ Enables double buffering |
+| SF-2 | Complete README.md | ✅ |
+| SF-3 | Tighten FP32 tolerance from 1e-4 to 1e-5 | ✅ |
+| SF-4 | Implement host precomputation as specified in DESIGN.md | ✅ |
 
-修复后编码规范详细分析：
+After the fixes, the review classified each branch as follows.
 
-| 代码路径 | SetValue/GetValue | div/mod | 评价 |
+| Branch | SetValue/GetValue | Division/modulo | Assessment |
 |---------|-------------------|---------|------|
-| Path A 主路径 | **无** | **无** | ✅ 完全向量化 |
-| Path A 回退 | SetValue（仅 tiling 溢出时） | **无** | ⚠️ 极端场景 |
-| Path B | GetValue+SetValue | **无** | ⚠️ 文档化回退 |
+| Primary Path A | None | None | ✅ Vectorized data path |
+| Path A fallback | SetValue when the offset table exceeds tiling capacity | None | ⚠️ Capacity fallback |
+| Path B | GetValue and SetValue | None | ⚠️ Documented fallback |
 
-## 六、CANNJudge 提交：从 Compile Error 到功能全通
+## 6. CANNJudge Submission
 
-### 6.1 首次提交：Compile Error
+### 6.1 First Submission: Compile Error
 
-提交后遭遇 **Compile Error**。原因：CANNJudge 使用 CANN 8.5，Ascend C 类型在 `AscendC::` 命名空间下，而本地 CANN 9.0 默认 `using namespace AscendC`。
+The first submission failed to compile. The CANNJudge environment used CANN 8.5, where Ascend C types needed the `AscendC::` namespace. The local CANN 9.0 environment already made the names available without qualification.
 
-**修复**：在 `as_strided.cpp` 头部添加 `using namespace AscendC;`。
+**Fix**: Add `using namespace AscendC;` at the top of `as_strided.cpp`.
 
-> **踩坑**：本地 CANN 9.0 编译通过 ≠ CANNJudge CANN 8.5 编译通过。**必须在 Kernel .cpp 文件头部显式添加 `using namespace AscendC;`**，确保 CANN 8.5/9.0 兼容。
+> This resolved the namespace error in the CANN 8.5 evaluator while retaining local CANN 9.0 compatibility.
 
-### 6.2 二次提交：5/5 全部通过
+### 6.2 Second Submission: 5/5 Cases Passed
 
-| 用例 | 状态 | precision | 耗时 | best_time | 比值 |
+| Case | Status | precision | Time | best_time | Ratio |
 |------|------|-----------|------|-----------|------|
 | Case 1 | ✅ Pass | 1.0 | 4.64ms | 3.86ms | 1.20x |
-| Case 2 | ✅ Pass | 1.0 | 7.08ms | 7.08ms | **1.00x (最优!)** |
+| Case 2 | ✅ Pass | 1.0 | 7.08ms | 7.08ms | **1.00x (matched best)** |
 | Case 3 | ✅ Pass | 1.0 | 91.42ms | 83.70ms | 1.09x |
 | Case 4 | ✅ Pass | 1.0 | 5.30ms | 5.08ms | 1.04x |
-| Case 5 | ✅ Pass | 1.0 | 51.30ms | 51.30ms | **1.00x (最优!)** |
+| Case 5 | ✅ Pass | 1.0 | 51.30ms | 51.30ms | **1.00x (matched best)** |
 
-**5/5 全部 Pass，precision=1.0，2 个用例达到全局最优时间！功能全部打通。**
+All five cases passed with `precision=1.0`, and two matched the recorded best time.
 
-![最终判题结果](experience-report/image-5.png)
+![Final evaluation result](experience-report/image-5.png)
 
-![判题详情](experience-report/image-6.png)
+![Per-case evaluation details](experience-report/image-6.png)
 
-### 6.3 性能现状与优化空间
+### 6.3 Performance and Optimization Opportunities
 
-当前功能已全通，但部分用例与最优时间仍有差距：
+The remaining cases were slower than the recorded best times.
 
-| 用例 | 耗时 | best_time | 比值 | 分析 |
+| Case | Time | best_time | Ratio | Analysis |
 |------|------|-----------|------|------|
-| Case 1 | 4.64ms | 3.86ms | 1.20x | 小数据量，启动开销占比大 |
-| Case 2 | 7.08ms | 7.08ms | **1.00x** | 已达最优 |
-| Case 3 | 91.42ms | 83.70ms | 1.09x | 可能走了 Path B 回退路径，优化空间最大 |
-| Case 4 | 5.30ms | 5.08ms | 1.04x | 接近最优 |
-| Case 5 | 51.30ms | 51.30ms | **1.00x** | 已达最优 |
+| Case 1 | 4.64ms | 3.86ms | 1.20x | Small input, with launch overhead accounting for a large share |
+| Case 2 | 7.08ms | 7.08ms | **1.00x** | Matched best |
+| Case 3 | 91.42ms | 83.70ms | 1.09x | May have used Path B, a candidate for optimization |
+| Case 4 | 5.30ms | 5.08ms | 1.04x | Close to best |
+| Case 5 | 51.30ms | 51.30ms | **1.00x** | Matched best |
 
-> 📸 **需要截图**：CANNJudge as_strided 提交结果页面（https://cannjudge.cn/public/s2/asstrided），展示 5/5 Pass 和各用例耗时
+> Screenshot reference: the CANNJudge as_strided result page (https://cannjudge.cn/public/s2/asstrided) shows the five passing cases and their reported timings.
 
-## 七、性能验收：NPU Profiling 分析
+## 7. NPU Profiling
 
-### 7.1 核心指标
+### 7.1 Key Metrics
 
-| 指标 | 值 | 判定 |
+| Metric | Value | Assessment |
 |------|------|------|
 | Task Duration (avg) | 12.92 us | ✅ |
-| Block Dim | 40 | ✅ 满核利用 |
-| 主导流水 | MTE2 (60.8%) | ✅ 符合 Gather 类算子特征 |
-| aiv_vec_ratio | 2.8% | ✅ Gather 类预期低 VEC |
-| aiv_scalar_ratio | 31.5% | ⚠️ 地址计算开销 |
-| icache_miss_rate | 0.0% | ✅ 优秀 |
+| Block Dim | 40 | ✅ All cores active |
+| Dominant pipeline | MTE2 (60.8%) | ✅ Consistent with a gather-like workload |
+| aiv_vec_ratio | 2.8% | ✅ Low vector utilization for this workload |
+| aiv_scalar_ratio | 31.5% | ⚠️ Address computation overhead |
+| icache_miss_rate | 0.0% | ✅ No measured instruction-cache misses |
 
-### 7.2 扩展性
+### 7.2 Scaling
 
-| 配置 | 输入 | 输出 | 延迟 |
+| Configuration | Input | Output | Latency |
 |------|------|------|------|
 | Small | 1K | 100 | 43.37 us |
 | Medium | 10K | 1K | 42.97 us |
@@ -274,80 +274,80 @@ const uint32_t TOTAL_UB_SIZE = 192 * 1024;  // 196608 bytes
 | XL | 100K | 20K | 43.28 us |
 | XXL | 500K | 100K | 78.36 us |
 
-Small~XL 延迟恒定 (~43 us)，说明受启动开销主导。XXL 才显示数据依赖的扩展性。
+Latency remains near 43 us from Small through XL, which suggests launch overhead dominates. Latency rises with data size at XXL.
 
-> 📸 **需要截图**：msprof 界面中 as_strided 算子的 Task Duration 和流水线利用率
+> Screenshot reference: as_strided task duration and pipeline utilization in msprof.
 
-## 八、踩坑全景图
+## 8. Issues Encountered
 
-| # | 坑 | 阶段 | 一句话 | 严重程度 |
+| # | Issue | Stage | Takeaway | Severity |
 |---|---|------|--------|---------|
-| 1 | 必须从 CANNJudge 下载工程模板 | 环境搭建 | 自行创建工程结构与评测环境不一致，编译失败 | 🔴 |
-| 2 | CANN 8.5/9.0 命名空间差异 | 首次提交 | 本地通过 ≠ CANNJudge 通过，必须显式 `using namespace AscendC;` | 🔴 |
-| 3 | UB 容量因芯片架构不同 | 设计 | ascend910b 是 192KB 不是 248KB，`GetUBSizeInBytes()` 不支持 A3 | 🔴 |
-| 4 | GetValue/SetValue 是性能黑洞 | 代码审查 | 标量操作吞吐极低，优先用向量 API | 🟡 |
-| 5 | __aicore__ 内除法/取模昂贵 | 设计 | NPU 无硬件除法器，索引计算移到 Host 侧 | 🟡 |
-| 6 | TilingData 不能存每核变量 | 设计串讲 | 所有核共享同一份 TilingData，每核变量用 GetBlockIdx() 动态算 | 🟡 |
-| 7 | TilingFunc 无法写入 workspace | 设计 | CANN 9.0 不提供 GetWorkspaceData，用 Append 到 tiling data | 🟡 |
-| 8 | DataCopyPad 是非对齐统一方案 | 开发 | 避免对齐判断分支，统一用 DataCopyPad | 🟢 |
-| 9 | Gather 偏移是字节偏移 | 开发 | Host 预计算时乘以 sizeof(T) | 🟢 |
-| 10 | 负 stride 需防御性 clamp | 设计串讲 | srcIdx 为负时 Gather 偏移越界触发硬件异常 | 🟡 |
-| 11 | Double Buffer 需独立 TQue | 代码审查 | 不同路径用独立 TQue，按需配置 BUFFER_NUM | 🟢 |
-| 12 | 设计串讲前移问题发现 | 流程 | 串讲发现 9 个问题（含 1 阻塞），零成本修复 | ✅ |
+| 1 | CANNJudge starter project | Setup | Download the platform's template so the project conforms to the evaluator's build environment. | 🔴 |
+| 2 | Namespace differences between CANN 8.5 and 9.0 | First submission | Add `using namespace AscendC;` to make the kernel compile in the evaluator environment used here. | 🔴 |
+| 3 | UB capacity varies by architecture | Design | Ascend 910B has 192 KiB of UB. The target does not support `GetUBSizeInBytes()`. | 🔴 |
+| 4 | Scalar GetValue and SetValue have low throughput | Code review | Prefer vector APIs for bulk work. | 🟡 |
+| 5 | Scalar division and modulo are expensive in `__aicore__` | Design | Move repeated index arithmetic to the host. | 🟡 |
+| 6 | TilingData is shared across cores | Design walkthrough | Compute per-core values using GetBlockIdx(). | 🟡 |
+| 7 | TilingFunc cannot populate workspace directly | Design | CANN 9.0 lacked GetWorkspaceData in the environment used here. Append the data to the tiling payload. | 🟡 |
+| 8 | DataCopyPad handles unaligned transfers | Implementation | Use a common transfer path for aligned and unaligned inputs. | 🟢 |
+| 9 | Gather uses byte offsets | Implementation | Multiply each host-computed index by sizeof(T). | 🟢 |
+| 10 | Negative strides can lead to invalid source indices | Design walkthrough | Guard the indices before the Gather can trigger a device fault. | 🟡 |
+| 11 | Double buffering requires separate queues by path | Code review | Configure BUFFER_NUM independently for each path's TQue. | 🟢 |
+| 12 | A design walkthrough surfaces issues early | Workflow | The walkthrough found nine issues, including one blocker, before implementation. | ✅ |
 
-**关键对比**：erf 算子踩坑 6.5 小时（开发后才发现问题），as_strided 算子踩坑约 2 小时（设计串讲前移了致命问题）。**设计串讲节省了至少 4 小时的返工时间。**
+Troubleshooting took about 6.5 hours for erf and about 2 hours for as_strided. The report attributes at least four hours of avoided rework to the design walkthrough.
 
-## 九、核心架构全景
+## 9. Architecture
 
-### 9.1 数据流（Path A，主路径）
+### 9.1 Path A Data Flow
 
 ```
-Host 预计算: 对每个输出元素计算 srcIdx，clamp 到 [0, N-1]，
-            生成 byte offset 表，Append 到 tiling data
+Host precomputation: compute srcIdx for each output and clamp it to [0, N-1],
+                     then generate byte offsets and append them to the tiling data.
 
-输入 input_x (Global Tensor)
-    ↓ DataCopyPad (全量搬运, 仅一次)
-输入 input_x (Local Tensor, VECIN)
+Input input_x (GlobalTensor)
+    ↓ DataCopyPad (copy the full input once)
+Input input_x (LocalTensor, VECIN)
     ↓ [per tile loop:]
-    偏移表 tilingGM[offsetStart..] (Global Tensor)
-    ↓ DataCopyPad (搬运当前 tile 的偏移表)
-    偏移表 offsetLocal (Local Tensor, VECCALC)
-    ↓ Gather (按 offset 表从 inputLocal 收集)
-输出 output (Local Tensor, VECOUT, Double Buffer)
-    ↓ DataCopyPad (非对齐写回)
-输出 output (Global Tensor)
+    Offset table tilingGM[offsetStart..] (GlobalTensor)
+    ↓ DataCopyPad (copy the current tile's offsets)
+    Offset table offsetLocal (LocalTensor, VECCALC)
+    ↓ Gather (read inputLocal using the offset table)
+Output output (LocalTensor, VECOUT, double-buffered)
+    ↓ DataCopyPad (unaligned writeback)
+Output output (GlobalTensor)
 ```
 
-### 9.2 Buffer 规划（Path A）
+### 9.2 Path A Buffer Plan
 
-| Buffer | 用途 | TPosition | Double Buffer |
+| Buffer | Purpose | TPosition | Double buffering |
 |--------|------|-----------|---------------|
-| inQueueSrc | 输入全量 | VECIN | 否 |
-| tmpQueueOffset | Gather 偏移表 | VECCALC | 否 |
-| outQueueDstA | 输出 tile | VECOUT | **是** |
+| inQueueSrc | Complete input | VECIN | No |
+| tmpQueueOffset | Gather offset table | VECCALC | No |
+| outQueueDstA | Output tile | VECOUT | **Yes** |
 
-### 9.3 TilingData 结构
+### 9.3 TilingData Layout
 
 ```cpp
 struct AsStridedTilingData {
-    uint32_t totalOutputElements;   // 输出总元素数
-    uint32_t tileSize;              // 每 tile 处理的元素数
-    uint32_t inputTotalElements;    // 输入总元素数
-    uint32_t ndim;                  // 维度数 (1-4)
-    uint32_t size[4];               // 输出各维度大小
-    int32_t stride[4];              // 输出各维度步长（可为负）
-    int32_t storageOffset;          // 存储偏移量
-    uint32_t dimStride[4];          // 各维度累积步长
+    uint32_t totalOutputElements;   // Total output elements
+    uint32_t tileSize;              // Elements per tile
+    uint32_t inputTotalElements;    // Total input elements
+    uint32_t ndim;                  // Rank (1–4)
+    uint32_t size[4];               // Output dimension sizes
+    int32_t stride[4];              // Signed strides for the output dimensions
+    int32_t storageOffset;          // Storage offset
+    uint32_t dimStride[4];          // Cumulative dimension strides
     uint32_t pathFlag;              // 0=PathA, 1=PathB
-    uint32_t blockDim;              // 使用的核数
-    uint32_t offsetTableInTiling;   // 1=偏移表追加在tiling data中
+    uint32_t blockDim;              // Number of cores used
+    uint32_t offsetTableInTiling;   // 1 if the offset table is appended to tiling data
 };
-// 后跟 Append 的偏移表数据（uint32_t 数组）
+// The appended offset table follows as an array of uint32_t values.
 ```
 
-### 9.4 增量索引计算（回退方案）
+### 9.4 Incremental Indexing Fallback
 
-当 tiling data 容量不足时，Kernel 内使用**混合进制计数器**递增多维索引，仅用加法/减法/比较运算：
+If the table exceeds the tiling data capacity, the kernel walks the multidimensional indices with a mixed-radix counter. Each increment uses additions, subtractions, and comparisons.
 
 ```cpp
 __aicore__ inline void advanceIncrementalState() {
@@ -368,117 +368,117 @@ __aicore__ inline void advanceIncrementalState() {
 }
 ```
 
-## 十、CANNBot 开发流程复盘
+## 10. CANNBot Workflow Retrospective
 
-### 10.1 7 步流水线
+### 10.1 Seven-Step Workflow
 
 ```
-Step 1: 环境检查 → ✅ 全部通过
-Step 2: 设计(Architect) → DESIGN.md + PLAN.md
-Step 2.5: 设计串讲(Developer↔Architect) → WALKTHROUGH.md（发现 9 个问题）
-Step 3: 开发(Developer) → 编译通过 + 测试通过
-Step 4: 审查(Reviewer) → FAIL (75/100)
-Step 5: 修复循环(1轮) → PASS (98/100)
-Step 6: 性能验收 → ✅ 达标
-Step 7: CANNJudge 提交 → 5/5 Pass，功能全通
+Step 1: Environment check → all checks passed
+Step 2: Design (Architect) → DESIGN.md and PLAN.md
+Step 2.5: Design walkthrough (Developer and Architect) → WALKTHROUGH.md, nine findings
+Step 3: Implementation (Developer) → build and tests passed
+Step 4: Review (Reviewer) → FAIL (75/100)
+Step 5: One revision round → PASS (98/100)
+Step 6: Performance acceptance → criteria met
+Step 7: CANNJudge submission → 5/5 cases passed
 ```
 
-### 10.2 三 Agent 协作
+### 10.2 Roles
 
-| Agent | 职责 | 本次贡献 |
+| Role | Responsibility | Contribution |
 |-------|------|---------|
-| **Architect** | 需求分析、API 验证、架构设计 | 输出双路径策略 + Host 预计算方案，串讲中接受 6 项修改 |
-| **Developer** | 代码开发、编译测试 | 串讲发现 9 个问题（含 1 阻塞），实现完整代码 + 修复 |
-| **Reviewer** | 独立审查、100 分制评分 | 首审 FAIL (75/100)，复审 PASS (98/100) |
+| **Architect** | Analyze requirements, verify APIs, design the architecture | Proposed two paths and host precomputation, then accepted six changes during the walkthrough |
+| **Developer** | Implement, build, and test | Found nine issues, including one blocker, and implemented the operator and fixes |
+| **Reviewer** | Independently review and score out of 100 | Initial FAIL (75/100), follow-up PASS (98/100) |
 
-### 10.3 流程价值量化
+### 10.3 Estimated Rework Avoided
 
-| 指标 | 无串讲（预估） | 有串讲（实际） | 节省 |
+| Finding | Without walkthrough (estimate) | With walkthrough (observed) | Estimated time saved |
 |------|---------------|---------------|------|
-| UB 容量错误发现时间 | 运行时崩溃后排查 (~3h) | 设计阶段 (~0h) | **3h** |
-| SetValue 反模式发现时间 | 代码审查后修复 (~1h) | 设计阶段 (~0h) | **1h** |
-| TilingData 设计错误发现时间 | 多核输出错误后排查 (~2h) | 设计阶段 (~0h) | **2h** |
-| **总节省** | - | - | **~6h** |
+| Incorrect UB capacity | Diagnose a runtime failure (~3h) | Found during design (~0h of rework) | **3h** |
+| Scalar SetValue pattern | Fix after code review (~1h) | Found during design (~0h of rework) | **1h** |
+| Incorrect shared TilingData layout | Diagnose multicore outputs (~2h) | Found during design (~0h of rework) | **2h** |
+| **Total** | - | - | **~6h** |
 
-## 十一、给后来者的建议
+## 11. Lessons for Future Operators
 
-### 开发前必做
+### Before Implementation
 
-1. **必须从 CANNJudge 下载工程模板**：自行创建工程结构与评测环境不一致
-2. **查阅 UB 容量**：不同架构容量不同，`GetUBSizeInBytes()` 可能不支持你的芯片
-3. **设计串讲不可跳过**：从开发者视角审查设计，能发现 Architect 容易忽略的实现细节
+1. **Download the CANNJudge starter project** so the source layout and build system match the evaluator.
+2. **Verify UB capacity** for the target. `GetUBSizeInBytes()` is unavailable on some architectures.
+3. **Walk through the design** from the implementation perspective to catch missing details before coding.
 
-### 开发中必做
+### During Implementation
 
-4. **Host 预计算消除 Kernel 内昂贵操作**：除法/取模/SetValue 移到 Host 侧
-5. **Gather 偏移是字节偏移**：Host 预计算时乘以 sizeof(T)
-6. **防御性 clamp 防硬件异常**：负 stride/越界索引 clamp 到合法范围
-7. **TilingData 不存每核变量**：用 GetBlockIdx() 动态计算
-8. **Double Buffer 独立 TQue**：不同路径按需配置 BUFFER_NUM
+4. **Precompute indices on the host** to remove repeated division, modulo, and scalar SetValue calls from the primary kernel path.
+5. **Compute byte offsets for Gather** by multiplying the index by sizeof(T).
+6. **Guard invalid indices** before a signed stride can produce an out-of-bounds device access.
+7. **Compute per-core values with GetBlockIdx()**. Keep shared data in TilingData.
+8. **Configure double buffering on separate TQue instances** when execution paths need different BUFFER_NUM settings.
 
-### 提交前必做
+### Before Submission
 
-9. **显式 `using namespace AscendC;`**：CANN 8.5/9.0 兼容
-10. **首个用例最关键**：CANNJudge 第一个用例失败后后续全 Skip
+9. **Check namespace compatibility**. Explicit `using namespace AscendC;` resolved the evaluator's CANN 8.5 compile error in this exercise.
+10. **Check the first evaluation case**. The evaluator used here skipped subsequent cases when the first failed.
 
-### 工具使用
+### Tooling
 
-11. **CANNBot 是好帮手**：一句话启动，自动完成设计→串讲→开发→审查→提交全流程
-12. **云开发零门槛**：GitCode 云开发环境预装 CANN 工具链，clone 即用
-13. **RSA 加密保安全**：密文登录 CANNJudge，明文密码绝不暴露在对话中
+11. A CANNBot prompt starts the design, walkthrough, implementation, review, and submission workflow.
+12. GitCode Cloud Development includes the CANN toolchain for the workflow shown here.
+13. RSA login keeps plaintext out of chat when you provide the encrypted password.
 
-## 十二、与 erf 算子开发的对比
+## 12. Comparison with erf Development
 
-| 维度 | erf（初赛） | as_strided（S2） |
+| Criterion | erf (preliminary round) | as_strided (Season 2) |
 |------|------------|-----------------|
-| 踩坑时间 | ~6.5 小时 | ~2 小时 |
-| 提交次数 | 4 次 | 2 次（1次 Compile Error + 1次 Pass） |
-| 首次提交结果 | Wrong Answer (precision=0.1875) | Compile Error |
-| 最终结果 | 15/15 PASS | 5/5 PASS，功能全通 |
-| 关键差异 | 无设计串讲，开发后才发现问题 | 有设计串讲，开发前拦截致命错误 |
-| 核心教训 | 精度/对齐/同步之坑 | UB 容量/Host 预计算/命名空间之坑 |
+| Troubleshooting time | ~6.5 hours | ~2 hours |
+| Submissions | 4 | 2 (one compile error and one pass) |
+| First result | Wrong Answer (precision=0.1875) | Compile Error |
+| Final result | 15/15 PASS | 5/5 PASS |
+| Review timing | No design walkthrough, with issues found after implementation | Walkthrough caught a blocker before implementation |
+| Main lessons | Accuracy, alignment, and synchronization | UB capacity, host precomputation, and namespace compatibility |
 
-**核心结论**：设计串讲是性价比最高的质量关卡。6 小时的踩坑 vs 2 小时的踩坑，差异不在工具，而在流程。
+The report attributes the difference in troubleshooting time to the design walkthrough and earlier review.
 
-## 十三、下一步：从功能全通到性能调优
+## 13. Further Performance Tuning
 
-当前 as_strided 已功能全通（5/5 Pass，precision=1.0），但性能仍有优化空间。Case 3 (91.42ms vs best 83.70ms) 是最大瓶颈，可能走了 Path B 回退路径。
+The functionality passed all five evaluation cases with `precision=1.0`. Case 3 took 91.42 ms against a best time of 83.70 ms and may have used the Path B fallback.
 
-**性能优化需要更深入的算子开发知识**。CANNBot 能帮你快速实现功能正确的算子，但要指导它生成高性能算子，你自己必须理解：
+Guiding further performance work requires understanding the following.
 
-- Tiling 切分如何影响多核利用率和 UB 访存效率
-- Cube 与 Vector 流水线如何协同
-- 双缓冲/三缓冲的预取策略如何设计
-- L0A/L0B/L0C 等 Buffer 的容量约束与分配策略
+- How tiling affects core utilization and UB access efficiency.
+- How the Cube and Vector pipelines work together.
+- How double and triple buffering support prefetch.
+- How L0A, L0B, and L0C capacity affects buffer allocation.
 
-**推荐学习 [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) 中的 Ascend C 算子开发教程，至少完成前 5 章，边学边练，指导 CANNBot 做性能优化**：
+The first five chapters of the Ascend C operator development tutorial in [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) cover these topics.
 
-| 章节 | 内容 | 对性能优化的作用 |
+| Chapter | Topic | Relevance to Performance |
 |------|------|-----------------|
-| 第1章 | Ascend C 编程模型与硬件架构 | 理解 AI Core 的 Cube/Vector/Scalar 流水线 |
-| 第2章 | 数据搬运与 Buffer 管理 | 掌握 UB/L1/L0 的容量约束和对齐要求 |
-| 第3章 | 向量计算 API 深度使用 | 理解 API 的流水线行为和性能特征 |
-| 第4章 | Tiling 设计方法论 | 掌握多核切分、UB 切分、分支覆盖策略 |
-| 第5章 | 流水线并行与双缓冲 | 掌握 MTE2/VEC/MTE3 重叠和预取策略 |
+| 1 | Ascend C programming model and hardware architecture | Understand the Cube, Vector, and Scalar pipelines on the AI Core |
+| 2 | Data transfer and buffer management | Learn UB, L1, and L0 capacity and alignment constraints |
+| 3 | Vector computation APIs | Understand pipeline behavior and performance characteristics |
+| 4 | Tiling design | Partition across cores and UB tiles, and handle execution branches |
+| 5 | Pipeline overlap and double buffering | Overlap MTE2, Vector, and MTE3 work and prefetch data |
 
-学完前 5 章后，你就能理解当前 as_strided 算子的性能瓶颈所在，并指导 CANNBot 生成更高性能的实现。具体可优化的方向：
+For this implementation, the report identifies three possible areas to investigate.
 
-1. **Case 3 Path B 回退优化**：输入过大无法全量入 UB，可探索分批搬运输入的方案
-2. **scalar_ratio 偏高 (31.5%)**：地址计算开销，可尝试增大 Tiling 切分粒度
-3. **连续 stride 优化**：对于 stride 规则的场景，可优化为更大块的顺序读取
+1. **Case 3 and the Path B fallback**. If the full input does not fit in UB, test transferring it in larger batches.
+2. **Scalar utilization of 31.5%**. Investigate whether coarser tiles reduce address calculation overhead.
+3. **Regular stride patterns**. Use larger sequential reads when the access pattern permits them.
 
-## 十四、写在最后
+## 14. Conclusion
 
-as_strided 的开发经历让我深刻体会到：**设计串讲是 Ascend C 算子开发中性价比最高的环节。** 它在写代码之前就拦截了 UB 容量错误（运行时崩溃）、TilingData 设计错误（多核输出错误）、SetValue 反模式（性能黑洞）等问题，节省了至少 6 小时的返工时间。
+The design walkthrough uncovered incorrect UB capacity, per-core fields in shared TilingData, and an inefficient SetValue loop before implementation. The report estimates roughly six hours of avoided rework across those findings.
 
-CANNBot 的三 Agent 协作机制——Architect 设计、Developer 串讲+开发、Reviewer 审查——形成了一个有效的质量闭环。特别是串讲环节，Developer 从实现角度质疑设计，Architect 基于官方文档回应，CANNBot 仲裁分歧，整个过程严格 1 轮、不做多轮往返，既保证了质量又控制了时间。
+The Architect proposed the design, the Developer reviewed its feasibility and implemented it, and the Reviewer assessed the result independently. A single walkthrough round used documented API behavior to resolve the Developer's findings.
 
-与 erf 算子"踩坑→修复→再踩坑"的试错模式相比，as_strided 的"设计→串讲→开发→审查"流程更加高效。**建议所有 Ascend C 算子开发者：永远不要跳过设计串讲。**
+Compared with the repeated debugging iterations for erf, the as_strided walkthrough moved several failures earlier in the process.
 
-当前 as_strided 已功能全通，但性能仍有优化空间。**建议先跟着 CANNBot 快速出成绩、建立信心，再系统学习 [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) 前 5 章夯实基础，最后指导 CANNBot 做性能优化——这才是 CANNBot 的正确打开方式。**
+The passing submission provides a working baseline for applying the first five chapters of [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) to further performance work.
 
-完整的技术设计文档、串讲记录、审查报告和源码，详见 [as_strided TUTORIAL.md](docs/TUTORIAL.md) 和 [as_strided 算子说明](as_strided.md)。
+See the [as_strided tutorial](docs/TUTORIAL.md) and [operator documentation](as_strided.md) for the design, walkthrough, review, and source code.
 
 ---
 
-*本文基于 CANNJudge 开放题库 as_strided 算子练习真实经历撰写（原 CANN 算子挑战赛 S2 赛季真题）。完整教程和源码详见 [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub) 中 `skills/examples/as_strided/`。*
+*This report is based on the as_strided practice exercise in the CANNJudge public problem set, originally from the Season 2 CANN Operator Challenge. The tutorial and source are in `skills/examples/as_strided/` in [cann-learning-hub](https://www.gitcode.com/cann/cann-learning-hub).*

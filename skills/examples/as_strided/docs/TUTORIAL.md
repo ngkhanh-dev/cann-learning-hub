@@ -1,107 +1,107 @@
-# Ascend C 算子开发实践教程：以 as_strided 为例
+# Ascend C Operator Development Tutorial: as_strided
 
-> 本教程以 CANNJudge 竞赛题 `as_strided` 为例，完整展示从需求分析、架构设计、设计串讲、代码开发、审查修复、性能验收到竞赛提交排名的全流程。教程自包含所有设计细节、完整源码、串讲过程、审查结果和踩坑经验，可直接作为开发参考。
-
----
-
-## 目录
-
-1. [开发流程总览](#1-开发流程总览)
-2. [Step 1：环境检查与 CANNJudge 模板下载](#step-1环境检查与-cannjudge-模板下载)
-3. [Step 2：需求分析与架构设计](#step-2需求分析与架构设计)
-4. [Step 2.5：设计串讲](#step-25设计串讲)
-5. [Step 3：代码开发（含完整源码）](#step-3代码开发含完整源码)
-6. [Step 4：代码审查](#step-4代码审查)
-7. [Step 5：修复循环](#step-5修复循环)
-8. [Step 6：性能验收](#step-6性能验收)
-9. [Step 7：CANNJudge 提交与排名](#step-7cannjudge-提交与排名)
-10. [踩坑实录与经验总结](#踩坑实录与经验总结)
+> This tutorial uses the CANNJudge as_strided problem to cover requirements, architecture, a design walkthrough, implementation, review, fixes, performance verification, submission, and ranking. It includes the design, source code, review evidence, and lessons from the exercise.
 
 ---
 
-## 1. 开发流程总览
+## Contents
 
-Ascend C 算子开发遵循**7 步流水线**，每步有门禁检查：
+1. [Development workflow](#1-development-workflow)
+2. [Step 1: Environment and CANNJudge template](#step-1-environment-and-cannjudge-template)
+3. [Step 2: Requirements and architecture](#step-2-requirements-and-architecture)
+4. [Step 2.5: Design walkthrough](#step-25-design-walkthrough)
+5. [Step 3: Implementation and source code](#step-3-implementation-and-source-code)
+6. [Step 4: Code review](#step-4-code-review)
+7. [Step 5: Review fixes](#step-5-review-fixes)
+8. [Step 6: Performance verification](#step-6-performance-verification)
+9. [Step 7: CANNJudge submission and ranking](#step-7-cannjudge-submission-and-ranking)
+10. [Lessons from the exercise](#lessons-from-the-exercise)
+
+---
+
+## 1. Development Workflow
+
+This Ascend C exercise follows seven development steps, each with a verification checkpoint.
 
 ```
-Step 1: 环境检查 + CANNJudge 模板下载 → all_passed?
-Step 2: 设计(Architect) → DESIGN.md + PLAN.md
-Step 2.5: 设计串讲(Developer↔Architect) → WALKTHROUGH.md
-Step 3: 开发(Developer) → 编译通过 + 测试通过
-Step 4: 审查(Reviewer) → REVIEW.md (PASS/FAIL)
-Step 5: 修复循环(最多3轮) → PASS
-Step 6: 性能验收 → 性能数据归档
-Step 7: CANNJudge 提交 → 查看排名
+Step 1: Check the environment and download the CANNJudge starter project → verify all_passed.
+Step 2: Design (Architect) → DESIGN.md and PLAN.md
+Step 2.5: Walk through the design (Developer and Architect) → WALKTHROUGH.md
+Step 3: Implementation (Developer) → build and tests passed
+Step 4: Review (Reviewer) → REVIEW.md (PASS or FAIL)
+Step 5: Address review findings, up to three rounds in this workflow → PASS
+Step 6: Verify performance → archive profiling data
+Step 7: Submit to CANNJudge → check the ranking
 ```
 
-**核心原则**：
-- **渐进式开发**：空 Kernel 编译通过 → 添加 Tiling → 添加计算逻辑 → 测试验证
-- **设计先行**：禁止跳过设计直接写代码
-- **API 验证**：每个 API 调用前必须查阅官方文档确认约束
-- **模板先行**：必须从 CANNJudge 下载工程模板，禁止自行创建工程结构
+**Development practices**
+- **Build incrementally**. Compile the empty kernel, add tiling, implement computation, and run the tests.
+- **Design first**. Review the design before writing the implementation.
+- **Verify APIs**. Check the documented constraints for each API used.
+- **Start from the template**. Download the CANNJudge project layout for the problem.
 
 ---
 
-## Step 1：环境检查与 CANNJudge 模板下载
+## Step 1: Environment and CANNJudge Template
 
-### 1.1 初始化本地项目目录
+### 1.1 Initialize the Local Project Directory
 
 ```bash
 bash workflows/scripts/init_operator_project.sh as_strided
 ```
 
-创建本地文档目录：
+Create the local documentation directory:
 ```
 operators/as_strided/
-├── docs/       # 文档目录（DESIGN.md, PLAN.md, REVIEW.md 等）
-├── build/      # 编译输出目录
-└── test/       # 测试数据目录
+├── docs/       # DESIGN.md, PLAN.md, REVIEW.md, and other documents
+├── build/      # Build output
+└── test/       # Test data
 ```
 
-> **注意**：`init_operator_project.sh` 只创建文档和测试目录，**不创建代码目录**。代码目录必须从 CANNJudge 下载模板获得，否则工程结构与 CANNJudge 评测环境不一致，会导致编译失败。
+> `init_operator_project.sh` creates the documentation and test layout. Obtain the source directory from the problem's template so the build layout matches the evaluator.
 
-### 1.2 验证环境
+### 1.2 Verify the Environment
 
 ```bash
 bash workflows/scripts/verify_environment.sh as_strided
 ```
 
-检查项：CANN 安装、编译器、头文件、库文件、NPU 设备。
+Check the CANN installation, compiler, headers, libraries, and NPU.
 
-**本例结果**：✅ 全部通过，NPU 910B3 可用。
+All checks passed for the example, with an Ascend 910B3 available.
 
-| 字段 | 值 |
+| Field | Value |
 |------|-----|
-| CANN 版本 | 9.0.0 |
-| 编译器路径 | /home/developer/Ascend/cann-9.0.0/aarch64-linux/ccec_compiler/bin/bisheng |
-| NPU 可用 | true |
-| 芯片架构 | ascend910b (DAV_2201) |
+| CANN version | 9.0.0 |
+| Compiler | /home/developer/Ascend/cann-9.0.0/aarch64-linux/ccec_compiler/bin/bisheng |
+| NPU available | true |
+| Device architecture | ascend910b (DAV_2201) |
 
-### 1.3 从 CANNJudge 下载工程模板（关键步骤）
+### 1.3 Download the CANNJudge Starter Project
 
-**为什么必须下载模板？**
+**Why start from the template?**
 
-CANNJudge 评测环境使用固定的工程结构（CMakeLists.txt、op_kernel/、op_host/），且 CANN 版本可能与本地不同（CANNJudge 用 CANN 8.5，本地可能是 CANN 9.0）。如果自行创建工程，可能出现：
-- CMakeLists.txt 格式不匹配 → 编译失败
-- 文件命名不符合 CANNJudge 约定 → 提交后找不到入口
-- API 命名空间差异 → Kernel 编译报错
+The evaluator expects a project layout with CMakeLists.txt, op_kernel/, and op_host/. The reported evaluator used CANN 8.5, while local development used CANN 9.0. A project created independently may have the following incompatibilities.
+- A CMakeLists.txt format mismatch can prevent compilation.
+- Incorrect filenames can prevent the evaluator from finding the entry point.
+- API namespace differences can cause kernel compilation errors.
 
-#### 路径 A：通过 AI Skill 自动下载（推荐）
+#### Option A: Download with the CANNJudge Skill
 
-使用 `cannjudge-submit` Skill，AI 自动完成登录、下载、解压全流程：
+The `cannjudge-submit` skill signs in, downloads the project, and extracts it.
 
 ```
-用户: 帮我从 CANNJudge 下载 as_strided 题目的工程模板
+User: Download the CANNJudge as_strided starter project.
 
-AI (加载 cannjudge-submit Skill):
-1. 用 RSA 密文登录 CANNJudge
-2. 通过 API 获取题目信息（名称、描述、problem_id）
-3. 下载工程模板 zip 包
-4. 解压到 operators/as_strided/code/
-5. 展示模板结构和待填充文件
+Agent using the cannjudge-submit skill:
+1. Sign in to CANNJudge using RSA ciphertext.
+2. Read the problem name, description, and problem_id through the API.
+3. Download the starter project ZIP.
+4. Extract it under operators/as_strided/code/.
+5. Show the layout and editable files.
 ```
 
-#### 路径 B：手动调用 API 下载
+#### Option B: Download Directly through the API
 
 ```python
 import requests, zipfile
@@ -119,95 +119,95 @@ with zipfile.ZipFile("project.zip", "r") as zf:
     zf.extractall("operators/as_strided/code/")
 ```
 
-**下载后的模板结构**：
+**Downloaded project layout**
 
 ```
 operators/as_strided/code/
-├── CMakeLists.txt                  # 顶层构建（npu_op_package）
+├── CMakeLists.txt                  # Top-level build using npu_op_package
 ├── op_kernel/
-│   ├── CMakeLists.txt              # Kernel 构建规则
-│   ├── as_strided.cpp              # Kernel 空实现（待填充）
-│   ├── as_strided_tiling.h         # Tiling 结构体（待扩展）
-│   └── tiling_key_as_strided.h     # TilingKey（已定义3种dtype）
+│   ├── CMakeLists.txt              # Kernel build rules
+│   ├── as_strided.cpp              # Kernel stub
+│   ├── as_strided_tiling.h         # Tiling structure to extend
+│   └── tiling_key_as_strided.h     # TilingKey for three data types
 └── op_host/
-    ├── CMakeLists.txt              # Host 构建规则
-    └── as_strided.cpp              # Host Tiling（已有属性获取代码）
+    ├── CMakeLists.txt              # Host build rules
+    └── as_strided.cpp              # Host tiling with attribute retrieval
 ```
 
-> **踩坑预警**：CANNJudge 使用 CANN 8.5，而本地开发环境可能是 CANN 9.0。CANN 9.0 默认 `using namespace AscendC`，但 CANN 8.5 中 Ascend C 类型在 `AscendC::` 命名空间下，必须显式添加 `using namespace AscendC;`（见[坑 2](#坑-2cann-版本差异导致命名空间编译失败)）。
+> The evaluator in this exercise used CANN 8.5 and needed an explicit `using namespace AscendC;` in the kernel source. The local CANN 9.0 build already resolved these names. See [lesson 2](#2-cann-namespace-compatibility).
 
 ---
 
-## Step 2：需求分析与架构设计
+## Step 2: Requirements and Architecture
 
-### 2.1 算子定义
+### 2.1 Operator Definition
 
-**as_strided** 是 PyTorch 底层张量操作算子，创建具有指定 size、stride 和 storage_offset 的张量视图。
+PyTorch's **as_strided** operation creates a tensor view with the specified size, stride, and storage_offset. This Ascend C implementation materializes the result.
 
-**数学公式**：
+**Indexing equation**
 
 ```
-输入:  input_x - 任意形状, dtype ∈ {float16, float32, int32}
-属性:  size[n]    - 输出张量各维度大小
-       stride[n]  - 输出张量各维度步长（可为正/负/零）
-       storage_offset - 起始偏移量（>= 0）
-输出:  output - shape = size, dtype 与 input_x 相同
+Input:      input_x, any shape, dtype ∈ {float16, float32, int32}
+Attributes: size[n], output dimension sizes
+       stride[n], output strides, which may be positive, negative, or zero
+       storage_offset, a nonnegative base offset
+Output:     output, with shape = size and the same dtype as input_x
 
-数学公式:
+Indexing equation:
 output[i_0, i_1, ..., i_{n-1}] = input_x[storage_offset + Σ(i_j × stride_j)]
 
-其中 i_j ∈ [0, size_j)，j = 0, 1, ..., n-1
+where i_j ∈ [0, size_j) and j = 0, 1, ..., n-1
 ```
 
-**本质**：将输出展平为 1D 后，每个输出元素从输入 tensor 的任意位置（由 stride 和 offset 决定）gather 而来。这是一个典型的**非连续索引读取**操作。
+Each position in the flattened output gathers an input element at a location determined by the strides and offset. The source reads may be noncontiguous.
 
-**输入输出**：
+**Inputs, attributes, and output**
 
-| 类型 | 参数名 | 类型 | 说明 |
+| Role | Name | Type | Description |
 |------|--------|------|------|
-| INPUT | input_x | tensor (float16/float32/int32) | 输入张量，任意形状 |
-| ATTR | input_size | list_int | 输出张量的形状 |
-| ATTR | input_stride | list_int | 输出张量的步长（可为正/负/零） |
-| ATTR | input_storage_offset | int | 存储偏移量（≥ 0） |
-| OUTPUT | output | tensor | 输出张量，shape=input_size，dtype 与 input_x 相同 |
+| INPUT | input_x | tensor (float16/float32/int32) | Input of any supported shape |
+| ATTR | input_size | list_int | Output tensor shape |
+| ATTR | input_stride | list_int | Output strides, which may be positive, negative, or zero |
+| ATTR | input_storage_offset | int | Storage offset (≥ 0) |
+| OUTPUT | output | tensor | Shape is input_size and dtype matches input_x |
 
-**精度要求**：float32 rtol/atol < 1e-5，float16 rtol/atol < 1e-3，int32 bitwise match。
+**Accuracy targets**: float32 rtol/atol < 1e-5, float16 rtol/atol < 1e-3, and exact bitwise matching for int32.
 
-### 2.2 核心设计决策
+### 2.2 Design Decisions
 
-#### 决策 1：双路径策略
+#### Decision 1: Two Execution Paths
 
-| 路径 | 条件 | 方案 | 性能 |
+| Path | Condition | Implementation | Performance |
 |------|------|------|------|
-| **Path A** | 输入可全量放入 UB | 全量 DataCopyPad → Gather API → DataCopyPad | 高效（1次大DMA + N次Gather） |
-| **Path B** | 输入过大 | 逐元素 DataCopyPad 从 GM 读取 | 较慢（回退方案） |
+| **Path A** | The entire input fits in the UB budget | Full-input DataCopyPad → Gather → DataCopyPad writeback | One large input DMA followed by one Gather per tile |
+| **Path B** | The input exceeds the UB budget | Read individual elements from GM with DataCopyPad | Slower fallback |
 
-**为什么需要双路径？** UB 容量有限（192KB），当输入数据超过 UB 容量时，无法一次性搬运全部输入，只能逐元素从 GM 读取。
+UB capacity is 192 KiB. If the complete input cannot fit in the available capacity, Path B reads the necessary elements individually from GM.
 
-**路径判断公式**：
+Select the execution path as follows.
 
 ```
 Path A: inputBytesAligned + offsetTileBytes + outputTileBytes × 2 ≤ UBBudget (192KB - 8KB)
-Path B: 否则
+Path B: otherwise
 ```
 
-**分支差异对比**：
+**Execution path comparison**
 
-| 操作 | Path A（输入入UB） | Path B（输入不入UB） |
+| Operation | Path A (full input in UB) | Path B (input in GM) |
 |------|-------------------|---------------------|
-| 输入数据准备 | 全量 DataCopyPad GM→UB（一次） | 逐元素 DataCopyPad GM→UB |
-| 偏移/索引表 | Host 预计算 byte offset → tiling data → DataCopyPad 到 UB | Host 预计算 srcIdx → tiling data → DataCopyPad 到 UB |
-| 核心收集操作 | Gather API（硬件指令） | GetValue + SetValue 逐元素写入 |
-| 输出写回 | DataCopyPad UB→GM（批量） | DataCopyPad UB→GM（批量） |
-| 性能特征 | 高效（1次大DMA + N_tile次小DMA(offset表) + N_tile次Gather + N_tile次DMA） | 较慢（N_tile次小DMA(srcIdx表) + N次小DMA(元素) + N_tile次DMA） |
+| Input staging | One full GM→UB DataCopyPad | Elementwise GM→UB DataCopyPad |
+| Offset or index table | Precompute byte offsets on the host, append to tiling data, and copy to UB with DataCopyPad | Precompute source indices on the host, append to tiling data, and copy to UB with DataCopyPad |
+| Gather operation | Gather hardware instruction | Elementwise GetValue and SetValue |
+| Output writeback | Batched UB→GM DataCopyPad | Batched UB→GM DataCopyPad |
+| Transfer pattern | One large input DMA, then one table DMA, Gather, and writeback DMA per tile | One table DMA and one writeback DMA per tile, plus one DMA per output element |
 
-#### 决策 2：Host 预计算偏移表
+#### Decision 2: Precompute Offsets on the Host
 
-**问题**：NPU 不支持动态索引计算（`__aicore__` 内禁止 float↔int 转换，除法/取模是昂贵操作）。
+The device kernel has constraints on scalar floating-point and integer conversions. Repeated division and modulo in `__aicore__` are especially expensive for this design.
 
-**方案**：Host 侧一次性预计算所有输出元素对应的源索引，通过 `GetRawTilingData()->Append()` 追加到 tiling data 二进制码流，Kernel 侧用 DataCopyPad 搬运到 UB。
+Precompute one entry per output element on the host, append it to the tiling binary with `GetRawTilingData()->Append()`, and transfer it to UB via DataCopyPad.
 
-**Host 预计算代码**：
+**Host precomputation**
 
 ```cpp
 // dimStride[d] = size[d+1] * size[d+2] * ... * size[ndim-1]
@@ -216,7 +216,7 @@ for (int d = ndim - 2; d >= 0; d--) {
     dimStrideArr[d] = dimStrideArr[d + 1] * sizeArr[d + 1];
 }
 
-// 预计算偏移表
+// Precompute the offset table.
 for (uint32_t f = 0; f < totalOutputElements; f++) {
     int32_t srcIdx = storageOffset;
     uint32_t remaining = f;
@@ -225,7 +225,7 @@ for (uint32_t f = 0; f < totalOutputElements; f++) {
         remaining = remaining % dimStrideArr[d];
         srcIdx += (int32_t)i_d * strideArr[d];
     }
-    // 防御性 clamp：防止负 stride 导致越界
+    // Clamp defensively to handle out-of-bounds indices from negative strides.
     if (srcIdx < 0 || (uint32_t)srcIdx >= inputTotalElements) {
         srcIdx = 0;
     }
@@ -236,7 +236,7 @@ for (uint32_t f = 0; f < totalOutputElements; f++) {
     }
 }
 
-// 追加到 tiling data
+// Append the table to the tiling data.
 auto rawTiling = context->GetRawTilingData();
 if (currentSize + tableBytes <= capacity) {
     rawTiling->Append(offsetTable.data(), totalOutputElements);
@@ -244,9 +244,9 @@ if (currentSize + tableBytes <= capacity) {
 }
 ```
 
-#### 决策 3：增量索引计算（回退方案）
+#### Decision 3: Incremental Indexing Fallback
 
-当 tiling data 容量不足（输出元素数极大）时，Kernel 内使用**混合进制计数器**递增多维索引，仅用加法/减法/比较运算，消除昂贵的除法/取模：
+When a large output produces a table that exceeds the tiling capacity, the kernel uses a mixed-radix counter. Additions, subtractions, and comparisons replace integer division and modulo in the per-element loop.
 
 ```cpp
 __aicore__ inline void advanceIncrementalState() {
@@ -266,132 +266,132 @@ __aicore__ inline void advanceIncrementalState() {
 }
 ```
 
-### 2.3 API 映射与验证
+### 2.3 API Mapping and Validation
 
-| 操作 | API | 关键约束 | 验证 |
+| Operation | API | Constraints | Verified |
 |------|-----|---------|------|
-| GM→UB 搬运 | DataCopyPad | 支持非对齐；dst 起始地址 32B 对齐 | ✅ |
-| UB 内按偏移收集 | Gather | srcOffset 为 uint32_t 字节偏移；支持 half/float/int32_t | ✅ |
-| UB→GM 搬运 | DataCopyPad | 自动丢弃 dummy 数据 | ✅ |
-| 偏移表 GM→UB | DataCopyPad | 从 tiling data 搬运预计算偏移表 | ✅ |
+| GM→UB transfer | DataCopyPad | Supports unaligned lengths. The destination starts at a 32-byte boundary. | ✅ |
+| Gather within UB | Gather | srcOffset holds uint32_t byte offsets. Supports half, float, and int32_t. | ✅ |
+| UB→GM transfer | DataCopyPad | Omits padding when writing to GM | ✅ |
+| Offset table GM→UB | DataCopyPad | Load precomputed offsets from tiling data | ✅ |
 
-#### API 语义验证详情
+#### API Semantics
 
-| API | 数据布局 | 功能需求 | API选择 | 限制条件 | 匹配 |
+| API | Layout | Requirement | Overload | Constraints | Match |
 |-----|---------|---------|---------|---------|------|
-| DataCopyPad (GM→UB) | GM 连续存储，可能非 32B 对齐 | 全量输入搬运到 UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst 起始地址 32B 对齐；blockLen 单位为字节 | ✅ |
-| Gather (UB→UB) | UB 内源数据连续存储；offset 表为 uint32_t 字节偏移 | 按 offset 表从源收集到目的 | `Gather<T>(dst, src, srcOffset, srcBaseOffset, count)` | dst/src/srcOffset 起始地址 32B 对齐；T 支持 half/float/int32_t；offset 单位为字节；srcBaseOffset 对齐到元素大小 | ✅ |
-| DataCopyPad (UB→GM) | UB 连续存储，可能非 32B 对齐 | 输出搬运到 GM | `DataCopyPad(dst, src, DataCopyExtParams)` | src 起始地址 32B 对齐；blockLen 单位为字节；GM 端无对齐约束 | ✅ |
-| DataCopyPad (Tiling→UB) | Tiling data 中预计算的 offset 表连续存储 | 偏移表搬运到 UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst 起始地址 32B 对齐；blockLen 单位为字节 | ✅ |
+| DataCopyPad (GM→UB) | Contiguous GM data that may be unaligned to 32 bytes | Copy the full input to UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst starts at a 32-byte boundary. blockLen is in bytes. | ✅ |
+| Gather (UB→UB) | Contiguous input in UB and a uint32_t table of byte offsets | Gather source elements by offset | `Gather<T>(dst, src, srcOffset, srcBaseOffset, count)` | dst, src, and srcOffset start at 32-byte boundaries. T supports half, float, and int32_t. Offsets are in bytes, and srcBaseOffset aligns to the element size. | ✅ |
+| DataCopyPad (UB→GM) | Contiguous UB data with a potentially unaligned logical length | Copy output to GM | `DataCopyPad(dst, src, DataCopyExtParams)` | src starts at a 32-byte boundary. blockLen is in bytes. The destination in GM has no alignment constraint in this case. | ✅ |
+| DataCopyPad (Tiling→UB) | Contiguous precomputed offsets in tiling data | Copy offsets to UB | `DataCopyPad(dst, src, DataCopyExtParams, DataCopyPadExtParams)` | dst starts at a 32-byte boundary. blockLen is in bytes. | ✅ |
 
-**Gather API 关键约束确认**：
-- 支持数据类型：half, float, int32_t（ascend910b 属于 A3 系列，均支持）✅
-- srcOffset 类型：`LocalTensor<uint32_t>`，单位为字节 ✅
-- srcBaseOffset：uint32_t，单位为字节，需对齐到元素大小 ✅
-- 地址对齐：dst/src/srcOffset 起始地址需 32 字节对齐 ✅
-- 偏移地址约束：偏移地址后不能超出 UB 大小数据的范围 ✅（Host 预计算时做防御性 clamp 保证）
+**Gather constraints**
+- The target supports half, float, and int32_t. ✅
+- srcOffset is a `LocalTensor<uint32_t>` containing byte offsets. ✅
+- srcBaseOffset is a uint32_t byte offset aligned to the element size. ✅
+- The dst, src, and srcOffset start addresses must be 32-byte aligned. ✅
+- Each offset must address valid source data in UB. Host precomputation guards invalid indices. ✅
 
-**DataCopyPad 关键约束确认**：
-- A3 支持 GM→VECIN/VECOUT 和 VECIN/VECOUT→GM 通路 ✅
-- A3 **不支持** GM→VECCALC 通路（设计未使用此通路，无影响）
-- blockLen ∈ [1, 2097151]，Path A 全量搬运和 Path B 单元素搬运均在范围内 ✅
+**DataCopyPad constraints**
+- A3 supports GM→VECIN/VECOUT and VECIN/VECOUT→GM. ✅
+- The API constraints cited here exclude direct GM→VECCALC on A3. The included source still declares the offset and index queues as VECCALC. Check the supported transfer route for the target and overload before reusing those queues.
+- blockLen is in [1, 2097151], covering both the full input transfer in Path A and single-element transfers in Path B. ✅
 
-**参数使用规则**：
+**Length parameters**
 
-| 参数位置 | 用有效长度 | 用对齐长度 |
+| Parameter | Logical length | Aligned length |
 |---------|-----------|-----------|
 | DataCopyPad blockLen / Gather count | ✓ | ✗ |
-| UB 数据偏移 / Buffer 大小 | ✗ | ✓ |
+| UB data offset or buffer size | ✗ | ✓ |
 
-### 2.4 数据流
+### 2.4 Data Flow
 
-**Path A（输入全量入 UB）**：
+**Path A: Full input in UB**
 
 ```
-Host 预计算: 对每个输出元素计算 srcIdx，clamp 到 [0, N-1]，
-            生成 byte offset 表，Append 到 tiling data
+Host precomputation: compute srcIdx for each output and constrain it to [0, N-1].
+                     Append the byte offsets to the tiling data.
 
-输入 input_x (Global Tensor)
-    ↓ DataCopyPad (全量搬运, 仅一次)
-输入 input_x (Local Tensor, VECIN)
+Input input_x (GlobalTensor)
+    ↓ DataCopyPad (copy the full input once)
+Input input_x (LocalTensor, VECIN)
     ↓ [per tile loop:]
-    偏移表 tilingGM[offsetStart..] (Global Tensor)
-    ↓ DataCopyPad (搬运当前 tile 的偏移表)
-    偏移表 offsetLocal (Local Tensor, VECCALC)
-    ↓ Gather (按 offset 表从 inputLocal 收集)
-输出 output (Local Tensor, VECOUT, Double Buffer)
-    ↓ DataCopyPad (非对齐写回)
-输出 output (Global Tensor)
+    Offset table tilingGM[offsetStart..] (GlobalTensor)
+    ↓ DataCopyPad (copy the current tile's offsets)
+    Offset table offsetLocal (LocalTensor, VECCALC)
+    ↓ Gather (read inputLocal using the offset table)
+Output output (LocalTensor, VECOUT, double-buffered)
+    ↓ DataCopyPad (unaligned writeback)
+Output output (GlobalTensor)
 ```
 
-**Path B（输入过大，回退路径）**：
+**Path B: Large-input fallback**
 
 ```
-Host 预计算: 对每个输出元素计算 srcIdx，clamp 到 [0, N-1]，
-            生成 srcIdx 表，Append 到 tiling data
+Host precomputation: compute srcIdx for each output and constrain it to [0, N-1].
+            write source indices and append them to the tiling data.
 
 [per tile loop:]
-    srcIdx 表 tilingGM[srcIdxStart..] (Global Tensor)
-    ↓ DataCopyPad (搬运当前 tile 的 srcIdx 表)
+    Source index table tilingGM[srcIdxStart..] (GlobalTensor)
+    ↓ DataCopyPad (copy the current tile's source indices)
     ↓ [per element in tile:]
-    输入 input_x[srcIdx[i]] (Global Tensor)
-        ↓ DataCopyPad (单元素搬运)
-    临时 tmpLocal (Local Tensor, VECIN)
-        ↓ GetValue + SetValue 写入输出位置
-输出 output (Local Tensor, VECOUT)
-    ↓ DataCopyPad (非对齐写回)
-输出 output (Global Tensor)
+    Input input_x[srcIdx[i]] (GlobalTensor)
+        ↓ DataCopyPad (copy one element)
+    Temporary tmpLocal (LocalTensor, VECIN)
+        ↓ GetValue and SetValue place the element in the output tile
+Output output (LocalTensor, VECOUT)
+    ↓ DataCopyPad (unaligned writeback)
+Output output (GlobalTensor)
 ```
 
-### 2.5 Buffer 规划
+### 2.5 Buffer Plan
 
-**UB 容量**：ascend910b (DAV_2201) = **192KB (196608 bytes)**
+**UB capacity**: ascend910b (DAV_2201) has **192 KiB (196608 bytes)**.
 
-> `GetUBSizeInBytes()` 不支持 A3 系列（含 ascend910b），使用编译时常量。
+> The target does not expose `GetUBSizeInBytes()`. The example uses a compile-time constant.
 
 **Path A**：
 
-| Buffer | 用途 | 大小计算 | TPosition | Double Buffer |
+| Buffer | Purpose | Size | TPosition | Double buffering |
 |--------|------|---------|-----------|---------------|
-| inQueueSrc | 输入全量 | AlignUp(N × sizeof(T), 32) | VECIN | 否（全量一次 CopyIn，无并行收益） |
-| tmpQueueOffset | Gather 偏移表 | AlignUp(tileSize × 4, 32) | VECCALC | 否 |
-| outQueueDstA | 输出 tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT | **是**（CopyOut ∥ Compute 并行） |
+| inQueueSrc | Full input | AlignUp(N × sizeof(T), 32) | VECIN | No, a single CopyIn stages the full input |
+| tmpQueueOffset | Gather offsets | AlignUp(tileSize × 4, 32) | VECCALC | No |
+| outQueueDstA | Output tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT | **Yes**, to overlap CopyOut and Compute |
 
-**Path A 总 UB 使用量**：
+**Total Path A UB use**
 
 ```
-ubUsed = AlignUp(inputTotalElements × sizeof(T), 32)    // 输入全量
-       + AlignUp(tileSize × 4, 32)                        // offset 表
-       + AlignUp(tileSize × sizeof(T), 32) × 2            // 输出 tile (Double Buffer)
+ubUsed = AlignUp(inputTotalElements × sizeof(T), 32)    // Full input
+       + AlignUp(tileSize × 4, 32)                        // Offset table
+       + AlignUp(tileSize × sizeof(T), 32) × 2            // Double-buffered output tile
 ```
 
-约束：`ubUsed ≤ 192KB (196608 bytes)`
+Constraint: `ubUsed ≤ 192 KiB (196608 bytes)`.
 
 **Path B**：
 
-| Buffer | 用途 | 大小计算 | TPosition |
+| Buffer | Purpose | Size | TPosition |
 |--------|------|---------|-----------|
-| inQueueTmp | 单元素临时 | 32 字节（最小对齐单元） | VECIN |
-| tmpQueueSrcIdx | srcIdx 表 | AlignUp(tileSize × 4, 32) | VECCALC |
-| outQueueDstB | 输出 tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT |
+| inQueueTmp | Temporary storage for one element | 32 bytes (minimum alignment unit) | VECIN |
+| tmpQueueSrcIdx | Source indices | AlignUp(tileSize × 4, 32) | VECCALC |
+| outQueueDstB | Output tile | AlignUp(tileSize × sizeof(T), 32) | VECOUT |
 
-**偏移表存储规划**：
+**Offset and index table storage**
 
-| 用途 | 大小 | 存储位置 | 说明 |
+| Table | Size | Storage | Fallback |
 |------|------|---------|------|
-| Path A: byte offset 表 | totalOutputElements × sizeof(uint32_t) | Tiling Data（追加） | 优先追加到 tiling data；容量不足时回退到 Kernel 内增量计算 |
-| Path B: srcIdx 表 | totalOutputElements × sizeof(uint32_t) | Tiling Data（追加） | 优先追加到 tiling data；容量不足时回退到 Kernel 内增量计算 |
+| Path A: byte offsets | totalOutputElements × sizeof(uint32_t) | Appended to tiling data | Compute indices incrementally in the kernel if the table exceeds capacity |
+| Path B: source indices | totalOutputElements × sizeof(uint32_t) | Appended to tiling data | Compute indices incrementally in the kernel if the table exceeds capacity |
 
-### 2.6 多核切分
+### 2.6 Multicore Partitioning
 
-| 项目 | 说明 |
+| Item | Description |
 |------|------|
-| 切分维度 | 输出元素一维展平后按元素范围切分 |
-| 单核任务量 | `coreElements = CeilDiv(totalOutputElements, blockDim)` |
-| 使用的核数 | `blockDim = min(可用 AI Core 数, totalOutputElements)` |
-| 负载均衡 | 均分输出元素，尾核处理余量 |
+| Partitioning dimension | Flatten the output and assign contiguous element ranges |
+| Elements per core | `coreElements = CeilDiv(totalOutputElements, blockDim)` |
+| Active cores | `blockDim = min(available AI Cores, totalOutputElements)` |
+| Load balance | Divide the output across cores and assign the remainder to the final active range |
 
-**多核切分公式**（Kernel 内动态计算，不存入 TilingData）：
+The kernel calculates its own range using shared tiling data.
 
 ```cpp
 uint32_t blockIdx = GetBlockIdx();
@@ -402,81 +402,81 @@ if (coreOffset + coreElements > totalOutputElements) {
 }
 ```
 
-> **设计说明**：`coreElements` 和 `coreOffset` 不存入 TilingData——所有核共享同一份 TilingData，每核变量在 Kernel 内通过 `GetBlockIdx()` 动态计算。
+> All cores read the same TilingData. Each computes `coreElements` and `coreOffset` in the kernel with `GetBlockIdx()`.
 
-### 2.7 UB 切分与 tileSize 计算
+### 2.7 UB Tiling and Tile Size
 
 ```cpp
 constexpr uint32_t UB_SIZE = 196608;  // 192KB (DAV_2201)
-constexpr uint32_t RESERVED = 8192;   // 预留 8KB
+constexpr uint32_t RESERVED = 8192;   // Reserve 8 KiB.
 uint32_t ubBudget = UB_SIZE - RESERVED;  // 188416
 
 if (pathA) {
-    // Path A: 输入全量在 UB，tileSize 受 offset 表 + 输出 tile(Double Buffer) 约束
+    // Path A: the full input is in UB. Budget for offsets and two output tiles.
     uint32_t inputBytes = AlignUp(inputTotalElements * sizeof(T), 32);
     uint32_t remainBudget = ubBudget - inputBytes;
-    // offset 表: tileSize * 4, 输出: tileSize * sizeof(T) * 2 (Double Buffer)
-    uint32_t perTileBytes = 4 + sizeof(T) * 2;  // 每元素占用
-    tileSize = (remainBudget / perTileBytes) & ~0x7;  // 向下对齐到 8 元素
-    tileSize = max(tileSize, 8);  // 至少 8 元素
+    // Offset table: tileSize * 4. Output: tileSize * sizeof(T) * 2.
+    uint32_t perTileBytes = 4 + sizeof(T) * 2;  // Bytes per element
+    tileSize = (remainBudget / perTileBytes) & ~0x7;  // Round down to a multiple of eight elements.
+    tileSize = max(tileSize, 8);  // Use at least eight elements.
 } else {
-    // Path B: 无输入全量，tileSize 受 srcIdx 表 + 输出 tile 约束
-    uint32_t remainBudget = ubBudget - 32;  // 减去单元素临时 buffer
-    uint32_t perTileBytes = 4 + sizeof(T);  // 每元素占用
+    // Path B: budget for the source index table and one output tile.
+    uint32_t remainBudget = ubBudget - 32;  // Subtract temporary storage for one element.
+    uint32_t perTileBytes = 4 + sizeof(T);  // Bytes per element
     tileSize = (remainBudget / perTileBytes) & ~0x7;
     tileSize = max(tileSize, 8);
 }
 ```
 
-### 2.8 分支场景覆盖
+### 2.8 Branch Coverage
 
-| 分支条件 | 处理策略 |
+| Condition | Handling |
 |---------|---------|
-| 数据类型 | TilingKey 区分：DT_FLOAT16(0)、DT_FLOAT(1)、DT_INT32(2)，Kernel 模板化 |
-| 输入大小（Path A/B） | Host 判断 inputTotalBytes 是否可入 UB，设置 pathFlag |
-| 大 shape | 多核切分 + UB tile 循环处理 |
-| 小 shape | 单核或少量核即可处理，tile 可能只需 1 轮 |
-| 对齐 | CopyIn/CopyOut 统一使用 DataCopyPad，无需区分对齐/非对齐 |
-| 非对齐 | DataCopyPad 自动处理，blockLen 使用有效字节长度 |
-| 正 stride | 正常索引，offset 为正值 |
-| 负 stride | 源索引可能为负，Host 预计算时 clamp 到 [0, inputTotalElements-1]，防止 Gather 偏移越界 |
-| 零 stride | 该维度所有位置映射同一源元素，Gather 多个 offset 相同，自然支持 |
-| 越界访问 | 防御性 clamp：srcIdx < 0 或 srcIdx >= inputTotalElements 时 clamp 到 0，输出值虽错但不触发硬件异常 |
+| Data type | Dispatch through TilingKey using DT_FLOAT16(0), DT_FLOAT(1), or DT_INT32(2) and a templated kernel |
+| Input size (Path A/B) | The host checks whether the input fits the UB budget and sets pathFlag |
+| Large shape | Multicore partitioning and a loop over UB tiles |
+| Small shape | One core or a few cores, possibly with a single tile |
+| Aligned transfers | Use the same DataCopyPad path for CopyIn and CopyOut |
+| Unaligned transfers | DataCopyPad handles padding. blockLen contains the logical byte count. |
+| Positive stride | Compute the index normally and use a nonnegative byte offset |
+| Negative stride | Bounds-check source indices during precomputation to prevent out-of-range Gather |
+| Zero stride | Repeated offsets read the same source element |
+| Out-of-range index | Substitute source index 0 when srcIdx < 0 or srcIdx >= inputTotalElements to avoid a hardware fault |
 
-### 2.9 TilingData 结构
+### 2.9 TilingData Layout
 
 ```cpp
 struct AsStridedTilingData {
-    uint32_t totalOutputElements;   // 输出总元素数 = product(size)
-    uint32_t tileSize;              // 每 tile 处理的元素数
-    uint32_t inputTotalElements;    // 输入总元素数
-    uint32_t ndim;                  // 维度数 (1-4)
-    uint32_t size[4];               // 输出各维度大小
-    int32_t stride[4];              // 输出各维度步长（可为负）
-    int32_t storageOffset;          // 存储偏移量
-    uint32_t dimStride[4];          // 各维度累积步长
+    uint32_t totalOutputElements;   // Total output elements = product(size)
+    uint32_t tileSize;              // Elements per tile
+    uint32_t inputTotalElements;    // Total input elements
+    uint32_t ndim;                  // Rank (1–4)
+    uint32_t size[4];               // Output dimension sizes
+    int32_t stride[4];              // Signed strides for the output dimensions
+    int32_t storageOffset;          // Storage offset
+    uint32_t dimStride[4];          // Cumulative dimension strides
     uint32_t pathFlag;              // 0=PathA, 1=PathB
-    uint32_t blockDim;              // 使用的核数
-    uint32_t offsetTableInTiling;   // 1=偏移表追加在tiling data中
+    uint32_t blockDim;              // Number of cores used
+    uint32_t offsetTableInTiling;   // 1 if the offset table is appended to tiling data
 };
 ```
 
-**设计说明**：
-- `coreElements` 和 `coreOffset` 不存入 TilingData——所有核共享同一份 TilingData，每核变量在 Kernel 内通过 `GetBlockIdx()` 动态计算
-- `offsetTableInTiling`：标识偏移表是否成功追加到 tiling data。1 表示主路径（DataCopyPad 搬运），0 表示容量不足需 Kernel 内增量计算
-- `dimStride` 保留：Host 侧预计算 offset 表时需要使用，增量回退路径也需要
+**Layout rationale**
+- Each core computes `coreElements` and `coreOffset` with `GetBlockIdx()` from shared tiling data.
+- `offsetTableInTiling` is 1 when DataCopyPad can load the appended table or 0 when the kernel must compute indices incrementally.
+- `dimStride` supports host precomputation and initialization of the incremental fallback.
 
-### 2.10 Path A 详细伪代码
+### 2.10 Path A Pseudocode
 
-**Init 阶段**：
+**Initialization**
 
 ```cpp
-// GlobalBuffer 设置（1D 展平视图）
+// Bind flattened one-dimensional GlobalBuffer views.
 inputGlobal.SetGlobalBuffer((__gm__ T*)inputGM);
 outputGlobal.SetGlobalBuffer((__gm__ T*)outputGM);
 offsetTableGlobal.SetGlobalBuffer((__gm__ uint32_t*)(tiling_addr + sizeof(AsStridedTilingData)));
 
-// 全量输入搬运（仅执行一次）
+// Copy the complete input once.
 LocalTensor<T> inputLocal = inQueueSrc.AllocTensor<T>();
 DataCopyExtParams inParams{1, inputTotalElements * sizeof(T), 0, 0, 0};
 DataCopyPadExtParams<T> padParams{false, 0, 0, 0};
@@ -484,30 +484,30 @@ DataCopyPad(inputLocal, inputGlobal, inParams, padParams);
 inQueueSrc.EnQue(inputLocal);
 ```
 
-**Compute 阶段（主路径，offsetTableInTiling==1）**：
+**Computation in the primary branch (offsetTableInTiling==1)**
 
 ```cpp
-LocalTensor<T> inputLocal = inQueueSrc.DeQue<T>();  // 全量输入，整个 Process 复用
+LocalTensor<T> inputLocal = inQueueSrc.DeQue<T>();  // Reuse the full input throughout Process.
 
 for (uint32_t tile = 0; tile < tilesPerCore; tile++) {
     uint32_t tileStart = coreOffset + tile * tileSize;
     uint32_t curTileSize = min(tileSize, coreElements - tile * tileSize);
 
-    // 1. 从 tiling data 搬运当前 tile 的 Gather byte offset 表
+    // 1. Copy the tile's Gather byte offsets from tiling data.
     LocalTensor<uint32_t> offsetLocal = tmpQueueOffset.AllocTensor<uint32_t>();
     DataCopyExtParams offParams{1, curTileSize * sizeof(uint32_t), 0, 0, 0};
     DataCopyPadExtParams<uint32_t> offPadParams{false, 0, 0, 0};
     DataCopyPad(offsetLocal, offsetTableGlobal[tileStart], offParams, offPadParams);
     tmpQueueOffset.EnQue(offsetLocal);
 
-    // 2. Gather 收集
+    // 2. Gather values.
     LocalTensor<uint32_t> offLocal = tmpQueueOffset.DeQue<uint32_t>();
     LocalTensor<T> outputLocal = outQueueDst.AllocTensor<T>();
     Gather(outputLocal, inputLocal, offLocal, 0, curTileSize);
     outQueueDst.EnQue(outputLocal);
     tmpQueueOffset.FreeTensor(offLocal);
 
-    // 3. 写回 GM
+    // 3. Write the tile to GM.
     LocalTensor<T> outLocal = outQueueDst.DeQue<T>();
     DataCopyExtParams outParams{1, curTileSize * sizeof(T), 0, 0, 0};
     DataCopyPad(outputGlobal[tileStart], outLocal, outParams);
@@ -519,113 +519,113 @@ inQueueSrc.FreeTensor(inputLocal);
 
 ---
 
-## Step 2.5：设计串讲
+## Step 2.5: Design Walkthrough
 
-设计串讲是**开发前的质量关卡**，由 Developer 从实现角度批判性审查设计。
+The Developer reviews the architecture from an implementation perspective before coding.
 
-### 串讲发现的问题（共 9 个）
+### Nine Findings
 
-| # | 问题 | 严重程度 | 类别 | Architect 回应 |
+| # | Issue | Severity | Category | Architect's response |
 |---|------|---------|------|---------------|
-| 1 | UB 容量错误：设计用 248KB，实际 192KB | 🔴 阻塞 | 内存规划 | ✅ 已修改 |
-| 2 | SetValue 逐元素构建偏移表性能差 | 🟡 需讨论 | 伪代码可实现性 | ✅ 已修改（改为 Host 预计算） |
-| 3 | 负 stride 可能导致 Gather 偏移越界 | 🟡 需讨论 | 伪代码可实现性 | ✅ 已修改（增加防御性 clamp） |
-| 4 | TilingData 含每核变量（设计错误） | 🟡 需讨论 | 多核策略 | ✅ 已修改（改为 Kernel 内动态计算） |
-| 5 | 缺少 Double Buffer 策略 | 🟡 需讨论 | 内存规划 | ⚠️ 部分修改（Path A 开启） |
-| 6 | Path B GetValue+SetValue 为已知反模式 | 🟡 需讨论 | 伪代码可实现性 | ⚠️ 部分修改（文档化回退） |
-| 7 | Path A 伪代码缺少 CopyIn 步骤 | 🟢 建议 | 伪代码可实现性 | ✅ 已修改 |
-| 8 | 多维索引反推使用除法/取模 | 🟢 建议 | 伪代码可实现性 | ✅ 间接解决（Host 预计算消除） |
-| 9 | outputGlobal 偏移语义需确认 | 🟢 建议 | 伪代码可实现性 | ✅ 已修改 |
+| 1 | UB capacity was assumed to be 248 KiB. The device has 192 KiB. | 🔴 Blocker | Memory planning | ✅ Corrected |
+| 2 | Building offsets with scalar SetValue is expensive | 🟡 Discussion | Pseudocode feasibility | ✅ Precompute on the host |
+| 3 | Negative strides can produce out-of-range offsets | 🟡 Discussion | Pseudocode feasibility | ✅ Guard invalid indices |
+| 4 | Shared TilingData holds per-core fields | 🟡 Discussion | Multicore partitioning | ✅ Compute per-core values in the kernel |
+| 5 | Missing double buffering strategy | 🟡 Discussion | Memory planning | ⚠️ Enable double buffering for Path A |
+| 6 | Path B uses scalar GetValue and SetValue | 🟡 Discussion | Pseudocode feasibility | ⚠️ Document the fallback |
+| 7 | Path A pseudocode omits CopyIn | 🟢 Suggestion | Pseudocode feasibility | ✅ Added |
+| 8 | Recovering multidimensional indices uses division and modulo | 🟢 Suggestion | Pseudocode feasibility | ✅ Addressed through host precomputation |
+| 9 | The outputGlobal offset convention needs clarification | 🟢 Suggestion | Pseudocode feasibility | ✅ Clarified |
 
-#### 问题 1 详解：UB 容量假设错误（阻塞级）
+#### Finding 1: Incorrect UB Capacity (Blocker)
 
-**Developer 视角**：设计中 `constexpr uint32_t UB_SIZE = 253952; // 248KB`，但查阅 CANN 9.0.0 源码 `kernel_utils_constants.h` 确认：
+The design set `constexpr uint32_t UB_SIZE = 253952; // 248KB`. The Developer verified the hardware constant in CANN 9.0.0's `kernel_utils_constants.h`.
 
 ```cpp
-// __NPU_ARCH__ == 2201 (Ascend910B 系列)
+// __NPU_ARCH__ == 2201 (Ascend 910B series)
 const uint32_t TOTAL_UB_SIZE = 192 * 1024;  // 196608 bytes
 ```
 
-实际 UB 为 **192KB (196608 bytes)**。如果按 248KB 规划 Buffer，`InitBuffer` 分配时会超出 UB 容量，导致运行时 buffer 溢出崩溃。
+The actual capacity is **192 KiB (196608 bytes)**. A 248 KiB allocation plan can exceed UB in `InitBuffer` and cause a runtime failure.
 
-| 来源 | UB 大小 | 适用架构 |
+| Source | UB capacity | Architecture |
 |------|---------|---------|
-| 原设计 | 248KB (253952 bytes) | ascend910b |
+| Original design | 248 KiB (253952 bytes) | ascend910b |
 | CANN 9.0.0 `kernel_utils_constants.h` | **192KB (196608 bytes)** | DAV_2201 |
-| API 最佳实践 `api-buffer.md` | 192KB | A2/A3 |
+| API best practices `api-buffer.md` | 192 KB | A2/A3 |
 
-**修正**：`UB_SIZE` 从 253952 修正为 196608，`ubBudget` 从 245760 修正为 188416。`GetUBSizeInBytes()` 不支持 A3 系列，必须使用编译时常量。
+Set `UB_SIZE` to 196608 instead of 253952 and `ubBudget` to 188416 instead of 245760. The example uses a compile-time value because the target does not expose `GetUBSizeInBytes()`.
 
-#### 问题 2 详解：SetValue 逐元素构建偏移表
+#### Finding 2: Scalar Offset-Table Construction
 
-**Developer 视角**：SetValue 官方文档明确警告"不要大量使用SetValue对LocalTensor进行赋值，会使性能下降"。对于 tileSize 为数千元素的 tile，每个 tile 需要数千次标量 SetValue 调用，无法利用向量引擎。
+The SetValue documentation warns that repeated scalar LocalTensor writes reduce throughput. A tile of several thousand elements would issue several thousand SetValue calls outside the vector pipeline.
 
-**采纳方案**：Host 预计算方案——在 Host 侧预计算全部 offset 表，通过 `GetRawTilingData()->Append()` 追加到 tiling data 二进制码流，Kernel 内 DataCopyPad 到 UB 后直接使用。彻底消除 Kernel 内的 SetValue 标量操作和除法/取模运算。
+The host now precomputes the table and appends it with `GetRawTilingData()->Append()`. DataCopyPad loads it into UB. The precomputed branch needs no SetValue loop, integer division, or modulo.
 
-#### 问题 3 详解：负 stride 下 srcIdx 可能为负
+#### Finding 3: Negative Source Indices
 
-**Developer 视角**：当 `storageOffset + Σ(i_j × stride_j) < 0` 时，`srcIdx` 为负值，存入 `LocalTensor<uint32_t>` 会发生无符号回绕（如 -4 → 0xFFFFFFFC），Gather 将读取远超 UB 范围的地址，导致运行时异常。
+If `storageOffset + Σ(i_j × stride_j) < 0`, the signed source index can produce a negative byte offset. Conversion to `LocalTensor<uint32_t>` offsets wraps it (for example, -4 becomes 0xFFFFFFFC), which can cause an out-of-UB access.
 
-**采纳方案**：防御性 clamp——Host 预计算 offset 时，对 srcIdx 做 `clamp(srcIdx, 0, inputTotalElements - 1)`，越界时填 0。输出值虽错但不触发硬件异常。
+The implementation checks srcIdx against [0, inputTotalElements - 1] during host precomputation. It substitutes zero for an invalid index to avoid a device exception.
 
-#### 问题 4 详解：TilingData 包含每核变量
+#### Finding 4: Per-Core Values in Shared TilingData
 
-**Developer 视角**：直调模型中 TilingData 由 Host 写入一次、所有核共享读取，`coreElements` 和 `coreOffset` 无法为每核存储不同值。如果所有核读到 coreOffset=0，只有核 0 产出正确结果，其余核从偏移 0 开始重复计算。
+In direct invocation, the host writes TilingData once and every core reads it. If the shared coreOffset is zero, every core starts at the same position, leaving the other partitions unprocessed.
 
-**采纳方案**：从 TilingData 移除这两个字段，改为存储 `blockDim`，Kernel 内通过 `GetBlockIdx()` 动态计算。
+The design stores `blockDim` and computes each range with `GetBlockIdx()`, removing both per-core fields from TilingData.
 
-#### 问题 5 详解：Double Buffer 策略
+#### Finding 5: Double Buffering
 
-**Developer 视角**：
-- **Path A**：`outQueueDst` 开启 Double Buffer（`InitBuffer(que, 2, size)`），使当前 tile 的 CopyOut 与下一 tile 的 Gather+CopyIn(offset) 并行
-- **Path B**：Compute 本身极慢（逐元素标量操作），Double Buffer 收益有限，v1 不开启
+The Developer compared the two branches.
+- **Path A**. Double-buffer `outQueueDst` with `InitBuffer(que, 2, size)` so CopyOut for one tile can overlap Gather and offset CopyIn for the next.
+- **Path B**. Scalar operations dominate. The first implementation uses single buffering.
 
-**采纳方案**：Path A outQueueDst 开启 Double Buffer，Path B 不开启。
+The revised design double-buffers the Path A output queue only.
 
-**教训**：串讲前移了 9 个问题发现时间（含 1 个阻塞级），避免开发后返工。特别是 UB 容量错误（#1），如果不修正会导致运行时 buffer 溢出崩溃。
+The walkthrough surfaced nine problems before implementation, including the UB allocation error that could have caused a runtime failure.
 
 ---
 
-## Step 3：代码开发（含完整源码）
+## Step 3: Implementation and Source Code
 
-### 3.1 渐进式开发策略
+### 3.1 Incremental Implementation
 
-**基于 CANNJudge 模板填充，禁止从零创建工程**：
+Start with the CANNJudge starter project and extend its source.
 
 ```
-Step A: 复制 CANNJudge 模板到 code/ → 编译通过（空 Kernel）
-Step B: 扩展 Tiling 结构体 + Host 侧 Tiling 计算 → 编译通过
-Step C: 添加 Kernel 核心计算逻辑 → 编译通过
-Step D: 添加测试用例 + 精度验证 → 运行通过
+Step A: Copy the CANNJudge template into code/ and compile the empty kernel.
+Step B: Extend the tiling data and implement host tiling, then rebuild.
+Step C: Implement the kernel computation and rebuild.
+Step D: Add test cases and run the accuracy checks.
 ```
 
-### 3.2 完整源码：op_kernel/as_strided_tiling.h
+### 3.2 Complete Source: op_kernel/as_strided_tiling.h
 
 ```cpp
-// Tiling结构体定义的头文件
+// Tiling data structure.
 #pragma once
 
 #include <cstdint>
 
 struct AsStridedTilingData {
-    uint32_t totalOutputElements;   // 输出总元素数 = product(size)
-    uint32_t tileSize;              // 每 tile 处理的元素数
-    uint32_t inputTotalElements;    // 输入总元素数
-    uint32_t ndim;                  // 维度数 (1-4)
-    uint32_t size[4];               // 输出各维度大小
-    int32_t stride[4];              // 输出各维度步长（可为负）
-    int32_t storageOffset;          // 存储偏移量
-    uint32_t dimStride[4];          // 各维度累积步长（Host 预计算 offset 时使用）
+    uint32_t totalOutputElements;   // Total output elements = product(size)
+    uint32_t tileSize;              // Elements per tile
+    uint32_t inputTotalElements;    // Total input elements
+    uint32_t ndim;                  // Rank (1–4)
+    uint32_t size[4];               // Output dimension sizes
+    int32_t stride[4];              // Signed strides for the output dimensions
+    int32_t storageOffset;          // Storage offset
+    uint32_t dimStride[4];          // Cumulative dimension strides used for host precomputation
     uint32_t pathFlag;              // 0=PathA, 1=PathB
-    uint32_t blockDim;              // 使用的核数
-    uint32_t offsetTableInTiling;   // 1=偏移表追加在tiling data中, 0=kernel内on-the-fly计算
+    uint32_t blockDim;              // Number of cores used
+    uint32_t offsetTableInTiling;   // 1: appended table. 0: compute indices in the kernel.
 };
 ```
 
-### 3.3 完整源码：op_kernel/tiling_key_as_strided.h
+### 3.3 Complete Source: op_kernel/tiling_key_as_strided.h
 
 ```cpp
-// TilingKey模板定义的头文件
+// TilingKey template definitions.
 #pragma once
 
 #include "ascendc/host_api/tiling/template_argument.h"
@@ -641,10 +641,10 @@ ASCENDC_TPL_SEL(
 );
 ```
 
-### 3.4 完整源码：op_kernel/as_strided.cpp
+### 3.4 Complete Source: op_kernel/as_strided.cpp
 
 ```cpp
-// Kernel侧核函数实现
+// Device kernel implementation.
 #include "kernel_operator.h"
 
 #include "as_strided_tiling.h"
@@ -1033,10 +1033,10 @@ __global__ __aicore__ void as_strided(GM_ADDR input_x, GM_ADDR output, GM_ADDR w
 }
 ```
 
-### 3.5 完整源码：op_host/as_strided.cpp
+### 3.5 Complete Source: op_host/as_strided.cpp
 
 ```cpp
-// Host侧Tiling实现
+// Host tiling implementation.
 #include "register/op_def_registry.h"
 
 #include "tiling/platform/platform_ascendc.h"
@@ -1055,17 +1055,17 @@ namespace optiling {
     }
 
     static ge::graphStatus TilingFunc(gert::TilingContext *context) {
-        // 1. 获取平台信息
+        // 1. Read platform information.
         auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
         int32_t num_cores_aiv = platform.GetCoreNumAiv();
 
-        // 2. 获取算子输入信息
+        // 2. Read the operator input metadata.
         const gert::Tensor *tensor_input_x = context->GetRequiredInputTensor(0);
         ge::DataType dtype_input_x = tensor_input_x->GetDataType();
-        int dtype_size = ge::GetSizeByDataType(dtype_input_x);  // 字长: 2/4/4
+        int dtype_size = ge::GetSizeByDataType(dtype_input_x);  // Element sizes: 2, 4, or 4 bytes.
         uint32_t inputTotalElements = tensor_input_x->GetShapeSize();
 
-        // 3. 获取属性
+        // 3. Read attributes.
         const gert::RuntimeAttrs *attrs = context->GetAttrs();
         const gert::TypedContinuousVector<int64_t> *attr_size = attrs->GetListInt(0);
         const gert::TypedContinuousVector<int64_t> *attr_stride = attrs->GetListInt(1);
@@ -1074,7 +1074,7 @@ namespace optiling {
         uint32_t ndim = static_cast<uint32_t>(attr_size->GetSize());
         int32_t storageOffset = static_cast<int32_t>(*attr_storage_offset);
 
-        // 4. 计算输出总元素数和 dimStride
+        // 4. Compute the output element count and dimStride.
         uint32_t totalOutputElements = 1;
         uint32_t sizeArr[4] = {1, 1, 1, 1};
         int32_t strideArr[4] = {0, 0, 0, 0};
@@ -1094,9 +1094,9 @@ namespace optiling {
             dimStrideArr[d] = dimStrideArr[d + 1] * sizeArr[d + 1];
         }
 
-        // 5. 路径判断和 tileSize 计算
+        // 5. Choose a path and compute tileSize.
         constexpr uint32_t UB_SIZE = 196608;  // 192KB for ascend910b (DAV_2201)
-        constexpr uint32_t RESERVED = 8192;   // 预留 8KB
+        constexpr uint32_t RESERVED = 8192;   // Reserve 8 KiB.
         uint32_t ubBudget = UB_SIZE - RESERVED;  // 188416
 
         uint32_t inputTotalBytes = inputTotalElements * static_cast<uint32_t>(dtype_size);
@@ -1105,15 +1105,15 @@ namespace optiling {
         uint32_t tileSize = 0;
         uint32_t pathFlag = 0;  // 0=PathA, 1=PathB
 
-        // Path A: 输入全量在 UB
+        // Path A: stage the entire input in UB.
         if (inputBytesAligned < ubBudget) {
             uint32_t remainBudget = ubBudget - inputBytesAligned;
-            // offset 表: tileSize * 4, 输出: tileSize * dtypeSize * 2 (Double Buffer)
+            // Offsets: tileSize * 4. Output: tileSize * dtypeSize * 2 for double buffering.
             uint32_t perTileBytes = 4 + static_cast<uint32_t>(dtype_size) * 2;
-            tileSize = (remainBudget / perTileBytes) & ~0x7u;  // 向下对齐到 8 元素
+            tileSize = (remainBudget / perTileBytes) & ~0x7u;  // Round down to a multiple of eight.
             tileSize = std::max(tileSize, 8u);
 
-            // 验证 Path A 可行
+            // Check Path A feasibility.
             uint32_t offsetTileBytes = AlignUp(tileSize * 4, 32);
             uint32_t outputTileBytes = AlignUp(tileSize * static_cast<uint32_t>(dtype_size), 32);
             if (inputBytesAligned + offsetTileBytes + outputTileBytes * 2 <= ubBudget) {
@@ -1126,21 +1126,21 @@ namespace optiling {
         }
 
         if (pathFlag == 1) {
-            // Path B: 无输入全量，tileSize 受 srcIdx 表 + 输出 tile 约束
-            uint32_t remainBudget = ubBudget - 32;  // 减去单元素临时 buffer
+            // Path B: budget for the source index table and one output tile.
+            uint32_t remainBudget = ubBudget - 32;  // Subtract temporary storage for one element.
             uint32_t perTileBytes = 4 + static_cast<uint32_t>(dtype_size);
             tileSize = (remainBudget / perTileBytes) & ~0x7u;
             tileSize = std::max(tileSize, 8u);
         }
 
-        // 6. 多核切分
+        // 6. Partition the output across cores.
         uint32_t blockDim = std::min(static_cast<uint32_t>(num_cores_aiv), totalOutputElements);
         if (blockDim == 0) blockDim = 1;
 
-        // 7. 预计算偏移表（Host侧一次性计算，消除 Kernel 内除法/取模和 SetValue）
+        // 7. Precompute offsets on the host to avoid kernel division, modulo, and scalar SetValue.
         std::vector<uint32_t> offsetTable(totalOutputElements);
         for (uint32_t f = 0; f < totalOutputElements; f++) {
-            // 从平坦索引反推多维索引
+            // Recover multidimensional indices from the flat index.
             int32_t srcIdx = storageOffset;
             uint32_t remaining = f;
             for (uint32_t d = 0; d < ndim; d++) {
@@ -1148,7 +1148,7 @@ namespace optiling {
                 remaining = remaining % dimStrideArr[d];
                 srcIdx += static_cast<int32_t>(i_d) * strideArr[d];
             }
-            // 防御性 clamp：防止负 stride 或越界参数导致 Gather 偏移越界
+            // Guard against invalid offsets from negative strides or out-of-range parameters.
             if (srcIdx < 0 || static_cast<uint32_t>(srcIdx) >= inputTotalElements) {
                 srcIdx = 0;
             }
@@ -1161,7 +1161,7 @@ namespace optiling {
             }
         }
 
-        // 8. 填充 TilingData 并尝试将偏移表追加到 tiling data
+        // 8. Populate TilingData and try to append the offset table.
         AsStridedTilingData *tiling = context->GetTilingData<AsStridedTilingData>();
         tiling->totalOutputElements = totalOutputElements;
         tiling->tileSize = tileSize;
@@ -1176,7 +1176,7 @@ namespace optiling {
         tiling->pathFlag = pathFlag;
         tiling->blockDim = blockDim;
 
-        // 尝试将偏移表追加到 tiling data（避免 Kernel 内 SetValue 循环）
+        // Append the precomputed offsets when capacity permits.
         uint32_t offsetTableInTiling = 0;
         auto rawTiling = context->GetRawTilingData();
         if (rawTiling != nullptr) {
@@ -1184,21 +1184,21 @@ namespace optiling {
             size_t currentSize = rawTiling->GetDataSize();
             size_t capacity = rawTiling->GetCapacity();
             if (currentSize + tableBytes <= capacity) {
-                // 容量足够，追加偏移表到 tiling data
+                // The offset table fits in the tiling data.
                 rawTiling->Append(offsetTable.data(), totalOutputElements);
                 offsetTableInTiling = 1;
             }
         }
         tiling->offsetTableInTiling = offsetTableInTiling;
 
-        // 9. 配置 tiling key
+        // 9. Set the tiling key.
         uint32_t DT_INPUT_X = static_cast<uint32_t>(dtype_input_x);
         ASCENDC_TPL_SEL_PARAM(context, DT_INPUT_X);
 
-        // 10. 配置启动核数
+        // 10. Set the launch core count.
         context->SetBlockDim(blockDim);
 
-        // 11. 配置 workspace 大小（偏移表已存入 tiling data，无需 workspace）
+        // 11. Set workspace size. The offset table is stored in tiling data.
         size_t *currentWorkspace = context->GetWorkspaceSizes(1);
         currentWorkspace[0] = 0;
 
@@ -1250,7 +1250,7 @@ namespace ops {
 }  // namespace ops
 ```
 
-### 3.6 编译命令
+### 3.6 Build Commands
 
 ```bash
 cd operators/as_strided/code
@@ -1258,150 +1258,150 @@ mkdir -p build && cd build
 cmake .. && make -j
 ```
 
-### 3.7 测试计划
+### 3.7 Test Plan
 
-| 编号 | 用例描述 | 输入形状 | size | stride | storage_offset | dtype | 预期输出 |
+| ID | Case | Input shape | size | stride | storage_offset | dtype | Expected output |
 |-----|---------|---------|------|--------|----------------|-------|---------|
-| T1 | 基本正步长 1D | [10] | [3] | [2] | 1 | float32 | input[1],input[3],input[5] |
-| T2 | 基本正步长 2D | [12] | [2,3] | [3,1] | 0 | float32 | 2×3 矩阵视图 |
-| T3 | 负步长 | [10] | [3] | [-1] | 9 | float32 | input[9],input[8],input[7] |
-| T4 | 零步长 | [10] | [3] | [0] | 5 | float32 | input[5],input[5],input[5] |
-| T5 | 混合步长 3D | [24] | [2,2,3] | [6,3,1] | 0 | float32 | 3D 视图 |
-| T6 | 非零偏移 | [20] | [3] | [2] | 3 | float16 | input[3],input[5],input[7] |
-| T7 | 非对齐 4D | [64] | [2,2,2,2] | [8,4,2,1] | 0 | float16 | 4D 视图 |
-| T8 | int32 基本用例 | [10] | [3] | [2] | 1 | int32 | 整数索引 |
-| T9 | 大 shape Path A | [50000] | [10000] | [3] | 0 | float32 | 大输入全量入UB |
-| T10 | 边界偏移 | [10] | [1] | [1] | 9 | float32 | input[9] |
+| T1 | Basic 1D positive stride | [10] | [3] | [2] | 1 | float32 | input[1],input[3],input[5] |
+| T2 | Basic 2D positive strides | [12] | [2,3] | [3,1] | 0 | float32 | 2×3 matrix view |
+| T3 | Negative stride | [10] | [3] | [-1] | 9 | float32 | input[9],input[8],input[7] |
+| T4 | Zero stride | [10] | [3] | [0] | 5 | float32 | input[5],input[5],input[5] |
+| T5 | Distinct strides across three dimensions | [24] | [2,2,3] | [6,3,1] | 0 | float32 | 3D view |
+| T6 | Nonzero offset | [20] | [3] | [2] | 3 | float16 | input[3],input[5],input[7] |
+| T7 | Unaligned 4D case | [64] | [2,2,2,2] | [8,4,2,1] | 0 | float16 | 4D view |
+| T8 | Basic int32 case | [10] | [3] | [2] | 1 | int32 | Integer indexing |
+| T9 | Large tensor, designated Path A in the original plan | [50000] | [10000] | [3] | 0 | float32 | Large-input case. The profiling route is recorded in §8. |
+| T10 | Offset at the boundary | [10] | [1] | [1] | 9 | float32 | input[9] |
 
-**精度标准**：
+**Accuracy criteria**
 
-| 数据类型 | rtol | atol | 说明 |
+| Data type | rtol | atol | Description |
 |---------|------|------|------|
-| float32 | 1e-5 | 1e-5 | 单精度浮点 |
-| float16 | 1e-3 | 1e-3 | 半精度 |
-| int32 | 0 | 0 | 完全准确（bitwise match） |
+| float32 | 1e-5 | 1e-5 | Single precision |
+| float16 | 1e-3 | 1e-3 | Half precision |
+| int32 | 0 | 0 | Exact bitwise match |
 
 ---
 
-## Step 4：代码审查
+## Step 4: Code Review
 
-审查采用 **100 分制**，7 个维度：
+The review scores seven criteria out of 100.
 
-### 首审结果（FAIL, 75/100）
+### Initial Review (FAIL, 75/100)
 
-| 维度 | 满分 | 首审得分 | 说明 |
+| Criterion | Maximum | Initial score | Notes |
 |------|------|---------|------|
-| 1. 编译验证 | 10 | 10 | ✅ |
-| 2. 架构合规 | 15 | 15 | ✅ TPipe/TQue、入口属性、内存管理配对 |
-| 3. 编码规范 | 15 | 10 | ⚠️ SetValue 循环违规 |
-| 4. 性能优化 | 20 | 13 | ⚠️ 无 Double Buffer，有 div/mod |
-| 5. 测试覆盖 | 15 | 15 | ✅ |
-| 6. 精度验证 | 10 | 10 | ✅ |
-| 7. 文档 | 15 | 2 | ❌ README.md 内容缺失 |
-| **合计** | **100** | **75** | **FAIL** |
+| 1. Build verification | 10 | 10 | ✅ |
+| 2. Architecture | 15 | 15 | ✅ TPipe/TQue, entry attributes, and balanced memory lifecycle |
+| 3. Coding practices | 15 | 10 | ⚠️ Scalar SetValue loop |
+| 4. Performance | 20 | 13 | ⚠️ No double buffering. Division and modulo remained. |
+| 5. Test coverage | 15 | 15 | ✅ |
+| 6. Accuracy | 10 | 10 | ✅ |
+| 7. Documentation | 15 | 2 | ❌ Incomplete README.md |
+| **Total** | **100** | **75** | **FAIL** |
 
-**必须修复项**：MF-1 — Path A 使用 SetValue 循环构建 Gather 偏移表，违反编码规范，且 DESIGN.md 已更新为 Host 预计算方案但实现未跟进。
+Required fix MF-1: Path A still used a SetValue loop to build the Gather offsets even though DESIGN.md specified host precomputation.
 
 ---
 
-## Step 5：修复循环
+## Step 5: Review Fixes
 
-### 修复措施
+### Changes
 
-| 修复项 | 措施 | 验证 |
+| Finding | Change | Verification |
 |--------|------|------|
-| MF-1 | Host 预计算偏移表 → Append 到 tiling data → DataCopyPad 搬运 | ✅ 主路径完全消除 SetValue 和 div/mod |
-| SF-1 | Path A outQueueDstA 改为 BUFFER_NUM=2 | ✅ Double Buffer 生效 |
-| SF-2 | 补充 README.md（公式/编译/API映射/限制） | ✅ |
-| SF-3 | FP32 精度标准从 1e-4 提升到 1e-5 | ✅ |
-| SF-4 | 实现 Host 预计算方案，与 DESIGN.md 对齐 | ✅ |
+| MF-1 | Precompute offsets on the host, append them to tiling data, and load with DataCopyPad | ✅ Removes SetValue and division and modulo from the primary branch |
+| SF-1 | Set BUFFER_NUM=2 for Path A outQueueDstA | ✅ Enables double buffering |
+| SF-2 | Add the equation, build instructions, API mapping, and limitations to README.md | ✅ |
+| SF-3 | Tighten FP32 tolerance from 1e-4 to 1e-5 | ✅ |
+| SF-4 | Implement host precomputation as specified in DESIGN.md | ✅ |
 
-### 复审结果（PASS, 98/100）
+### Follow-Up Review (PASS, 98/100)
 
-| 维度 | 满分 | 复审得分 | 说明 |
+| Criterion | Maximum | Follow-up score | Notes |
 |------|------|---------|------|
-| 1. 编译验证 | 10 | 10 | ✅ 独立编译成功，无警告 |
-| 2. 架构合规 | 15 | 15 | ✅ TPipe/TQue 模式正确，内存管理配对 |
-| 3. 编码规范 | 15 | 14 | ⚠️ Path A 主路径全向量化；回退+Path B 仍有 SetValue |
-| 4. 性能优化 | 20 | 19 | ⚠️ Path A 主路径高效；Path B 为文档化回退 |
-| 5. 测试覆盖 | 15 | 15 | ✅ |
-| 6. 精度验证 | 10 | 10 | ✅ |
-| 7. 文档 | 15 | 15 | ✅ |
-| **合计** | **100** | **98** | **PASS** |
+| 1. Build verification | 10 | 10 | ✅ Independent build succeeded without warnings |
+| 2. Architecture | 15 | 15 | ✅ Correct TPipe/TQue pattern and balanced memory lifecycle |
+| 3. Coding practices | 15 | 14 | ⚠️ Primary Path A is vectorized. Its fallback and Path B still use SetValue. |
+| 4. Performance | 20 | 19 | ⚠️ Efficient primary Path A, with Path B documented as a fallback |
+| 5. Test coverage | 15 | 15 | ✅ |
+| 6. Accuracy | 10 | 10 | ✅ |
+| 7. Documentation | 15 | 15 | ✅ |
+| **Total** | **100** | **98** | **PASS** |
 
-**编码规范详细分析（修复后）**：
+**Coding practices after the fixes**
 
-| 代码路径 | SetValue/GetValue 使用 | div/mod 使用 | 评价 |
+| Branch | SetValue/GetValue | Division/modulo | Assessment |
 |---------|----------------------|-------------|------|
-| Path A 主路径 (offsetTableInTiling==1) | **无** | **无** | ✅ 完全向量化（DataCopyPad + Gather） |
-| Path A 回退 (offsetTableInTiling==0) | SetValue 构建偏移表 | **无**（advanceIncrementalState 仅 add/sub/cmp） | ⚠️ 仅 tiling data 溢出时触发 |
-| Path B 主路径 (offsetTableInTiling==1) | GetValue+SetValue 逐元素 | **无**（srcIdx 从预计算表读取） | ⚠️ 文档化回退 |
-| Path B 回退 (offsetTableInTiling==0) | GetValue+SetValue 逐元素 | **无**（advanceIncrementalState） | ⚠️ 文档化回退 |
+| Primary Path A (offsetTableInTiling==1) | None | None | ✅ DataCopyPad and Gather |
+| Path A fallback (offsetTableInTiling==0) | SetValue builds offsets | None. advanceIncrementalState uses addition, subtraction, and comparison. | ⚠️ Runs when the offset table exceeds tiling capacity |
+| Precomputed Path B (offsetTableInTiling==1) | Elementwise GetValue and SetValue | None. Read srcIdx from the table. | ⚠️ Documented fallback |
+| Incremental Path B (offsetTableInTiling==0) | Elementwise GetValue and SetValue | None. Uses advanceIncrementalState. | ⚠️ Documented fallback |
 
-### 同步策略验证
+### Verify Pipeline Synchronization
 
-代码中无 `PipeBarrier` 调用。所有跨 pipe 同步通过 EnQue/DeQue 隐式完成：
+The code uses EnQue and DeQue for dependencies across pipelines and contains no `PipeBarrier` calls.
 
-| 操作序列 | 前 Pipe | 后 Pipe | 同步方式 | 判定 |
+| Sequence | Producer pipeline | Consumer pipeline | Synchronization | Assessment |
 |---------|---------|---------|---------|------|
-| DataCopyPad(GM→UB, 输入全量) → EnQue | MTE2 | - | EnQue 隐式同步 | 正确 |
-| DataCopyPad(GM→UB, 偏移表) → EnQue | MTE2 | - | EnQue 隐式同步 | 正确 |
-| DeQue → Gather | - | V | DeQue 隐式同步 | 正确 |
-| Gather → EnQue | V | - | EnQue 隐式同步 | 正确 |
-| DeQue → DataCopyPad(UB→GM) | - | MTE3 | DeQue 隐式同步 | 正确 |
+| DataCopyPad (GM→UB, full input) → EnQue | MTE2 | - | Implicit through EnQue | Correct |
+| DataCopyPad (GM→UB, offset table) → EnQue | MTE2 | - | Implicit through EnQue | Correct |
+| DeQue → Gather | - | V | Implicit through DeQue | Correct |
+| Gather → EnQue | V | - | Implicit through EnQue | Correct |
+| DeQue → DataCopyPad (UB→GM) | - | MTE3 | Implicit through DeQue | Correct |
 
-### 精度验证结果
+### Accuracy Results
 
-| 编号 | 用例 | dtype | 结果 | max_diff | 执行方式 |
+| ID | Case | dtype | Result | max_diff | Execution |
 |-----|------|-------|------|----------|---------|
-| T1 | 基本正步长 1D | float32 | ✅ PASS | 0.000000e+00 | NPU |
-| T2 | 基本正步长 2D | float32 | ✅ PASS | 0.000000e+00 | NPU |
-| T3 | 负步长 | float32 | ✅ PASS | 0.000000e+00 | CPU(golden) |
-| T4 | 零步长 | float32 | ✅ PASS | 0.000000e+00 | NPU |
-| T5 | 混合步长 3D | float32 | ✅ PASS | 0.000000e+00 | NPU |
-| T6 | 非零偏移 | float16 | ✅ PASS | 0.000000e+00 | NPU |
-| T7 | 非对齐 4D | float16 | ✅ PASS | 0.000000e+00 | NPU |
-| T8 | int32 基本 | int32 | ✅ PASS | 0.000000e+00 | NPU |
-| T9 | 大 shape Path A | float32 | ✅ PASS | 0.000000e+00 | NPU |
-| T10 | 边界偏移 | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T1 | Basic 1D positive stride | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T2 | Basic 2D positive strides | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T3 | Negative stride | float32 | ✅ PASS | 0.000000e+00 | CPU(golden) |
+| T4 | Zero stride | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T5 | Distinct strides across three dimensions | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T6 | Nonzero offset | float16 | ✅ PASS | 0.000000e+00 | NPU |
+| T7 | Unaligned 4D case | float16 | ✅ PASS | 0.000000e+00 | NPU |
+| T8 | Basic int32 case | int32 | ✅ PASS | 0.000000e+00 | NPU |
+| T9 | Large input, designated Path A in the test plan | float32 | ✅ PASS | 0.000000e+00 | NPU |
+| T10 | Offset at the boundary | float32 | ✅ PASS | 0.000000e+00 | NPU |
 
-**精度判定**：as_strided 为非计算类算子（索引/搬运操作），精度标准为 bitwise match。所有用例 max_diff=0，**完全达标**。
+as_strided indexes and copies data. The review uses bitwise matching as the criterion and reports max_diff=0 for all cases.
 
 ---
 
-## Step 6：性能验收
+## Step 6: Performance Verification
 
-### 6.1 采集配置
+### 6.1 Profiler Configuration
 
-| 项目 | 值 |
+| Item | Value |
 |------|------|
-| 采集方式 | torch_npu.profiler (PipeUtilization) |
-| 工作负载 | T9: input=[50000], output=[10000], stride=[3], offset=0, FP32 |
-| 预热次数 | 10 |
-| 采集次数 | 20 |
+| Capture method | torch_npu.profiler (PipeUtilization) |
+| Workload | T9: input=[50000], output=[10000], stride=[3], offset=0, FP32 |
+| Warm-up iterations | 10 |
+| Profiled iterations | 20 |
 
-### 6.2 核心指标
+### 6.2 Key Metrics
 
-| 指标 | 值 | 判定 |
+| Metric | Value | Assessment |
 |------|------|------|
 | Task Duration (avg) | 12.92 us | ✅ |
-| Block Dim | 40 | ✅ 满核利用 |
-| 主导流水 | MTE2 (60.8%) | ✅ 符合 Gather 类算子特征 |
-| aiv_vec_ratio | 2.8% | ✅ Gather 类预期低 VEC |
-| aiv_scalar_ratio | 31.5% | ⚠️ 地址计算开销 |
+| Block Dim | 40 | ✅ All cores active |
+| Dominant pipeline | MTE2 (60.8%) | ✅ Consistent with a gather-like workload |
+| aiv_vec_ratio | 2.8% | ✅ Low vector utilization for this workload |
+| aiv_scalar_ratio | 31.5% | ⚠️ Address computation overhead |
 | aiv_mte3_ratio | 6.7% | ✅ |
-| icache_miss_rate | 0.0% | ✅ 优秀 |
+| icache_miss_rate | 0.0% | ✅ No measured instruction-cache misses |
 
-### 6.3 端到端延迟
+### 6.3 End-to-End Latency
 
-| 测量方式 | 中位数 | P95 |
+| Measurement | Median | P95 |
 |---------|--------|-----|
 | as_strided + contiguous | 126.66 us | 147.19 us |
-| 纯 Kernel (profiler) | 12.92 us | 14.14 us |
+| Kernel only (profiler) | 12.92 us | 14.14 us |
 
-### 6.4 扩展性
+### 6.4 Scaling
 
-| 配置 | 输入 | 输出 | 延迟 |
+| Configuration | Input | Output | Latency |
 |------|------|------|------|
 | Small | 1K | 100 | 43.37 us |
 | Medium | 10K | 1K | 42.97 us |
@@ -1409,41 +1409,41 @@ cmake .. && make -j
 | XL | 100K | 20K | 43.28 us |
 | XXL | 500K | 100K | 78.36 us |
 
-**达标判定**: ✅ 达标 | **理由**: Kernel 耗时 12.9 us 合理，满核利用，MTE2 主导符合 Gather 特征，icache 命中完美
+**Recorded decision**: ✅ Met. The kernel ran in approximately 12.9 us with all cores active, MTE2 was dominant as expected for gather-like operations, and no instruction-cache misses were recorded.
 
 ---
 
-## Step 7：CANNJudge 提交与排名
+## Step 7: CANNJudge Submission and Ranking
 
-### 7.1 提交文件
+### 7.1 Source Files
 
-CANNJudge 提交 4 个源码文件（与模板文件一一对应）：
+The registry-based submission uses four source files corresponding to the downloaded template.
 
-| # | 文件 | 说明 |
+| # | File | Purpose |
 |---|------|------|
-| 1 | `op_kernel/as_strided_tiling.h` | Tiling 结构体 |
+| 1 | `op_kernel/as_strided_tiling.h` | Tiling data structure |
 | 2 | `op_kernel/tiling_key_as_strided.h` | TilingKey |
-| 3 | `op_host/as_strided.cpp` | Host 侧 Tiling |
-| 4 | `op_kernel/as_strided.cpp` | Kernel 侧实现 |
+| 3 | `op_host/as_strided.cpp` | Host tiling |
+| 4 | `op_kernel/as_strided.cpp` | Device kernel implementation |
 
-### 7.2 提交路径
+### 7.2 Submit the Project
 
-#### 路径 A：通过 AI Skill 自动提交（推荐）
+#### Option A: Submit through the CANNJudge Skill
 
-使用 `cannjudge-submit` Skill，AI 自动完成提交、等待结果、查看排名：
+The `cannjudge-submit` skill submits the source, waits for the result, and retrieves the ranking.
 
 ```
-用户: 提交 as_strided 算子到 CANNJudge 并查看排名
+User: Submit as_strided to CANNJudge and show the rank.
 
-AI (加载 cannjudge-submit Skill):
-1. 读取 4 个源码文件内容
-2. 调用提交 API，等待评测结果
-3. 解析结果：每个用例的 status、precision_ratio、time、best_time
-4. 计算性能比值 (time/best_time)
-5. 查看排行榜，展示排名
+Agent using the cannjudge-submit skill:
+1. Read the four source files.
+2. Call the submission API and wait for evaluation.
+3. Read each case's status, precision_ratio, time, and best_time.
+4. Calculate time/best_time.
+5. Retrieve the leaderboard and show the submission's rank.
 ```
 
-#### 路径 B：手动调用 API 提交
+#### Option B: Submit Directly through the API
 
 ```python
 from pathlib import Path
@@ -1462,163 +1462,163 @@ payload = {
 resp = session.post("https://cannjudge.cn/api/submissions/submit", json=payload)
 ```
 
-### 7.3 首次提交：Compile Error
+### 7.3 First Submission: Compile Error
 
-首次提交遭遇 **Compile Error**——CANNJudge 使用 CANN 8.5，Ascend C 类型在 `AscendC::` 命名空间下，而本地 CANN 9.0 默认 `using namespace AscendC`。
+The evaluator used CANN 8.5 and reported a compile error when looking up unqualified types in the `AscendC::` namespace. The local CANN 9.0 environment already resolved those names.
 
-**修复**：在 `as_strided.cpp` 头部添加 `using namespace AscendC;`。
+**Fix**: Add `using namespace AscendC;` at the top of `as_strided.cpp`.
 
-### 7.4 二次提交：全部通过
+### 7.4 Second Submission: All Cases Passed
 
-| 用例 | 状态 | precision | 耗时 | best_time | 比值 |
+| Case | Status | precision | Time | best_time | Ratio |
 |------|------|-----------|------|-----------|------|
 | Case 1 | ✅ Pass | 1.0 | 4.64ms | 3.86ms | 1.20x |
-| Case 2 | ✅ Pass | 1.0 | 7.08ms | 7.08ms | **1.00x (最优!)** |
+| Case 2 | ✅ Pass | 1.0 | 7.08ms | 7.08ms | **1.00x (matched best)** |
 | Case 3 | ✅ Pass | 1.0 | 91.42ms | 83.70ms | 1.09x |
 | Case 4 | ✅ Pass | 1.0 | 5.30ms | 5.08ms | 1.04x |
-| Case 5 | ✅ Pass | 1.0 | 51.30ms | 51.30ms | **1.00x (最优!)** |
+| Case 5 | ✅ Pass | 1.0 | 51.30ms | 51.30ms | **1.00x (matched best)** |
 
-**5/5 全部 Pass，precision=1.0，2 个用例达到全局最优时间！**
+All five cases passed with `precision=1.0`. Two matched the recorded best time.
 
-### 7.5 排行榜
+### 7.5 Leaderboard
 
-**as_strided 单题排名第一**：
+**Recorded as_strided rank: first**
 
-| 排名 | 用户 | 状态 | 得分 |
+| Rank | User | Status | Score |
 |------|------|------|------|
-| **1** | **我们** | **Pass** | **88.29** |
+| **1** | **Our submission** | **Pass** | **88.29** |
 | 2 | fuyangchenghu | Pass | 75.04 |
 | 3 | 开源了+v | Wrong Answer | 0.00 |
 
-领先第二名 13 分。Case 3 (91.42ms vs best 83.70ms) 是最大性能瓶颈，可能走了 Path B 回退路径，有进一步优化空间。
+The submission led the runner-up by 13 points. Case 3 took 91.42 ms against a recorded best time of 83.70 ms. The report identifies the Path B fallback as a possible cause.
 
-### 7.6 Skill 驱动的完整自动化流程
+### 7.6 End-to-End Workflow with Both Skills
 
-将 `cannjudge-submit` 和 `ascendc-ops-project` 两个 Skill 串联，可实现端到端自动化：
+Combine `cannjudge-submit` and `ascendc-ops-project` for development and submission.
 
 ```
-用户: 帮我开发 as_strided 算子并提交到 CANNJudge
+User: Develop as_strided and submit it to CANNJudge.
 
-AI 自动执行:
+Agent workflow:
 ┌─────────────────────────────────────────────────────┐
-│ 1. cannjudge-submit: 登录 → 下载模板 → 解析题目描述  │
-│ 2. ascendc-ops-project: 设计 → 开发 → 编译 → 测试   │
-│ 3. cannjudge-submit: 提交 → 等待结果 → 查看排名      │
-│ 4. 如失败: 自动解析错误 → 修复 → 重新提交            │
+│ 1. cannjudge-submit: sign in, download the template, and read the problem.
+│ 2. ascendc-ops-project: design, implement, compile, and test.
+│ 3. cannjudge-submit: submit, wait for the result, and look up the rank.
+│ 4. If evaluation fails: diagnose the error, fix the code, and submit the revision.
 └─────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 踩坑实录与经验总结
+## Lessons from the Exercise
 
-### 坑 1：必须从 CANNJudge 下载工程模板
+### 1. Use the CANNJudge Starter Project
 
-**现象**：自行创建工程结构，提交后编译失败。
+**Symptom**: A self-generated project failed to build after submission.
 
-**根因**：CANNJudge 评测环境使用固定的工程结构（CMakeLists.txt 格式、文件命名、构建规则），自行创建的结构可能不匹配。
+**Cause**: The evaluator expects specific CMakeLists.txt conventions, filenames, and build rules.
 
-**教训**：**必须通过 CANNJudge API 或 `cannjudge-submit` Skill 下载题目对应的工程模板**，在模板基础上填充实现。
+**Resolution**: Download the problem's starter project via the CANNJudge API or the `cannjudge-submit` skill and implement the editable source.
 
-### 坑 2：CANN 版本差异导致命名空间编译失败
+### 2. CANN Namespace Compatibility
 
-**现象**：本地 CANN 9.0 编译通过，提交到 CANNJudge 后 Compile Error，报 `unknown type name 'TPipe'; did you mean 'AscendC::TPipe'?`
+**Symptom**: The local CANN 9.0 build passed, but the submission reported `unknown type name 'TPipe'; did you mean 'AscendC::TPipe'?`.
 
-**根因**：CANNJudge 使用 CANN 8.5，Ascend C 类型在 `AscendC::` 命名空间下。CANN 9.0 的 `kernel_operator.h` 默认 `using namespace AscendC`，但 CANN 8.5 没有。
+**Cause**: The CANN 8.5 evaluator required types in the `AscendC::` namespace. The local CANN 9.0 header already made those names available without qualification.
 
-**教训**：**在 Kernel .cpp 文件头部显式添加 `using namespace AscendC;`**，确保 CANN 8.5/9.0 兼容。
+**Resolution**: Add `using namespace AscendC;` to the kernel .cpp file for compatibility with the two environments used here.
 
-### 坑 3：UB 容量因芯片架构不同
+### 3. UB Capacity Varies by Architecture
 
-**现象**：设计文档写 248KB，实际 ascend910b (DAV_2201) 为 192KB。
+**Symptom**: The design assumed 248 KiB. Ascend 910B (DAV_2201) has 192 KiB.
 
-**根因**：不同 NPU 架构 UB 容量不同。A5 系列 248KB，A3 系列 192KB。`GetUBSizeInBytes()` 不支持 A3 系列。
+**Cause**: The reported A5 and A3 capacities are 248 KiB and 192 KiB respectively. The target does not expose `GetUBSizeInBytes()`.
 
-**教训**：**必须查阅 `kernel_utils_constants.h` 确认目标架构的 UB 容量**，不能凭经验。
+**Resolution**: Verify the capacity for the target in `kernel_utils_constants.h`.
 
-### 坑 4：GetValue/SetValue 是性能黑洞
+### 4. Scalar GetValue and SetValue Limit Throughput
 
-**现象**：Path A 用 SetValue 循环构建偏移表，审查判定 FAIL。
+**Symptom**: The first review failed because Path A built its offset table with a SetValue loop.
 
-**根因**：GetValue/SetValue 是标量操作，每次只能读写 1 个元素，吞吐极低。
+**Cause**: Each scalar GetValue or SetValue accesses one element.
 
-**教训**：**优先使用向量 API（DataCopyPad、Gather 等）**。如果必须用 GetValue/SetValue，需文档化并标注为已知反模式。
+**Resolution**: Prefer bulk transfers with DataCopyPad and vector computation with Gather. Document any remaining scalar accesses in fallback paths.
 
-### 坑 5：__aicore__ 内除法/取模是昂贵操作
+### 5. Device Division and Modulo Are Expensive
 
-**现象**：Kernel 内用除法/取模从平坦索引反推多维索引，性能差。
+**Symptom**: Reconstructing multidimensional indices with division and modulo slowed the kernel.
 
-**根因**：NPU AI Core 没有硬件除法器，除法/取模通过软件模拟，耗时数百周期。
+**Cause**: The report attributes the costs to software-emulated division and modulo on the target AI Core.
 
-**教训**：**将索引计算移到 Host 侧**，或使用增量计算（混合进制计数器，仅用 add/sub/cmp）。
+**Resolution**: Precompute indices on the host or advance them incrementally with a mixed-radix counter using addition, subtraction, and comparison.
 
-### 坑 6：TilingData 不能存每核变量
+### 6. TilingData Is Shared Across Cores
 
-**现象**：设计在 TilingData 中存 coreElements 和 coreOffset，但所有核共享同一份 TilingData。
+**Symptom**: The design stored coreElements and coreOffset in the shared tiling structure.
 
-**根因**：TilingData 由 Host 写入一次、所有核共享读取，无法存储每核不同的值。
+**Cause**: The host writes TilingData once and every core reads the same structure.
 
-**教训**：**每核变量在 Kernel 内通过 `GetBlockIdx()` 动态计算**。
+**Resolution**: Derive each core's range in the kernel using `GetBlockIdx()`.
 
-### 坑 7：TilingFunc 无法写入 workspace
+### 7. TilingFunc Cannot Populate Workspace Directly
 
-**现象**：设计将偏移表存入 workspace，但 TilingFunc 无法获取 workspace 指针。
+**Symptom**: The design placed the table in workspace, but TilingFunc could not obtain a workspace pointer.
 
-**根因**：CANN 9.0 gert::TilingContext 不提供 GetWorkspaceData 接口。
+**Cause**: CANN 9.0's gert::TilingContext did not expose GetWorkspaceData.
 
-**教训**：**通过 `GetRawTilingData()->Append()` 将数据追加到 tiling data 二进制码流**，Kernel 通过偏移计算访问。
+**Resolution**: Append the table with `GetRawTilingData()->Append()` and access it through an offset from the tiling pointer.
 
-### 坑 8：DataCopyPad 是处理非对齐的统一方案
+### 8. Use DataCopyPad for Unaligned Transfers
 
-**现象**：需要区分对齐/非对齐场景写不同代码。
+**Symptom**: The design considered separate code paths for aligned and unaligned lengths.
 
-**根因**：DataCopyPad 自动处理非对齐（填充 dummy 数据），无需手动判断。
+**Cause**: DataCopyPad handles padding for unaligned transfers.
 
-**教训**：**统一使用 DataCopyPad**，避免对齐判断分支。
+**Resolution**: Use a common DataCopyPad path for both.
 
-### 坑 9：Gather API 的偏移是字节偏移
+### 9. Gather Takes Byte Offsets
 
-**现象**：Gather 的 srcOffset 表是 uint32_t 字节偏移，不是元素索引。
+**Symptom**: Gather reads uint32_t byte offsets from srcOffset.
 
-**根因**：Gather API 设计为通用字节偏移，支持跨元素类型收集。
+**Cause**: Byte addressing lets the API express offsets for different element sizes.
 
-**教训**：**Host 预计算时乘以 sizeof(T) 转换为字节偏移**。
+**Resolution**: Multiply each source index by sizeof(T) during host precomputation.
 
-### 坑 10：负 stride 需要防御性 clamp
+### 10. Guard Source Indices with Negative Strides
 
-**现象**：负 stride 导致 srcIdx 为负，Gather 偏移越界触发硬件异常。
+**Symptom**: An invalid negative srcIdx can produce an out-of-range Gather offset and a device exception.
 
-**根因**：Gather 的偏移值为 uint32_t，负值会变成极大正数，访问 UB 范围外地址。
+**Cause**: A negative offset wraps to a large positive value when converted to uint32_t.
 
-**教训**：**Host 预计算时对 srcIdx 做 clamp 到 [0, inputTotalElements-1]**，输出值虽错但不触发硬件异常。
+**Resolution**: Validate srcIdx against [0, inputTotalElements-1] before converting to bytes. The implementation substitutes index zero to avoid a device fault.
 
-### 坑 11：Double Buffer 需要独立 TQue
+### 11. Use Separate Queues for Different Buffering Requirements
 
-**现象**：Path A 和 Path B 共用 outQueueDst，Path B 开 Double Buffer 浪费 UB 空间。
+**Symptom**: With a shared outQueueDst, enabling double buffering reserved unnecessary UB for Path B.
 
-**根因**：不同路径的 Buffer 需求不同，共用会导致不必要的 UB 开销。
+**Cause**: Path A and Path B have different queue and buffering requirements.
 
-**教训**：**不同路径使用独立 TQue 成员**，按需配置 BUFFER_NUM。
+**Resolution**: Use separate TQue members and set BUFFER_NUM per path.
 
-### 坑 12：设计串讲前移问题发现
+### 12. Review the Design Before Implementation
 
-**现象**：串讲发现 9 个问题（含 1 个阻塞），避免开发后返工。
+The walkthrough found nine problems, including one blocker, before the team began coding.
 
-**教训**：**设计串讲是必经关卡**，不可跳过。从开发者视角审查设计，能发现 Architect 视角容易忽略的实现细节问题。
+A design walkthrough from the implementation perspective helps catch details that may escape an architectural review.
 
 ---
 
-## 附录：CANNJudge 关键信息
+## Appendix: CANNJudge Details
 
-| 项目 | 值 |
+| Item | Value |
 |------|-----|
-| 算子名称 | asstrided |
+| Operator | asstrided |
 | problem_id | 69ce61bdfecdf0da46ccc4a0 |
-| 赛事 | S2（算子挑战赛S2题目） |
+| Competition | Season 2 CANN Operator Challenge |
 | contest_id | 69ca2c89a7cc112762fee9f2 |
-| 支持数据类型 | float16, float32, int32 |
-| CANNJudge CANN 版本 | 8.5.0-beta.1 |
-| 本地 CANN 版本 | 9.0.0 |
-| 目标芯片 | ascend910b |
-| 最终审查判定 | PASS (98/100) |
-| CANNJudge 排名 | 单题第 1 名 (score=88.29) |
+| Supported data types | float16, float32, int32 |
+| CANNJudge CANN version | 8.5.0-beta.1 |
+| Local CANN version | 9.0.0 |
+| Target processor | ascend910b |
+| Final review decision | PASS (98/100) |
+| CANNJudge ranking | First for this problem (score=88.29) |

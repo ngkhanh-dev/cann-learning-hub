@@ -1,6 +1,6 @@
-# 完整示例：带 Tiling 模板、属性、Workspace 的 Clamp 算子
+# Clamp Operator with Tiling Templates, Attributes, and Workspace
 
-## 1. 算子原型定义
+## 1. Operator Prototype
 
 **op.json**:
 ```json
@@ -27,13 +27,13 @@
 }]
 ```
 
-## 2. 创建工程
+## 2. Generate the Operator Project
 
 ```bash
 msopgen gen -i op.json -c ai_core-ascend910b1 -lan cpp -out custom_op
 ```
 
-## 3. Tiling 模板文件
+## 3. Tiling Template File
 
 **op_kernel/tiling_key_clamp.h**:
 ```cpp
@@ -59,7 +59,7 @@ ASCENDC_TPL_SEL(
 #endif
 ```
 
-## 4. Tiling 结构体
+## 4. Tiling Data Structure
 
 **op_kernel/clamp_tiling.h**:
 ```cpp
@@ -70,12 +70,12 @@ ASCENDC_TPL_SEL(
 struct ClampTilingData {
     uint32_t totalLength;
     uint32_t tileNum;
-    float min;  // 属性值
+    float min;  // Attribute value
 };
 #endif
 ```
 
-## 5. Host 侧实现
+## 5. Host Implementation
 
 **op_host/clamp.cpp**:
 ```cpp
@@ -92,27 +92,27 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     
     uint32_t totalLength = context->GetInputShape(0)->GetOriginShape().GetShapeSize();
     
-    // 获取数据类型用于模板参数
+    // Read the data type for the template argument.
     ge::DataType dtype_x = context->GetInputDesc(0)->GetDataType();
     ge::DataType dtype_y = context->GetOutputDesc(0)->GetDataType();
     uint32_t D_T_X = static_cast<int>(dtype_x);
     uint32_t D_T_Y = static_cast<int>(dtype_y);
    
-    // 获取属性值
+    // Read the attribute value.
     float min_value = *context->GetAttrs()->GetFloat(0);
     
-    // 设置 Tiling 数据
+    // Populate the tiling data.
     tiling->totalLength = totalLength;
     tiling->tileNum = 8;
     tiling->min = min_value;
     context->SetBlockDim(8);
     
-    // 配置模板参数
+    // Configure the template arguments.
     ASCENDC_TPL_SEL_PARAM(context, D_T_X, D_T_Y); 
     
-    // 设置 Workspace
-    size_t userWorkspaceSize = 256 * 4;  // 用户 workspace
-    size_t systemWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();  // 系统 workspace
+    // Set the workspace size.
+    size_t userWorkspaceSize = 256 * 4;  // Operator workspace
+    size_t systemWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();  // System workspace
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     currentWorkspace[0] = userWorkspaceSize + systemWorkspaceSize;
     
@@ -148,7 +148,7 @@ public:
             .ParamType(REQUIRED)
             .DataType({ge::DT_INT32, ge::DT_FLOAT})
             .Format({ge::FORMAT_ND, ge::FORMAT_ND});
-        this->Attr("min").Float();  // 注册属性
+        this->Attr("min").Float();  // Register the attribute.
         this->SetInferShape(ge::InferShape).SetInferDataType(ge::InferDataType);
         this->AICore().SetTiling(optiling::TilingFunc);
         this->AICore().AddConfig("ascend910b");
@@ -158,7 +158,7 @@ OP_ADD(Clamp);
 }
 ```
 
-## 6. Kernel 侧实现
+## 6. Kernel Implementation
 
 **op_kernel/clamp.cpp**:
 ```cpp
@@ -181,14 +181,14 @@ public:
         
         xGm.SetGlobalBuffer((__gm__ dtypeX *)x + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
         yGm.SetGlobalBuffer((__gm__ dtypeY *)y + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
-        tmpGm.SetGlobalBuffer((__gm__ float *)workspace);  // 使用 workspace
+        tmpGm.SetGlobalBuffer((__gm__ float *)workspace);  // Bind the workspace buffer.
         
         pipe.InitBuffer(inQueueX, BUFFER_NUM, this->tileLength * sizeof(dtypeX));
         pipe.InitBuffer(outQueueY, BUFFER_NUM, this->tileLength * sizeof(dtypeY));
         pipe.InitBuffer(outQueueTmp, BUFFER_NUM, this->tileLength * sizeof(float));
     }
 
-    __aicore__ inline void Process() // float 类型处理 
+    __aicore__ inline void Process() // float implementation
     {
         for (int32_t i = 0; i < this->tileNum * BUFFER_NUM; i++) {
             CopyIn(i);
@@ -196,7 +196,7 @@ public:
             CopyOut(i);
         }
     }
-    __aicore__ inline void Process2() // int32 类型处理
+    __aicore__ inline void Process2() // int32 implementation
     {
         for (int32_t i = 0; i < this->tileNum * BUFFER_NUM; i++) {
             CopyIn(i);
@@ -206,7 +206,7 @@ public:
     }
 
 private:
-    // ... CopyIn, Compute, CopyOut 实现 ...
+    // ... Implement CopyIn, Compute, and CopyOut ...
 
 private:
     AscendC::TPipe pipe;
@@ -219,7 +219,7 @@ private:
     float min;
 };
 
-// 模板参数核函数（去掉 extern "C"）
+// Use a templated kernel entry point without extern "C".
 template <typename D_T_X, typename D_T_Y>
 __global__ __aicore__ void clamp(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADDR tiling)
 {
@@ -228,31 +228,31 @@ __global__ __aicore__ void clamp(GM_ADDR x, GM_ADDR y, GM_ADDR workspace, GM_ADD
     
     KernelClamp<D_T_X, D_T_Y> op;
     op.Init(x, y, workspace, tilingData.totalLength, tilingData.tileNum, tilingData.min);
-    // 根据模板参数选择处理逻辑	 
+    // Select an implementation using the template arguments.
     if constexpr (std::is_same_v<D_T_X, float> && std::is_same_v<D_T_Y, float>) {	 
-         op.Process();  // float 类型处理 
+         op.Process();  // float implementation
      } else { 
-         op.Process2(); // int32 类型处理 
+         op.Process2(); // int32 implementation
      }
     
   
 }
 ```
 
-## 7. 测试代码
+## 7. Test Code
 
 ```cpp
 int main()
 {
-    // ... 初始化 ...
+    // ... Initialize ...
     
-    // 设置属性值
+    // Set the attribute value.
     double min = 3.0;
     
-    // 调用带属性的 aclnn API
+    // Call the aclnn API with the attribute.
     aclnnClampGetWorkspaceSize(inputX, min, outputY, &workspaceSize, &executor);
     aclnnClamp(workspaceAddr, workspaceSize, executor, stream);
     
-    // ... 同步、获取结果、验证 ...
+    // ... Synchronize, retrieve the result, and verify it ...
 }
 ```

@@ -1,6 +1,6 @@
-# 完整示例：AddCustom 算子工程
+# AddCustom Operator Project
 
-## 1. 创建算子原型定义文件
+## 1. Define the Operator Prototype
 
 **add_custom.json**:
 ```json
@@ -31,7 +31,7 @@
 }]
 ```
 
-## 2. 创建算子工程
+## 2. Generate the Operator Project
 
 ```bash
 msopgen gen -i add_custom.json \
@@ -40,7 +40,7 @@ msopgen gen -i add_custom.json \
             -out custom_op
 ```
 
-**生成的目录结构**:
+**Generated directory structure**
 ```
 custom_op/
 ├── framework/
@@ -56,7 +56,7 @@ custom_op/
 └── build.sh
 ```
 
-## 3. Tiling 数据结构
+## 3. Tiling Data Structure
 
 **op_kernel/add_custom_tiling.h**:
 ```cpp
@@ -71,7 +71,7 @@ struct TilingData {
 #endif
 ```
 
-## 4. Host 侧实现
+## 4. Host Implementation
 
 **op_host/add_custom.cpp**:
 ```cpp
@@ -144,7 +144,7 @@ OP_ADD(AddCustom);
 } // namespace ops
 ```
 
-## 5. Kernel 侧实现
+## 5. Kernel Implementation
 
 **op_kernel/add_custom.cpp**:
 ```cpp
@@ -238,21 +238,21 @@ extern "C" __global__ __aicore__ void add_custom(
 }
 ```
 
-## 6. 编译安装
+## 6. Build and Install
 
 ```bash
-# 编译
+# Build
 cd custom_op
 bash build.sh
 
-# 安装
+# Install
 ./build_out/custom_opp_*.run --install-path=${HOME}/
 
-# 设置环境
+# Load the environment
 source ${HOME}/vendors/customize/bin/set_env.bash
 ```
 
-## 7. 测试代码
+## 7. Test Code
 
 **test/main.cpp**:
 ```cpp
@@ -262,7 +262,7 @@ source ${HOME}/vendors/customize/bin/set_env.bash
 #include <vector>
 
 #include "acl/acl.h"
-#include "aclnn_add_custom.h"    // 自动生成的头文件
+#include "aclnn_add_custom.h"    // Generated header
 
 #define SUCCESS 0
 #define FAILED 1
@@ -334,13 +334,13 @@ void DestroyResources(std::vector<void *> tensors, std::vector<void *> deviceAdd
 
 int main(int argc, char **argv)
 {
-    // 1. 初始化设备和 stream
+    // 1. Initialize the device and stream.
     int32_t deviceId = 0;
     aclrtStream stream;
     auto ret = Init(deviceId, &stream);
     CHECK_RET(ret == 0, LOG_PRINT("Init acl failed. ERROR: %d\n", ret); return FAILED);
 
-    // 2. 创建输入输出张量
+    // 2. Create the input and output tensors.
     std::vector<int64_t> inputXShape = {8, 2048};
     std::vector<int64_t> inputYShape = {8, 2048};
     std::vector<int64_t> outputZShape = {8, 2048};
@@ -351,7 +351,7 @@ int main(int argc, char **argv)
     aclTensor *inputY = nullptr;
     aclTensor *outputZ = nullptr;
 
-    // 准备 host 数据
+    // Prepare host data.
     std::vector<aclFloat16> inputXHostData(inputXShape[0] * inputXShape[1]);
     std::vector<aclFloat16> inputYHostData(inputYShape[0] * inputYShape[1]);
     std::vector<aclFloat16> outputZHostData(outputZShape[0] * outputZShape[1]);
@@ -364,7 +364,7 @@ int main(int argc, char **argv)
     std::vector<void *> tensors = {inputX, inputY, outputZ};
     std::vector<void *> deviceAddrs = {inputXDeviceAddr, inputYDeviceAddr, outputZDeviceAddr};
 
-    // 创建 aclTensor
+    // Create the aclTensor objects.
     ret = CreateAclTensor(inputXHostData, inputXShape, &inputXDeviceAddr, aclDataType::ACL_FLOAT16, &inputX);
     CHECK_RET(ret == ACL_SUCCESS, DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
     ret = CreateAclTensor(inputYHostData, inputYShape, &inputYDeviceAddr, aclDataType::ACL_FLOAT16, &inputY);
@@ -372,16 +372,16 @@ int main(int argc, char **argv)
     ret = CreateAclTensor(outputZHostData, outputZShape, &outputZDeviceAddr, aclDataType::ACL_FLOAT16, &outputZ);
     CHECK_RET(ret == ACL_SUCCESS, DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
 
-    // 3. 调用算子 API（二段式）
+    // 3. Call the two-stage operator API.
     uint64_t workspaceSize = 0;
     aclOpExecutor *executor;
 
-    // 第一段：获取 workspace 大小
+    // Stage one: obtain the workspace size.
     ret = aclnnAddCustomGetWorkspaceSize(inputX, inputY, outputZ, &workspaceSize, &executor);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddCustomGetWorkspaceSize failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId); return FAILED);
 
-    // 分配 workspace
+    // Allocate workspace.
     void *workspaceAddr = nullptr;
     if (workspaceSize > 0) {
         ret = aclrtMalloc(&workspaceAddr, workspaceSize, ACL_MEM_MALLOC_HUGE_FIRST);
@@ -389,17 +389,17 @@ int main(int argc, char **argv)
                   DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
     }
 
-    // 第二段：执行算子
+    // Stage two: execute the operator.
     ret = aclnnAddCustom(workspaceAddr, workspaceSize, executor, stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclnnAddCustom failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 4. 同步等待
+    // 4. Synchronize the stream.
     ret = aclrtSynchronizeStream(stream);
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("aclrtSynchronizeStream failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 5. 获取输出结果
+    // 5. Read the output.
     auto size = GetShapeSize(outputZShape);
     std::vector<aclFloat16> resultData(size, 0);
     ret = aclrtMemcpy(resultData.data(), resultData.size() * sizeof(resultData[0]), outputZDeviceAddr,
@@ -407,10 +407,10 @@ int main(int argc, char **argv)
     CHECK_RET(ret == ACL_SUCCESS, LOG_PRINT("copy result failed. ERROR: %d\n", ret);
               DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr); return FAILED);
 
-    // 6. 销毁资源
+    // 6. Release resources.
     DestroyResources(tensors, deviceAddrs, stream, deviceId, workspaceAddr);
 
-    // 7. 验证结果
+    // 7. Verify the result.
     std::vector<aclFloat16> goldenData(size, aclFloatToFloat16(3.0));
 
     LOG_PRINT("result is:\n");
@@ -429,10 +429,10 @@ int main(int argc, char **argv)
 }
 ```
 
-## 8. 编译运行测试
+## 8. Build and Run the Test
 
 ```bash
-# 编译测试代码
+# Build the test program
 g++ -I$ASCEND_TOOLKIT_HOME/include \
     -I${HOME}/vendors/customize/op_api/include \
     -L$ASCEND_TOOLKIT_HOME/lib64 \
@@ -441,12 +441,12 @@ g++ -I$ASCEND_TOOLKIT_HOME/include \
     -lcust_opapi -lnnopbase -lacl_rt \
     -o test_add
 
-# 运行测试
+# Run the test
 source ${HOME}/vendors/customize/bin/set_env.bash
 ./test_add
 ```
 
-**预期输出**:
+**Expected output**
 ```
 result is:
 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0

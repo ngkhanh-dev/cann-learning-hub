@@ -1,209 +1,209 @@
 ---
 name: ascendc-ops-project
-description: Ascend C 算子工程化开发技能。提供从工程创建、编译打包、安装部署到 aclnn API 测试的完整流程，包含 Tiling 模板编程、属性、TBuf、Workspace 使用。触发：创建算子工程、算子打包安装、工程化开发、aclnn API 测试、Tiling 模板编程、属性使用。
+description: Develop a complete Ascend C operator project from creation and compilation through packaging, installation, deployment, and aclnn API testing. Covers tiling templates, attributes, TBuf, and workspace allocation. Use for creating and packaging projects, testing aclnn APIs, and implementing tiling or operator attributes.
 ---
 
-# Ascend C 算子工程化开发指南
+# Ascend C Operator Project Development
 
-## 触发场景
+## When to Use This Skill
 
-1. 从零创建标准算子工程
-2. 算子编译、打包、安装部署
-3. 完整开发流程指导（设计→实现→测试→部署）
-4. 使用 aclnn 二段式接口进行测试验证
-5. Tiling 模板编程、属性、TBuf、Workspace 使用
+1. Create a standard operator project from scratch.
+2. Compile, package, install, and deploy an operator.
+3. Follow the full design, implementation, testing, and deployment workflow.
+4. Verify an operator through the two-stage aclnn interface.
+5. Implement tiling templates, attributes, TBuf, or workspace allocation.
 
 ---
 
-## ⚠️ 铁律：严格按照算子原型开发
+## Follow the Operator Prototype Exactly
 
-**这是最重要的规则，违反将导致算子无法正确集成到网络中！**
+Framework integration depends on matching the prototype.
 
-### 什么是算子原型
+### What the Prototype Specifies
 
-算子原型定义了算子的：
-- 输入名称、类型、数量
-- 输出名称、类型、数量
-- 属性名称、类型、默认值
-- API 签名
+The operator prototype defines the following.
+- Input names, types, and count
+- Output names, types, and count
+- Attribute names, types, and default values
+- API signature
 
-### 必须遵守的规则
+### Prototype Requirements
 
-| 规则 | 说明 | 错误示例 | 正确做法 |
+| Requirement | Rationale | Incorrect example | Correct approach |
 |------|------|----------|----------|
-| **输入不能当属性** | 输入是运行时数据，属性是编译时常量 | 把 `axis` 输入改成属性 | 保持 `axis` 为输入，使用 `ValueDepend` 在 Tiling 阶段读取 |
-| **属性不能当输入** | 属性值在编译时确定，不能动态变化 | 把 `dim` 属性改成输入张量 | 保持 `dim` 为属性，通过 `GetAttrs()` 获取 |
-| **不能增删输入输出** | 必须与原型完全一致 | 删除某个输入 | 保留所有输入，即使不使用 |
-| **不能修改数据类型** | dtype 必须与原型一致 | 原型是 float16，改成 float | 按原型支持的数据类型实现 |
-| **不能修改参数顺序** | API 参数顺序由原型决定 | 调换输入顺序 | 保持原型定义的顺序 |
+| **Preserve inputs as inputs** | Inputs carry runtime data. Attributes are fixed at compile time. | Convert the `axis` input into an attribute | Keep `axis` as an input and read it during tiling with `ValueDepend` |
+| **Preserve attributes as attributes** | Attribute values are fixed at compile time | Convert the `dim` attribute into an input tensor | Keep `dim` as an attribute and read it with `GetAttrs()` |
+| **Preserve the input and output lists** | The lists must match the prototype exactly | Remove an input | Keep all inputs, including unused ones |
+| **Preserve data types** | Data types must match the prototype | Substitute float for the declared float16 | Implement the data types listed in the prototype |
+| **Preserve parameter order** | The prototype determines the API argument order | Reorder inputs | Use the order declared in the prototype |
 
-### 为什么必须严格遵守
+### Why the Prototype Matters
 
-1. **API 签名由原型决定**：`aclnnOpGetWorkspaceSize` 的参数顺序和类型由原型自动生成
-2. **网络集成依赖原型**：框架调用算子时按照原型传参
-3. **测试代码依赖原型**：测试用例按照原型 API 编写
+1. The generator uses the prototype to set argument types and order in `aclnnOpGetWorkspaceSize`.
+2. The framework passes arguments in the order and form specified by the prototype.
+3. Tests call the API defined by the prototype.
 
 ---
 
-## ⚠️ 铁律：深入理解参考算子
+## Match the Reference Operator
 
-**必须完全理解参考算子的所有行为，包括特殊语义！**
+Implement the reference operator's full behavior, including special cases.
 
-### 为什么这很重要
+### Why Reference Semantics Matter
 
-题目通常会指定参考算子（如 `torch.histc`、`torch.nn.functional.softmax`），要求完全复现其行为。如果对参考算子理解不完整，会导致：
-- 测试用例失败
-- 边界情况处理错误
-- 默认值语义错误
+The problem often names a reference such as `torch.histc` or `torch.nn.functional.softmax` and requires matching its behavior. Incomplete coverage can lead to the following issues.
+- Failing test cases
+- Incorrect handling of boundary conditions
+- Incorrect interpretation of defaults
 
-### 关键步骤
+### Verification Steps
 
-1. **查阅官方文档**
-   - 不要仅凭直觉理解参数含义
-   - 特别注意默认值的特殊语义
-   - 理解所有边界情况
+1. **Consult the official documentation**.
+   - Verify the documented meaning of each parameter.
+   - Pay close attention to special behavior triggered by default values.
+   - Identify boundary conditions.
 
-2. **理解默认值的真实含义**
-   - 默认值可能是一个**标志**，而非有效值
-   - 常见模式：
-     - `value=0` 表示"自动计算"
-     - `value=-1` 表示"使用默认行为"
-     - `value=None` 表示"可选参数"
+2. **Interpret default values**.
+   - A default may be a sentinel that selects special behavior.
+   - Common examples include the following.
+     - `value=0` can trigger automatic computation.
+     - `value=-1` can select the default behavior.
+     - `value=None` can indicate an optional argument.
 
-3. **测试边界情况**（如可能）
-   - 用参考算子测试特殊参数值
-   - 验证自己的理解是否正确
+3. **Test boundary conditions where possible**.
+   - Run the reference operator with special parameter values.
+   - Confirm that the results match your interpretation.
 
-### 实战案例
+### Examples
 
-#### 案例 1：torch.histc 的默认值语义
+#### Example 1: Default Range in torch.histc
 
-**题目**：实现 Histogram 算子，参考 `torch.histc`
+Implement Histogram using `torch.histc` as the reference.
 
-**错误理解**：
+**Incorrect interpretation**
 ```cpp
-// ❌ 认为 min=0.0, max=0.0 是有效范围
-// 使用默认范围 [0.0, 1.0]
+// Incorrect: Treat min=0.0 and max=0.0 as an explicit range.
+// Substitute the default range [0.0, 1.0].
 ```
 
-**正确理解**（查阅 PyTorch 文档）：
+**Documented PyTorch behavior**
 ```python
 # torch.histc(input, bins=100, min=0, max=0)
-# 如果 min == 0 and max == 0，自动使用 input 的 min 和 max
+# When min == 0 and max == 0, use the minimum and maximum of input.
 ```
 
-**正确实现**：
+**Implementation**
 ```cpp
-// ✅ 检测特殊标志
+// Detect the sentinel values.
 if (min_val == 0.0f && max_val == 0.0f) {
-    // 动态计算数据的实际范围
+    // Compute the actual data range at runtime.
     need_compute_range = true;
 }
 
-// 在 Kernel 中：
+// In the kernel:
 if (need_compute_range) {
-    // 遍历数据计算 min 和 max
+    // Scan the input for its minimum and maximum.
     ComputeDataRange();
 }
 ```
 
-#### 案例 2：axis=-1 的特殊含义
+#### Example 2: Meaning of axis=-1
 
-**常见模式**：`axis=-1` 表示最后一维
+In this convention, `axis=-1` selects the last dimension.
 
 ```cpp
-// ✅ 正确处理负值
+// Normalize a negative axis.
 int32_t axis = attrs->GetInt(0);
 int32_t rank = shape.GetDimNum();
 if (axis < 0) {
-    axis = axis + rank;  // 转换为正值
+    axis = axis + rank;  // Convert to a nonnegative index.
 }
 ```
 
-### 检查清单
+### Reference Semantics Checklist
 
-- [ ] 查阅参考算子的官方文档
-- [ ] 理解所有参数的含义和默认值
-- [ ] 识别默认值的特殊语义（是否是标志）
-- [ ] 理解边界情况和特殊值处理
-- [ ] 用参考算子验证理解（如可能）
+- [ ] Consult the reference operator's official documentation.
+- [ ] Verify each parameter's meaning and default.
+- [ ] Determine whether any default acts as a sentinel.
+- [ ] Specify behavior for boundary cases and special values.
+- [ ] Check your interpretation against the reference operator where possible.
 
-### 常见错误案例
+### Incorrect and Correct Operator Declarations
 
 ```cpp
-// ❌ 错误：把 axis 输入当成属性
-this->Attr("axis").Int(0);  // 错误！
+// Incorrect: Declare the axis input as an attribute.
+this->Attr("axis").Int(0);  // Incorrect declaration.
 
-// ✅ 正确：axis 是输入，使用 ValueDepend 在 Tiling 阶段读取
+// Correct: Declare axis as an input and read it during tiling with ValueDepend.
 this->Input("axis")
     .ParamType(REQUIRED)
     .DataType({ge::DT_INT32, ge::DT_INT64})
-    .ValueDepend(REQUIRED, DependScope::TILING);  // 正确！
+    .ValueDepend(REQUIRED, DependScope::TILING);  // Correct declaration.
 ```
 
-### 如何获取算子原型
+### Where to Find the Prototype
 
-1. **题目描述**：从题目或需求文档获取
-2. **框架参考**：参考 PyTorch/TensorFlow 对应算子的原型
-3. **已有实现**：参考 CANN 内置算子的原型定义
+1. **Problem statement**. Read the problem or requirements document.
+2. **Framework reference**. Consult the corresponding PyTorch or TensorFlow operator prototype.
+3. **Existing implementation**. Consult the prototype of the corresponding built-in CANN operator.
 
 ---
 
-## Part 1: 快速开始 - 完整开发流程
+## Part 1: Development Workflow
 
-### 开发流程图
+### Workflow
 
 ```
-需求分析 → 原型定义 → 工程生成 → Tiling设计 → Host实现 → Kernel实现 → 编译安装 → 测试验证
+Requirements → Prototype → Project generation → Tiling design → Host implementation → Kernel implementation → Build and install → Verification
 ```
 
-### 关键步骤速查
+### Steps at a Glance
 
-| 步骤 | 文件 | 关键点 |
+| Step | File or tool | What to check |
 |------|------|--------|
-| 1. 原型定义 | `op.json` | 输入输出 dtype 数量一致 |
-| 2. 工程生成 | `msopgen` | 指定目标芯片 |
-| 3. Tiling结构 | `*_tiling.h` | 包含所有需要传递的参数 |
-| 4. Host实现 | `op_host/*.cpp` | Tiling计算、属性读取、ValueDepend |
-| 5. Kernel实现 | `op_kernel/*.cpp` | 模板类、dtype判断、多核切分 |
-| 6. 编译安装 | `build.sh` | 检查编译错误 |
-| 7. 测试验证 | `test.cpp` | 多shape、多dtype、多属性组合 |
+| 1. Define the prototype | `op.json` | Use matching numbers of input and output data-type entries |
+| 2. Generate the project | `msopgen` | Specify the target processor |
+| 3. Define tiling data | `*_tiling.h` | Include all parameters that must be passed to the kernel |
+| 4. Implement the host | `op_host/*.cpp` | Compute tiling and read attributes and value-dependent inputs |
+| 5. Implement the kernel | `op_kernel/*.cpp` | Use templates, dispatch by data type, and partition work across cores |
+| 6. Build and install | `build.sh` | Check compiler output for errors |
+| 7. Verify the result | `test.cpp` | Test multiple shapes, data types, and attribute combinations |
 
 ---
 
-## Part 2: 常见问题与解决方案（重要！）
+## Part 2: Common Issues and Solutions
 
-### 2.1 ValueDepend - 输入张量在 Tiling 阶段读取
+### 2.1 Read Input Tensors During Tiling with ValueDepend
 
-**问题**：当输入是张量（如 axis）而非属性时，Tiling 阶段无法读取其值。
+An input tensor such as `axis` requires explicit value dependency for its contents to be available during tiling.
 
-**⚠️ 重要限制**：ValueDepend 输入的 dtype 必须相同，且只能是 **float、int64、bool** 之一！
+The configuration shown here requires matching data-type entries for each ValueDepend input and supports only **float, int64, or bool**.
 
 ```
-错误示例：ValueDepend input dtype must be the same and must be float, int64, or bool.
+Example diagnostic: ValueDepend input dtype must be the same and must be float, int64, or bool.
 ```
 
-**解决方案**：
+**Examples**
 ```cpp
-// ❌ 错误：int32 不支持 ValueDepend
+// Invalid: int32 is unsupported by this ValueDepend configuration.
 this->Input("axis")
     .DataType({ge::DT_INT32, ge::DT_INT32, ge::DT_INT32, ge::DT_INT32})
-    .ValueDepend(REQUIRED, DependScope::TILING);  // 编译报错！
+    .ValueDepend(REQUIRED, DependScope::TILING);  // Rejected during compilation.
 
-// ❌ 错误：dtype 不一致
+// Invalid: the data-type entries differ.
 this->Input("axis")
     .DataType({ge::DT_INT32, ge::DT_INT64, ge::DT_INT32, ge::DT_INT64})
-    .ValueDepend(REQUIRED, DependScope::TILING);  // 编译报错！
+    .ValueDepend(REQUIRED, DependScope::TILING);  // Rejected during compilation.
 
-// ✅ 正确：使用 int64，dtype 一致
+// Valid: each data-type entry is int64.
 this->Input("axis")
     .DataType({ge::DT_INT64, ge::DT_INT64, ge::DT_INT64, ge::DT_INT64})
-    .ValueDepend(REQUIRED, DependScope::TILING);  // 正确！
+    .ValueDepend(REQUIRED, DependScope::TILING);  // Matching entries.
 ```
 
-**完整示例**：
+**Operator registration and tiling**
 ```cpp
-// Host 侧算子注册
+// Register the operator on the host.
 this->Input("axis")
     .ParamType(REQUIRED)
     .DataType({ge::DT_INT64, ge::DT_INT64, ge::DT_INT64, ge::DT_INT64})
@@ -211,7 +211,7 @@ this->Input("axis")
     .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
     .ValueDepend(REQUIRED, DependScope::TILING);
 
-// Tiling 函数中读取
+// Read the input in the tiling function.
 auto axis_tensor = context->GetInputTensor(1);
 int32_t axis = 0;
 if (axis_tensor != nullptr) {
@@ -222,37 +222,37 @@ if (axis_tensor != nullptr) {
 }
 ```
 
-**注意**：配置 ValueDepend 后，API 签名会变化：
-- 原：`aclnnOpGetWorkspaceSize(x, axis_tensor, ...)`
-- 变：`aclnnOpGetWorkspaceSize(x, axis_intarray, ...)`
+Configuring ValueDepend changes the generated API signature in this example.
+- Before: `aclnnOpGetWorkspaceSize(x, axis_tensor, ...)`
+- After: `aclnnOpGetWorkspaceSize(x, axis_intarray, ...)`
 
-### 2.2 多数据类型支持 - 模板实现
+### 2.2 Support Multiple Data Types with Templates
 
-**问题**：Kernel 不支持 RTTI（虚函数、继承），无法用运行时多态。
+Device kernels in this workflow do not use runtime polymorphism.
 
-**解决方案**：使用模板 + dtype 参数
+Dispatch to a template specialization using a data-type field.
 
 ```cpp
-// Tiling 数据中添加 dtype
+// Put the data type in the tiling data.
 struct TilingData {
     uint32_t totalLength;
-    int32_t dtype;  // 数据类型
+    int32_t dtype;  // Data type
 };
 
-// Host 侧设置 dtype
+// Set the data type on the host.
 auto input_dtype = context->GetInputDesc(0)->GetDataType();
 tiling->dtype = static_cast<int32_t>(input_dtype);
 
-// Kernel 侧模板类
+// Define a templated device kernel class.
 template<typename T>
 class KernelOp {
-    // 使用 T 类型实现
+    // Implement the computation for type T.
 };
 
-// dtype 值参考
+// Data-type values
 // DT_FLOAT = 0, DT_FLOAT16 = 1, DT_INT8 = 2, DT_INT32 = 3
 
-// Kernel 入口函数
+// Kernel entry point
 extern "C" __global__ __aicore__ void op_kernel(...)
 {
     int32_t dtype = tilingData.dtype;
@@ -268,69 +268,69 @@ extern "C" __global__ __aicore__ void op_kernel(...)
 }
 ```
 
-### 2.3 Float16 精度问题
+### 2.3 Float16 Arithmetic
 
-**问题**：`half precision operation is not allowed in aicore function`
+The compiler can report `half precision operation is not allowed in aicore function`.
 
-**解决方案**：转换为 float32 计算
+Convert to float32 for intermediate computation.
 
 ```cpp
 template<>
 __aicore__ inline void KernelOp<half>::ProcessForward(...)
 {
-    float sum = 0.0f;  // 使用 float 累积
+    float sum = 0.0f;  // Accumulate in float.
     for (...) {
         half value_half = xGm.GetValue(offset);
-        float value = (float)value_half;  // 转换
+        float value = (float)value_half;  // Promote to float.
         sum = sum + value;
-        yGm.SetValue(offset, (half)sum);  // 写回 half
+        yGm.SetValue(offset, (half)sum);  // Convert back to half on writeback.
     }
 }
 ```
 
-### 2.4 多核切分问题
+### 2.4 Multicore Partitioning
 
-**问题**：多核执行时结果错误或竞争。
+Incorrect partitioning can cause races and incorrect results.
 
-**解决方案**：
+**Execution options**
 
 ```cpp
-// 方案1：单核模式（简单场景）
+// Option 1: use a single core for simple cases.
 uint32_t blockDim = 1;
 context->SetBlockDim(blockDim);
 
-// 方案2：正确切分（需要仔细设计）
-// Tiling 中传递 blockDim
+// Option 2: partition work across cores.
+// Pass blockDim in the tiling data.
 tiling->blockDim = blockDim;
 
-// Kernel 中使用
+// Use the value in the kernel.
 uint32_t blockIdx_ = AscendC::GetBlockIdx();
 uint32_t outerPerCore = (outerLength + blockDim - 1) / blockDim;
 uint32_t outerStart = blockIdx_ * outerPerCore;
 uint32_t outerEnd = (outerStart + outerPerCore) < outerLength ? (outerStart + outerPerCore):outerLength;
 ```
 
-### 2.5 原型定义 dtype 数量问题
+### 2.5 Number of Data-Type Entries in the Prototype
 
-**问题**：`msopgen` 要求所有输入的 type 数量必须一致。
+`msopgen` requires the same number of type entries for each input.
 
-**解决方案**：
+Repeat the fixed type across the supported combinations.
 ```json
 {
     "input_desc": [
         {"name": "x", "type": ["float16", "float", "int32", "int8"]},
-        {"name": "axis", "type": ["int32", "int32", "int32", "int32"]}  // 数量一致
+        {"name": "axis", "type": ["int32", "int32", "int32", "int32"]}  // Match the number of entries.
     ]
 }
 ```
 
 ---
 
-## Part 3: 创建算子工程
+## Part 3: Create the Operator Project
 
-### Step 1: 创建算子原型定义文件
+### Step 1: Define the Operator Prototype
 
-**基础示例**：
+**Basic example**
 ```json
 [{
     "op": "AddCustom",
@@ -344,7 +344,7 @@ uint32_t outerEnd = (outerStart + outerPerCore) < outerLength ? (outerStart + ou
 }]
 ```
 
-**带属性示例**：
+**Example with an attribute**
 ```json
 [{
     "op": "Clamp",
@@ -357,22 +357,22 @@ uint32_t outerEnd = (outerStart + outerPerCore) < outerLength ? (outerStart + ou
 }]
 ```
 
-### Step 2: 创建算子工程
+### Step 2: Generate the Operator Project
 
 ```bash
 msopgen gen -i op.json -c ai_core-ascend910b -lan cpp -out custom_op
 ```
 
-### Step 3: 工程目录结构
+### Step 3: Inspect the Project Layout
 
 ```
 custom_op/
 ├── op_host/
-│   ├── op.cpp              # Host 侧实现（Tiling、形状推导）
+│   ├── op.cpp              # Host implementation for tiling and shape inference
 │   └── CMakeLists.txt
 ├── op_kernel/
-│   ├── op_tiling.h         # Tiling 数据结构
-│   ├── op.cpp              # Kernel 侧实现
+│   ├── op_tiling.h         # Tiling data structure
+│   ├── op.cpp              # Kernel implementation
 │   └── CMakeLists.txt
 ├── CMakeLists.txt
 ├── CMakePresets.json
@@ -381,9 +381,9 @@ custom_op/
 
 ---
 
-## Part 4: Host 侧实现模板
+## Part 4: Host Implementation Template
 
-### 4.1 完整 Host 代码模板
+### 4.1 Complete Host Template
 
 ```cpp
 #include "../op_kernel/op_tiling.h"
@@ -396,25 +396,25 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
     auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
     TilingData *tiling = context->GetTilingData<TilingData>();
     
-    // 1. 获取输入 shape
+    // 1. Read the input shape.
     const gert::StorageShape* x_shape = context->GetInputShape(0);
     auto shape_dims = x_shape->GetStorageShape();
     int32_t rank = shape_dims.GetDimNum();
     
-    // 2. 计算总元素数
+    // 2. Calculate the total number of elements.
     uint32_t totalLength = 1;
     for (int i = 0; i < rank; i++) {
         totalLength *= shape_dims.GetDim(i);
     }
     
-    // 3. 获取属性（如果有）
+    // 3. Read attributes if present.
     auto attrs = context->GetAttrs();
     bool attr1 = false;
     if (attrs != nullptr && attrs->GetBool(0) != nullptr) {
         attr1 = *attrs->GetBool(0);
     }
     
-    // 4. 获取输入张量数据（如果配置了 ValueDepend）
+    // 4. Read tensor values if configured through ValueDepend.
     auto input_tensor = context->GetInputTensor(1);
     int32_t input_value = 0;
     if (input_tensor != nullptr) {
@@ -422,23 +422,23 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
         if (data != nullptr) input_value = data[0];
     }
     
-    // 5. 获取数据类型
+    // 5. Read the data type.
     auto input_dtype = context->GetInputDesc(0)->GetDataType();
     
-    // 6. 设置 Tiling 数据
+    // 6. Populate the tiling data.
     tiling->totalLength = totalLength;
     tiling->dtype = static_cast<int32_t>(input_dtype);
-    // ... 其他参数
+    // ... other parameters
     
-    // 7. 设置核数
+    // 7. Set the number of cores.
     uint32_t coreNum = platform.GetCoreNum();
-    uint32_t blockDim = 1;  // 或根据计算量设置
+    uint32_t blockDim = 1;  // Adjust for the workload if needed.
     context->SetBlockDim(blockDim);
     tiling->blockDim = blockDim;
     
-    // 8. 设置 workspace
+    // 8. Set the workspace size.
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
-    currentWorkspace[0] = 0;  // 或设置需要的大小
+    currentWorkspace[0] = 0;  // Set the required size when workspace is needed.
     
     return ge::GRAPH_SUCCESS;
 }
@@ -477,7 +477,7 @@ public:
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND});
         
-        // 可选属性
+        // Optional attribute
         this->Attr("attr1").AttrType(OPTIONAL).Bool(false);
         
         this->SetInferShape(ge::InferShape).SetInferDataType(ge::InferDataType);
@@ -491,9 +491,9 @@ OP_ADD(Op);
 
 ---
 
-## Part 5: Kernel 侧实现模板
+## Part 5: Kernel Implementation Template
 
-### 5.1 完整 Kernel 代码模板
+### 5.1 Complete Kernel Template
 
 ```cpp
 #include "kernel_operator.h"
@@ -573,9 +573,9 @@ private:
 
 ---
 
-## Part 6: 测试代码模板
+## Part 6: Test Code Template
 
-### 6.1 完整测试代码框架
+### 6.1 Complete Test Harness
 
 ```cpp
 #include <iostream>
@@ -587,20 +587,20 @@ private:
 
 #define CHECK_ACL(ret) do { \
     if (ret != ACL_SUCCESS) { \
-        std::cerr << "ACL 错误: " << ret << " 在第 " << __LINE__ << " 行" << std::endl; \
+        std::cerr << "ACL error: " << ret << " at line " << __LINE__ << std::endl; \
         return false; \
     } \
 } while(0)
 
-// 参考实现
+// Reference implementation
 template<typename T>
 std::vector<T> ref_impl(const std::vector<T>& input, /* params */) {
     std::vector<T> output(input.size());
-    // 实现参考算法
+    // Implement the reference algorithm.
     return output;
 }
 
-// 结果比较
+// Compare results.
 template<typename T>
 bool compare_result(const std::vector<T>& output, const std::vector<T>& expected, 
                     float rtol = 1e-3, float atol = 1e-3) {
@@ -608,15 +608,15 @@ bool compare_result(const std::vector<T>& output, const std::vector<T>& expected
         float diff = std::abs((float)output[i] - (float)expected[i]);
         float tolerance = atol + rtol * std::abs((float)expected[i]);
         if (diff > tolerance) {
-            std::cerr << "不匹配在索引 " << i << ": 得到 " << (float)output[i] 
-                      << ", 期望 " << (float)expected[i] << std::endl;
+            std::cerr << "Mismatch at index " << i << ": got " << (float)output[i]
+                      << ", expected " << (float)expected[i] << std::endl;
             return false;
         }
     }
     return true;
 }
 
-// 辅助函数
+// Helper functions
 std::vector<int64_t> compute_stride(const std::vector<int64_t>& shape) {
     std::vector<int64_t> stride(shape.size());
     stride[shape.size() - 1] = 1;
@@ -632,18 +632,18 @@ int64_t compute_total(const std::vector<int64_t>& shape) {
     return total;
 }
 
-// 测试用例
+// Test case
 bool test_case(const std::vector<int64_t>& shape, int64_t axis, 
                bool exclusive, bool reverse, const std::string& name) {
     int64_t total = compute_total(shape);
     
-    // 准备数据
+    // Prepare the test data.
     std::vector<float> input(total);
     for (int64_t i = 0; i < total; i++) input[i] = (float)i;
     
     auto expected = ref_impl(input, axis, exclusive, reverse, shape);
     
-    // 分配设备内存
+    // Allocate device memory.
     float* x_dev = nullptr;
     float* y_dev = nullptr;
     CHECK_ACL(aclrtMalloc((void**)&x_dev, total * sizeof(float), ACL_MEM_MALLOC_HUGE_FIRST));
@@ -651,7 +651,7 @@ bool test_case(const std::vector<int64_t>& shape, int64_t axis,
     CHECK_ACL(aclrtMemcpy(x_dev, total * sizeof(float), input.data(), 
                           total * sizeof(float), ACL_MEMCPY_HOST_TO_DEVICE));
     
-    // 创建张量
+    // Create tensors.
     auto stride = compute_stride(shape);
     aclTensor* x_tensor = aclCreateTensor(shape.data(), shape.size(), ACL_FLOAT, 
                                           stride.data(), 0, ACL_FORMAT_ND, 
@@ -661,7 +661,7 @@ bool test_case(const std::vector<int64_t>& shape, int64_t axis,
                                           stride.data(), 0, ACL_FORMAT_ND, 
                                           shape.data(), shape.size(), y_dev);
     
-    // 调用算子
+    // Invoke the operator.
     uint64_t workspaceSize = 0;
     aclOpExecutor* executor = nullptr;
     CHECK_ACL(aclnnOpGetWorkspaceSize(x_tensor, axis_array, exclusive, reverse, 
@@ -677,16 +677,16 @@ bool test_case(const std::vector<int64_t>& shape, int64_t axis,
     CHECK_ACL(aclnnOp(workspace, workspaceSize, executor, stream));
     CHECK_ACL(aclrtSynchronizeStream(stream));
     
-    // 获取结果
+    // Retrieve the output.
     std::vector<float> output(total);
     CHECK_ACL(aclrtMemcpy(output.data(), total * sizeof(float), y_dev, 
                           total * sizeof(float), ACL_MEMCPY_DEVICE_TO_HOST));
     
-    // 验证
+    // Verify the result.
     bool pass = compare_result(output, expected);
     std::cout << name << ": " << (pass ? "✓" : "✗") << std::endl;
     
-    // 清理
+    // Release resources.
     if (workspace) CHECK_ACL(aclrtFree(workspace));
     CHECK_ACL(aclrtDestroyStream(stream));
     CHECK_ACL(aclrtFree(x_dev));
@@ -704,16 +704,16 @@ int main() {
     
     int passed = 0, failed = 0;
     
-    // 测试不同 shape
+    // Test different tensor shapes.
     if (test_case({2, 3, 4}, 1, false, false, "basic")) passed++; else failed++;
     if (test_case({128, 256}, 1, false, false, "large_2d")) passed++; else failed++;
     if (test_case({16, 32, 64}, 1, false, false, "large_3d")) passed++; else failed++;
     
-    // 测试不同 axis
+    // Test different axis values.
     if (test_case({2, 3, 4}, 0, false, false, "axis0")) passed++; else failed++;
     if (test_case({2, 3, 4}, -1, false, false, "axis_neg")) passed++; else failed++;
     
-    // 测试不同属性
+    // Test different attribute values.
     if (test_case({2, 3, 4}, 1, true, false, "exclusive")) passed++; else failed++;
     if (test_case({2, 3, 4}, 1, false, true, "reverse")) passed++; else failed++;
     
@@ -721,29 +721,29 @@ int main() {
     CHECK_ACL(aclrtResetDevice(0));
     CHECK_ACL(aclFinalize());
     
-    std::cout << "通过: " << passed << ", 失败: " << failed << std::endl;
+    std::cout << "Passed: " << passed << ", Failed: " << failed << std::endl;
     return failed == 0 ? 0 : -1;
 }
 ```
 
 ---
 
-## Part 7: 编译打包安装测试
+## Part 7: Build, Package, Install, and Test
 
-### 7.1 编译安装命令
+### 7.1 Build and Install Commands
 
 ```bash
-# 编译
+# Build
 cd custom_op && bash build.sh
 
-# 安装
+# Install
 ./build_out/custom_opp_ubuntu_aarch64.run --install-path=${HOME} --quiet
 
-# 设置环境
+# Load the environment
 source ${HOME}/vendors/customize/bin/set_env.bash
 ```
 
-### 7.2 测试编译命令
+### 7.2 Build the Test Program
 
 ```bash
 source ${HOME}/vendors/customize/bin/set_env.bash
@@ -766,13 +766,13 @@ g++ -o test_op test_op.cpp \
 
 ---
 
-## Part 8: Tiling 模板编程（高级）
+## Part 8: Advanced Tiling Templates
 
-### 8.1 什么是 TilingKey
+### 8.1 TilingKey
 
-TilingKey 用于区分不同的 kernel 实现分支，编译时会根据不同 TilingKey 形成不同二进制算子 om 文件。
+TilingKey selects among kernel implementations. The compiler generates separate operator binaries (.om files) for different tiling keys.
 
-### 8.2 Tiling 模板文件示例
+### 8.2 Tiling Template File Example
 
 **op_kernel/tiling_key_op.h**:
 ```cpp
@@ -794,12 +794,12 @@ ASCENDC_TPL_SEL(
 
 ---
 
-## Part 9: Workspace 和 TBuf
+## Part 9: Workspace and TBuf
 
-### 9.1 Workspace 设置
+### 9.1 Configure Workspace
 
 ```cpp
-// Host 侧
+// On the host
 auto platform = platform_ascendc::PlatformAscendC(context->GetPlatformInfo());
 size_t userWorkspaceSize = 256 * 4;
 size_t systemWorkspaceSize = platform.GetLibApiWorkSpaceSize();
@@ -807,7 +807,7 @@ size_t *currentWorkspace = context->GetWorkspaceSizes(1);
 currentWorkspace[0] = userWorkspaceSize + systemWorkspaceSize;
 ```
 
-### 9.2 TBuf 使用
+### 9.2 Use TBuf
 
 ```cpp
 class KernelOp {
@@ -822,15 +822,15 @@ __aicore__ inline void Init() {
 
 __aicore__ inline void Compute() {
     AscendC::LocalTensor<float> tmp = tmpBuf.Get<float>();
-    // 使用 tmp，不要 EnQue/DeQue/FreeTensor
+    // Use tmp directly. TBuf requires no EnQue, DeQue, or FreeTensor calls.
 }
 ```
 
 ---
 
-## Part 10: 数据类型枚举值
+## Part 10: Data Type Enumerations
 
-| 枚举名 | 值 | C++类型 |
+| Enumerator | Value | C++ type |
 |--------|-----|---------|
 | DT_FLOAT | 0 | float |
 | DT_FLOAT16 | 1 | half |
@@ -842,119 +842,119 @@ __aicore__ inline void Compute() {
 
 ---
 
-## Part 11: 检查清单
+## Part 11: Checklists
 
-### ⚠️ 算子原型合规检查（最重要！）
-- [ ] **输入/输出数量与原型一致**
-- [ ] **输入/输出名称与原型一致**
-- [ ] **数据类型与原型一致**
-- [ ] **属性名称、类型、默认值与原型一致**
-- [ ] **没有把输入当成属性**
-- [ ] **没有把属性当成输入**
-- [ ] **API 调用参数顺序正确**
+### Operator Prototype Conformance
+- [ ] Input and output counts match the prototype.
+- [ ] Input and output names match the prototype.
+- [ ] Data types match the prototype.
+- [ ] Attribute names, types, and defaults match the prototype.
+- [ ] Every input is declared as an input.
+- [ ] Every attribute is declared as an attribute.
+- [ ] API arguments are passed in the correct order.
 
-### 工程创建
-- [ ] 算子原型 json 文件正确（dtype 数量一致）
-- [ ] 工程目录结构完整
+### Project Creation
+- [ ] The operator prototype is valid JSON with matching data-type entry counts.
+- [ ] The project layout is complete.
 
-### Host 侧
-- [ ] Tiling 数据结构包含所有参数
-- [ ] ValueDepend 配置正确（如需要）
-- [ ] 属性获取索引正确
-- [ ] blockDim 设置合理
+### Host Implementation
+- [ ] The tiling data structure includes all required parameters.
+- [ ] ValueDepend is configured correctly where necessary.
+- [ ] Attribute indices are correct.
+- [ ] blockDim is appropriate for the workload.
 
-### Kernel 侧
-- [ ] 使用模板支持多数据类型
-- [ ] Float16 使用 float32 中间计算
-- [ ] 多核切分逻辑正确
-- [ ] 无虚函数/继承
+### Kernel Implementation
+- [ ] Templates support all required data types.
+- [ ] Float16 computations use float32 intermediates.
+- [ ] Multicore partitioning is correct.
+- [ ] The kernel avoids virtual functions and inheritance.
 
-### 测试验证
-- [ ] 多种 shape 测试
-- [ ] 多种 dtype 测试
-- [ ] 多种属性组合测试
-- [ ] 边界情况测试
-
----
-
-## Part 12: API 最佳实践速查
-
-详细内容见 [references/api_best_practices.md](references/api_best_practices.md)
-
-### 核心要点
-
-1. **API 黑名单**：禁止使用 `GlobalTensor::SetValue()` 和 `GetValue()`（Part 5 示例与 `templates/kernel_template.cpp` 中的逐元素写法仅用于示意数据流，正式实现请改用 DataCopy 批量搬运）
-2. **DataCopy vs DataCopyPad**：优先使用 DataCopyPad，自动处理非对齐
-3. **TBuf vs TQue**：MTE 搬运用 TQue，纯计算用 TBuf
-4. **Double Buffer**：在 `InitBuffer` 的 `num` 参数中设置，与模板 `depth` 无关
-5. **repeatTime 限制**：uint8_t 类型最大 255，超过需分批处理
+### Verification
+- [ ] Test multiple shapes.
+- [ ] Test multiple data types.
+- [ ] Test combinations of attributes.
+- [ ] Test boundary cases.
 
 ---
 
-## Part 13: Tiling 设计速查
+## Part 12: API Best Practices
 
-详细内容见 [references/tiling_design.md](references/tiling_design.md)
+See the [API best practices guide](references/api_best_practices.md).
 
-### 算子分类
+### Key Points
 
-| 类别 | 特征 | 典型算子 | Tiling 复杂度 |
+1. Keep `GlobalTensor::SetValue()` and `GetValue()` out of production kernels. The elementwise accesses in Part 5 and `templates/kernel_template.cpp` illustrate data flow. Use bulk DataCopy transfers for production.
+2. Prefer DataCopyPad for transfers that may be unaligned.
+3. Use TQue for MTE transfers and TBuf for computation-only buffers.
+4. Enable double buffering through the `num` argument to `InitBuffer`. The template `depth` does not control this setting.
+5. A `uint8_t` repeatTime has a maximum of 255. Split larger workloads into batches.
+
+---
+
+## Part 13: Tiling Design Quick Reference
+
+See the [tiling design guide](references/tiling_design.md).
+
+### Operator Categories
+
+| Category | Characteristics | Examples | Tiling complexity |
 |------|------|---------|--------------|
-| Elementwise | Shape相同，逐元素独立 | Sin, Cos, Abs | ⭐ 简单 |
-| Reduction | 沿轴归约 | Softmax, LayerNorm | ⭐⭐⭐ 复杂 |
-| Broadcast | Shape不同，需广播 | Add, Mul | ⭐⭐ 中等 |
+| Elementwise | Identical shapes, independent computation per element | Sin, Cos, Abs | Low |
+| Reduction | Reduction along an axis | Softmax, LayerNorm | High |
+| Broadcast | Different shapes aligned by broadcasting | Add, Mul | Medium |
 
-### 通用设计要素
+### Common Design Requirements
 
-所有算子必须完成：
-1. **多核切分**：任务分配给多个 AI Core
-2. **UB 切分**：单次处理数据量（A2/A3: 192KB）
-3. **Buffer 规划**：输入/输出/中间 buffer
-4. **分支覆盖**：dtype/shape/对齐/边界
+For each operator, address these areas.
+1. **Multicore partitioning**. Distribute work across AI Cores.
+2. **UB tiling**. Determine the data processed per tile. Atlas A2/A3 has 192 KB of UB.
+3. **Buffer allocation**. Plan input, output, and intermediate buffers.
+4. **Branch coverage**. Handle data types, shapes, alignment, and boundaries.
 
 ---
 
-## Part 14: 精度验证标准速查
+## Part 14: Accuracy Verification Quick Reference
 
-详细内容见 [references/precision_standard.md](references/precision_standard.md)
+See the [accuracy verification guide](references/precision_standard.md).
 
-### 精度标准选择
+### Choosing an Accuracy Standard
 
-- **浮点计算类**：MERE/MARE Threshold（最常用）
-- **整数计算类**：精确匹配
-- **非计算类**：精确匹配
+- **Floating-point computation**. Compare MERE and MARE against the applicable threshold.
+- **Integer computation**. Require exact matching.
+- **Non-computational operations**. Require exact matching.
 
-### 浮点精度阈值
+### Floating-Point Thresholds
 
-| 数据类型 | Threshold | 数值 |
+| Data type | Threshold | Approximate value |
 |---------|-----------|------|
 | FLOAT16 | 2^-10 | 0.000977 |
 | FLOAT32 | 2^-13 | 0.000122 |
 | BFLOAT16 | 2^-7 | 0.00781 |
 
-### 通过标准
+### Acceptance Criteria
 
 1. MERE < Threshold
 2. MARE < 10 * Threshold
 
 ---
 
-## 参考资源
+## References
 
-### 内部文档
-- [API 最佳实践速查](references/api_best_practices.md) - API 使用规范、黑名单、常见错误
-- [Tiling 设计速查](references/tiling_design.md) - 算子分类、设计要素、模板
-- [精度验证标准速查](references/precision_standard.md) - 精度标准、验证方法、测试设计
-- [CMake 配置指南](references/cmake_guide.md) - CMakeLists.txt 和 CMakePresets.json 配置
+### Guides
+- [API best practices](references/api_best_practices.md) for API selection, restricted APIs, and troubleshooting
+- [Tiling design](references/tiling_design.md) for operator categories, design considerations, and templates
+- [Accuracy verification](references/precision_standard.md) for criteria, validation, and test design
+- [CMake configuration](references/cmake_guide.md) for CMakeLists.txt and CMakePresets.json
 
-### 完整示例
-- [AddCustom 示例](examples/add_custom_example.md) - 简单逐元素算子
-- [Clamp 示例](examples/clamp_example.md) - 带属性算子
+### Complete Examples
+- [AddCustom](examples/add_custom_example.md), a basic elementwise operator
+- [Clamp](examples/clamp_example.md), an operator with an attribute
 
-### 代码模板
-- `templates/op_host_template.cpp` - Host 侧实现模板
-- `templates/op_kernel_template.cpp` - Kernel 侧实现模板
-- `templates/tiling_header_template.h` - Tiling 数据结构模板
-- `templates/test_template.cpp` - 测试代码模板
-- `templates/build.sh.template` - 编译脚本模板
-- `templates/CMakeLists.txt.template` - CMakeLists.txt 模板
-- `templates/CMakePresets.json.template` - CMakePresets.json 模板
+### Code Templates
+- `templates/op_host_template.cpp` for the host implementation
+- `templates/op_kernel_template.cpp` for the kernel implementation
+- `templates/tiling_header_template.h` for the tiling data structure
+- `templates/test_template.cpp` for test code
+- `templates/build.sh.template` for the build script
+- `templates/CMakeLists.txt.template` for CMake build configuration
+- `templates/CMakePresets.json.template` for CMake presets
